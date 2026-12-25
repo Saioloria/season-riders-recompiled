@@ -6,5 +6,9 @@
   "built": "2007-12-17T17:02:03Z",
   "image_base": "0x00400000",
   "entry_point": "0x00557FFF",
-  "extra_entries": []
+  "extra_entries": [],
+  "known_differences": {
+    "0x005626C3": "reads the x87 exception flags, which the translated code does not keep",
+    "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads"
+  }
 }

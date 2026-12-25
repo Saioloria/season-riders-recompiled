@@ -24,8 +24,8 @@ milestone becomes a version.
 
 ## M1: Translate
 
-- [ ] pcrecomp turns the whole Autumn executable into C, and the C compiles
-- [ ] Every instruction that is not translated is known and explained
+- [x] pcrecomp turns the whole Autumn executable into C, and the C compiles
+- [x] Every instruction that is not translated is known and explained
 - [ ] The translator is ported to C in `recomp/` and gives the same result as pcrecomp
 
 ## M2: Start

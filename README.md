@@ -11,11 +11,11 @@ programs in one launcher. The games' own code is translated to C and runs withou
 
 ## Status
 
-The groundwork is done: the games unpack and an empty program builds. Nothing is playable or ready to download yet.
+Autumn is translated to C and compiles, but it does not run yet. There is nothing to play or download.
 
 | Game | Engine build | Status |
 |---|---|---|
-| Autumn Riders | `2007-12` | next |
+| Autumn Riders | `2007-12` | translated, does not run yet |
 | Winter Riders | `2008-06` | planned |
 | Spring Riders | `2008-11` | planned |
 | Summer Riders | `2008-11` | planned |
@@ -35,9 +35,10 @@ The translated code comes from the game, so it stays on your computer and is nev
 ```powershell
 git clone --recurse-submodules https://github.com/Saioloria/season-riders-recompiled.git
 cd season-riders-recompiled
-py tools\unpack.py        # with your own copies in work/
-cmake --preset x86
-cmake --build --preset debug
+make setup
+make unpack      # with your own copies in work/
+make lift
+make build
 ```
 
 [Development](docs/development.md) explains what you need and every step.

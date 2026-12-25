@@ -13,13 +13,15 @@ All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual 
 
 The machine code is translated to C, compiled as x86 and linked with our own runtime.
 
-**State:** M0 is done. The games unpack and an empty x86 program builds. Nothing is translated yet.
+**State:** M0 is done. In M1, Autumn is translated with pcrecomp and compiles. The port of the translator to C is next.
+Nothing of the game runs yet.
 
 ```powershell
-py tools\unpack.py --check     # unpacked games match the hashes in config/
-cmake --preset x86             # once, in the Developer PowerShell for VS
-cmake --build --preset debug
-ctest --preset debug
+make verify     # unpacked games match the hashes in config/
+make lift       # translate an engine build to gen/
+make build
+make test
+make check      # compare translated functions with an emulated CPU
 ```
 
 `docs/development.md` has the details.
@@ -99,7 +101,7 @@ suspect rounding or the time step first.
 ## Checks before "done"
 
 - It builds as x86 and the tests pass.
-- Changes to the translation: compare the affected functions with `pcrecomp/tools/lift/difftest.py --pe`.
+- Changes to the translation: run `make check` with a new `SEED`, and `tools/check_lift.py` on the affected functions.
 - Changes to runtime behaviour: run the game with both executable forms.
 - Tests use a scratch user folder, never real saved games. Do not test while a build is running.
 - Report what was tested and what was not, including which game and which executable form.

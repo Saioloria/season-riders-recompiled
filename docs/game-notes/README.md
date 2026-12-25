@@ -4,4 +4,5 @@ What is known about the games and needed again. Most of it is still in [KICKSTAR
 
 | Page | Content |
 |---|---|
+| [Program](program.md) | the executable and how well it translates |
 | [Discs](discs.md) | the installer and its languages |
