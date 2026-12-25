@@ -18,9 +18,9 @@ milestone becomes a version.
 
 ## M0: Groundwork
 
-- [ ] pcrecomp is a submodule, pinned to one commit
-- [ ] All four games unpack from `work/`, and the hashes match for both forms of the executable
-- [ ] An empty program builds as x86
+- [x] pcrecomp is a submodule, pinned to one commit
+- [x] All four games unpack from `work/`, and the hashes match for both forms of the executable
+- [x] An empty program builds as x86
 
 ## M1: Translate
 
@@ -41,7 +41,7 @@ milestone becomes a version.
 
 ## M4: Controls and sound
 
-- [ ] Mouse, keyboard and sound work
+- [ ] Mouse, keyboard and sound work like in the original
 - [ ] A new game starts
 
 ## M5: Autumn playable
@@ -66,6 +66,9 @@ milestone becomes a version.
 
 Improvements from the [ideas](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Aidea),
 each of them switchable.
+
+Before any work on controllers, key bindings or button pictures: ask the owner which support they want. The questions and
+the icon set are in [KICKSTART.md](../KICKSTART.md), section 13.
 
 ## M9: Linux and macOS
 

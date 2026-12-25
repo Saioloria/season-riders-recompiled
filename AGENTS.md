@@ -13,7 +13,16 @@ All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual 
 
 The machine code is translated to C, compiled as x86 and linked with our own runtime.
 
-**State:** planning. There is no code, build or test yet. Update this line and the commands below when that changes.
+**State:** M0 is done. The games unpack and an empty x86 program builds. Nothing is translated yet.
+
+```powershell
+py tools\unpack.py --check     # unpacked games match the hashes in config/
+cmake --preset x86             # once, in the Developer PowerShell for VS
+cmake --build --preset debug
+ctest --preset debug
+```
+
+`docs/development.md` has the details.
 
 `KICKSTART.md` (German) holds everything known so far: hashes, addresses, file formats, milestones, risks. Read the
 section you need, not the whole file. Its content moves to `docs/` step by step. Where it disagrees with this file,

@@ -11,7 +11,7 @@ programs in one launcher. The games' own code is translated to C and runs withou
 
 ## Status
 
-Planning. There is nothing to download or build yet.
+The groundwork is done: the games unpack and an empty program builds. Nothing is playable or ready to download yet.
 
 | Game | Engine build | Status |
 |---|---|---|
@@ -29,6 +29,18 @@ Windows comes first, Linux and macOS later. The [roadmap](docs/roadmap.md) has e
 3. Improvements such as widescreen or controllers are added on top, and each can be switched off.
 
 The translated code comes from the game, so it stays on your computer and is never part of this repository.
+
+## Build
+
+```powershell
+git clone --recurse-submodules https://github.com/Saioloria/season-riders-recompiled.git
+cd season-riders-recompiled
+py tools\unpack.py        # with your own copies in work/
+cmake --preset x86
+cmake --build --preset debug
+```
+
+[Development](docs/development.md) explains what you need and every step.
 
 ## More
 

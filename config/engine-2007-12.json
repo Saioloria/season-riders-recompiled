@@ -1,0 +1,10 @@
+{
+  "exe_sha256": {
+    "cd": "deac5782695e8afa41c76279d933ff1dbc1270f109baccf318838169fe087640",
+    "patched": "3bf7a020ab0c98233a495b13d552c5c28df26b621971c059c70724a1aae6936e"
+  },
+  "built": "2007-12-17T17:02:03Z",
+  "image_base": "0x00400000",
+  "entry_point": "0x00557FFF",
+  "extra_entries": []
+}
