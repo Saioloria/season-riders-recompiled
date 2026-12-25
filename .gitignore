@@ -1,0 +1,52 @@
+# The games: never committed, every player supplies their own copy.
+# work/ is the working folder for the copies (ZIP, ISO, unpacked).
+/work/
+/orig/
+*.zip
+*.iso
+*.cab
+*.hdr
+*.csa
+*.pxw
+*.pxo
+*.sav
+PXStudioEngine*
+
+# Everything generated from the games (derived from copyrighted code)
+/gen/
+/build*/
+/dist/
+
+# Logs, traces, screenshots and recordings show or contain the games
+*.log
+*.trace
+*.dmp
+*.bmp
+*.wav
+/*.png
+
+# Compiler output
+*.obj
+*.lib
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.exp
+
+# Local tooling
+/.venv/
+/.vs/
+/.vscode/
+/.idea/
+*.gpr
+*.rep/
+__pycache__/
+/CMakeUserPresets.json
+/.claude/settings.local.json
+Thumbs.db
+.DS_Store
+
+# Secrets
+.env
+.env.*

@@ -1,0 +1,17 @@
+name: Idea
+description: Something the project could do one day
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea?
+      description: No game files, screenshots or translated code, please.
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      multiple: true
+      options: [All, Autumn, Winter, Spring, Summer, Launcher]

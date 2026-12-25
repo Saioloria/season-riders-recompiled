@@ -1,0 +1,23 @@
+@AGENTS.md
+
+## Claude Code
+
+`AGENTS.md` holds the project rules for every coding agent. Only add something here if it concerns Claude Code alone.
+
+- The owner's global website and design rules apply only to the launcher (M7). The browser check at several widths does
+  not apply to this project; use "Checks before done" instead.
+- On "ende": check `docs/` and `CHANGELOG.md` against the real state and give a short report. No version bump.
+- "Mit Neon": send only our own code from `runtime/`, `tools/` and `config/`, never anything from `work/`, `orig/`,
+  `gen/` or `build/`.
+
+Load a skill only when the task needs it, once per session:
+
+| Task | Skill |
+|---|---|
+| New component or rework | `superpowers:brainstorming`, then `superpowers:writing-plans` |
+| Crash, wrong behaviour | `superpowers:systematic-debugging` |
+| Recompiler and runtime in C/C++ | `fullstack-dev-skills:cpp-pro` |
+| Python tools | `fullstack-dev-skills:python-pro` |
+| Before saying "done" | `superpowers:verification-before-completion` |
+| README and docs | `writing-guidelines` |
+| This file or `AGENTS.md` | `claude-md-improver` |

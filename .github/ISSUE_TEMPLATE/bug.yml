@@ -1,0 +1,36 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options: [Autumn, Winter, Spring, Summer, Launcher]
+    validations:
+      required: true
+  - type: dropdown
+    id: executable
+    attributes:
+      label: Which form of the executable?
+      options: [CD, Patched, I do not know]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Season Riders Recompiled
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: No game files, screenshots or translated code, please.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      render: text

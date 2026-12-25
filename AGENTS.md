@@ -1,0 +1,168 @@
+# Season Riders Recompiled
+
+Static recompilation of the four single-player Star Stable games (Autumn, Winter, Spring and Summer Riders; Windows,
+2007 to 2009) into native programs. Windows first, Linux and macOS later.
+
+All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual C++ 7.1, Direct3D 9), in three builds:
+
+| Engine build | Games |
+|---|---|
+| `2007-12` | Autumn (1) |
+| `2008-06` | Winter (2) |
+| `2008-11` | Spring (3) and Summer (4), same executable |
+
+The machine code is translated to C, compiled as x86 and linked with our own runtime.
+
+**State:** planning. There is no code, build or test yet. Update this line and the commands below when that changes.
+
+`KICKSTART.md` (German) holds everything known so far: hashes, addresses, file formats, milestones, risks. Read the
+section you need, not the whole file. Its content moves to `docs/` step by step. Where it disagrees with this file,
+this file wins.
+
+## Decisions
+
+Made by the owner. They replace the proposals in `KICKSTART.md`, section 1.
+
+- Name `season-riders-recompiled`. "Star Stable" is an active trademark and appears only in descriptions.
+- Licence GPL-3.0-or-later.
+- The games are done in order: Autumn, Winter, Spring, Summer. Work starts with engine build `2007-12`.
+- All four games live in one launcher, not in four programs.
+- The recompiler is written in C on Capstone's C API. pcrecomp's Python translator may be used first and is then ported
+  to C into `recomp/`. Its output is the reference the port is checked against. Other tools may stay in Python.
+
+## Never do this
+
+- Never commit the games or anything made from them: `work/`, `orig/`, `gen/`, `build/`, scripts from `.pxo` files,
+  textures, sounds, screenshots, recordings. Not through Git LFS either.
+- Never upload a program that contains translated game code, neither in a release nor in CI. Packages for players hold only
+  the launcher, the recompiler and the runtime. The translation runs on the player's computer.
+- Never paste translated or decompiled code, game scripts or assets into issues, pull requests, docs, gists or other AI
+  services. Describe them in your own words. Addresses and function names are fine.
+- Never ship, link or explain how to get a game copy, a patched executable, a patch or `d3dx9_28.dll`.
+- Never use leaked material.
+- Never guess an address or a structure. Find it in the binary, write it down with its engine build, then use it.
+- Never edit `pcrecomp/`. It is a submodule. A fix becomes a patch in `patches/pcrecomp/` with the reason at its top.
+
+## Layout
+
+Planned. Create a folder when its first file exists.
+
+| Path | Content | In Git |
+|---|---|---|
+| `work/` | the owner's game copies, read-only for all tools | no |
+| `orig/<game>/` | unpacked games | no |
+| `gen/<engine>/` | analysis and translated code | no |
+| `build/` | programs, logs, test runs | no |
+| `config/` | one JSON per game and per engine build: hashes, entry points | yes |
+| `recomp/` | our recompiler in C | yes |
+| `runtime/` | our code around the game | yes |
+| `launcher/` | one launcher for all four games | yes |
+| `tools/` | unpack, test, inspect | yes |
+| `patches/pcrecomp/` | our fixes to the submodule | yes |
+| `docs/` | architecture, development, game notes, roadmap | yes |
+| `pcrecomp/` | submodule, pinned to `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | submodule |
+
+## Engineering rules
+
+- The original behaviour comes first and stays available. Every improvement is a hook that can be switched off. No
+  improvements before milestone M5.
+- Both forms of the executable must run: the one from the CD, which asks for the disc, and the patched one, which does
+  not. They differ in one byte and share addresses, entry points and hooks. `config/` holds both hashes. Reject an
+  unknown hash with a clear message.
+- Whatever depends on an engine build goes into `config/`, never into shared code.
+- Missing code is loud: stop and print the name and address. A stub that only ends a wait hides the bug.
+- Add an entry point only if a run really called it or the listing clearly shows a function. Data read as code cuts real
+  functions apart.
+- No comments in code. Explanations go into `docs/`.
+- Before installing any tool, check what is already there and tell the owner what is missing.
+
+## Debugging
+
+1. Do a short run with a log.
+2. Read the log from the top to the first oddity. Later ones are often consequences.
+3. Understand the spot in Ghidra or the listing before changing anything.
+4. If in doubt, stop the original at the same address in `x32dbg` and compare values.
+5. Fix it, write the finding into the game notes, then look for the same spot in the other engine builds.
+
+Physics runs on x87, and Direct3D 9 may switch the FPU to 24-bit precision. If the horse or camera behaves differently,
+suspect rounding or the time step first.
+
+## Checks before "done"
+
+- It builds as x86 and the tests pass.
+- Changes to the translation: compare the affected functions with `pcrecomp/tools/lift/difftest.py --pe`.
+- Changes to runtime behaviour: run the game with both executable forms.
+- Tests use a scratch user folder, never real saved games. Do not test while a build is running.
+- Report what was tested and what was not, including which game and which executable form.
+
+CI has no game files. It can only check our own code, never a full translation.
+
+## Git and versions
+
+This replaces "commit as often as possible" from the owner's global rules and the commit advice in `KICKSTART.md`.
+The history should be short and readable. The model is
+[The Found Expedition](https://github.com/fthomys/the-found-expedition/commits/main), with fewer and larger commits.
+
+**Commits**
+
+- Everything goes directly to `main`. No topic branches and no pull requests of our own.
+- One commit per finished feature or fix, such as the icons, the shaders, the launcher or the Xbox buttons. Half steps,
+  typos and follow-ups belong in the commit they complete.
+- `main` always builds. Commit only what was checked. No permission needed to commit.
+- The message is one short English line in the imperative, about three to six words, without prefix, full stop or
+  version number:
+
+  ```text
+  Add launcher
+  Add Xbox button pictures
+  Fix horse falling through ground
+  ```
+
+- The owner is the author. No `Co-Authored-By` line.
+- Docs and `CHANGELOG.md` change in the same commit as what they describe.
+- Run `git status` before every commit and check for game files, credentials and `.env`.
+
+**Versions**
+
+- [Semantic Versioning](https://semver.org/) with annotated tags: `v0.1.0`.
+- Each finished milestone raises the minor version: M0 is `v0.1.0`, M1 is `v0.2.0`, up to M6 as `v0.7.0`. Fixes in between raise
+  the patch version. `v1.0.0` is M7, the first version for players.
+- `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/). Every noticeable change goes under
+  `Unreleased` in its commit. A release turns that section into the version.
+- The version number changes only with a release, not at the end of a session.
+
+**Only when the owner says so:** push, tag, release, change repository settings, make the repository
+public. Before it becomes public, run `python pcrecomp/tools/audit_repo.py .`, which also checks the history.
+
+## Ideas, tasks and roadmap
+
+Every item lives in one place:
+
+| What | Where |
+|---|---|
+| Ideas | GitHub issue with the label `idea` |
+| Bugs | GitHub issue with the label `bug`, with game, engine build and executable form |
+| Planned work | issue assigned to a GitHub milestone (M0 to M9) |
+| Milestones and their "done when" | `docs/roadmap.md` |
+| Knowledge about the games | `docs/game-notes/` |
+
+- When the owner mentions an idea, record it as an issue and carry on with the current task. Your own ideas are named in
+  the chat first and recorded only if the owner wants them.
+- An idea is not an order. Build it only after the owner has planned it.
+
+## Docs
+
+- Everything in the repository is in English, except `KICKSTART.md`. Talk to the owner in German.
+- `README.md` is the overview and stays short: what this is, that it is an unofficial fan project and needs your own
+  copy of the game, a status table per game, how to build, links to `docs/`, licence. Details go into `docs/`.
+- No game logos or images, no invented numbers, no claims about things that were not tested, no em dashes.
+- A page describes how things are now. The history is in Git and `CHANGELOG.md`.
+
+## Third-party code
+
+- Copy code only under a licence that fits GPL-3.0-or-later. Record project, link, commit, licence and files in `CREDITS.md` in the
+  same commit.
+- pcrecomp is MIT: its copyright line and licence text stay with every copy and go into every package. The C port of its
+  translator counts as a copy.
+- ReSettlered4 and The Found Expedition are GPL-3.0: code may be copied. Keep their copyright notices and mark changes.
+- unicorn is GPL-2.0 and used for tests only. Never ship it.
