@@ -26,6 +26,9 @@ def main():
     parser = argparse.ArgumentParser(description="Configure, build, test and start the program, or delete build/.")
     parser.add_argument("action", choices=("build", "test", "run", "clean"))
     parser.add_argument("--release", action="store_true")
+    parser.add_argument("--game", default="autumn")
+    parser.add_argument("--engine", default="2007-12")
+    parser.add_argument("--form", choices=("cd", "patched"), default="patched")
     arguments = parser.parse_args()
     if arguments.action == "clean":
         if (ROOT / "build").exists():
@@ -33,11 +36,13 @@ def main():
         return 0
     preset = "release" if arguments.release else "debug"
     cmake = find_cmake()
+    name = f"season-riders-{arguments.engine}" + ("-patched" if arguments.form == "patched" else "")
     commands = [[cmake, "--preset", "x86"], [cmake, "--build", "--preset", preset]]
     if arguments.action == "test":
         commands.append([cmake.with_name("ctest" + cmake.suffix), "--preset", preset])
     if arguments.action == "run":
-        commands.append([ROOT / "build" / "x86" / preset.capitalize() / "season-riders.exe"])
+        commands.append([ROOT / "build" / "x86" / preset.capitalize() / f"{name}.exe", "--game",
+                         ROOT / "orig" / arguments.game, "--user", ROOT / "build" / "user", "--windowed"])
     for command in commands:
         code = subprocess.run([str(part) for part in command], cwd=ROOT).returncode
         if code:

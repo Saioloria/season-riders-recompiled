@@ -9,27 +9,43 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-add_executable(season-riders runtime/main.c)
-target_compile_definitions(season-riders PRIVATE SR_VERSION="${PROJECT_VERSION}")
-if(MSVC)
-  target_compile_options(season-riders PRIVATE /W4 /WX /utf-8)
-endif()
-
-set(SR_GEN_DIR "${PROJECT_SOURCE_DIR}/gen" CACHE PATH "Folder with the translated engine builds")
 set(PCRECOMP_DIR "${PROJECT_SOURCE_DIR}/pcrecomp")
-include(${PCRECOMP_DIR}/cmake/pcrecomp_gen.cmake)
-foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
-  if(EXISTS "${SR_GEN_DIR}/${engine}/src/recomp_dispatch.c")
-    add_library(engine-${engine} STATIC)
-    pcrecomp_gen_sources(engine-${engine} DIR "${SR_GEN_DIR}/${engine}/src")
-    target_include_directories(engine-${engine} PUBLIC ${PCRECOMP_DIR}/runtime/recomp32)
-    target_compile_options(engine-${engine} PRIVATE /MP /bigobj)
-  endif()
-endforeach()
+set(SR_GEN_DIR "${PROJECT_SOURCE_DIR}/gen" CACHE PATH "Folder with the translated engine builds")
+
+add_library(native32 STATIC
+  ${PCRECOMP_DIR}/runtime/native32/native32.c
+  ${PCRECOMP_DIR}/runtime/recomp32/crash_report.c
+  ${PCRECOMP_DIR}/runtime/recomp32/image_loader.c
+  ${PCRECOMP_DIR}/runtime/recomp32/recomp_trace.c)
+target_include_directories(native32 PUBLIC ${PCRECOMP_DIR}/runtime/native32 ${PCRECOMP_DIR}/runtime/recomp32)
+target_compile_options(native32 PRIVATE /w)
+
+add_library(runtime STATIC
+  runtime/direct3d.c runtime/hash.c runtime/imports.c runtime/log.c runtime/main.c runtime/options.c runtime/watch.c)
+target_include_directories(runtime PUBLIC runtime)
+target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
+target_link_libraries(runtime PUBLIC native32 bcrypt d3d9 shell32 user32)
 
 enable_testing()
-add_test(NAME start COMMAND season-riders --version)
-set_tests_properties(start PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${PROJECT_VERSION}")
+include(${PCRECOMP_DIR}/cmake/pcrecomp_gen.cmake)
+foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
+  foreach(suffix IN ITEMS "" "-patched")
+    set(name ${engine}${suffix})
+    if(NOT EXISTS "${SR_GEN_DIR}/${name}/src/engine_info.c")
+      continue()
+    endif()
+    add_executable(season-riders-${name})
+    pcrecomp_gen_sources(season-riders-${name} DIR "${SR_GEN_DIR}/${name}/src")
+    target_link_libraries(season-riders-${name} PRIVATE runtime)
+    target_compile_options(season-riders-${name} PRIVATE /MP /bigobj)
+    target_link_options(season-riders-${name} PRIVATE
+      /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO)
+    add_test(NAME start-${name} COMMAND season-riders-${name} --version)
+    set_tests_properties(start-${name} PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${PROJECT_VERSION}")
+  endforeach()
+endforeach()
+
 if(EXISTS "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
   set(Python3_EXECUTABLE "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
 endif()

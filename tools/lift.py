@@ -1,4 +1,6 @@
 import argparse
+import concurrent.futures
+import contextlib
 import hashlib
 import json
 import re
@@ -72,24 +74,66 @@ def classify_gap(data, code_start, code_end):
     return "code"
 
 
+def lifted_addresses(source, size_at):
+    token = re.compile(r"/\* 0x([0-9A-F]{8}): |^L_([0-9A-F]{8}):|(_itail_tgt = \(uint32_t\)\()", re.MULTILINE)
+    lifted = set()
+    for path in source.glob("recomp_[0-9]*.c"):
+        previous = following = None
+        for instruction, label, jump in token.findall(path.read_text()):
+            if instruction:
+                previous = int(instruction, 16)
+                following = None
+                lifted.add(previous)
+            elif label:
+                following = int(label, 16)
+            elif following is not None:
+                lifted.add(following)
+            elif previous is not None:
+                lifted.add(previous + size_at(previous))
+    return sorted(lifted)
+
+
 def find_gaps(executable, source, minimum=16):
     info = analyze_pe(str(executable))
     section = next(s for s in info.sections if s.name == ".text")
     start = info.image_base + section.virtual_address
     code = executable.read_bytes()[section.raw_offset:section.raw_offset + section.raw_size]
-    pattern = re.compile(r"/\* 0x([0-9A-F]{8}): ")
-    lifted = sorted({int(m, 16) for p in source.glob("recomp_[0-9]*.c") for m in pattern.findall(p.read_text())})
     decoder = Cs(CS_ARCH_X86, CS_MODE_32)
+
+    def size_at(address):
+        instruction = next(decoder.disasm(code[address - start:address - start + 15], address, 1), None)
+        return instruction.size if instruction else 1
+
+    lifted = lifted_addresses(source, size_at)
     gaps = []
     for address, following in zip(lifted, lifted[1:] + [info.code_end]):
-        if following - address < minimum:
-            continue
-        size = next(decoder.disasm(code[address - start:address - start + 15], address, 1)).size
-        gap = address + size
+        gap = address + size_at(address)
         if following - gap >= minimum:
             kind = classify_gap(code[gap - start:following - start], info.code_start, info.code_end)
             gaps.append({"address": f"0x{gap:08X}", "bytes": following - gap, "kind": kind})
     return len(lifted), gaps
+
+
+def write_engine_info(source, engine, form, data):
+    digest = ", ".join(f"0x{byte:02x}" for byte in bytes.fromhex(data["exe_sha256"][form]))
+    name = unpack.EXE if form == "cd" else unpack.PATCHED_EXE
+    fullscreen = data["addresses"].get("fullscreen", "0")
+    (source / "engine_info.c").write_text(f'''#include "engine_info.h"
+
+const engine_info_t engine_info = {{
+    .engine = "{engine.removeprefix("engine-")}",
+    .form = "{form}",
+    .exe_name = "{name}",
+    .exe_sha256 = {{{digest}}},
+    .image_base = {data["image_base"]},
+    .entry_point = {data["entry_point"]},
+    .fullscreen = {fullscreen},
+}};
+''', encoding="utf-8")
+
+
+def target_folder(gen, engine, form):
+    return gen / (engine.removeprefix("engine-") + ("-patched" if form == "patched" else ""))
 
 
 def lift(engine, form, orig, gen, config):
@@ -100,44 +144,67 @@ def lift(engine, form, orig, gen, config):
     found, found_form = unpack.identify_exe(unpack.sha256(executable), engines)
     if (found, found_form) != (engine, form):
         raise LiftError(f"{executable} is {found} ({found_form})")
-    target = gen / engine.removeprefix("engine-")
+    target = target_folder(gen, engine, form)
     target.mkdir(parents=True, exist_ok=True)
     entries = {int(engines[engine]["entry_point"], 16)} | {int(e, 16) for e in engines[engine]["extra_entries"]}
     started = time.time()
     catalog = make_catalog(executable, target, entries)
-    print(f"catalog ready after {time.time() - started:.0f} s")
     source = target / "src"
     stats, lifted = drive32.lift_image(str(executable), str(catalog), str(source), seeds=entries)
     write_tables(source, lifted)
+    write_engine_info(source, engine, form, engines[engine])
     instructions, gaps = find_gaps(executable, source)
     report = {"engine": engine, "form": form, "functions": len(lifted), "instructions": instructions,
-              "errors": stats["errors"], "no_terminator": stats["no_terminator"],
+              "errors": stats["errors"], "no_terminator": stats["no_terminator"], "seconds": round(time.time() - started),
               "unimplemented": stats["unimplemented"], "gaps": gaps}
     (target / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(f"done after {time.time() - started:.0f} s")
     return report
+
+
+def run(engine, form, orig, gen, config):
+    log = target_folder(gen, engine, form).with_suffix(".log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "w", encoding="utf-8") as f, contextlib.redirect_stdout(f):
+        try:
+            return lift(engine, form, orig, gen, config), None
+        except (LiftError, unpack.UnpackError) as error:
+            return None, str(error)
+
+
+def describe(report):
+    lines = [f"{report['engine']} {report['form']}: {report['functions']} functions, {report['instructions']} "
+             f"instructions, {report['errors']} errors, not translated: {report['unimplemented'] or 'none'}, "
+             f"{report['seconds']} s"]
+    lines += [f"  code that nothing refers to: {gap['address']}, {gap['bytes']} bytes"
+              for gap in report["gaps"] if gap["kind"] == "code"]
+    return "\n".join(lines)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Translate the executable of one engine build to C.")
     parser.add_argument("engine", nargs="?", default=DEFAULT_ENGINE, help="for example 2007-12")
-    parser.add_argument("--form", choices=("cd", "patched"), default="cd")
+    parser.add_argument("--form", choices=("cd", "patched"), help="default: both, if both are in orig/")
     parser.add_argument("--orig", type=Path, default=ROOT / "orig")
     parser.add_argument("--gen", type=Path, default=ROOT / "gen")
     parser.add_argument("--config", type=Path, default=ROOT / "config")
     arguments = parser.parse_args()
-    try:
-        report = lift("engine-" + arguments.engine.removeprefix("engine-"), arguments.form, arguments.orig,
-                      arguments.gen, arguments.config)
-    except (LiftError, unpack.UnpackError) as error:
-        print(f"failed: {error}")
+    engine = "engine-" + arguments.engine.removeprefix("engine-")
+    forms = [arguments.form] if arguments.form else []
+    for form in () if forms else ("cd", "patched"):
+        with contextlib.suppress(LiftError):
+            find_executable(engine, form, arguments.orig, arguments.config)
+            forms.append(form)
+    if not forms:
+        print(f"failed: no executable of {engine} in {arguments.orig}, run tools/unpack.py first")
         return 1
-    print(f"{report['functions']} functions, {report['instructions']} instructions, {report['errors']} errors, "
-          f"not translated: {report['unimplemented'] or 'none'}")
-    for gap in report["gaps"]:
-        if gap["kind"] == "code":
-            print(f"  code that nothing refers to: {gap['address']}, {gap['bytes']} bytes")
-    return 1 if report["errors"] or report["unimplemented"] else 0
+    failed = False
+    with concurrent.futures.ProcessPoolExecutor(len(forms)) as pool:
+        jobs = [pool.submit(run, engine, form, arguments.orig, arguments.gen, arguments.config) for form in forms]
+        for job in jobs:
+            report, error = job.result()
+            print(describe(report) if report else f"failed: {error}")
+            failed |= not report or bool(report["errors"] or report["unimplemented"])
+    return failed
 
 
 if __name__ == "__main__":

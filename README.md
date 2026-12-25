@@ -11,11 +11,11 @@ programs in one launcher. The games' own code is translated to C and runs withou
 
 ## Status
 
-Autumn is translated to C and compiles, but it does not run yet. There is nothing to play or download.
+Autumn starts and shows its main menu. Nothing beyond the menu is tested yet, and there is nothing to download.
 
 | Game | Engine build | Status |
 |---|---|---|
-| Autumn Riders | `2007-12` | translated, does not run yet |
+| Autumn Riders | `2007-12` | starts, main menu visible |
 | Winter Riders | `2008-06` | planned |
 | Spring Riders | `2008-11` | planned |
 | Summer Riders | `2008-11` | planned |
@@ -38,7 +38,7 @@ cd season-riders-recompiled
 make setup
 make unpack      # with your own copies in work/
 make lift
-make build
+make run
 ```
 
 [Development](docs/development.md) explains what you need and every step.

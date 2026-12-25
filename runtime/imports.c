@@ -1,0 +1,129 @@
+#include "imports.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+#include <shellapi.h>
+#include <shlobj.h>
+
+#include "direct3d.h"
+#include "engine_info.h"
+#include "log.h"
+#include "native32.h"
+#include "options.h"
+
+#define TEST_DRIVE "R:\\"
+
+static const char *disc_path(const char *name, char *buffer)
+{
+    if (!options.disc[0] || !name || _strnicmp(name, TEST_DRIVE, 3))
+        return name;
+    snprintf(buffer, MAX_PATH, "%s\\%s", options.disc, name + 3);
+    return buffer;
+}
+
+static DWORD WINAPI logical_drives(DWORD size, LPSTR names)
+{
+    if (!options.seconds)
+        return GetLogicalDriveStringsA(size, names);
+    static const char drives[] = "C:\\\0" TEST_DRIVE "\0";
+    DWORD length = options.disc[0] ? 8 : 4;
+    if (size <= length)
+        return length + 1;
+    memcpy(names, drives, length);
+    names[length] = 0;
+    return length;
+}
+
+static UINT WINAPI drive_type(LPCSTR root)
+{
+    if (!options.seconds)
+        return GetDriveTypeA(root);
+    return options.disc[0] && !_stricmp(root, TEST_DRIVE) ? DRIVE_CDROM : DRIVE_FIXED;
+}
+
+static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
+                                 DWORD disposition, DWORD flags, HANDLE template_file)
+{
+    char buffer[MAX_PATH];
+    HANDLE file = CreateFileA(disc_path(name, buffer), access, share, security, disposition, flags, template_file);
+    DWORD error = GetLastError();
+    log_line("file %s %s: %s", access & GENERIC_WRITE ? "write" : "read", name,
+             file == INVALID_HANDLE_VALUE ? "failed" : "ok");
+    SetLastError(error);
+    return file;
+}
+
+static BOOL WINAPI special_folder(HWND window, LPSTR path, int folder, BOOL create)
+{
+    if (options.user[0] && (folder & 0xFF) == CSIDL_LOCAL_APPDATA) {
+        strcpy_s(path, MAX_PATH, options.user);
+        log_line("user folder %s", path);
+        return TRUE;
+    }
+    return SHGetSpecialFolderPathA(window, path, folder, create);
+}
+
+static DWORD WINAPI module_file_name(HMODULE module, LPSTR path, DWORD size)
+{
+    if (module && (uint32_t)(uintptr_t)module != engine_info.image_base)
+        return GetModuleFileNameA(module, path, size);
+    return strncpy_s(path, size, options.exe, _TRUNCATE) ? size : (DWORD)strlen(path);
+}
+
+static int WINAPI message_box(HWND owner, LPCSTR text, LPCSTR title, UINT type)
+{
+    log_line("message box \"%s\": %s", title ? title : "", text ? text : "");
+    if (options.seconds)
+        return IDCANCEL;
+    return MessageBoxA(owner, text, title, type);
+}
+
+static HINSTANCE WINAPI shell_execute(HWND window, LPCSTR verb, LPCSTR file, LPCSTR parameters, LPCSTR folder,
+                                      INT show)
+{
+    log_line("shell %s %s", file ? file : "", parameters ? parameters : "");
+    if (options.seconds)
+        return (HINSTANCE)(INT_PTR)33;
+    return ShellExecuteA(window, verb, file, parameters, folder, show);
+}
+
+static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI set_exception_filter(LPTOP_LEVEL_EXCEPTION_FILTER filter)
+{
+    (void)filter;
+    return NULL;
+}
+
+static BOOL WINAPI set_cursor(int x, int y)
+{
+    native32_input_cursor(x, y);
+    return TRUE;
+}
+
+static VOID WINAPI exit_process(UINT code)
+{
+    log_line("the game ended with code %u", code);
+    ExitProcess(code);
+}
+
+static void redirect(const char *name, FARPROC function)
+{
+    native32_redirect(name, (void *)(uintptr_t)function);
+}
+
+void imports_install(void)
+{
+    native32_set_command_line(engine_info.exe_name);
+    redirect("CreateFileA", (FARPROC)create_file);
+    redirect("GetLogicalDriveStringsA", (FARPROC)logical_drives);
+    redirect("GetDriveTypeA", (FARPROC)drive_type);
+    redirect("SHGetSpecialFolderPathA", (FARPROC)special_folder);
+    redirect("GetModuleFileNameA", (FARPROC)module_file_name);
+    redirect("MessageBoxA", (FARPROC)message_box);
+    redirect("ShellExecuteA", (FARPROC)shell_execute);
+    redirect("SetUnhandledExceptionFilter", (FARPROC)set_exception_filter);
+    redirect("Direct3DCreate9", (FARPROC)direct3d_create);
+    redirect("ExitProcess", (FARPROC)exit_process);
+    if (options.seconds)
+        redirect("SetCursorPos", (FARPROC)set_cursor);
+}

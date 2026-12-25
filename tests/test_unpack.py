@@ -107,6 +107,18 @@ class FolderTest(unittest.TestCase):
         with self.assertRaisesRegex(unpack.UnpackError, "belongs to first"):
             self.unpack()
 
+    def test_icon_from_the_title_file(self):
+        (self.source / unpack.INIT).write_bytes(b"\r\nFirst Game\r\nFirst.ico\r\n")
+        (self.source / "First.ico").write_bytes(b"icon")
+        self.unpack()
+        self.assertTrue((self.output / "first" / "First.ico").exists())
+
+    def test_texts_stay_in_the_data_folder(self):
+        (self.source / "Data").mkdir()
+        (self.source / "Data" / unpack.TEXTS).write_bytes(b"texts")
+        self.unpack()
+        self.assertEqual((self.output / "first" / "Data" / unpack.TEXTS).read_bytes(), b"texts")
+
     def test_missing_languages_are_reported(self):
         self.assertEqual(self.unpack()["missing"], ["en"])
 

@@ -167,6 +167,11 @@ def extract_cabinet_file(cabinet, index, target):
         raise UnpackError(messages.getvalue().strip())
 
 
+def icon_name(folder):
+    lines = (folder / INIT).read_text(encoding="latin-1").splitlines()
+    return next((line.strip() for line in lines if line.strip().lower().endswith(".ico")), "")
+
+
 def unpack_installer(folder, target):
     cabinet = open_cabinet(folder)
     groups = cabinet_groups(cabinet)
@@ -175,6 +180,9 @@ def unpack_installer(folder, target):
         if len(found) != 1:
             raise UnpackError(f"expected {name} once in the installer, found it {len(found)} times")
         extract_cabinet_file(cabinet, found[0], target / name)
+    for index, entry in enumerate(cabinet.files):
+        if entry.name.lower() == icon_name(target).lower():
+            extract_cabinet_file(cabinet, index, target / entry.name)
     for group, language in LANGUAGE_GROUPS.items():
         if group not in groups:
             continue
@@ -183,9 +191,11 @@ def unpack_installer(folder, target):
             name = cabinet.files[index].name
             if name.lower() in (TEXTS.lower(), HELP.lower()):
                 extract_cabinet_file(cabinet, index, target / "languages" / language / name)
-    default = target / "languages" / DEFAULT_LANGUAGE / TEXTS
-    if default.exists():
-        shutil.copyfile(default, target / TEXTS)
+    for name in (TEXTS, HELP):
+        default = target / "languages" / DEFAULT_LANGUAGE / name
+        if default.exists():
+            (target / "Data").mkdir(exist_ok=True)
+            shutil.copyfile(default, target / "Data" / name)
 
 
 def find_file(folder, name):
@@ -203,9 +213,11 @@ def unpack_folder(folder, target, temporary):
     elif header:
         unpack_installer(header.parent, target)
     elif archive:
-        for name in (ARCHIVE, INIT, TEXTS):
-            source = find_file(archive.parent, name)
-            if source:
+        icon = icon_name(archive.parent) if (archive.parent / INIT).is_file() else ""
+        for name in filter(None, (ARCHIVE, INIT, icon, f"Data/{TEXTS}", f"Data/{HELP}")):
+            source = archive.parent / name
+            if source.is_file():
+                (target / name).parent.mkdir(exist_ok=True)
                 shutil.copyfile(source, target / name)
     else:
         raise UnpackError("no ISO, no installer (data1.hdr) and no data.csa found")

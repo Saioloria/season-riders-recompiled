@@ -13,14 +13,15 @@ All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual 
 
 The machine code is translated to C, compiled as x86 and linked with our own runtime.
 
-**State:** M0 is done. In M1, Autumn is translated with pcrecomp and compiles. The port of the translator to C is next.
-Nothing of the game runs yet.
+**State:** M0, M2 and M3 are done: Autumn starts with both forms of the executable and shows its main menu. Next is M4,
+controls and sound. From M1 the port of the translator to C is still open.
 
 ```powershell
 make verify     # unpacked games match the hashes in config/
 make lift       # translate an engine build to gen/
 make build
 make test
+make smoke     # start the game hidden in every form and check its log
 make check      # compare translated functions with an emulated CPU
 ```
 
@@ -102,7 +103,10 @@ suspect rounding or the time step first.
 
 - It builds as x86 and the tests pass.
 - Changes to the translation: run `make check` with a new `SEED`, and `tools/check_lift.py` on the affected functions.
-- Changes to runtime behaviour: run the game with both executable forms.
+- Changes to runtime behaviour: `make smoke`, which runs both executable forms.
+- Never start the game on the owner's visible desktop and never touch their mouse, keyboard or sound. Every run by an
+  agent is a test run with `--seconds`: it uses a hidden desktop, simulated input and no sound, and it stops if there is
+  no hidden desktop. Only the owner starts the visible game.
 - Tests use a scratch user folder, never real saved games. Do not test while a build is running.
 - Report what was tested and what was not, including which game and which executable form.
 

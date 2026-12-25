@@ -30,14 +30,14 @@ milestone becomes a version.
 
 ## M2: Start
 
-- [ ] The C library and `WinMain` run with both forms of the executable
-- [ ] `init.txt` and `data.csa` are opened
-- [ ] The window appears
+- [x] The C library and `WinMain` run with both forms of the executable
+- [x] `init.txt` and `data.csa` are opened
+- [x] The window appears
 
 ## M3: First picture
 
-- [ ] The Direct3D device works
-- [ ] The menu is visible
+- [x] The Direct3D device works
+- [x] The menu is visible
 
 ## M4: Controls and sound
 
@@ -47,6 +47,7 @@ milestone becomes a version.
 ## M5: Autumn playable
 
 - [ ] Riding, quests, races, saving and loading work
+- [ ] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
 - [ ] A comparison with the original shows no difference in the physics
 
 ## M6: All four games

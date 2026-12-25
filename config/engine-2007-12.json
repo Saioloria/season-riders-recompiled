@@ -10,5 +10,8 @@
   "known_differences": {
     "0x005626C3": "reads the x87 exception flags, which the translated code does not keep",
     "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads"
+  },
+  "addresses": {
+    "fullscreen": "0x00594180"
   }
 }

@@ -7,5 +7,6 @@
   "image_base": "0x00400000",
   "entry_point": "0x0055BC9F",
   "extra_entries": [],
-  "known_differences": {}
+  "known_differences": {},
+  "addresses": {}
 }

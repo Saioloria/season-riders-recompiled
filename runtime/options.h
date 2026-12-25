@@ -1,0 +1,24 @@
+#ifndef SR_OPTIONS_H
+#define SR_OPTIONS_H
+
+#include <stdbool.h>
+#include <windows.h>
+
+typedef struct {
+    char game[MAX_PATH];
+    char exe[MAX_PATH];
+    char user[MAX_PATH];
+    char log[MAX_PATH];
+    char shot[MAX_PATH];
+    char disc[MAX_PATH];
+    unsigned seconds;
+    bool windowed;
+    bool version;
+} options_t;
+
+extern options_t options;
+
+bool options_parse(int argc, char **argv);
+void options_usage(void);
+
+#endif

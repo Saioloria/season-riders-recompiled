@@ -36,8 +36,8 @@ Each game lands in `orig/<game>/`. The tool recognises the game and the form of 
 |---|---|
 | `PXStudioEngine.exe` | the executable from the CD |
 | `PXStudioEngine.patched.exe` | the patched executable, if there was one next to the ISO |
-| `data.csa`, `init.txt` | game data and title |
-| `Word.pxw` | the English texts |
+| `data.csa`, `init.txt`, `*.ico` | game data, title and icon. The CD form looks for the icon on the disc |
+| `Data/` | texts and help in English, where the game looks for them |
 | `languages/<code>/` | texts and help in each language |
 
 An installed game holds only one language, so the tool lists the others as missing.
@@ -48,12 +48,14 @@ An installed game holds only one language, so the tool lists the others as missi
 make lift                         # ENGINE=2007-12 is the default
 ```
 
-`tools/lift.py` drives pcrecomp and writes everything to `gen/<engine>/`:
+`tools/lift.py` drives pcrecomp and translates both forms of the executable, into `gen/<engine>/` and
+`gen/<engine>-patched/`:
 
 | File | Content |
 |---|---|
 | `functions.json` | all functions the analysis found. It is reused until the executable or the entry points change |
 | `src/` | the translated code, one C function for each function of the game |
+| `src/engine_info.c` | hash, entry point and addresses from `config/` for the runtime |
 | `report.json` | errors, instructions without a translation, and gaps in the code |
 
 The command fails if a function has an error or an instruction has no translation. A function the analysis missed goes
@@ -64,11 +66,32 @@ into `extra_entries` in `config/engine-<version>.json`.
 ```powershell
 make build                        # RELEASE=1 for the optimised program
 make test
-make run
 ```
 
-The program is always 32 bit, like the games. CMake comes from the `PATH` or from Visual Studio. Translated engines are
-built as libraries if `gen/` has them.
+The program is always 32 bit, like the games. CMake comes from the `PATH` or from Visual Studio. There is one program for
+each engine build and form in `gen/`, for example `season-riders-2007-12-patched.exe`. It accepts only the executable it
+was made from. `--help` lists its options.
+
+`make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
+
+## Test runs
+
+```powershell
+make smoke                        # GAME=autumn
+```
+
+`--seconds N` turns a start into a test run. It uses a hidden desktop, simulated input and no sound, answers message boxes
+with Cancel and stops after N seconds. Without a hidden desktop it does not start. `make smoke` runs the CD form without
+and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
+in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
+
+| File in `runtime/` | Task |
+|---|---|
+| `main.c` | start, check of the executable, stop at unknown addresses and crashes |
+| `imports.c` | Windows functions the game gets from us instead |
+| `direct3d.c` | device creation, pictures of the frames |
+| `watch.c` | end of a test run |
+| `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |
 
 ## Check the translation
 

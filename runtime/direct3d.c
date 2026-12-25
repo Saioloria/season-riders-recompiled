@@ -1,0 +1,183 @@
+#define COBJMACROS
+#include "direct3d.h"
+
+#include <d3d9.h>
+#include <stdio.h>
+
+#include "log.h"
+#include "options.h"
+
+static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
+                                           IDirect3DDevice9 **);
+static HRESULT(WINAPI *real_present)(IDirect3DDevice9 *, const RECT *, const RECT *, HWND, const RGNDATA *);
+static HRESULT(WINAPI *real_create_texture)(IDirect3DDevice9 *, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL,
+                                            IDirect3DTexture9 **, HANDLE *);
+static HRESULT(WINAPI *real_create_vertices)(IDirect3DDevice9 *, UINT, DWORD, DWORD, D3DPOOL,
+                                             IDirect3DVertexBuffer9 **, HANDLE *);
+static HRESULT(WINAPI *real_create_indices)(IDirect3DDevice9 *, UINT, DWORD, D3DFORMAT, D3DPOOL,
+                                            IDirect3DIndexBuffer9 **, HANDLE *);
+static const char *volatile picture_path;
+static volatile LONG frames;
+
+static void replace(void **slot, void *function, void **original)
+{
+    DWORD protection;
+    if (*slot == function || !VirtualProtect(slot, sizeof *slot, PAGE_EXECUTE_READWRITE, &protection))
+        return;
+    *original = *slot;
+    *slot = function;
+    VirtualProtect(slot, sizeof *slot, protection, &protection);
+}
+
+static bool write_bmp(const char *path, const D3DSURFACE_DESC *description, const D3DLOCKED_RECT *pixels)
+{
+    LONG width = (LONG)description->Width, height = (LONG)description->Height;
+    DWORD size = (DWORD)(width * height * 4);
+    BITMAPINFOHEADER info = {sizeof info, width, -height, 1, 32, BI_RGB};
+    BITMAPFILEHEADER header = {0x4D42, sizeof header + sizeof info + size, 0, 0, sizeof header + sizeof info};
+    FILE *file;
+    if (fopen_s(&file, path, "wb"))
+        return false;
+    fwrite(&header, sizeof header, 1, file);
+    fwrite(&info, sizeof info, 1, file);
+    for (LONG y = 0; y < height; y++)
+        fwrite((const char *)pixels->pBits + y * pixels->Pitch, 4, (size_t)width, file);
+    return !fclose(file);
+}
+
+static void save_picture(IDirect3DDevice9 *device, const char *path)
+{
+    IDirect3DSurface9 *target = NULL, *copy = NULL;
+    D3DSURFACE_DESC description = {0};
+    D3DLOCKED_RECT pixels = {0};
+    HRESULT result = IDirect3DDevice9_GetBackBuffer(device, 0, 0, D3DBACKBUFFER_TYPE_MONO, &target);
+    if (SUCCEEDED(result))
+        result = IDirect3DSurface9_GetDesc(target, &description);
+    if (SUCCEEDED(result))
+        result = IDirect3DDevice9_CreateOffscreenPlainSurface(device, description.Width, description.Height,
+                                                              description.Format, D3DPOOL_SYSTEMMEM, &copy, NULL);
+    if (SUCCEEDED(result))
+        result = IDirect3DDevice9_GetRenderTargetData(device, target, copy);
+    if (SUCCEEDED(result))
+        result = IDirect3DSurface9_LockRect(copy, &pixels, NULL, D3DLOCK_READONLY);
+    if (SUCCEEDED(result)) {
+        bool written = write_bmp(path, &description, &pixels);
+        log_line("picture %s: %s, %ux%u, format %u", path, written ? "ok" : "not written", description.Width,
+                 description.Height, description.Format);
+        IDirect3DSurface9_UnlockRect(copy);
+    } else {
+        log_line("no picture: %08lX", result);
+    }
+    if (copy)
+        IDirect3DSurface9_Release(copy);
+    if (target)
+        IDirect3DSurface9_Release(target);
+}
+
+static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, const RECT *target, HWND window,
+                              const RGNDATA *region)
+{
+    const char *path = picture_path;
+    if (path) {
+        save_picture(device, path);
+        picture_path = NULL;
+    }
+    HRESULT result = real_present(device, source, target, window, region);
+    LONG count = InterlockedIncrement(&frames);
+    if (count == 1)
+        log_line("first frame: %08lX", result);
+    return result;
+}
+
+static void replace_managed(DWORD *usage, D3DPOOL *pool)
+{
+    if (*pool == D3DPOOL_MANAGED) {
+        *pool = D3DPOOL_DEFAULT;
+        *usage |= D3DUSAGE_DYNAMIC;
+    }
+}
+
+static HRESULT check(const char *what, HRESULT result, D3DPOOL pool, DWORD usage)
+{
+    if (FAILED(result))
+        log_line("%s failed: %08lX, pool %d, usage %08lX", what, result, pool, usage);
+    return result;
+}
+
+static HRESULT WINAPI create_texture(IDirect3DDevice9 *device, UINT width, UINT height, UINT levels, DWORD usage,
+                                     D3DFORMAT format, D3DPOOL pool, IDirect3DTexture9 **texture, HANDLE *shared)
+{
+    replace_managed(&usage, &pool);
+    return check("texture", real_create_texture(device, width, height, levels, usage, format, pool, texture, shared),
+                 pool, usage);
+}
+
+static HRESULT WINAPI create_vertices(IDirect3DDevice9 *device, UINT length, DWORD usage, DWORD format, D3DPOOL pool,
+                                      IDirect3DVertexBuffer9 **buffer, HANDLE *shared)
+{
+    replace_managed(&usage, &pool);
+    return check("vertex buffer", real_create_vertices(device, length, usage, format, pool, buffer, shared), pool,
+                 usage);
+}
+
+static HRESULT WINAPI create_indices(IDirect3DDevice9 *device, UINT length, DWORD usage, D3DFORMAT format,
+                                     D3DPOOL pool, IDirect3DIndexBuffer9 **buffer, HANDLE *shared)
+{
+    replace_managed(&usage, &pool);
+    return check("index buffer", real_create_indices(device, length, usage, format, pool, buffer, shared), pool,
+                 usage);
+}
+
+static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags,
+                                    D3DPRESENT_PARAMETERS *parameters, IDirect3DDevice9 **device)
+{
+    log_line("Direct3D device: %ux%u, format %u, %s, flags %08lX, interval %08X", parameters->BackBufferWidth,
+             parameters->BackBufferHeight, parameters->BackBufferFormat,
+             parameters->Windowed ? "window" : "fullscreen", flags, parameters->PresentationInterval);
+    HRESULT result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
+    log_line("Direct3D device: %08lX", result);
+    if (SUCCEEDED(result)) {
+        IDirect3DDevice9Vtbl *table = (*device)->lpVtbl;
+        replace((void **)&table->Present, (void *)(ULONG_PTR)present, (void **)&real_present);
+        if (options.seconds) {
+            replace((void **)&table->CreateTexture, (void *)(ULONG_PTR)create_texture, (void **)&real_create_texture);
+            replace((void **)&table->CreateVertexBuffer, (void *)(ULONG_PTR)create_vertices,
+                    (void **)&real_create_vertices);
+            replace((void **)&table->CreateIndexBuffer, (void *)(ULONG_PTR)create_indices,
+                    (void **)&real_create_indices);
+        }
+    }
+    return result;
+}
+
+void *WINAPI direct3d_create(UINT version)
+{
+    IDirect3D9 *direct3d = NULL;
+    if (options.seconds) {
+        IDirect3D9Ex *extended = NULL;
+        HRESULT result = Direct3DCreate9Ex(version, &extended);
+        if (FAILED(result))
+            log_line("Direct3DCreate9Ex: %08lX", result);
+        direct3d = (IDirect3D9 *)extended;
+    } else {
+        direct3d = Direct3DCreate9(version);
+    }
+    if (direct3d)
+        replace((void **)&direct3d->lpVtbl->CreateDevice, (void *)(ULONG_PTR)create_device,
+                (void **)&real_create_device);
+    return direct3d;
+}
+
+void direct3d_request_picture(const char *path)
+{
+    picture_path = path;
+    for (int i = 0; i < 40 && picture_path; i++)
+        Sleep(50);
+    if (picture_path)
+        log_line("no picture: the game shows no frames");
+}
+
+unsigned direct3d_frames(void)
+{
+    return (unsigned)frames;
+}
