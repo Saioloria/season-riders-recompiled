@@ -1,0 +1,83 @@
+import argparse
+import shutil
+import struct
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+import unpack
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def program(game, form, configuration):
+    _, games = unpack.load_config(ROOT / "config")
+    engine = games[game]["engine"].removeprefix("engine-")
+    name = f"season-riders-{engine}" + ("-patched" if form == "patched" else "")
+    return ROOT / "build" / "x86" / configuration / f"{name}.exe"
+
+
+def convert_picture(path):
+    data = path.read_bytes()
+    width, height = struct.unpack_from("<ii", data, 18)
+    offset = struct.unpack_from("<I", data, 10)[0]
+    rows = bytearray()
+    for y in range(-height):
+        row = data[offset + y * width * 4:offset + (y + 1) * width * 4]
+        pixels = bytearray(width * 3)
+        pixels[0::3], pixels[1::3], pixels[2::3] = row[2::4], row[1::4], row[0::4]
+        rows += b"\0" + pixels
+
+    def chunk(kind, content):
+        return struct.pack(">I", len(content)) + kind + content + struct.pack(">I", zlib.crc32(kind + content))
+
+    target = path.with_suffix(".png")
+    target.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, -height, 8, 2, 0, 0, 0))
+                       + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b""))
+    path.unlink()
+    return target
+
+
+def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False):
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in ("shots", *(() if keep_user else ("user",))):
+        shutil.rmtree(folder / old, ignore_errors=True)
+    source = ROOT / "orig" / game
+    command = [program(game, form, configuration), "--game", source, "--user", folder / "user", "--windowed",
+               "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
+    if script:
+        command += ["--script", script]
+    if disc:
+        command += ["--disc", source]
+    try:
+        code = subprocess.run([str(part) for part in command], capture_output=True, timeout=seconds + 60).returncode
+    except subprocess.TimeoutExpired:
+        code = None
+    log = folder / "log.txt"
+    pictures = [convert_picture(path) for path in sorted(folder.glob("shots/*.bmp"))]
+    return code, log.read_text(encoding="utf-8", errors="replace") if log.exists() else "", pictures
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Play a script in a hidden test run and save its pictures.")
+    parser.add_argument("script", type=Path, nargs="?")
+    parser.add_argument("--game", default="autumn")
+    parser.add_argument("--form", choices=("cd", "patched"), default="patched")
+    parser.add_argument("--seconds", type=int, default=30)
+    parser.add_argument("--folder", type=Path)
+    parser.add_argument("--release", action="store_true")
+    parser.add_argument("--keep-user", action="store_true", help="keep the saved games of the last run")
+    arguments = parser.parse_args()
+    name = arguments.script.stem if arguments.script else "plain"
+    folder = (arguments.folder or ROOT / "build" / "play" / arguments.game / name).resolve()
+    code, log, pictures = play(arguments.game, arguments.form, folder, arguments.seconds,
+                               arguments.script and arguments.script.resolve(), arguments.form == "cd",
+                               "Release" if arguments.release else "Debug", arguments.keep_user)
+    print(log)
+    print(f"exit code {code}, pictures in {folder / 'shots'}: {', '.join(p.name for p in pictures) or 'none'}")
+    return 1 if code is None else code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

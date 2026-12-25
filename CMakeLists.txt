@@ -21,7 +21,7 @@ target_include_directories(native32 PUBLIC ${PCRECOMP_DIR}/runtime/native32 ${PC
 target_compile_options(native32 PRIVATE /w)
 
 add_library(runtime STATIC
-  runtime/direct3d.c runtime/hash.c runtime/imports.c runtime/log.c runtime/main.c runtime/options.c runtime/watch.c)
+  runtime/direct3d.c runtime/hash.c runtime/imports.c runtime/log.c runtime/main.c runtime/options.c runtime/test_run.c)
 target_include_directories(runtime PUBLIC runtime)
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)

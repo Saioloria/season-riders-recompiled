@@ -22,51 +22,54 @@ static bool take_path(const char *text, char *out)
 
 void options_usage(void)
 {
-    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--log FILE] [--seconds N [--shot FILE] [--disc FOLDER]]\n"
+    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--log FILE]\n"
+          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window\n"
           "  --log       write the log to a file\n"
           "  --seconds   test run on a hidden desktop: no sound, no real mouse or keyboard, stops after N seconds\n"
-          "  --shot      picture of the window at the end of a test run, as BMP\n"
+          "  --script    what to do in a test run, see docs/development.md\n"
+          "  --shots     folder for the pictures of a test run\n"
           "  --disc      files of the game's disc, shown to a test run as a CD drive\n"
           "  --version   print the version\n",
           stderr);
 }
 
+typedef struct {
+    const char *name;
+    char *value;
+    bool test_only;
+} path_option_t;
+
 bool options_parse(int argc, char **argv)
 {
+    const path_option_t paths[] = {
+        {"--game", options.game, false}, {"--user", options.user, false},     {"--log", options.log, false},
+        {"--shots", options.shots, true}, {"--script", options.script, true}, {"--disc", options.disc, true},
+    };
+    const char *test_option = NULL;
     for (int i = 1; i < argc; i++) {
         const char *name = argv[i];
         const char *value = i + 1 < argc ? argv[i + 1] : NULL;
+        const path_option_t *path = NULL;
+        for (size_t k = 0; k < sizeof paths / sizeof paths[0]; k++)
+            if (!strcmp(name, paths[k].name))
+                path = &paths[k];
         if (!strcmp(name, "--help"))
             return false;
         if (!strcmp(name, "--version")) {
             options.version = true;
         } else if (!strcmp(name, "--windowed")) {
             options.windowed = true;
-        } else if (value && !strcmp(name, "--game")) {
-            if (!take_path(value, options.game))
-                return false;
-            i++;
-        } else if (value && !strcmp(name, "--user")) {
-            if (!take_path(value, options.user))
-                return false;
-            i++;
-        } else if (value && !strcmp(name, "--log")) {
-            if (!take_path(value, options.log))
-                return false;
-            i++;
-        } else if (value && !strcmp(name, "--shot")) {
-            if (!take_path(value, options.shot))
-                return false;
-            i++;
-        } else if (value && !strcmp(name, "--disc")) {
-            if (!take_path(value, options.disc))
-                return false;
-            i++;
         } else if (value && !strcmp(name, "--seconds")) {
             options.seconds = strtoul(value, NULL, 10);
+            i++;
+        } else if (value && path) {
+            if (!take_path(value, path->value))
+                return false;
+            if (path->test_only)
+                test_option = name;
             i++;
         } else {
             fprintf(stderr, "unknown option or missing value: %s\n", name);
@@ -75,8 +78,8 @@ bool options_parse(int argc, char **argv)
     }
     if (options.version)
         return true;
-    if (options.disc[0] && !options.seconds) {
-        fputs("--disc works only in a test run\n", stderr);
+    if (test_option && !options.seconds) {
+        fprintf(stderr, "%s works only in a test run\n", test_option);
         return false;
     }
     if (!options.game[0]) {

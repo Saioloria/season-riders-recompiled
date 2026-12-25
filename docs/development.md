@@ -85,12 +85,30 @@ with Cancel and stops after N seconds. Without a hidden desktop it does not star
 and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
+A script plays the game in a test run:
+
+```powershell
+.venv\Scripts\python tools\play.py tests\scripts\new-game.txt --seconds 40
+```
+
+Each line has the time in seconds since the start, a command and its values. Pictures and the log go to `build/play/`.
+
+| Command | Effect |
+|---|---|
+| `move X Y` | puts the pointer at X, Y in the window |
+| `drag X Y` | moves the mouse by X, Y |
+| `click`, `down`, `up` | left mouse button, with `1` the right one |
+| `key CODE [MS]` | presses a key for 100 or MS milliseconds. CODE is a DirectInput code such as `0x1C` for Enter |
+| `press CODE`, `release CODE` | holds a key down and lets it go |
+| `type TEXT` | types text |
+| `shot NAME` | saves a picture |
+
 | File in `runtime/` | Task |
 |---|---|
 | `main.c` | start, check of the executable, stop at unknown addresses and crashes |
 | `imports.c` | Windows functions the game gets from us instead |
 | `direct3d.c` | device creation, pictures of the frames |
-| `watch.c` | end of a test run |
+| `test_run.c` | scripts and the end of a test run |
 | `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |
 
 ## Check the translation

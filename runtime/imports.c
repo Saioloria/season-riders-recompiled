@@ -94,12 +94,6 @@ static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI set_exception_filter(LPTOP_LEVEL_EXCE
     return NULL;
 }
 
-static BOOL WINAPI set_cursor(int x, int y)
-{
-    native32_input_cursor(x, y);
-    return TRUE;
-}
-
 static VOID WINAPI exit_process(UINT code)
 {
     log_line("the game ended with code %u", code);
@@ -124,6 +118,4 @@ void imports_install(void)
     redirect("SetUnhandledExceptionFilter", (FARPROC)set_exception_filter);
     redirect("Direct3DCreate9", (FARPROC)direct3d_create);
     redirect("ExitProcess", (FARPROC)exit_process);
-    if (options.seconds)
-        redirect("SetCursorPos", (FARPROC)set_cursor);
 }

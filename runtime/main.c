@@ -9,7 +9,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
-#include "watch.h"
+#include "test_run.h"
 
 #define GUEST_STACK (64u << 20)
 
@@ -121,8 +121,8 @@ int main(int argc, char **argv)
         }
         MEM32(engine_info.fullscreen) = 0;
     }
-    if (options.seconds)
-        watch_start(options.seconds, options.shot);
+    if (options.seconds && !test_run_start())
+        return 1;
     HANDLE thread = CreateThread(NULL, GUEST_STACK, run_game, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (!thread) {
         log_line("cannot start the thread of the game");

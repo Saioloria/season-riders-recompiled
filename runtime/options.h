@@ -9,7 +9,8 @@ typedef struct {
     char exe[MAX_PATH];
     char user[MAX_PATH];
     char log[MAX_PATH];
-    char shot[MAX_PATH];
+    char shots[MAX_PATH];
+    char script[MAX_PATH];
     char disc[MAX_PATH];
     unsigned seconds;
     bool windowed;
