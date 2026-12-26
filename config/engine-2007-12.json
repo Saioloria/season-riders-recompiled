@@ -12,9 +12,20 @@
     "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads"
   },
   "addresses": {
-    "fullscreen": "0x00594180"
+    "fullscreen": "0x00594180",
+    "engine_object": "0x005AE490",
+    "find_object": "0x00427000",
+    "horse_obeys": "0x00450160",
+    "pointer": "0x005BA040",
+    "pointer_base": "0x005B72E0"
   },
   "hooks": {
-    "animate": "0x004E7850"
+    "animate": "0x004E7850",
+    "action_value": "0x0041C5D0",
+    "action_pressed": "0x0041C5E0",
+    "action_released": "0x0041C5F0",
+    "horse_input": "0x00450500",
+    "walk_input": "0x00480FA0",
+    "pointer_shown": "0x00410B50"
   }
 }

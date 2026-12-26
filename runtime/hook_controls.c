@@ -1,0 +1,255 @@
+#include <math.h>
+#include <windows.h>
+
+#include "engine_info.h"
+#include "gamepad.h"
+#include "hooks.h"
+#include "log.h"
+#include "native32.h"
+#include "options.h"
+#include "pad_state.h"
+#include "pointer.h"
+
+#define ACTION_SIDE 0x00
+#define ACTION_FORWARD 0x01
+#define ACTION_CAMERA_X 0x02
+#define ACTION_CAMERA_Y 0x03
+#define ACTION_MENU 0x08
+#define ACTION_CAMERA_ON 0x81
+#define ACTION_SPRINT 0x129
+#define ACTION_BRAKE 0x12C
+#define ACTION_JUMP 0x138
+
+#define HORSE_STEERING 0x74
+#define HORSE_PAUSED 0x84
+#define HORSE_STATE 0xD8
+#define HORSE_TARGET_SPEED 0xE8
+#define HORSE_SLOWEST 0x198
+#define HORSE_FASTEST 0x19C
+#define HORSE_STANDS 0
+#define HORSE_REVERSES 6
+#define HORSE_JUMPS 7
+#define HORSE_BRAKES 10
+#define HORSE_BRAKES_HARD 11
+
+#define WALKER_SIDE 0xAC
+#define WALKER_FORWARD 0xB0
+#define WALKER_CAMERA_X 0xB4
+#define WALKER_CAMERA_Y 0xB8
+#define WALKER_WALK_TIME 0xC8
+#define WALKER_CAMERA_FOLLOWS 0x3E8
+#define HORSE_CAMERA_REST 0x210
+
+#define WALK_STICK 0.5f
+#define SPRINT_STICK 0.4f
+#define REVERSE_SPEED 20.0f
+#define STEERING_RATE 5.0f
+#define SPEED_RATE 70.0f
+#define CAMERA_TILT 0.35f
+#define WORLD_TIMEOUT 200
+
+static bool in_horse_input, in_walk_input;
+static uint32_t walker;
+
+static float *field(uint32_t object, uint32_t offset)
+{
+    return (float *)(uintptr_t)(object + offset);
+}
+
+static float approach(float value, float target, float step)
+{
+    return fabsf(target - value) <= step ? target : value + copysignf(step, target - value);
+}
+
+static float walk_scale(void)
+{
+    float amount = hypotf(pad_state.move_x, pad_state.move_y);
+    if (!in_walk_input)
+        return 1.0f;
+    return pad_state.sprint && amount > SPRINT_STICK ? WALK_STICK / amount : WALK_STICK;
+}
+
+static float stick_value(uint32_t action)
+{
+    switch (action) {
+    case ACTION_SIDE:
+        return pad_state.move_x * walk_scale();
+    case ACTION_FORWARD:
+        return pad_state.move_y * walk_scale();
+    case ACTION_CAMERA_X:
+        return pad_state.camera_x;
+    case ACTION_CAMERA_Y:
+        return pad_state.camera_y * CAMERA_TILT;
+    case ACTION_CAMERA_ON:
+        return !in_horse_input && (pad_state.camera_x != 0.0f || pad_state.camera_y != 0.0f) ? 1.0f : 0.0f;
+    case ACTION_SPRINT:
+        return in_walk_input && pad_state.sprint ? 1.0f : 0.0f;
+    default:
+        return 0.0f;
+    }
+}
+
+static void report_walk(void)
+{
+    static DWORD last;
+    if (GetTickCount() - last < 500)
+        return;
+    last = GetTickCount();
+    log_line("walk: move %.2f %.2f, sprint %d, time %.2f, follows %u, camera %.2f %.2f, controller %d",
+             *field(walker, WALKER_SIDE), *field(walker, WALKER_FORWARD), pad_state.sprint,
+             *field(walker, WALKER_WALK_TIME), MEM32(walker + WALKER_CAMERA_FOLLOWS), *field(walker, WALKER_CAMERA_X),
+             *field(walker, WALKER_CAMERA_Y), pad_state.in_use);
+}
+
+void hook_action_value(void)
+{
+    uint32_t action = MEM32(g_esp + 8);
+    lifted_action_value();
+    if (!options.original) {
+        pad_state.world_seen = GetTickCount();
+        if (action == ACTION_CAMERA_ON)
+            pointer_camera(X87_ST[0] != 0.0);
+        X87_ST[0] += stick_value(action);
+    }
+}
+
+static void release_camera(uint32_t object, uint32_t action)
+{
+    if (!options.original && walker && object == walker && action == ACTION_CAMERA_ON)
+        MEM32(walker + WALKER_CAMERA_FOLLOWS) = 0;
+}
+
+void hook_action_pressed(void)
+{
+    uint32_t action = MEM32(g_esp + 8), object = g_ecx;
+    lifted_action_pressed();
+    release_camera(object, action);
+    if (options.original)
+        return;
+    if ((action == ACTION_JUMP && pad_state.jump == 1) || (action == ACTION_BRAKE && pad_state.brake == 1) ||
+        (action == ACTION_MENU && pad_state.menu == 1))
+        g_eax = 1;
+}
+
+void hook_action_released(void)
+{
+    uint32_t action = MEM32(g_esp + 8), object = g_ecx;
+    lifted_action_released();
+    release_camera(object, action);
+    if (!options.original && action == ACTION_MENU && pad_state.menu == 1)
+        g_eax = 1;
+}
+
+static bool may_change_speed(uint32_t horse)
+{
+    if (MEM32(horse + HORSE_PAUSED) || !engine_info.horse_obeys)
+        return false;
+    g_ecx = horse;
+    native32_call_guest(engine_info.horse_obeys, 0, NULL);
+    return g_eax != 0;
+}
+
+static float wanted_speed(uint32_t horse, float speed)
+{
+    uint32_t state = MEM32(horse + HORSE_STATE);
+    if (pad_state.move_y > 0.0f)
+        return pad_state.move_y * *field(horse, HORSE_FASTEST);
+    if (pad_state.move_y < -0.5f && speed <= 0.0f && (state == HORSE_STANDS || state == HORSE_REVERSES))
+        return pad_state.move_y * REVERSE_SPEED;
+    return 0.0f;
+}
+
+static void vibrate(uint32_t horse)
+{
+    static uint32_t last_horse, last_state;
+    uint32_t state = MEM32(horse + HORSE_STATE);
+    if (horse == last_horse && state != last_state) {
+        if (state == HORSE_JUMPS)
+            gamepad_vibrate(0.15f, 0.35f, 120);
+        else if (last_state == HORSE_JUMPS)
+            gamepad_vibrate(0.7f, 0.4f, 200);
+        else if (state == HORSE_BRAKES || state == HORSE_BRAKES_HARD)
+            gamepad_vibrate(0.35f, 0.2f, 250);
+    }
+    last_horse = horse;
+    last_state = state;
+}
+
+static void report(uint32_t horse)
+{
+    static DWORD last;
+    if (GetTickCount() - last < 500)
+        return;
+    last = GetTickCount();
+    log_line("horse: state %u, paused %u, target speed %.1f of %.1f, steering %.2f, stick %.2f %.2f",
+             MEM32(horse + HORSE_STATE), MEM32(horse + HORSE_PAUSED), *field(horse, HORSE_TARGET_SPEED),
+             *field(horse, HORSE_FASTEST), *field(horse, HORSE_STEERING), pad_state.move_x, pad_state.move_y);
+}
+
+void hook_walk_input(void)
+{
+    walker = g_ecx;
+    if (options.original) {
+        lifted_walk_input();
+        return;
+    }
+    in_walk_input = true;
+    lifted_walk_input();
+    in_walk_input = false;
+    *field(walker, WALKER_WALK_TIME) = 0.0f;
+    if (options.seconds)
+        report_walk();
+}
+
+void hook_pointer_shown(void)
+{
+    lifted_pointer_shown();
+    if (!options.original && pad_state.in_use && GetTickCount() - pad_state.world_seen < WORLD_TIMEOUT)
+        g_eax = 0;
+}
+
+void hook_horse_input(void)
+{
+    static bool riding_by_stick;
+    static float ride_speed;
+    static LARGE_INTEGER frequency, last;
+    LARGE_INTEGER now;
+    uint32_t horse = g_ecx;
+    pad_state.ridden_seen = GetTickCount();
+    if (options.original) {
+        lifted_horse_input();
+        return;
+    }
+    if (!frequency.QuadPart)
+        QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&now);
+    float seconds = (float)min((double)(now.QuadPart - last.QuadPart) / (double)frequency.QuadPart, 0.1);
+    last = now;
+    float steering = *field(horse, HORSE_STEERING);
+    if (pad_state.move_y != 0.0f && !riding_by_stick) {
+        riding_by_stick = true;
+        ride_speed = *field(horse, HORSE_TARGET_SPEED);
+    }
+    if (pad_state.brake)
+        ride_speed = 0.0f;
+    bool obeys = riding_by_stick && !pad_state.brake && may_change_speed(horse);
+    if (obeys)
+        ride_speed = approach(ride_speed, wanted_speed(horse, ride_speed), SPEED_RATE * seconds);
+    g_ecx = horse;
+    in_horse_input = true;
+    lifted_horse_input();
+    in_horse_input = false;
+    if (obeys) {
+        ride_speed = max(*field(horse, HORSE_SLOWEST), min(ride_speed, *field(horse, HORSE_FASTEST)));
+        *field(horse, HORSE_TARGET_SPEED) = ride_speed;
+        if (pad_state.move_y == 0.0f && ride_speed == 0.0f)
+            riding_by_stick = false;
+    }
+    if (pad_state.move_x != 0.0f)
+        *field(horse, HORSE_STEERING) = approach(steering, pad_state.move_x, STEERING_RATE * seconds);
+    if (pad_state.camera_x != 0.0f || pad_state.camera_y != 0.0f)
+        *field(horse, HORSE_CAMERA_REST) = 0.0f;
+    vibrate(horse);
+    if (options.seconds)
+        report(horse);
+}

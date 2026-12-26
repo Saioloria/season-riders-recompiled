@@ -8,10 +8,12 @@
 #include <string.h>
 
 #include "controls.h"
+#include "engine.h"
 #include "engine_info.h"
 #include "gamepad.h"
 #include "log.h"
 #include "options.h"
+#include "pointer.h"
 #include "vtable.h"
 
 static HRESULT(WINAPI *real_create_device)(IDirectInput8A *, REFGUID, IDirectInputDevice8A **, IUnknown *);
@@ -22,9 +24,6 @@ static IDirectInputDevice8A *keyboard;
 static HWND game_window;
 static SDL_Window *window;
 static volatile bool test_keys[SDL_SCANCODE_COUNT];
-static volatile LONG test_x, test_y;
-static POINT test_cursor;
-static float pointer_x, pointer_y;
 static SDL_Joystick *test_pad;
 
 static void read_keyboard(bool *pressed)
@@ -57,16 +56,17 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
         if (FAILED(result))
             return result;
     }
+    engine_run_queue();
+    pointer_check_buttons();
     read_keyboard(pressed);
-    controls_read(pressed, &controls);
+    controls_read(pressed, pointer_focused(), &controls);
     if (window)
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)
         ((BYTE *)data)[i] |= controls.keys[i];
     press_button(controls.click, &clicking, WM_LBUTTONDOWN, MK_LBUTTON);
     press_button(controls.camera, &turning, WM_RBUTTONDOWN, MK_RBUTTON);
-    pointer_x += controls.pointer_x;
-    pointer_y += controls.pointer_y;
+    pointer_push(controls.pointer_x, controls.pointer_y);
     return DI_OK;
 }
 
@@ -79,6 +79,7 @@ static HRESULT WINAPI acquire(IDirectInputDevice8A *device)
 static void start_sdl(HWND handle)
 {
     game_window = handle;
+    pointer_use_window(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     controls_load();
     gamepad_start();
@@ -90,6 +91,8 @@ static void start_sdl(HWND handle)
     SDL_SetPointerProperty(properties, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, handle);
     window = SDL_CreateWindowWithProperties(properties);
     SDL_DestroyProperties(properties);
+    if (window)
+        SDL_HideCursor();
     if (window)
         log_line("SDL reads the keyboard of the game's window (%s)", SDL_GetCurrentVideoDriver());
     else
@@ -140,42 +143,10 @@ HRESULT WINAPI input_create(HINSTANCE instance, DWORD version, const GUID *inter
     return result;
 }
 
-BOOL WINAPI input_cursor(POINT *point)
-{
-    if (options.seconds) {
-        test_cursor.x += InterlockedExchange(&test_x, 0);
-        test_cursor.y += InterlockedExchange(&test_y, 0);
-        *point = test_cursor;
-    } else if (!GetCursorPos(point)) {
-        return FALSE;
-    }
-    int x = (int)pointer_x, y = (int)pointer_y;
-    pointer_x -= (float)x;
-    pointer_y -= (float)y;
-    point->x += x;
-    point->y += y;
-    return TRUE;
-}
-
-BOOL WINAPI input_set_cursor(int x, int y)
-{
-    if (!options.seconds)
-        return SetCursorPos(x, y);
-    test_cursor.x = x;
-    test_cursor.y = y;
-    return TRUE;
-}
-
 void input_test_key(int code, bool down)
 {
     test_keys[controls_scancode(code)] = down;
     test_keys[SDL_SCANCODE_UNKNOWN] = false;
-}
-
-void input_test_mouse(int x, int y)
-{
-    InterlockedAdd(&test_x, x);
-    InterlockedAdd(&test_y, y);
 }
 
 bool input_test_pad(const char *name, float value)

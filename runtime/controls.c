@@ -3,13 +3,16 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <windows.h>
 
 #include "gamepad.h"
 #include "log.h"
 #include "options.h"
+#include "pad_state.h"
 
 #define BINDINGS 4
 #define POINTER_SPEED 1100.0f
+#define WORLD_TIMEOUT 150
 
 typedef struct {
     const char *name;
@@ -25,25 +28,27 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { CLICK = 13, CAMERA, FUNCTIONS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, FUNCTIONS };
+
+pad_state_t pad_state;
+static bool swap_sticks;
 
 static function_t functions[FUNCTIONS] = {
-    {"forward", 0x11, "W", "left_stick_up, dpad_up", {0}, {0}},
-    {"back", 0x1F, "S", "left_stick_down, dpad_down", {0}, {0}},
-    {"left", 0x1E, "A", "left_stick_left, dpad_left", {0}, {0}},
-    {"right", 0x20, "D", "left_stick_right, dpad_right", {0}, {0}},
-    {"jump", 0x39, "Space", "west", {0}, {0}},
-    {"brake", 0x2D, "X", "east", {0}, {0}},
-    {"forward_2", 0xC8, "Up", "", {0}, {0}},
-    {"back_2", 0xD0, "Down", "", {0}, {0}},
-    {"left_2", 0xCB, "Left", "", {0}, {0}},
-    {"right_2", 0xCD, "Right", "", {0}, {0}},
-    {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},
-    {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
-    {"menu", 0x01, "Escape", "start", {0}, {0}},
-    {"click", 0, "", "south, right_trigger", {0}, {0}},
-    {"camera", 0, "", "left_trigger", {0}, {0}},
+    {"forward", 0x11, "W", "", {0}, {0}},         {"back", 0x1F, "S", "", {0}, {0}},
+    {"left", 0x1E, "A", "", {0}, {0}},            {"right", 0x20, "D", "", {0}, {0}},
+    {"jump", 0x39, "Space", "east", {0}, {0}},    {"brake", 0x2D, "X", "right_trigger", {0}, {0}},
+    {"forward_2", 0xC8, "Up", "", {0}, {0}},      {"back_2", 0xD0, "Down", "", {0}, {0}},
+    {"left_2", 0xCB, "Left", "", {0}, {0}},       {"right_2", 0xCD, "Right", "", {0}, {0}},
+    {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},   {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
+    {"menu", 0x01, "Escape", "start", {0}, {0}},  {"click", 0, "", "south", {0}, {0}},
+    {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "left_trigger", {0}, {0}},
 };
+
+static bool has_button(int function)
+{
+    return function == JUMP || function == BRAKE || function == MENU || function == CLICK ||
+           function == SPRINT;
+}
 
 static const key_pair_t key_pairs[] = {
     {0x01, SDL_SCANCODE_ESCAPE}, {0x02, SDL_SCANCODE_1}, {0x03, SDL_SCANCODE_2}, {0x04, SDL_SCANCODE_3},
@@ -136,8 +141,9 @@ static void write_defaults(const char *path)
         SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].keyboard);
     SDL_IOprintf(file, "\n[controller]\n");
     for (int i = 0; i < FUNCTIONS; i++)
-        SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].controller);
-    SDL_IOprintf(file, "vibration = %s\n", gamepad_vibration ? "on" : "off");
+        if (has_button(i))
+            SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].controller);
+    SDL_IOprintf(file, "swap_sticks = off\nvibration = on\n");
     SDL_CloseIO(file);
 }
 
@@ -153,8 +159,12 @@ static void read_line(char *line, bool controller, int number)
         gamepad_vibration = strcmp(value, "off") != 0;
         return;
     }
+    if (controller && !strcmp(line, "swap_sticks")) {
+        swap_sticks = !strcmp(value, "on");
+        return;
+    }
     for (int i = 0; i < FUNCTIONS; i++) {
-        if (strcmp(line, functions[i].name))
+        if (strcmp(line, functions[i].name) || (controller && !has_button(i)))
             continue;
         if (!bind(&functions[i], controller, value))
             log_line("controls.ini, line %d: unknown key or button in \"%s\"", number, value);
@@ -215,30 +225,73 @@ static float curve(float value)
     return value * fabsf(value);
 }
 
-void controls_read(const bool *pressed, controls_state_t *state)
+static bool any_input(const function_t *function)
+{
+    for (int k = 0; k < BINDINGS; k++)
+        if (function->inputs[k] && gamepad_pressed(function->inputs[k]))
+            return true;
+    return false;
+}
+
+static bool any_key(const function_t *function, const bool *pressed)
+{
+    for (int k = 0; k < BINDINGS; k++)
+        if (function->keys[k] && pressed[function->keys[k]])
+            return true;
+    return false;
+}
+
+static unsigned held(unsigned frames, int function)
+{
+    return any_input(&functions[function]) ? frames + 1 : 0;
+}
+
+static void read_pad(float seconds, controls_state_t *state)
+{
+    float left_x, left_y, right_x, right_y;
+    bool in_world = (uint32_t)(GetTickCount() - pad_state.world_seen) < WORLD_TIMEOUT;
+    gamepad_update();
+    gamepad_stick(swap_sticks, &left_x, &left_y);
+    gamepad_stick(!swap_sticks, &right_x, &right_y);
+    pad_state.jump = held(pad_state.jump, JUMP);
+    pad_state.brake = held(pad_state.brake, BRAKE);
+    pad_state.menu = held(pad_state.menu, MENU);
+    pad_state.sprint = any_input(&functions[SPRINT]);
+    pad_state.in_use |= gamepad_touched();
+    pad_state.move_x = left_x;
+    pad_state.move_y = -left_y;
+    pad_state.camera_x = curve(right_x);
+    pad_state.camera_y = curve(right_y);
+    float x = in_world ? 0.0f : left_x + right_x, y = in_world ? 0.0f : left_y + right_y;
+    x += (float)(gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"))) * 0.6f;
+    y += (float)(gamepad_pressed(gamepad_input("dpad_down")) - gamepad_pressed(gamepad_input("dpad_up"))) * 0.6f;
+    state->pointer_x = curve(SDL_clamp(x, -1.0f, 1.0f)) * POINTER_SPEED * seconds;
+    state->pointer_y = curve(SDL_clamp(y, -1.0f, 1.0f)) * POINTER_SPEED * seconds;
+    state->click = any_input(&functions[CLICK]);
+}
+
+void controls_read(const bool *pressed, bool focused, controls_state_t *state)
 {
     static Uint64 last;
     Uint64 now = SDL_GetTicksNS();
     float seconds = last ? SDL_min((float)(now - last) / 1e9f, 0.1f) : 0.0f;
-    float x, y;
     last = now;
     memset(state, 0, sizeof *state);
-    gamepad_update();
-    for (int i = 0; i < FUNCTIONS; i++) {
-        bool active = false;
-        for (int k = 0; k < BINDINGS; k++) {
-            active |= functions[i].keys[k] && pressed[functions[i].keys[k]];
-            active |= functions[i].inputs[k] && gamepad_pressed(functions[i].inputs[k]);
-        }
-        if (active && functions[i].game_key)
-            state->keys[functions[i].game_key] = 0x80;
-        state->click |= active && i == CLICK;
-        state->camera |= active && i == CAMERA;
+    if (!focused) {
+        pad_state = (pad_state_t){.world_seen = pad_state.world_seen, .ridden_seen = pad_state.ridden_seen,
+                                 .in_use = pad_state.in_use};
+        return;
     }
+    for (int i = 0; i < SDL_SCANCODE_COUNT; i++)
+        if (pressed[i])
+            pad_state.in_use = false;
+    read_pad(seconds, state);
+    for (int i = 0; i < FUNCTIONS; i++)
+        if (functions[i].game_key && any_key(&functions[i], pressed))
+            state->keys[functions[i].game_key] = 0x80;
+    state->click |= any_key(&functions[CLICK], pressed);
+    state->camera = any_key(&functions[CAMERA], pressed);
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
             state->keys[key_pairs[i].directinput] = 0x80;
-    gamepad_right_stick(&x, &y);
-    state->pointer_x = curve(x) * POINTER_SPEED * seconds;
-    state->pointer_y = curve(y) * POINTER_SPEED * seconds;
 }

@@ -1,0 +1,19 @@
+#ifndef SR_POINTER_H
+#define SR_POINTER_H
+
+#include <stdbool.h>
+#include <windows.h>
+
+void pointer_use_window(HWND window);
+bool pointer_focused(void);
+void pointer_push(float x, float y);
+void pointer_camera(bool held);
+void pointer_check_buttons(void);
+BOOL WINAPI pointer_get(POINT *point);
+BOOL WINAPI pointer_set(int x, int y);
+void pointer_test_place(int x, int y);
+void pointer_test_move(int x, int y);
+void pointer_test_focus(bool focused);
+void pointer_report(void);
+
+#endif

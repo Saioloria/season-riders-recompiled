@@ -16,6 +16,7 @@ typedef struct {
     bool windowed;
     bool original;
     bool verify;
+    bool ride;
     bool version;
 } options_t;
 

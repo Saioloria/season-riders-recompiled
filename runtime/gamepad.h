@@ -9,7 +9,8 @@ void gamepad_start(void);
 void gamepad_update(void);
 int gamepad_input(const char *name);
 bool gamepad_pressed(int input);
-void gamepad_right_stick(float *x, float *y);
+bool gamepad_touched(void);
+void gamepad_stick(bool right, float *x, float *y);
 void gamepad_vibrate(float low, float high, unsigned milliseconds);
 
 #endif

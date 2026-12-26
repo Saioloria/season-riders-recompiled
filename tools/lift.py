@@ -15,7 +15,10 @@ import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENGINE = "2007-12"
-HOOKS = ("animate",)
+ADDRESSES = ("fullscreen", "engine_object", "find_object", "horse_obeys", "pointer",
+             "pointer_base")
+HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
+         "walk_input", "pointer_shown")
 
 sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 
@@ -146,7 +149,7 @@ def install_hooks(source, hooks):
 def write_engine_info(source, engine, form, data):
     digest = ", ".join(f"0x{byte:02x}" for byte in bytes.fromhex(data["exe_sha256"][form]))
     name = unpack.EXE if form == "cd" else unpack.PATCHED_EXE
-    fullscreen = data["addresses"].get("fullscreen", "0")
+    addresses = "\n".join(f"    .{field} = {data['addresses'].get(field, '0')}," for field in ADDRESSES)
     (source / "engine_info.c").write_text(f'''#include "engine_info.h"
 
 const engine_info_t engine_info = {{
@@ -156,7 +159,7 @@ const engine_info_t engine_info = {{
     .exe_sha256 = {{{digest}}},
     .image_base = {data["image_base"]},
     .entry_point = {data["entry_point"]},
-    .fullscreen = {fullscreen},
+{addresses}
 }};
 ''', encoding="utf-8")
 

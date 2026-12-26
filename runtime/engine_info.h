@@ -11,6 +11,11 @@ typedef struct {
     uint32_t image_base;
     uint32_t entry_point;
     uint32_t fullscreen;
+    uint32_t engine_object;
+    uint32_t find_object;
+    uint32_t horse_obeys;
+    uint32_t pointer;
+    uint32_t pointer_base;
 } engine_info_t;
 
 extern const engine_info_t engine_info;

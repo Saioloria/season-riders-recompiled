@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "log.h"
+#include "options.h"
 
 #define PADS 8
 #define AXIS_PRESSED 0.4f
@@ -37,10 +38,6 @@ static const input_t inputs[] = {
     {"touchpad", SDL_GAMEPAD_BUTTON_TOUCHPAD, 0, 0},
     {"left_trigger", 0, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1},
     {"right_trigger", 0, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1},
-    {"left_stick_up", 0, SDL_GAMEPAD_AXIS_LEFTY, -1},
-    {"left_stick_down", 0, SDL_GAMEPAD_AXIS_LEFTY, 1},
-    {"left_stick_left", 0, SDL_GAMEPAD_AXIS_LEFTX, -1},
-    {"left_stick_right", 0, SDL_GAMEPAD_AXIS_LEFTX, 1},
 };
 
 static SDL_Gamepad *pads[PADS];
@@ -72,7 +69,7 @@ static void open_pads(void)
 void gamepad_start(void)
 {
     SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     started = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
     if (!started)
         log_line("no controllers: %s", SDL_GetError());
@@ -124,13 +121,30 @@ bool gamepad_pressed(int input)
     return false;
 }
 
-void gamepad_right_stick(float *x, float *y)
+bool gamepad_touched(void)
 {
+    for (int i = 0; i < PADS; i++) {
+        if (!pads[i])
+            continue;
+        for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++)
+            if (SDL_GetGamepadButton(pads[i], (SDL_GamepadButton)button))
+                return true;
+        for (int which = 0; which < SDL_GAMEPAD_AXIS_COUNT; which++)
+            if (SDL_fabsf(axis(pads[i], which)) > AXIS_PRESSED)
+                return true;
+    }
+    return false;
+}
+
+void gamepad_stick(bool right, float *x, float *y)
+{
+    int horizontal = right ? SDL_GAMEPAD_AXIS_RIGHTX : SDL_GAMEPAD_AXIS_LEFTX;
+    int vertical = right ? SDL_GAMEPAD_AXIS_RIGHTY : SDL_GAMEPAD_AXIS_LEFTY;
     *x = *y = 0.0f;
     for (int i = 0; i < PADS; i++) {
         if (!pads[i])
             continue;
-        float dx = axis(pads[i], SDL_GAMEPAD_AXIS_RIGHTX), dy = axis(pads[i], SDL_GAMEPAD_AXIS_RIGHTY);
+        float dx = axis(pads[i], horizontal), dy = axis(pads[i], vertical);
         float length = SDL_sqrtf(dx * dx + dy * dy);
         if (length <= DEAD_ZONE)
             continue;

@@ -4,8 +4,20 @@
 #include "recomp_types.h"
 
 extern const recomp_func_t lifted_animate;
+extern const recomp_func_t lifted_action_value;
+extern const recomp_func_t lifted_action_pressed;
+extern const recomp_func_t lifted_action_released;
+extern const recomp_func_t lifted_horse_input;
+extern const recomp_func_t lifted_walk_input;
+extern const recomp_func_t lifted_pointer_shown;
 
 void hook_animate(void);
+void hook_action_value(void);
+void hook_action_pressed(void);
+void hook_action_released(void);
+void hook_horse_input(void);
+void hook_walk_input(void);
+void hook_pointer_shown(void);
 void hooks_report(void);
 
 #endif

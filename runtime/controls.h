@@ -14,7 +14,7 @@ typedef struct {
 } controls_state_t;
 
 void controls_load(void);
-void controls_read(const bool *pressed, controls_state_t *state);
+void controls_read(const bool *pressed, bool focused, controls_state_t *state);
 SDL_Scancode controls_scancode(int directinput_code);
 
 #endif

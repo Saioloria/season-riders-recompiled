@@ -49,10 +49,26 @@ resources, so the test run creates those as dynamic ones. The visible game uses 
 - The mouse comes from Windows: the game reads how far the pointer moved, puts it back to the same place in the window and
   moves its own pointer. The buttons and the wheel come as window messages, text as `WM_CHAR`.
 - The game reads the whole keyboard from DirectInput 8 once a frame (`0x00411834`). `0x004123E0` onwards fills a table with
-  two keys for each action. W, A, S, D and the space bar work on foot, the arrow keys only on the horse.
+  two keys for each action. W, A, S, D and the arrow keys work on foot and on the horse.
 - The same code can read joysticks, up to eight axes and 32 buttons each, but nothing has been found that opens one. We do
   not use it: `runtime/controls.c` turns every device into the keys the game expects, so it works for all engine builds.
 - The right mouse button turns the camera quickly. Everything is in the game's own help, `Data\Help.mht`.
+
+### Actions
+
+An object asks for an action by number. Keys are `0xFF` plus the DirectInput code, so W (`0x11`) is `0x110`.
+
+| Address (2007-12) | What |
+|---|---|
+| `0x0041C5D0`, `0x0041C5E0`, `0x0041C5F0` | value of an action, pressed in this frame, let go in this frame |
+| 0 and 1, 2 and 3 | walking sideways and forward, turning the camera sideways and up |
+| `0x80`, `0x81` | left and right mouse button |
+| `0x00480FA0` | reads the keys on foot. `+0xAC` and `+0xB0` hold the direction: 0.5 walks, more than 0.8 runs |
+| `+0xC8` of the player | time spent walking. After 0.8 seconds the check at `0x00484577` runs instead |
+| `+0x3E8` of the player | 1 while the camera swings behind the player (`0x00484138`) and A and D steer. 0 walks as seen from the camera |
+| `0x00450500` | reads the keys on the horse, `0x00450A50` updates it |
+| `0x00410B50` | asked before the pointer is drawn |
+| `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 
 ## Graphics and sound
 

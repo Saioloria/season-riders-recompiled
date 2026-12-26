@@ -133,6 +133,9 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1 |
+| `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
+| `object NAME` | clicks on an object of the game by its name |
+| `mount` | sits the rider on the horse |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
 | `profile` | measures from here on where the time goes, `profile stop` ends it. The result is in the log |
@@ -140,9 +143,11 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | File in `runtime/` | Task |
 |---|---|
 | `main.c` | start, check of the executable, stop at unknown addresses and crashes |
-| `hook_*.c` | our own versions of functions of the game |
+| `hook_*.c` | our own versions of functions of the game. `hook_controls.c` walks, rides and turns the camera with a controller |
+| `pointer.c` | the mouse pointer: free to leave the window, held only while the camera turns |
+| `engine.c` | finds objects of the game by name and sends them messages |
 | `imports.c` | Windows functions the game gets from us instead |
-| `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3, handed to the game as DirectInput keys. See [controls](controls.md) |
+| `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
 | `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through for the player, watched in test runs |
 | `shadow.c` | keeps the vertex buffers of a test run in normal memory, as Direct3D does for the player |
 | `profile.c` | measures where the time goes |

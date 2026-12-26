@@ -22,18 +22,16 @@
 61.5 shot b0
 62 pad lefty -1
 63.5 shot b1
-64 pad lefty 0
-64.2 pad lefttrigger 1
-64.5 pad rightx 0.6
-65.3 shot b2
+63.6 pad lefttrigger 1
+64.4 shot b2
+64.5 pad lefttrigger -1
+64.6 pad rightx 0.6
+65.3 shot b3
 65.5 pad rightx 0
-65.7 pad lefttrigger -1
-66 pad dpup 1
-67.5 shot b3
-68 pad x 1
-68.3 shot b4
-68.4 pad x 0
-69 pad dpup 0
+65.7 pad b 1
+66 shot b4
+66.1 pad b 0
+67 pad lefty 0
 69.2 pad start 1
 69.5 pad start 0
 70.5 shot b5

@@ -27,8 +27,8 @@ target_include_directories(native32 PUBLIC ${PCRECOMP_DIR}/runtime/native32 ${PC
 target_compile_options(native32 PRIVATE /w)
 
 add_library(runtime STATIC
-  runtime/controls.c runtime/direct3d.c runtime/gamepad.c runtime/hash.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/log.c
-  runtime/main.c runtime/options.c
+  runtime/controls.c runtime/direct3d.c runtime/engine.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/log.c
+  runtime/main.c runtime/options.c runtime/pointer.c
   runtime/profile.c runtime/shadow.c runtime/sound.c runtime/test_run.c runtime/vtable.c)
 target_include_directories(runtime PUBLIC runtime)
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)

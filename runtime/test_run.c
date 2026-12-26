@@ -6,15 +6,16 @@
 #include <windows.h>
 
 #include "direct3d.h"
+#include "engine.h"
 #include "hooks.h"
 #include "input.h"
 #include "log.h"
 #include "options.h"
+#include "pointer.h"
 #include "profile.h"
 #include "sound.h"
 
 #define MAX_STEPS 256
-#define FAR_AWAY 10000
 
 typedef struct {
     double seconds;
@@ -30,7 +31,8 @@ static HANDLE game_thread;
 
 static bool is_command(const char *name)
 {
-    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key"};
+    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
+                                        "mount", "focus"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -111,10 +113,14 @@ static void take_picture(const char *name)
 
 static void move_cursor(int x, int y)
 {
-    input_test_mouse(-FAR_AWAY, -FAR_AWAY);
-    wait_frames(2);
-    input_test_mouse(x, y);
-    wait_frames(2);
+    pointer_test_place(x, y);
+    wait_frames(3);
+}
+
+static void change_focus(bool focused)
+{
+    pointer_test_focus(focused);
+    PostMessageA(game_window(), focused ? WM_SETFOCUS : WM_KILLFOCUS, 0, 0);
 }
 
 static void button(bool down, bool right)
@@ -131,7 +137,7 @@ static void run_step(const step_t *step)
     if (!strcmp(command, "move")) {
         move_cursor(value, step->values[1]);
     } else if (!strcmp(command, "drag")) {
-        input_test_mouse(value, step->values[1]);
+        pointer_test_move(value, step->values[1]);
     } else if (!strcmp(command, "click")) {
         button(true, value != 0);
         button(false, value != 0);
@@ -148,6 +154,12 @@ static void run_step(const step_t *step)
             PostMessageA(game_window(), WM_CHAR, (WPARAM)(unsigned char)*c, 0);
             wait_frames(3);
         }
+    } else if (!strcmp(command, "object")) {
+        engine_queue(REQUEST_CLICK, step->text);
+    } else if (!strcmp(command, "mount")) {
+        engine_queue(REQUEST_MOUNT, "");
+    } else if (!strcmp(command, "focus")) {
+        change_focus(value != 0);
     } else if (!strcmp(command, "pad")) {
         char name[32] = "";
         float amount = 0.0f;
@@ -195,6 +207,7 @@ static DWORD WINAPI run(LPVOID unused)
     profile_report();
     sound_report();
     hooks_report();
+    pointer_report();
     log_line("test run over, %u frames", direct3d_frames());
     TerminateProcess(GetCurrentProcess(), window ? 0 : 4);
     return 0;

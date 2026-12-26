@@ -1,0 +1,17 @@
+#ifndef SR_PAD_STATE_H
+#define SR_PAD_STATE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct {
+    float move_x, move_y;
+    float camera_x, camera_y;
+    unsigned jump, brake, menu;
+    bool sprint, in_use;
+    uint32_t world_seen, ridden_seen;
+} pad_state_t;
+
+extern pad_state_t pad_state;
+
+#endif
