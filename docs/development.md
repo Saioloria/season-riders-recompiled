@@ -78,6 +78,11 @@ Besides the tools, the tests check three parts of the runtime. `tests/test_setti
 lets keys and buttons change places. `tests/test_device.c` checks when the controller gives way to
 mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where there is no Direct3D 9.
+`tests/first_start.cmake` runs it once more as a file that Windows has never seen.
+
+Windows puts functions of its own (`apphelp.dll`) into Direct3D when a program starts for the first time, and finds the
+real ones by the address of Direct3D's function table. So `direct3d.c` replaces single entries in that table and never the
+table itself. After a state block Direct3D takes its entries back, and ours are put in again at once.
 
 ## Libraries and patches
 

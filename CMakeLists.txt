@@ -68,6 +68,9 @@ foreach(path IN ITEMS player original test-run)
   set_tests_properties(prompts-${path} PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()
 
+add_test(NAME prompts-first-start COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:test-prompts>"
+  "-DFOLDER=${PROJECT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/first_start.cmake")
+
 add_executable(test-device tests/test_device.c runtime/device.c runtime/log.c)
 target_include_directories(test-device PRIVATE runtime)
 add_test(NAME device COMMAND test-device)

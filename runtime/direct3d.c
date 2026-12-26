@@ -15,7 +15,7 @@
 
 #define TEST_FRAME_RATE 60
 #define REPORTS 5
-#define TABLE_SIZE 4096
+#define HOOKS_OF_ORIGINAL 3
 #define NEAREST 0.2f
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
@@ -39,7 +39,8 @@ typedef struct {
 static HRESULT(WINAPI *real_set_transform)(IDirect3DDevice9 *, D3DTRANSFORMSTATETYPE, const D3DMATRIX *);
 static D3DMATRIX view, projection;
 static IDirect3DDevice9 *hooked;
-static IDirect3DDevice9Vtbl *table;
+static HRESULT(WINAPI *real_begin_block)(IDirect3DDevice9 *);
+static HRESULT(WINAPI *real_end_block)(IDirect3DDevice9 *, IDirect3DStateBlock9 **);
 static bool extended;
 
 static void replace(void **slot, void *function, void **original)
@@ -196,54 +197,51 @@ static HRESULT WINAPI set_transform(IDirect3DDevice9 *device, D3DTRANSFORMSTATET
     return real_set_transform(device, state, matrix);
 }
 
-static const hook_t *device_hooks(int *count)
+static HRESULT WINAPI begin_block(IDirect3DDevice9 *device);
+static HRESULT WINAPI end_block(IDirect3DDevice9 *device, IDirect3DStateBlock9 **block);
+
+static const hook_t hooks[] = {
+    {offsetof(IDirect3DDevice9Vtbl, EndStateBlock), (void *)(ULONG_PTR)end_block, (void **)&real_end_block},
+    {offsetof(IDirect3DDevice9Vtbl, BeginStateBlock), (void *)(ULONG_PTR)begin_block, (void **)&real_begin_block},
+    {offsetof(IDirect3DDevice9Vtbl, Present), (void *)(ULONG_PTR)present, (void **)&real_present},
+    {offsetof(IDirect3DDevice9Vtbl, CreateTexture), (void *)(ULONG_PTR)create_texture, (void **)&real_create_texture},
+    {offsetof(IDirect3DDevice9Vtbl, CreateVertexBuffer), (void *)(ULONG_PTR)create_vertices,
+     (void **)&real_create_vertices},
+    {offsetof(IDirect3DDevice9Vtbl, CreateIndexBuffer), (void *)(ULONG_PTR)create_indices,
+     (void **)&real_create_indices},
+    {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
+};
+
+static int hook_count(void)
 {
-    static const hook_t hooks[] = {
-        {offsetof(IDirect3DDevice9Vtbl, Present), (void *)(ULONG_PTR)present, (void **)&real_present},
-        {offsetof(IDirect3DDevice9Vtbl, CreateTexture), (void *)(ULONG_PTR)create_texture,
-         (void **)&real_create_texture},
-        {offsetof(IDirect3DDevice9Vtbl, CreateVertexBuffer), (void *)(ULONG_PTR)create_vertices,
-         (void **)&real_create_vertices},
-        {offsetof(IDirect3DDevice9Vtbl, CreateIndexBuffer), (void *)(ULONG_PTR)create_indices,
-         (void **)&real_create_indices},
-        {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
-    };
-    *count = extended ? ARRAYSIZE(hooks) : 1;
-    return hooks;
+    return extended ? ARRAYSIZE(hooks) : HOOKS_OF_ORIGINAL;
 }
 
-static bool copy_table(const IDirect3DDevice9 *device)
+static bool install(IDirect3DDevice9 *device, int count)
 {
-    MEMORY_BASIC_INFORMATION memory;
-    const char *start = (const char *)device->lpVtbl;
-    if (!VirtualQuery(start, &memory, sizeof memory))
-        return false;
-    size_t readable = (size_t)((const char *)memory.BaseAddress + memory.RegionSize - start);
-    if (readable < sizeof *table)
-        return false;
-    table = malloc(TABLE_SIZE);
-    if (!table)
-        return false;
-    memset(table, 0, TABLE_SIZE);
-    memcpy(table, start, min(readable, TABLE_SIZE));
-    return true;
-}
-
-static void hook_device(IDirect3DDevice9 *device)
-{
-    int count;
-    const hook_t *hooks = device_hooks(&count);
-    if (!copy_table(device)) {
-        log_line("the functions of Direct3D cannot be replaced");
-        return;
-    }
+    bool changed = false;
     for (int i = 0; i < count; i++) {
-        void **slot = (void **)((char *)table + hooks[i].place);
-        *hooks[i].original = *slot;
-        *slot = hooks[i].function;
+        void **slot = (void **)((char *)device->lpVtbl + hooks[i].place);
+        if (*slot == hooks[i].function)
+            continue;
+        replace(slot, hooks[i].function, hooks[i].original);
+        changed = true;
     }
-    device->lpVtbl = table;
-    hooked = device;
+    return changed;
+}
+
+static HRESULT WINAPI begin_block(IDirect3DDevice9 *device)
+{
+    HRESULT result = real_begin_block(device);
+    install(device, 1);
+    return result;
+}
+
+static HRESULT WINAPI end_block(IDirect3DDevice9 *device, IDirect3DStateBlock9 **block)
+{
+    HRESULT result = real_end_block(device, block);
+    install(device, hook_count());
+    return result;
 }
 
 static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags,
@@ -254,8 +252,10 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
              parameters->Windowed ? "window" : "fullscreen", flags, parameters->PresentationInterval);
     HRESULT result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
     log_line("Direct3D device: %08lX", result);
-    if (SUCCEEDED(result))
-        hook_device(*device);
+    if (SUCCEEDED(result)) {
+        hooked = *device;
+        install(hooked, hook_count());
+    }
     return result;
 }
 
@@ -326,9 +326,6 @@ unsigned direct3d_frames(void)
 void direct3d_keep_hooks(void)
 {
     static unsigned times;
-    if (!hooked || hooked->lpVtbl == table)
-        return;
-    hooked->lpVtbl = table;
-    if (++times <= REPORTS)
+    if (hooked && install(hooked, hook_count()) && ++times <= REPORTS)
         log_line("Direct3D had taken its functions back after %ld frames", frames);
 }

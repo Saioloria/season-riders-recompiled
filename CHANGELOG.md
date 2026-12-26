@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Menus, lists, dialogues and people work with a controller, with the button to press shown in white to the right of the
   choice, in the look of the controller touched last
 - A trembling mouse or a program that doubles the controller as keys no longer takes the controls away from it
+- No crash when a newly built program changes the size of its window during its very first start
 - Button pictures stay when another program resets Direct3D's functions
 - Sprinting has a key of its own, and the camera on foot stays where the player turned it. `--original` brings the old
   behaviour back

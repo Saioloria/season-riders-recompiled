@@ -66,6 +66,17 @@ static int check_picture(void)
     return left < SIZE * SIZE / 4 || right < SIZE * SIZE / 4;
 }
 
+static bool create_managed(IDirect3DDevice9 *device)
+{
+    IDirect3DTexture9 *texture = NULL;
+    HRESULT result = IDirect3DDevice9_CreateTexture(device, SIZE, SIZE, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture,
+                                                    NULL);
+    if (texture)
+        IDirect3DTexture9_Release(texture);
+    printf("texture after a state block: %08lX\n", result);
+    return SUCCEEDED(result);
+}
+
 static bool resize_with_buffer(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS parameters)
 {
     IDirect3DVertexBuffer9 *buffer = NULL;
@@ -108,7 +119,7 @@ int main(int argc, char **argv)
     if (SUCCEEDED(IDirect3DDevice9_BeginStateBlock(device)) &&
         SUCCEEDED(IDirect3DDevice9_EndStateBlock(device, &block)))
         IDirect3DStateBlock9_Release(block);
-    if (!options.original && !resize_with_buffer(device, parameters))
+    if (!options.original && !(create_managed(device) && resize_with_buffer(device, parameters)))
         return 1;
     HANDLE thread = CreateThread(NULL, 0, take_picture, NULL, 0, NULL);
     for (int i = 0; i < FRAMES || (thread && WaitForSingleObject(thread, 10) == WAIT_TIMEOUT); i++)
