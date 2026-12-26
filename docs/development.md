@@ -139,6 +139,10 @@ saves.
 .venv\Scripts\python tools\play.py tests\scripts\ready-to-ride.txt --release --load --keep-user --seconds 40 --folder FOLDER
 ```
 
+`tests/scripts/finish-game.txt` takes and completes all 146 quests one after the other, in 99 seconds, and saves at the end.
+It needs a game in which the horse can be ridden. The command `script global/E1_Quest_L00_009.SetQuestState(2);` starts a
+single quest, here a jumping competition.
+
 The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
 `--fullscreen`. `--language de` plays a copy of the game with the texts of another language.
 Test runs do not ask how to play unless they have `--first-start`.

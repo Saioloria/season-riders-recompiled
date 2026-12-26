@@ -155,6 +155,10 @@ A quest is an object of class `0x7B` below `global/Quests`, such as `E1_Quest_L0
 | text field of the quest window | `0x005BA5A8` |
 | puts names into a text, such as that of the rider | `0x0040DBC0`, for wide letters. Its buffer holds 4096 of them |
 
+Taking a quest runs its script, which also starts the 11 competitions of `E1_Races.pxo`. Seven quests want a competition that
+exists only in the developers' `QuestWorld_1.pxo`, which the game does not load, so nothing starts for them: `L00_024`, `L00_045`,
+`L01_007`, `L02_012`, `L03_008`, `L05_004` and `L07_005`. Whether anybody in the game offers them is not known.
+
 ### Menu key
 
 In a game that was loaded the game's own menu key does nothing: `0x00479763` looks for `/Inventory/FadeDownGoToMenu`, which
