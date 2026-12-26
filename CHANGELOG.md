@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Sprinting has a key of its own, and the camera on foot stays where the player turned it. `--original` brings the old
   behaviour back
 - The mouse can leave the window at any time
+- Physics calculates with the 24 bits that the original has while it runs
 - Faster character animation of our own. `--original` switches back to the game's code
 - `make smoke` starts the game on a hidden desktop, without sound or real input, and checks the log
 - SDL3 3.4.22 as the platform layer, downloaded and built by CMake. pcrecomp's SDL2 code for Windows games is patched to

@@ -66,5 +66,31 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(check_lift.is_nan(0x7F800000) or check_lift.is_nan(0xFF800000))
 
 
+class RoundingTest(unittest.TestCase):
+    STORE = "    { float _v = (float)fp_pop(); *(float*)ADDR(esp) = _v; } /* 0x3: fstp dword ptr [esp] */"
+
+    def dropped(self, *lines):
+        return lift.drop_double_rounding("\n".join(lines))
+
+    def test_store_rounds_anyway(self):
+        text, dropped = self.dropped("    _ST(0) = FP_PC(_ST(0) * 2.0); /* 0x1: fmul */", "    eax = ecx; /* 0x2: mov */", self.STORE)
+        self.assertEqual(dropped, 1)
+        self.assertNotIn("FP_PC", text)
+        self.assertIn("_ST(0) = (_ST(0) * 2.0); /*", text)
+
+    def test_result_from_the_stack(self):
+        line = "    { double _v = fp_pop(); _ST(0) = FP_PC(_ST(0) + _v); } /* 0x1: faddp */"
+        self.assertEqual(self.dropped(line, self.STORE)[1], 1)
+
+    def test_result_that_is_used_again(self):
+        line = "    _ST(0) = FP_PC(_ST(0) * 2.0); /* 0x1: fmul */"
+        for between in ("    _ST(0) = -_ST(0); /* 0x2: fchs */", "L_2:", "    if (_cf) goto L_9; /* 0x2: jb */",
+                        "    sub_00401000(); /* 0x2: call */"):
+            self.assertEqual(self.dropped(line, between, self.STORE)[1], 0, between)
+
+    def test_other_places_of_the_stack(self):
+        self.assertEqual(self.dropped("    _ST(1) = FP_PC(_ST(1) * _ST(0)); /* 0x1: fmul */", self.STORE)[1], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

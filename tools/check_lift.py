@@ -34,9 +34,14 @@ def find_compiler():
     os.environ["PATH"] = str(Path(compiler).parent) + os.pathsep + os.environ["PATH"]
 
 
-def start_worker(executable, source, seed, cases):
-    global STATE, CODE
+CONTROL_WORDS = {24: 0x007F, 53: 0x027F}
+
+
+def start_worker(executable, source, seed, cases, precision):
+    global STATE, CODE, DEFINITIONS
     from tools.lift import difftest
+    difftest.FPU_CONTROL_WORD = CONTROL_WORDS[precision]
+    DEFINITIONS = ["RECOMP_LOCAL_REGS", "RECOMP_X87_PC", f"RECOMP_FPU_CW={CONTROL_WORDS[precision]:#x}"]
     from pe_analyze import analyze_pe
     info = analyze_pe(str(executable))
     CODE = info.code_start, info.code_end
@@ -80,7 +85,7 @@ def compare(address, cases):
     try:
         instructions = difftest.body_insns(body)
         real = [difftest.uc_function(base, image, address, instructions, case) for case in cases]
-        program = difftest.build_harness(body, f"sub_{address:08X}", folder, ["RECOMP_LOCAL_REGS"], header, base,
+        program = difftest.build_harness(body, f"sub_{address:08X}", folder, DEFINITIONS, header, base,
                                          len(image))
         lifted = difftest.run_harness(program, folder, image, cases, [r["stop"] in ("fault", "hang") for r in real])
     finally:
@@ -142,6 +147,8 @@ def main():
     parser.add_argument("--sample", type=int, default=300, help="number of random functions")
     parser.add_argument("--cases", type=int, default=30)
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--precision", type=int, choices=CONTROL_WORDS, default=24,
+                        help="bits the FPU calculates with, the game runs with 24")
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 4))
     arguments = parser.parse_args()
     find_compiler()
@@ -157,11 +164,12 @@ def main():
         functions = json.loads((target / "functions.json").read_text())["functions"]
         starts = sorted(f["address"] for f in functions if f["entry_kind"] == "start")
         stubs = find_stubs(target / "src")
-        starts = [address for address in starts if address not in stubs]
+        ours = {int(address, 16) for address in engine["hooks"].values()}
+        starts = [address for address in starts if address not in stubs and address not in ours]
         addresses = random.Random(arguments.seed).sample(starts, min(arguments.sample, len(starts)))
     with concurrent.futures.ProcessPoolExecutor(
             arguments.jobs, initializer=start_worker,
-            initargs=(executable, target / "src", arguments.seed, arguments.cases)) as pool:
+            initargs=(executable, target / "src", arguments.seed, arguments.cases, arguments.precision)) as pool:
         results = sorted(pool.map(check, addresses))
     known = {int(address, 16) for address in engine["known_differences"]}
     results = [(address, "known" if status == "different" and address in known else status, *rest)
@@ -170,7 +178,7 @@ def main():
     log = target / "check.log"
     log.write_text("".join(f"== {a:08X} {status} {bad}/{count}\n{text}" for a, status, bad, count, text in results
                            if status != "same"), encoding="utf-8")
-    print(f"{len(results)} functions, {arguments.cases} cases each, seed {arguments.seed}: "
+    print(f"{len(results)} functions, {arguments.cases} cases each, seed {arguments.seed}, {arguments.precision} bits: "
           + ", ".join(f"{count} {status}" for status, count in sorted(counts.items())))
     for address, status, bad, count, _ in results:
         if status not in FINE:

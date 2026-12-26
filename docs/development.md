@@ -219,6 +219,7 @@ make check                        # SAMPLE=300 SEED=1
 
 `tools/check_lift.py` runs the original bytes of a function in an emulated CPU and the translated function natively, with
 the same random inputs, and compares registers, flags, the x87 stack and memory. Another `SEED` picks other functions.
+Both sides calculate with 24 bits as the game does while it runs, `--precision 53` is the setting before Direct3D starts.
 Details are in `gen/<engine>/check.log`.
 
 | Result | Meaning |

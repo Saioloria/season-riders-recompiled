@@ -81,7 +81,7 @@ In this order, set by the owner on 2026-12-26:
 - [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end
 - [ ] The open points of [SDL3](#sdl3-for-input-and-sound)
 - [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
-- [ ] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
+- [x] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
 - [ ] A comparison with the original shows no difference in the physics
 - [ ] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
 

@@ -20,10 +20,11 @@ If a run reaches one of them, the program stops with its address, and it goes in
 
 ## x87
 
-- The translation calculates in `double`. This matches the CPU as long as it is set to 53-bit precision, which is what
-  the C library sets at the start. The game creates its Direct3D device without `D3DCREATE_FPU_PRESERVE` (the flags are
-  `0x44`), so in the original Direct3D lowers the precision to 24 bit from then on. The translation still calculates with
-  53 bit. This has to be solved before the physics can match the original.
+- The translation calculates in `double` and rounds each result to the precision that the control word asks for. The C library
+  sets 53 bits at the start. The game creates its Direct3D device without `D3DCREATE_FPU_PRESERVE` (the flags are `0x44`), so
+  Direct3D lowers it to 24 bits on that thread, and so do we. It stays that way: the control word is `0x003F` while
+  playing. On the development PC a frame in the first village takes 5.9 ms with it instead of 5.2 ms.
+- A result that is stored as `float` at once needs no rounding of its own. `tools/lift.py` leaves out 6,306 of 20,522.
 - The position of the x87 stack and the exception flags in the status word are not kept. 3,481 places read the status
   word into `ax`, and all but one of those that use it test only the result of a comparison, which is kept. The exception
   is `0x0055E09C` in the C library, which tests the flag for an inexact result. Two more functions of the C library,

@@ -56,6 +56,7 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
       OPTIONS "$<$<CONFIG:Release>:/O2>")
     target_link_libraries(season-riders-${name} PRIVATE runtime)
     target_compile_options(season-riders-${name} PRIVATE /MP /bigobj)
+    target_compile_definitions(season-riders-${name} PRIVATE RECOMP_X87_PC)
     target_link_options(season-riders-${name} PRIVATE
       /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO)
     add_test(NAME start-${name} COMMAND season-riders-${name} --version)

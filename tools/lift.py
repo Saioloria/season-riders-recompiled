@@ -121,6 +121,36 @@ def find_gaps(executable, source, minimum=16):
     return len(lifted), gaps
 
 
+ROUNDED = re.compile(r"^(\s*(?:\{ double _v = fp_pop\(\); )?_ST\(0\) = )FP_PC(\(.*\);(?: \})? /\*)")
+STORED = re.compile(r"^\s*\{ float _v = \(float\)fp_pop\(\); \*\(float\*\)ADDR\(")
+NOT_BETWEEN = re.compile(r"_ST\(|fp_|goto|return|sub_|CALL|\bif\b|switch|:\s*(?:/\*.*)?$|^\}")
+
+
+def drop_double_rounding(text):
+    lines, dropped = text.split("\n"), 0
+    for number, line in enumerate(lines):
+        rounded = ROUNDED.match(line)
+        if not rounded:
+            continue
+        following = number + 1
+        while following < len(lines) and not NOT_BETWEEN.search(lines[following]):
+            following += 1
+        if following < len(lines) and STORED.match(lines[following]):
+            lines[number] = ROUNDED.sub(r"\1\2", line)
+            dropped += 1
+    return "\n".join(lines), dropped
+
+
+def round_once(source):
+    total = 0
+    for path in source.glob("recomp_[0-9]*.c"):
+        text, dropped = drop_double_rounding(path.read_text())
+        if dropped:
+            path.write_text(text, newline="\n")
+        total += dropped
+    return total
+
+
 def install_hooks(source, hooks):
     unknown = set(hooks) - set(HOOKS)
     if unknown:
@@ -187,10 +217,12 @@ def lift(engine, form, orig, gen, config):
     stats, lifted = drive32.lift_image(str(executable), str(catalog), str(source), seeds=entries)
     write_tables(source, lifted)
     write_engine_info(source, engine, form, engines[engine])
+    rounded_by_store = round_once(source)
     install_hooks(source, engines[engine]["hooks"])
     instructions, gaps = find_gaps(executable, source)
     report = {"engine": engine, "form": form, "functions": len(lifted), "instructions": instructions,
               "errors": stats["errors"], "no_terminator": stats["no_terminator"], "seconds": round(time.time() - started),
+              "rounded_by_store": rounded_by_store,
               "unimplemented": stats["unimplemented"], "gaps": gaps}
     (target / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     return report

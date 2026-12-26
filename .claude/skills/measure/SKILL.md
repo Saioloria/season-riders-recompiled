@@ -24,8 +24,7 @@ once with `--verify`, which compares the results.
 
 ## Limits
 
-- Test runs draw through `Direct3DCreate9Ex` on a hidden desktop, players through `Direct3DCreate9`. Compare test runs only
-  with test runs.
+- Test runs draw on a hidden desktop. Compare test runs only with test runs.
 - `--verify` runs everything twice. Its times say nothing.
 
 ## Report

@@ -10,6 +10,8 @@
   "known_differences": {
     "0x00539D10": "divides by its argument. The CPU stops at 0, the translated code goes on",
     "0x00555EED": "begins with the flags of 0x0055E068, which a test of it alone cannot set. Its caller 0x00555ED0 agrees",
+    "0x0051A170": "divides by its argument, as 0x00539D10 does",
+    "0x005626CF": "sets the control word of the FPU, which the comparison keeps from one case to the next",
     "0x005626C3": "reads the x87 exception flags, which the translated code does not keep",
     "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads"
   },

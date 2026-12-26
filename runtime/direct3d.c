@@ -7,7 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine_info.h"
 #include "log.h"
+#include "native32.h"
 #include "options.h"
 #include "shadow.h"
 #include "prompts.h"
@@ -16,6 +18,7 @@
 #define TEST_FRAME_RATE 60
 #define REPORTS 5
 #define HOOKS_OF_ORIGINAL 3
+#define PRECISION 0x0300
 #define NEAREST 0.2f
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
@@ -244,6 +247,13 @@ static HRESULT WINAPI end_block(IDirect3DDevice9 *device, IDirect3DStateBlock9 *
     return result;
 }
 
+static void use_single_precision(void)
+{
+    mach_enter();
+    g_fpu_cw &= (uint16_t)~PRECISION;
+    mach_leave();
+}
+
 static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags,
                                     D3DPRESENT_PARAMETERS *parameters, IDirect3DDevice9 **device)
 {
@@ -255,6 +265,8 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
     if (SUCCEEDED(result)) {
         hooked = *device;
         install(hooked, hook_count());
+        if (engine_info.image_base && !(flags & D3DCREATE_FPU_PRESERVE))
+            use_single_precision();
     }
     return result;
 }
