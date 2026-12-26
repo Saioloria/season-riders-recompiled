@@ -60,6 +60,12 @@ window at any time and is only held while the right mouse button turns the camer
 - Before a thing is thrown away the game asks, and the answer begins at No.
 - The right stick scrolls long texts of quests and of the help.
 
+## Keys and buttons in texts
+
+The game's tutorials name keys and the mouse. In their place stand pictures: of the keys that are set, or of the buttons
+of the controller touched last. They change at once, in all seven languages. The rest of a text stays as it was, so some
+sentences still speak of the cursor.
+
 ## Settings in the game
 
 "Options" in the main menu, also out of a running game:

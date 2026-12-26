@@ -16,6 +16,7 @@
 #include "options.h"
 #include "pointer.h"
 #include "sound.h"
+#include "texts.h"
 
 #define TEST_DRIVE "R:\\"
 
@@ -51,7 +52,9 @@ static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECUR
                                  DWORD disposition, DWORD flags, HANDLE template_file)
 {
     char buffer[MAX_PATH];
-    HANDLE file = CreateFileA(disc_path(name, buffer), access, share, security, disposition, flags, template_file);
+    HANDLE file = access & GENERIC_WRITE ? INVALID_HANDLE_VALUE : texts_open(name);
+    if (file == INVALID_HANDLE_VALUE)
+        file = CreateFileA(disc_path(name, buffer), access, share, security, disposition, flags, template_file);
     DWORD error = GetLastError();
     log_line("file %s %s: %s", access & GENERIC_WRITE ? "write" : "read", name,
              file == INVALID_HANDLE_VALUE ? "failed" : "ok");

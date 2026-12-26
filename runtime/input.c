@@ -13,6 +13,7 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "focus.h"
+#include "font_pictures.h"
 #include "gamepad.h"
 #include "log.h"
 #include "menu_extras.h"
@@ -67,6 +68,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     pointer_check_buttons();
     read_keyboard(pressed);
     settings_menu_update();
+    font_pictures_update();
     if (settings_menu_waits()) {
         if (pointer_focused())
             settings_menu_capture(pressed);

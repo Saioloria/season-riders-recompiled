@@ -422,6 +422,44 @@ const char *controls_key_name(const char *name)
     return *text ? text : key ? SDL_GetScancodeName(key) : "-";
 }
 
+static const struct {
+    SDL_Keycode key;
+    const char *picture;
+} key_pictures[] = {
+    {SDLK_SPACE, "space"}, {SDLK_ESCAPE, "escape"}, {SDLK_RETURN, "enter"}, {SDLK_TAB, "tab"},
+    {SDLK_BACKSPACE, "backspace"}, {SDLK_CAPSLOCK, "capslock"}, {SDLK_LSHIFT, "shift"}, {SDLK_RSHIFT, "shift"},
+    {SDLK_LCTRL, "ctrl"}, {SDLK_RCTRL, "ctrl"}, {SDLK_LALT, "alt"}, {SDLK_RALT, "alt"}, {SDLK_LGUI, "win"},
+    {SDLK_UP, "arrow_up"}, {SDLK_DOWN, "arrow_down"}, {SDLK_LEFT, "arrow_left"}, {SDLK_RIGHT, "arrow_right"},
+    {SDLK_INSERT, "insert"}, {SDLK_DELETE, "delete"}, {SDLK_HOME, "home"}, {SDLK_END, "end"},
+    {SDLK_PAGEUP, "page_up"}, {SDLK_PAGEDOWN, "page_down"}, {SDLK_COMMA, "comma"}, {SDLK_PERIOD, "period"},
+    {SDLK_MINUS, "minus"}, {SDLK_EQUALS, "equals"}, {SDLK_SEMICOLON, "semicolon"}, {SDLK_APOSTROPHE, "apostrophe"},
+    {SDLK_SLASH, "slash_forward"}, {SDLK_BACKSLASH, "slash_back"}, {SDLK_LEFTBRACKET, "bracket_open"},
+    {SDLK_RIGHTBRACKET, "bracket_close"}, {SDLK_LESS, "bracket_less"}, {SDLK_GRAVE, "tilde"},
+    {SDLK_KP_ENTER, "numpad_enter"}, {SDLK_KP_PLUS, "numpad_plus"}, {SDLK_KP_MINUS, "minus"},
+    {SDLK_KP_MULTIPLY, "asterisk"}, {SDLK_KP_DIVIDE, "slash_forward"}, {SDLK_KP_PERIOD, "period"},
+    {SDLK_NUMLOCKCLEAR, "numlock"}, {SDLK_KP_0, "0"},
+};
+
+const char *controls_key_picture(const char *name)
+{
+    static char text[4];
+    int number = find_changeable(name);
+    SDL_Scancode code = number < 0 ? 0 : functions[changeable[number].function].keys[0];
+    SDL_Keycode key = SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false);
+    for (size_t i = 0; i < SDL_arraysize(key_pictures); i++)
+        if (key == key_pictures[i].key)
+            return key_pictures[i].picture;
+    if ((key >= SDLK_A && key <= SDLK_Z) || (key >= SDLK_0 && key <= SDLK_9))
+        SDL_snprintf(text, sizeof text, "%c", (char)key);
+    else if (key >= SDLK_KP_1 && key <= SDLK_KP_9)
+        SDL_snprintf(text, sizeof text, "%d", (int)(key - SDLK_KP_1) + 1);
+    else if (key >= SDLK_F1 && key <= SDLK_F12)
+        SDL_snprintf(text, sizeof text, "f%d", (int)(key - SDLK_F1) + 1);
+    else
+        return "other";
+    return text;
+}
+
 const char *controls_button_name(const char *name)
 {
     int number = find_changeable(name);

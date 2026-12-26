@@ -86,6 +86,12 @@ static void load(void)
     log_line("words: language %d", language);
 }
 
+int words_language(void)
+{
+    load();
+    return language;
+}
+
 const char *word(word_t number)
 {
     load();

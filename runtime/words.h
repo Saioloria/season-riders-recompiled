@@ -8,6 +8,7 @@ typedef enum {
     WORD_PREVIOUS, WORD_NEXT, WORD_BEHIND, WORD_BACK, WORDS
 } word_t;
 
+int words_language(void);
 const char *word(word_t number);
 const char *word_of_game(const char *key, const char *otherwise);
 

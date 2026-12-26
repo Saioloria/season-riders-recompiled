@@ -173,6 +173,22 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `0x00410B50` | asked before the pointer is drawn |
 | `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 
+### Fonts
+
+| What (2007-12) | Where |
+|---|---|
+| draws a text | `0x004DED80`, a method of the font. The text is the second argument, the scale the seventh and eighth |
+| measures a text, one line and all | `0x004DE230`, `0x004DE570` |
+| height, last letter | `+0x88`, `+0x98` of the font |
+| glyph number of each letter, glyphs | `+0x9C`, `+0xA4`, with their count at `+0xA0` |
+| a glyph | 24 bytes: place in the picture as four numbers from 0 to 1, then distance, width and step to the next letter |
+| picture of the font | first texture (`+0x90`) of the material at `+0xBC`. The Direct3D texture is at `+0x88` of it, in DXT3 for `Arial_11` and `Arial_14` |
+
+The fonts have Greek and Cyrillic letters, which the game never shows. `font_pictures.c` takes nine of the Greek glyphs for
+pictures of keys and buttons. It replaces the font's texture with one of twice the height and paints the pictures into the
+lower half, in the size they have on the screen. In the texts they are the letters U+0531 to U+0539. `texts.c` puts them
+there while the game reads `Data\Word.pxw`, by handing it a changed copy that Windows deletes when it is closed.
+
 ## Graphics and sound
 
 - Vertex buffers are created in Direct3D's managed pool without flags, so reading them is fast. The game relies on that:

@@ -19,7 +19,8 @@ ADDRESSES = ("fullscreen", "engine_object", "find_object", "copy_object", "run_s
              "vector_angle", "camera_angle", "pointer",
              "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer")
 HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
-         "walk_input", "pointer_shown", "run_script")
+         "walk_input", "pointer_shown", "run_script", "draw_text", "measure_line",
+         "measure_text")
 
 sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 

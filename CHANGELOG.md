@@ -39,6 +39,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - A keyboard on the screen to name the rider with a controller
 - Map, clothes, bag, horse, quests, medals and help with a controller. Things can be put on, moved, used on the horse and
   thrown away
+- Tutorials show pictures of the keys that are set or of the controller's buttons instead of naming keys
 - Settings in the main menu: original or modern controls, speed and direction of the camera, vibration, fullscreen, volume of
   music and effects, and every key and button. In all seven languages
 - Pressing the right stick turns the camera behind the rider or the horse, and the controller ticks when the horse changes its

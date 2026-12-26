@@ -10,7 +10,7 @@
 #include "prompt_files.h"
 
 #define SHOWN 32
-#define TEXTURES 64
+#define TEXTURES 256
 #define SMALLEST 8
 #define FAINT 0x70FFFFFF
 #define SOLID 128
@@ -137,18 +137,34 @@ static void fill(IDirect3DTexture9 *texture, UINT level, const SDL_Surface *surf
     IDirect3DTexture9_UnlockRect(texture, level);
 }
 
-static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const prompt_file_t *file)
+static SDL_Surface *read_picture(const prompt_file_t *file)
 {
     SDL_Surface *loaded = SDL_LoadPNG_IO(SDL_IOFromConstMem(file->data, file->size), true);
     SDL_Surface *surface = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888) : NULL;
+    SDL_DestroySurface(loaded);
+    if (surface)
+        make_white(surface, strstr(file->name, "dpad") != NULL);
+    else
+        log_line("picture %s: %s", file->name, SDL_GetError());
+    return surface;
+}
+
+SDL_Surface *prompts_picture(const char *name)
+{
+    for (int i = 0; prompt_files[i].name; i++)
+        if (!strcmp(prompt_files[i].name, name))
+            return read_picture(&prompt_files[i]);
+    log_line("there is no picture %s", name);
+    return NULL;
+}
+
+static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const prompt_file_t *file)
+{
+    SDL_Surface *surface = read_picture(file);
     IDirect3DTexture9 *texture = NULL;
     UINT levels = 1;
-    SDL_DestroySurface(loaded);
-    if (!surface) {
-        log_line("picture %s: %s", file->name, SDL_GetError());
+    if (!surface)
         return NULL;
-    }
-    make_white(surface, strstr(file->name, "dpad") != NULL);
     for (int size = surface->w; size > SMALLEST; size /= 2)
         levels++;
     IDirect3DDevice9_CreateTexture(device, (UINT)surface->w, (UINT)surface->h, levels, 0, D3DFMT_A8R8G8B8,

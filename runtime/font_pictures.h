@@ -1,0 +1,12 @@
+#ifndef SR_FONT_PICTURES_H
+#define SR_FONT_PICTURES_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+const char *font_pictures_symbol(const char *function);
+void font_pictures_update(void);
+void font_pictures_prepare(uint32_t font);
+void font_pictures_draw(uint32_t font, uint32_t text, float scale);
+
+#endif
