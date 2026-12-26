@@ -14,7 +14,10 @@ plugged in while the game runs.
 | Fullscreen or window | | Alt and Enter | |
 | Choose in menus | | mouse | directional pad or left stick |
 | Confirm, talk, use | `click` | left mouse button | bottom button: A, Cross or B |
-| Go back in menus | `cancel` | | right button: B, Circle or A |
+| Go back, close | `cancel` | | right button: B, Circle or A |
+| Map | `map` | M | View, Create or - |
+| Windows: rider, horse, quests, medals, help | `windows` | | top button: Y, Triangle or X |
+| Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
 sticks and buttons go straight into the game's functions for walking, riding and the camera. On the horse the left stick
@@ -33,12 +36,25 @@ window at any time and is only held while the right mouse button turns the camer
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
   the rider change with left and right.
 - A new game needs a name. Without a keyboard the game calls the rider "Rider".
-- In the world the button appears on a person, a horse or a thing as soon as it is close enough. On the horse it appears at
-  the saddle when the horse stands still, and gets off.
+- In the world the button appears on a person, a horse or a thing that can be used. It is faint while the rider is too far
+  away. On the horse it appears at the saddle when the horse stands still, and gets off.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
   leaves them again.
 
-Not possible yet: naming the rider letter by letter and moving things around in the inventory.
+## Windows with a controller
+
+- The top button opens the windows, the shoulder buttons turn the pages, the right button closes. The rider stands still
+  meanwhile, because the left stick moves the choice.
+- The pages of the rider and of the horse show the bag next to them. The bottom button takes a thing and puts it down, the
+  right button puts it back where it was. The four places at the bottom of the screen belong to the bag.
+- Clothes are put on by putting them onto the place of the old ones, which move into the bag. As in the original, nothing
+  can be taken off without a replacement.
+- To use a thing, take it and close the windows with the top button. The button then appears where the thing fits, such as
+  at the horse's mouth for an apple.
+- Before a thing is thrown away the game asks, and the answer begins at No.
+- The right stick scrolls long texts of quests and of the help.
+
+Not possible yet: naming the rider letter by letter.
 
 ## Different from the original
 
@@ -47,6 +63,9 @@ Not possible yet: naming the rider letter by letter and moving things around in 
 | Walking | turns into running after 0.8 seconds | stays a walk, sprinting has its own key |
 | Camera on foot | swings behind the rider with every step | stays where the player turned it, and the rider walks as seen from it |
 | Camera on the horse | swings back at once after turning it | waits a second first |
+
+The original finds people and things with a narrow feeler in front of the rider. With a controller everything within one
+and a half metres counts too, because turning exactly is harder than with a mouse.
 
 `--original` also turns the controller off.
 

@@ -1,5 +1,6 @@
 #include "focus.h"
 
+#include <float.h>
 #include <math.h>
 #include <string.h>
 #include <windows.h>
@@ -12,6 +13,7 @@
 #include "native32.h"
 #include "options.h"
 #include "pad_state.h"
+#include "pages.h"
 #include "pointer.h"
 #include "prompts.h"
 #include "view.h"
@@ -24,10 +26,15 @@
 #define VIEW_AREA 0x84
 #define LIST_SELECTED 0x434
 #define LIST_MOVE 0x43C
+#define LIST_ROW_HEIGHT 0x3E4
+#define SCROLL_POSITION 0x258
+#define SCROLL_HEIGHT 0x260
+#define SCROLL_SPEED 500.0f
 #define SELECTOR_LEFT 0x2DC
 #define SELECTOR_RIGHT 0x2EC
 #define ICON_SIZE 40.0f
 #define ACROSS 2.5f
+#define CONE 1.5f
 #define DEFAULT_NAME "Rider"
 #define MENU_FRAMES 12
 #define SMALL 150.0f
@@ -43,10 +50,12 @@ typedef struct {
 static item_t items[ITEMS];
 static uint32_t windows[WINDOWS];
 static int item_count, window_count;
-static bool full_menu, active, chosen_by_player;
+static bool full_menu, on_page, active, chosen_by_player;
 static uint32_t focused;
+static int row;
 static float scale = 1.0f;
 static const char *typing;
+static const char *volatile test_choice;
 static struct {
     float x, y;
     int frame;
@@ -113,26 +122,62 @@ static void find_items(uint32_t object, uint32_t window)
     }
 }
 
+static void find_quick_slots(void)
+{
+    static const char *const names[] = {"PIShort01", "PIShort02", "PIShort03", "PIShort04"};
+    uint32_t bar = view_find(MEM32(engine_info.engine_object), "GUIView");
+    for (size_t i = 0; bar && i < ARRAYSIZE(names); i++) {
+        uint32_t slot = view_find(bar, names[i]);
+        if (slot && view_visible(slot))
+            add_item(slot, bar, ITEM_SLOT, inner_area(slot, VIEW_AREA));
+    }
+}
+
+static void show_page_prompts(void)
+{
+    float left = 0.0f, right = 0.0f, top = 0.0f, size = ICON_SIZE * scale;
+    for (int i = 0; i < window_count; i++) {
+        rect_t area = view_rect(windows[i]);
+        left = i ? min(left, area.x) : area.x;
+        right = max(right, area.x + area.width * scale);
+        top = i ? min(top, area.y) : area.y;
+        prompts_add(controls_input(CONTROL_CANCEL), area.x + area.width * scale - size * 0.3f, area.y + size * 0.3f,
+                    size * 0.8f);
+    }
+    if (!pages_can_turn())
+        return;
+    prompts_add(controls_input(CONTROL_PREVIOUS), left - size * 0.7f, top + size * 0.3f, size);
+    prompts_add(controls_input(CONTROL_NEXT), right + size * 0.7f, top + size * 0.3f, size);
+}
+
 static void collect(void)
 {
     RECT client = {0};
     window_count = item_count = 0;
+    on_page = false;
     if (!engine_info.engine_object || !MEM32(engine_info.engine_object))
         return;
     uint32_t modal = engine_info.modal_window ? MEM32(engine_info.modal_window) : 0;
+    bool page = on_page = !modal && pages_open();
     if (modal)
         windows[window_count++] = modal;
+    else if (page)
+        window_count = pages_windows(windows);
     else
         find_windows(MEM32(engine_info.engine_object), 1);
-    full_menu = modal != 0;
+    full_menu = modal || page;
+    if (page && !pages_settled())
+        return;
     for (int i = 0; i < window_count; i++)
         full_menu |= is_full(windows[i]);
     GetClientRect(pointer_window(), &client);
     scale = client.bottom ? (float)client.bottom / SCREEN_HEIGHT : 1.0f;
     for (int i = 0; i < window_count; i++)
-        if (!full_menu || modal || is_full(windows[i]))
+        if (!full_menu || modal || page || is_full(windows[i]))
             find_items(windows[i], windows[i]);
-    if (!full_menu || modal || item_count)
+    if (page && pages_with_items())
+        find_quick_slots();
+    if (!full_menu || modal || page || item_count)
         return;
     full_menu = false;
     for (int i = 0; i < window_count; i++)
@@ -160,9 +205,22 @@ static item_t *find(uint32_t object)
     return NULL;
 }
 
+static bool named(const item_t *item, const char *start)
+{
+    return !strncmp(view_name(item->object), start, strlen(start));
+}
+
+static uint32_t carried_from(void)
+{
+    return engine_info.carried ? MEM32(engine_info.carried) : 0;
+}
+
 static item_t *first(void)
 {
     item_t *best = NULL;
+    for (int i = 0; i < item_count; i++)
+        if (!strcmp(view_name(items[i].window), "DestroyItemDialog") && named(&items[i], "No"))
+            return &items[i];
     for (int i = 0; i < item_count; i++)
         if (full_menu && (strstr(view_name(items[i].object), "Yes") || !strcmp(view_name(items[i].object), "ResumeGame")))
             return &items[i];
@@ -176,7 +234,7 @@ static item_t *first(void)
     return best;
 }
 
-static item_t *next(const item_t *from, int x, int y)
+static item_t *nearest(const item_t *from, int x, int y, float cone)
 {
     float from_x = from->area.x + from->area.width / 2, from_y = from->area.y + from->area.height / 2;
     float best_distance = 0.0f;
@@ -186,12 +244,19 @@ static item_t *next(const item_t *from, int x, int y)
         float dy = items[i].area.y + items[i].area.height / 2 - from_y;
         float along = dx * (float)x + dy * (float)y, across = fabsf(dx * (float)y) + fabsf(dy * (float)x);
         float distance = along + across * ACROSS;
-        if (items[i].object == from->object || along < 4.0f || (best && distance >= best_distance))
+        if (items[i].object == from->object || along < 4.0f || across > along * cone ||
+            (best && distance >= best_distance))
             continue;
         best = &items[i];
         best_distance = distance;
     }
     return best;
+}
+
+static item_t *next(const item_t *from, int x, int y)
+{
+    item_t *ahead = nearest(from, x, y, CONE);
+    return ahead ? ahead : nearest(from, x, y, FLT_MAX);
 }
 
 static void press_at(float x, float y)
@@ -204,11 +269,6 @@ static void press_at(float x, float y)
 static void press_item(const item_t *item)
 {
     press_at(item->area.x + item->area.width / 2, item->area.y + item->area.height / 2);
-}
-
-static bool named(const item_t *item, const char *start)
-{
-    return !strncmp(view_name(item->object), start, strlen(start));
 }
 
 static const item_t *way_back(void)
@@ -227,8 +287,58 @@ static const item_t *way_on(const item_t *list)
     return NULL;
 }
 
+static float *number(uint32_t object, uint32_t offset)
+{
+    return (float *)(uintptr_t)(object + offset);
+}
+
+static float row_place(const item_t *list)
+{
+    float height = *number(list->object, LIST_ROW_HEIGHT);
+    return list->area.y + (((float)row + 0.5f) * height + *number(list->object, SCROLL_POSITION)) * scale;
+}
+
+static int count_rows(uint32_t list)
+{
+    int rows = (int)engine_row_count(list);
+    float height = *number(list, LIST_ROW_HEIGHT);
+    return rows || height <= 0.0f ? rows : (int)(*number(list, SCROLL_HEIGHT) / height + 0.5f);
+}
+
+static bool click_row(const item_t *list, int wanted)
+{
+    float height = *number(list->object, LIST_ROW_HEIGHT), shown = list->area.height / scale;
+    float *scroll = number(list->object, SCROLL_POSITION);
+    if (wanted < 0 || wanted >= count_rows(list->object))
+        return false;
+    row = wanted;
+    *scroll = max(min(*scroll, shown - (float)(row + 1) * height), (float)-row * height);
+    press_at(list->area.x + list->area.width / 3, row_place(list));
+    return true;
+}
+
+static void scroll_texts(float amount)
+{
+    static DWORD last;
+    DWORD now = GetTickCount();
+    float seconds = (float)min(now - last, 100) / 1000.0f;
+    last = now;
+    for (int i = 0; i < window_count && amount != 0.0f; i++) {
+        for (uint32_t k = 0; k < view_child_count(windows[i]); k++) {
+            uint32_t text = view_child(windows[i], k);
+            if (!text || view_class(text) != CLASS_TEXT_VIEW || !view_visible(text))
+                continue;
+            float hidden = *number(text, SCROLL_HEIGHT) - view_rect(text).height;
+            float *scroll = number(text, SCROLL_POSITION);
+            *scroll = min(0.0f, max(*scroll - amount * SCROLL_SPEED * seconds, min(0.0f, -hidden)));
+        }
+    }
+}
+
 static bool move_in_list(const item_t *list, int y)
 {
+    if (on_page)
+        return click_row(list, row + y);
     static uint32_t moved, before;
     static int direction;
     uint32_t selected = MEM32(list->object + LIST_SELECTED);
@@ -252,10 +362,13 @@ static void press_arrow(const item_t *selector, int x)
 static void choose(const item_t *item)
 {
     focused = item->object;
+    row = 0;
     if (item->kind == ITEM_LIST)
-        engine_choose_row(item->object, 0);
+        on_page ? click_row(item, 0) : engine_choose_row(item->object, 0);
+    if (options.seconds && item->kind == ITEM_LIST)
+        log_line("list: %d rows", count_rows(item->object));
     if (options.seconds)
-        log_line("focus: %s", view_name(focused));
+        log_line("focus: %s in %s%s", view_name(focused), view_name(item->window), carried_from() ? ", carrying" : "");
 }
 
 static void move(const item_t *item, int x, int y)
@@ -279,13 +392,32 @@ static float beside(const item_t *item, float size)
     return item->area.width < SMALL * scale ? right - size * 0.3f : right - size / 2;
 }
 
+void focus_test_choose(const char *name)
+{
+    test_choice = name;
+}
+
+static const item_t *test_chosen(const item_t *item)
+{
+    const char *name = test_choice;
+    for (int i = 0; name && i < item_count; i++) {
+        if (strcmp(view_name(items[i].object), name))
+            continue;
+        test_choice = NULL;
+        chosen_by_player = true;
+        choose(&items[i]);
+        return &items[i];
+    }
+    return item;
+}
+
 static void show_prompts(const item_t *item)
 {
     float size = ICON_SIZE * scale;
     const item_t *back = way_back();
     float y = item->area.y + item->area.height / 2, right = item->area.x + item->area.width;
     if (item->kind == ITEM_LIST)
-        prompts_add(controls_input(CONTROL_CLICK), right + size * 0.6f, y, size);
+        prompts_add(controls_input(CONTROL_CLICK), right + size * 0.6f, on_page ? row_place(item) : y, size);
     else if (item->kind == ITEM_DIALOG)
         prompts_add(controls_input(CONTROL_CLICK), right, item->area.y + item->area.height, size);
     else if (item->kind == ITEM_SELECTOR)
@@ -342,9 +474,11 @@ static void confirm(const item_t *item)
             press_item(item);
         return;
     }
-    const item_t *button = way_on(item);
+    const item_t *button = on_page ? NULL : way_on(item);
     if (button)
         press_item(button);
+    else if (on_page)
+        click_row(item, row);
 }
 
 static bool run_press(void)
@@ -373,6 +507,21 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (was_full && !full_menu)
         active = false;
     bool moved = navigation->x || navigation->y;
+    if (on_page && navigation->cancel && !press.frame) {
+        const item_t *source = find(carried_from());
+        if (source) {
+            choose(source);
+            press_item(source);
+        } else {
+            pages_close();
+            active = false;
+            return false;
+        }
+    }
+    if (on_page) {
+        show_page_prompts();
+        scroll_texts(navigation->scroll);
+    }
     if (full_menu)
         active = item_count > 0;
     else if (!active && moved && (in_world || !only_bars()))
@@ -381,7 +530,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         active = false;
     if (!active) {
         focused = 0;
-        if (in_world)
+        if (in_world && !on_page)
             return interact_update(navigation->confirm);
         interact_stop();
         return false;
@@ -394,6 +543,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         chosen_by_player = false;
         choose(item);
     }
+    item = test_chosen(item);
     if (!press.frame) {
         if (moved)
             move(item, navigation->x, navigation->y);

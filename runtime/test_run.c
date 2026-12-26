@@ -8,6 +8,7 @@
 #include "direct3d.h"
 #include "display.h"
 #include "engine.h"
+#include "focus.h"
 #include "hooks.h"
 #include "input.h"
 #include "log.h"
@@ -33,7 +34,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -157,6 +158,8 @@ static void run_step(const step_t *step)
         }
     } else if (!strcmp(command, "object")) {
         engine_queue(REQUEST_CLICK, step->text);
+    } else if (!strcmp(command, "choose")) {
+        focus_test_choose(step->text);
     } else if (!strcmp(command, "tree")) {
         engine_queue(REQUEST_TREE, "");
     } else if (!strcmp(command, "mount")) {

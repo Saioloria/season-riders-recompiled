@@ -98,6 +98,25 @@ object below the pointer at `+0x84` and its picture at `+0x344`. The size at `+0
 A list asks its owner (`+0x240`) with message `0x2E12` for the number of rows and tells it with `0x2E15` which row is
 chosen. Event `0x2E11` reports the choice. The Cursor learns one to two frames later what is below a new position.
 
+Lists come in two kinds: some have rows of their own objects of class `0x39`, others ask their owner. The number of rows is
+the height at `+0x260` divided by the height of a row at `+0x3E4`. `+0x258` is how far a list or a text is scrolled,
+negative numbers go down.
+
+Messages `0x13F` and `0x140` open and close a window. Its scripts call them `Start` and `Stop`. The windows are
+`CharacterSheet`, `HorseSheet`, `InventoryWindow`, `QuestWindow`, `MedalWindow`, `HelpWindow` and `MapWindow`.
+
+### People and things
+
+| What (2007-12) | Where |
+|---|---|
+| picture for the pointer and 0.5 if too far away | message `0x1AF` to the object |
+| does it take the carried thing | method `0xBC` with the place the thing comes from |
+| in reach | `+0x130` of a person, `+0x1A4` of a thing. Set at `0x0048A602` when the rider's feeler enters its area |
+| place a carried thing comes from | `0x005BA1E4`, 0 if nothing is carried |
+| kinds of things it takes | `+0x15C` of the thing, compared with `+0xDC` of the item. `+0x1FC` bit 2 of the item allows using it |
+
+The saddle does not come into reach while the rider wears the first cap, `Hat_D` (`0x0048A5C6`).
+
 ### Horse and saving
 
 - The rider gets on and off through the object `HorseSaddleItem`. It can be clicked only after the quest `E1_Quest_L01_010`,

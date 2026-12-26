@@ -119,6 +119,14 @@ rect_t view_rect(uint32_t object)
     return rect;
 }
 
+void view_place(uint32_t object, float *place)
+{
+    mach_enter();
+    call(object, METHOD_MATRIX);
+    memcpy(place, (const void *)(uintptr_t)(g_eax + MATRIX_POSITION), 3 * sizeof *place);
+    mach_leave();
+}
+
 uint32_t view_find(uint32_t object, const char *name)
 {
     for (uint32_t i = 0; i < view_child_count(object); i++) {
@@ -152,6 +160,19 @@ static void set_scale(uint32_t object, float scale)
     axis[0] = axis[1] = axis[2] = scale;
     MEM32(object + OBJECT_FLAGS) = (MEM32(object + OBJECT_FLAGS) | FLAG_SCALED) & ~(uint32_t)FLAG_MOVED;
     call(object, METHOD_CHANGED);
+}
+
+void view_move(uint32_t object, float x, float y)
+{
+    uint32_t place = MEM32(object + OBJECT_PLACE);
+    if (!place)
+        return;
+    mach_enter();
+    ((float *)(uintptr_t)place)[0] = x;
+    ((float *)(uintptr_t)place)[1] = y;
+    MEM32(object + OBJECT_FLAGS) &= ~(uint32_t)FLAG_MOVED;
+    call(object, METHOD_CHANGED);
+    mach_leave();
 }
 
 static void set_area(uint32_t object, float width, float height)
@@ -238,6 +259,7 @@ static void log_hovered(void)
     log_path("cursor", view_cursor);
     log_path("object below the pointer", view_cursor ? MEM32(view_cursor + CURSOR_OBJECT) : 0);
     log_line("tree: icon %d", view_cursor_hit().icon);
+    log_path("carried", engine_info.carried ? MEM32(engine_info.carried) : 0);
 }
 
 void view_log_tree(void)

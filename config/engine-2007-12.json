@@ -21,6 +21,7 @@
     "pointer_area": "0x005BA084",
     "modal_window": "0x005DA8EC",
     "hovered": "0x005D6848",
+    "carried": "0x005BA1E4",
     "screen_size": "0x005B496C",
     "renderer": "0x005BA148"
   },

@@ -15,6 +15,8 @@
 #define CLASS_TEXT_DIALOG_VIEW 0x5F
 #define CLASS_SELECTOR 0x66
 #define CLASS_SLOT 0x75
+#define CLASS_PERSON 0x7D
+#define CLASS_THING 0x7E
 
 typedef struct {
     float x, y, width, height;
@@ -41,6 +43,8 @@ rect_t view_rect(uint32_t object);
 uint32_t view_find(uint32_t object, const char *name);
 uint32_t view_text_length(uint32_t object);
 cursor_hit_t view_cursor_hit(void);
+void view_place(uint32_t object, float *place);
+void view_move(uint32_t object, float x, float y);
 void view_fit_windows(uint32_t object, float width, float height);
 void view_log_tree(void);
 

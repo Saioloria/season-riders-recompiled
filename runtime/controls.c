@@ -10,6 +10,7 @@
 #include "log.h"
 #include "options.h"
 #include "pad_state.h"
+#include "pages.h"
 
 #define BINDINGS 4
 #define WORLD_TIMEOUT 150
@@ -32,7 +33,7 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, FUNCTIONS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, FUNCTIONS };
 
 pad_state_t pad_state;
 static bool swap_sticks;
@@ -46,13 +47,15 @@ static function_t functions[FUNCTIONS] = {
     {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},   {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
     {"menu", 0x01, "Escape", "start", {0}, {0}},  {"click", 0, "", "south", {0}, {0}},
     {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "right_trigger", {0}, {0}},
-    {"cancel", 0, "", "east", {0}, {0}},
+    {"cancel", 0, "", "east", {0}, {0}},          {"map", 0x32, "M", "back", {0}, {0}},
+    {"windows", 0, "", "north", {0}, {0}},        {"previous", 0, "", "left_shoulder", {0}, {0}},
+    {"next", 0, "", "right_shoulder", {0}, {0}},
 };
 
 static bool has_button(int function)
 {
     return function == JUMP || function == BRAKE || function == MENU || function == CLICK ||
-           function == SPRINT || function == CANCEL;
+           function >= SPRINT;
 }
 
 static const key_pair_t key_pairs[] = {
@@ -258,7 +261,8 @@ static unsigned held(unsigned frames, int function)
 
 const char *controls_input(control_t control)
 {
-    return gamepad_input_name(functions[control == CONTROL_CLICK ? CLICK : CANCEL].inputs[0]);
+    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT};
+    return gamepad_input_name(functions[places[control]].inputs[0]);
 }
 
 static int direction(float stick, const char *less, const char *more)
@@ -308,7 +312,16 @@ static void read_pad(controls_state_t *state)
     pad_state.camera_x = curve(right_x);
     pad_state.camera_y = curve(right_y);
     state->in_world = in_world;
-    read_navigation(in_world ? 0.0f : left_x, in_world ? 0.0f : left_y, &state->navigation);
+    bool walking = in_world && !pages_open();
+    read_navigation(walking ? 0.0f : left_x, walking ? 0.0f : left_y, &state->navigation);
+    state->pages = (page_buttons_t){any_input(&functions[MAP]), any_input(&functions[WINDOWS]),
+                                    any_input(&functions[PREVIOUS]), any_input(&functions[NEXT])};
+    state->navigation.scroll = right_y;
+    if (pages_open()) {
+        pad_state.move_x = pad_state.move_y = pad_state.camera_x = pad_state.camera_y = 0.0f;
+        if (pad_state.jump)
+            pad_state.jump = 2;
+    }
     state->pad_click = any_input(&functions[CLICK]);
 }
 

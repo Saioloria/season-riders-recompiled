@@ -165,6 +165,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
+| `choose NAME` | moves the choice of the controller to an entry with this name |
 | `mount` | sits the rider on the horse |
 | `tree` | lists all visible windows and what is below the pointer |
 | `type TEXT` | types text |
@@ -177,7 +178,8 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `hook_*.c` | our own versions of functions of the game. `hook_controls.c` walks, rides and turns the camera with a controller |
 | `pointer.c` | the mouse pointer: free to leave the window, held only while the camera turns |
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
-| `interact.c` | finds people and things in front of the rider for a controller |
+| `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
+| `pages.c` | opens the game's windows as pages for a controller |
 | `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |

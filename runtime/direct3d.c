@@ -16,6 +16,7 @@
 #define TEST_FRAME_RATE 60
 #define REPORTS 5
 #define TABLE_SIZE 4096
+#define NEAREST 0.2f
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
                                            IDirect3DDevice9 **);
@@ -35,6 +36,8 @@ typedef struct {
     void **original;
 } hook_t;
 
+static HRESULT(WINAPI *real_set_transform)(IDirect3DDevice9 *, D3DTRANSFORMSTATETYPE, const D3DMATRIX *);
+static D3DMATRIX view, projection;
 static IDirect3DDevice9 *hooked;
 static IDirect3DDevice9Vtbl *table;
 static bool extended;
@@ -181,6 +184,18 @@ static HRESULT WINAPI create_indices(IDirect3DDevice9 *device, UINT length, DWOR
                  usage);
 }
 
+static HRESULT WINAPI set_transform(IDirect3DDevice9 *device, D3DTRANSFORMSTATETYPE state, const D3DMATRIX *matrix)
+{
+    static D3DMATRIX last_view;
+    if (state == D3DTS_VIEW)
+        last_view = *matrix;
+    if (state == D3DTS_PROJECTION && matrix->_34 != 0.0f) {
+        view = last_view;
+        projection = *matrix;
+    }
+    return real_set_transform(device, state, matrix);
+}
+
 static const hook_t *device_hooks(int *count)
 {
     static const hook_t hooks[] = {
@@ -191,6 +206,7 @@ static const hook_t *device_hooks(int *count)
          (void **)&real_create_vertices},
         {offsetof(IDirect3DDevice9Vtbl, CreateIndexBuffer), (void *)(ULONG_PTR)create_indices,
          (void **)&real_create_indices},
+        {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
     };
     *count = extended ? ARRAYSIZE(hooks) : 1;
     return hooks;
@@ -264,6 +280,27 @@ void *WINAPI direct3d_create(UINT version)
         replace((void **)&direct3d->lpVtbl->CreateDevice, (void *)(ULONG_PTR)create_device,
                 (void **)&real_create_device);
     return direct3d;
+}
+
+bool direct3d_project(const float *place, float *x, float *y)
+{
+    float in_view[3];
+    for (int i = 0; i < 3; i++)
+        in_view[i] = place[0] * view.m[0][i] + place[1] * view.m[1][i] + place[2] * view.m[2][i] + view.m[3][i];
+    float depth = in_view[2] * projection._34;
+    if (depth < NEAREST)
+        return false;
+    *x = (1.0f + in_view[0] * projection._11 / depth) / 2.0f;
+    *y = (1.0f - in_view[1] * projection._22 / depth) / 2.0f;
+    return true;
+}
+
+void direct3d_camera_axes(float *right, float *up)
+{
+    for (int i = 0; i < 3; i++) {
+        right[i] = view.m[i][0];
+        up[i] = view.m[i][1];
+    }
 }
 
 bool direct3d_can_resize(void)

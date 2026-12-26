@@ -19,6 +19,7 @@ typedef struct {
     uint32_t pointer_area;
     uint32_t modal_window;
     uint32_t hovered;
+    uint32_t carried;
     uint32_t screen_size;
     uint32_t renderer;
 } engine_info_t;

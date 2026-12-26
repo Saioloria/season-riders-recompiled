@@ -6,8 +6,9 @@
 #include <stdint.h>
 
 #include "focus.h"
+#include "pages.h"
 
-typedef enum { CONTROL_CLICK, CONTROL_CANCEL } control_t;
+typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT } control_t;
 
 typedef struct {
     uint8_t keys[256];
@@ -15,6 +16,7 @@ typedef struct {
     bool camera;
     bool in_world, menu;
     navigation_t navigation;
+    page_buttons_t pages;
 } controls_state_t;
 
 void controls_load(void);

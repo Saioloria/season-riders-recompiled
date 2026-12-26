@@ -1,0 +1,172 @@
+#include "pages.h"
+
+#include <windows.h>
+
+#include "engine.h"
+#include "log.h"
+#include "options.h"
+#include "pad_state.h"
+#include "pointer.h"
+#include "view.h"
+
+#define MESSAGE_START 0x13F
+#define MESSAGE_STOP 0x140
+#define MESSAGE_IS_STARTED 0x156
+#define MAP 5
+#define PAGES 6
+#define GAP 12.0f
+#define SCREEN_HEIGHT 768.0f
+#define LOWEST 0.42f
+#define NONE (-1)
+#define SETTLE 150
+#define OPENING 1500
+
+static const char *const names[PAGES][PAGE_WINDOWS] = {
+    {"global/CharacterSheet", "global/InventoryWindow"},
+    {"global/HorseSheet", "global/InventoryWindow"},
+    {"global/QuestWindow", NULL},
+    {"global/MedalWindow", NULL},
+    {"global/HelpWindow", NULL},
+    {"global/MapWindow", NULL},
+};
+
+static int page = NONE, last_page;
+static DWORD opened;
+static bool seen, was_started;
+
+static uint32_t window_of(int number, int place)
+{
+    return names[number][place] ? engine_find(names[number][place]) : 0;
+}
+
+static bool is_shown(uint32_t window)
+{
+    return window && view_active(window) && view_visible(window);
+}
+
+static bool is_started(uint32_t window)
+{
+    uint32_t started = 0;
+    if (window)
+        engine_message(window, MESSAGE_IS_STARTED, (uint32_t)(uintptr_t)&started, 0);
+    return started != 0;
+}
+
+static bool is_opening(void)
+{
+    return !was_started && GetTickCount() - opened < OPENING;
+}
+
+static void send(int number, uint32_t message)
+{
+    for (int i = 0; i < PAGE_WINDOWS; i++) {
+        uint32_t window = window_of(number, i);
+        bool started = is_started(window) || (message == MESSAGE_STOP && is_opening());
+        if (window && started != (message == MESSAGE_START))
+            engine_message(window, message, 0, 0);
+    }
+}
+
+static void arrange(void)
+{
+    RECT area;
+    float total = 0.0f, scale;
+    GetClientRect(pointer_window(), &area);
+    scale = (float)area.bottom / SCREEN_HEIGHT;
+    for (int i = 0; i < PAGE_WINDOWS; i++) {
+        uint32_t window = window_of(page, i);
+        if (window)
+            total += (view_rect(window).width + (i ? GAP : 0.0f)) * scale;
+    }
+    float left = ((float)area.right - total) / 2.0f;
+    for (int i = 0; i < PAGE_WINDOWS; i++) {
+        uint32_t window = window_of(page, i);
+        if (!window)
+            continue;
+        rect_t rect = view_rect(window);
+        view_move(window, left, max(0.0f, (float)area.bottom * LOWEST - rect.height * scale / 2.0f));
+        left += (rect.width + GAP) * scale;
+    }
+}
+
+static void open_page(int number)
+{
+    page = number;
+    opened = GetTickCount();
+    seen = was_started = false;
+    if (number != MAP)
+        last_page = number;
+    send(number, MESSAGE_START);
+    arrange();
+    if (options.seconds)
+        log_line("page: %s", names[number][0]);
+}
+
+void pages_close(void)
+{
+    if (page != NONE)
+        send(page, MESSAGE_STOP);
+    page = NONE;
+}
+
+static void turn(int step)
+{
+    int next = (page + step + MAP) % MAP;
+    pages_close();
+    open_page(next);
+}
+
+void pages_update(const page_buttons_t *buttons, bool in_world)
+{
+    static page_buttons_t was;
+    bool map = buttons->map && !was.map, windows = buttons->windows && !was.windows;
+    bool previous = buttons->previous && !was.previous, next = buttons->next && !was.next;
+    was = *buttons;
+    if (options.original)
+        return;
+    if (page != NONE) {
+        seen |= is_shown(window_of(page, 0));
+        was_started |= is_started(window_of(page, 0));
+        if (!in_world || !pad_state.in_use || (!is_started(window_of(page, 0)) && !is_opening()))
+            page = NONE;
+    }
+    if (!in_world)
+        return;
+    if (map || windows) {
+        bool same = page != NONE && (page == MAP) == map;
+        pages_close();
+        if (!same)
+            open_page(map ? MAP : last_page);
+    } else if (page != NONE && page != MAP && previous != next) {
+        turn(next ? 1 : -1);
+    }
+}
+
+bool pages_open(void)
+{
+    return page != NONE;
+}
+
+bool pages_settled(void)
+{
+    return seen && GetTickCount() - opened > SETTLE;
+}
+
+bool pages_can_turn(void)
+{
+    return page != NONE && page != MAP;
+}
+
+bool pages_with_items(void)
+{
+    return page != NONE && names[page][1];
+}
+
+int pages_windows(uint32_t *windows)
+{
+    int count = 0;
+    for (int i = 0; page != NONE && i < PAGE_WINDOWS; i++)
+        if (is_shown(window_of(page, i)))
+            windows[count++] = window_of(page, i);
+    return count;
+}

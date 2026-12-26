@@ -12,10 +12,12 @@
 #define SHOWN 16
 #define TEXTURES 64
 #define SMALLEST 8
+#define FAINT 0x70FFFFFF
 
 typedef struct {
     char input[24];
     float x, y, size;
+    D3DCOLOR color;
 } prompt_t;
 
 typedef struct {
@@ -34,7 +36,7 @@ void prompts_clear(void)
     count = 0;
 }
 
-void prompts_add(const char *input, float x, float y, float size)
+static void add(const char *input, float x, float y, float size, D3DCOLOR color)
 {
     if (count == SHOWN)
         return;
@@ -43,6 +45,17 @@ void prompts_add(const char *input, float x, float y, float size)
     prompt->x = x;
     prompt->y = y;
     prompt->size = size;
+    prompt->color = color;
+}
+
+void prompts_add(const char *input, float x, float y, float size)
+{
+    add(input, x, y, size, 0xFFFFFFFF);
+}
+
+void prompts_add_faint(const char *input, float x, float y, float size)
+{
+    add(input, x, y, size, FAINT);
 }
 
 static SDL_Surface *half(SDL_Surface *source)
@@ -157,7 +170,7 @@ static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
         return;
     for (int i = 0; i < 4; i++) {
         float u = (float)(i % 2), v = (float)(i / 2);
-        corners[i] = (vertex_t){left + u * prompt->size, top + v * prompt->size, 0, 1, 0xFFFFFFFF, u, v};
+        corners[i] = (vertex_t){left + u * prompt->size, top + v * prompt->size, 0, 1, prompt->color, u, v};
     }
     IDirect3DDevice9_SetTexture(device, 0, (IDirect3DBaseTexture9 *)texture);
     IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLESTRIP, 2, corners, sizeof corners[0]);

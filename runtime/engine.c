@@ -12,6 +12,14 @@
 
 #define METHOD_MESSAGE 0x08
 #define METHOD_EVENT 0x90
+#define METHOD_ACCEPTS 0xBC
+#define MESSAGE_ICON 0x1AF
+#define NO_ICON 0xFFFFFFFFu
+#define PERSON_IN_REACH 0x130
+#define THING_IN_REACH 0x1A4
+#define THING_KIND 0xE8
+#define THING_ITEMS 0x15C
+#define KIND_HORSE 3
 #define EVENT_BUTTON_CLICK 0x2914
 #define MESSAGE_ENTER_TRANSPORT 0x44B7
 #define MESSAGE_ROW_COUNT 0x2E12
@@ -68,17 +76,58 @@ void engine_click(uint32_t object)
     call_method(object, METHOD_EVENT, EVENT_BUTTON_CLICK, 0, 0);
 }
 
+uint32_t engine_row_count(uint32_t list)
+{
+    uint32_t owner = MEM32(list + LIST_OWNER), size[2] = {0, 0};
+    if (owner)
+        engine_message(owner, MESSAGE_ROW_COUNT, (uint32_t)(uintptr_t)size, 0);
+    return size[1];
+}
+
 bool engine_choose_row(uint32_t list, uint32_t row)
 {
-    uint32_t owner = MEM32(list + LIST_OWNER), size[2] = {0, 0}, choice[3] = {0, row, 1};
-    if (!owner)
-        return false;
-    engine_message(owner, MESSAGE_ROW_COUNT, (uint32_t)(uintptr_t)size, 0);
-    if (row >= size[0])
+    uint32_t owner = MEM32(list + LIST_OWNER), choice[3] = {0, row, 1};
+    if (row >= engine_row_count(list))
         return false;
     engine_message(owner, MESSAGE_CHOOSE_ROW, (uint32_t)(uintptr_t)choice, list);
     MEM32(list + LIST_SELECTED) = row;
     call_method(list, METHOD_EVENT, EVENT_ROW_CHOSEN, owner, 0);
+    return true;
+}
+
+bool engine_icon(uint32_t object, float *size)
+{
+    struct {
+        uint32_t icon;
+        float size;
+    } answer = {NO_ICON, 1.0f};
+    engine_message(object, MESSAGE_ICON, (uint32_t)(uintptr_t)&answer, 0);
+    *size = answer.size;
+    return answer.icon != NO_ICON;
+}
+
+bool engine_accepts(uint32_t object, uint32_t carried)
+{
+    mach_enter();
+    g_ecx = object;
+    native32_call_guest(MEM32(MEM32(object) + METHOD_ACCEPTS), 1, &carried);
+    bool accepted = g_eax != 0;
+    mach_leave();
+    return accepted;
+}
+
+bool engine_in_reach(uint32_t object)
+{
+    return MEM32(object + (view_class(object) == CLASS_PERSON ? PERSON_IN_REACH : THING_IN_REACH)) != 0;
+}
+
+bool engine_set_in_reach(uint32_t object, bool in_reach)
+{
+    bool person = view_class(object) == CLASS_PERSON;
+    bool saddle = !person && MEM32(object + THING_KIND) == KIND_HORSE && !MEM32(object + THING_ITEMS);
+    if (in_reach && saddle && engine_find("global/Player/Items/Hat/Hat_D"))
+        return false;
+    MEM32(object + (person ? PERSON_IN_REACH : THING_IN_REACH)) = in_reach;
     return true;
 }
 

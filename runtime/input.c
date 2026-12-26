@@ -73,6 +73,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
         ((BYTE *)data)[i] |= controls.keys[i];
     start_update(controls.in_world);
     focus_menu_key(controls.menu, controls.in_world);
+    pages_update(&controls.pages, controls.in_world);
     bool chosen = focus_update(&controls.navigation, controls.in_world);
     chosen |= controls.pad_click && !controls.in_world && !focus_active();
     press_button(controls.click || chosen, &clicking, WM_LBUTTONDOWN, MK_LBUTTON);

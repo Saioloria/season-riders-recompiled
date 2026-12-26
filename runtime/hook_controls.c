@@ -208,7 +208,8 @@ void hook_walk_input(void)
 void hook_pointer_shown(void)
 {
     lifted_pointer_shown();
-    if (!options.original && pad_state.in_use)
+    bool carrying = engine_info.carried && MEM32(engine_info.carried);
+    if (!options.original && pad_state.in_use && !carrying)
         g_eax = 0;
 }
 

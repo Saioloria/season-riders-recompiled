@@ -10,7 +10,12 @@ uint32_t engine_find(const char *path);
 uint32_t engine_message(uint32_t object, uint32_t message, uint32_t first, uint32_t second);
 bool engine_event(const char *path, uint32_t event);
 void engine_click(uint32_t object);
+uint32_t engine_row_count(uint32_t list);
 bool engine_choose_row(uint32_t list, uint32_t row);
+bool engine_icon(uint32_t object, float *size);
+bool engine_accepts(uint32_t object, uint32_t carried);
+bool engine_in_reach(uint32_t object);
+bool engine_set_in_reach(uint32_t object, bool in_reach);
 void engine_queue(request_t request, const char *path);
 void engine_run_queue(void);
 

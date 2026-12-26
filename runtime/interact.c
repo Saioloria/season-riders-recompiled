@@ -1,214 +1,289 @@
 #include "interact.h"
 
+#include <math.h>
 #include <string.h>
 #include <windows.h>
 
 #include "controls.h"
+#include "direct3d.h"
+#include "engine.h"
+#include "engine_info.h"
 #include "log.h"
+#include "native32.h"
 #include "options.h"
 #include "pad_state.h"
 #include "pointer.h"
 #include "prompts.h"
 #include "view.h"
 
-#define COLUMNS 9
-#define ROWS 6
-#define LEFT 0.18f
-#define TOP 0.24f
-#define STEP_X 0.08f
-#define STEP_Y 0.09f
-#define SADDLE "HorseSaddleItem"
-#define SADDLE_COLUMNS 7
-#define SADDLE_ROWS 5
-#define SADDLE_LEFT 0.46f
-#define SADDLE_TOP 0.44f
-#define SADDLE_STEP 0.02f
-#define NEARBY 24
-#define NEARBY_STEP 0.022f
-#define HISTORY 4
+#define THINGS 24
+#define DEPTH 24
+#define REACH 9.0f
+#define REFRESH 200
 #define HOLD 3
-#define PATIENCE 4
-#define LOST 40
+#define PATIENCE 5
+#define POINTS 10
+#define FAR_REACH 4.5f
+#define HELPED 16
+#define HELP_REACH 1.5f
+#define HELP_HEIGHT 2.2f
 #define WANTED 30
-#define ICON_SIZE 40.0f
-#define SCREEN_HEIGHT 768.0f
 #define PRESS_FRAMES 5
 #define NEAR_SIZE 0.75f
+#define ICON_SIZE 40.0f
+#define SCREEN_HEIGHT 768.0f
+#define MARGIN 0.02f
+#define LOWEST 0.88f
+#define REST_X 0.56f
+#define REST_Y 0.62f
+#define SADDLE "HorseSaddleItem"
 
 typedef struct {
-    float x, y;
-} place_t;
+    uint32_t object;
+    float distance;
+    bool usable;
+} thing_t;
 
-typedef enum { SEARCH, VERIFY, LOCKED } stage_t;
+typedef struct {
+    float right, up;
+} offset_t;
 
-static stage_t stage;
-static place_t aim, found, history[HISTORY];
-static int sample, nearby = NEARBY, candidate, held, misses, pressing, wanted, lost = LOST;
+static thing_t things[THINGS];
+static int thing_count, tried, point, held, misses, pressing, wanted;
 static uint32_t target;
-static bool saddle_turn;
+static float aim_x, aim_y;
+static DWORD refreshed;
+static uint32_t helped[HELPED];
 
-static bool belongs_to_horse(uint32_t object)
+static uint32_t carried(void)
 {
-    return !strcmp(view_name(view_parent(object)), "Horse");
+    return engine_info.carried ? MEM32(engine_info.carried) : 0;
 }
 
-static bool is_saddle(uint32_t object)
+static bool may_get_on_or_off(uint32_t object)
 {
-    return !strcmp(view_name(object), SADDLE);
-}
-
-static bool is_hit(const cursor_hit_t *hit)
-{
-    return hit->object && hit->icon && hit->size > NEAR_SIZE;
-}
-
-static bool may_use(const cursor_hit_t *hit)
-{
-    if (!is_hit(hit))
-        return false;
-    if (!belongs_to_horse(hit->object))
+    if (strcmp(view_name(view_parent(object)), "Horse"))
         return true;
-    return is_saddle(hit->object) && (!pad_state_riding() || pad_state.standing);
+    return !strcmp(view_name(object), SADDLE) && (!pad_state_riding() || pad_state.standing);
 }
 
-static place_t saddle_place(void)
+static bool ask(uint32_t object, bool *usable)
 {
-    static int number;
-    number = (number + 1) % (SADDLE_COLUMNS * SADDLE_ROWS);
-    return (place_t){SADDLE_LEFT + (float)(number % SADDLE_COLUMNS) * SADDLE_STEP,
-                     SADDLE_TOP + (float)(number / SADDLE_COLUMNS) * SADDLE_STEP};
+    float size;
+    if (carried()) {
+        *usable = true;
+        return engine_accepts(object, carried());
+    }
+    if (!may_get_on_or_off(object) || !engine_icon(object, &size))
+        return false;
+    *usable = size > NEAR_SIZE;
+    return true;
 }
 
-static place_t grid_place(void)
+static void help_reach(uint32_t object, float x, float y, float z)
 {
-    static const signed char columns[COLUMNS] = {0, -1, 1, -2, 2, -3, 3, -4, 4};
-    static const signed char rows[ROWS] = {2, 3, 1, 4, 0, 5};
-    sample = (sample + 1) % (COLUMNS * ROWS);
-    return (place_t){LEFT + (float)(columns[sample / ROWS] + COLUMNS / 2) * STEP_X,
-                     TOP + (float)rows[sample % ROWS] * STEP_Y};
+    bool near_enough = !pad_state_riding() && hypotf(x, z) < HELP_REACH && fabsf(y) < HELP_HEIGHT;
+    int place = 0, empty = -1;
+    while (place < HELPED && helped[place] != object) {
+        if (!helped[place])
+            empty = place;
+        place++;
+    }
+    if (place < HELPED && !near_enough) {
+        engine_set_in_reach(object, false);
+        helped[place] = 0;
+    } else if (place == HELPED && near_enough && empty >= 0 && !engine_in_reach(object) &&
+               engine_set_in_reach(object, true)) {
+        helped[empty] = object;
+    }
 }
 
-static place_t nearby_place(void)
+static bool comes_first(const thing_t *a, const thing_t *b)
 {
-    static const signed char around[NEARBY][2] = {
-        {0, -1}, {0, 1}, {-1, 0}, {1, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}, {0, -2}, {0, 2}, {-2, 0}, {2, 0},
-        {-2, -1}, {2, -1}, {-2, 1}, {2, 1}, {-1, -2}, {1, -2}, {-1, 2}, {1, 2}, {0, -3}, {0, 3}, {-3, 0}, {3, 0},
-    };
-    const signed char *offset = around[nearby++];
-    return (place_t){found.x + (float)offset[0] * NEARBY_STEP, found.y + (float)offset[1] * NEARBY_STEP};
+    return a->usable != b->usable ? a->usable : a->distance < b->distance;
 }
 
-static void aim_at(place_t place)
+static void add_thing(uint32_t object, const float *player)
 {
-    for (int i = HISTORY - 1; i > 0; i--)
-        history[i] = history[i - 1];
-    history[0] = aim = place;
+    thing_t thing = {object, 0.0f, false};
+    float place[3];
+    view_place(object, place);
+    float x = place[0] - player[0], y = place[1] - player[1], z = place[2] - player[2];
+    thing.distance = sqrtf(x * x + y * y + z * z);
+    if (thing.distance > REACH)
+        return;
+    help_reach(object, x, y, z);
+    if (!ask(object, &thing.usable))
+        return;
+    int position = thing_count < THINGS ? thing_count++ : THINGS - 1;
+    while (position > 0 && comes_first(&thing, &things[position - 1])) {
+        things[position] = things[position - 1];
+        position--;
+    }
+    things[position] = thing;
 }
 
-static void search(void)
+static void find_things(uint32_t object, const float *player, int depth)
 {
-    saddle_turn = !saddle_turn && pad_state_riding() && pad_state.standing;
-    stage = SEARCH;
-    if (nearby < NEARBY)
-        aim_at(nearby_place());
-    else
-        aim_at(saddle_turn ? saddle_place() : grid_place());
+    for (uint32_t i = 0; i < view_child_count(object); i++) {
+        uint32_t child = view_child(object, i);
+        if (!child || !view_active(child))
+            continue;
+        uint32_t type = view_class(child);
+        if ((type == CLASS_PERSON || type == CLASS_THING) && view_visible(child))
+            add_thing(child, player);
+        if (depth < DEPTH)
+            find_things(child, player, depth + 1);
+    }
 }
 
-static void look_around(place_t place)
+static void refresh(void)
 {
-    found = place;
-    nearby = 0;
+    float player[3];
+    uint32_t rider = engine_find("global/Player"), root = MEM32(engine_info.engine_object);
+    thing_count = 0;
+    if (!rider)
+        return;
+    view_place(rider, player);
+    find_things(root, player, 0);
+}
+
+static const thing_t *find_thing(uint32_t object)
+{
+    for (int i = 0; i < thing_count; i++)
+        if (things[i].object == object)
+            return &things[i];
+    return NULL;
+}
+
+static bool aim_at(const thing_t *thing, int number)
+{
+    static const offset_t person[] = {{0, 1.2f}, {0, 1.6f}, {0, 0.7f}, {0.2f, 1.2f}, {-0.2f, 1.2f}};
+    static const offset_t other[] = {{0, 0},          {0.3f, 0},      {-0.3f, 0},      {0, 0.25f},      {0, -0.25f},
+                                     {0.55f, 0.1f},   {-0.55f, 0.1f}, {0.3f, -0.25f},  {-0.3f, -0.25f}, {0, 0.5f}};
+    bool is_person = view_class(thing->object) == CLASS_PERSON;
+    if (number >= (int)(is_person ? ARRAYSIZE(person) : ARRAYSIZE(other)))
+        return false;
+    const offset_t *offset = is_person ? &person[number] : &other[number];
+    float right[3], up[3], place[3], x, y;
+    view_place(thing->object, place);
+    direct3d_camera_axes(right, up);
+    for (int i = 0; i < 3; i++)
+        place[i] += right[i] * offset->right + up[i] * offset->up;
+    if (!direct3d_project(place, &x, &y) || x < MARGIN || x > 1.0f - MARGIN || y < MARGIN || y > LOWEST)
+        return false;
+    aim_x = x;
+    aim_y = y;
+    return true;
+}
+
+static int usable_count(void)
+{
+    int count = 0;
+    while (count < thing_count && things[count].usable)
+        count++;
+    return count;
+}
+
+static void rest(void)
+{
+    aim_x = REST_X;
+    aim_y = REST_Y;
+    tried = point = held = 0;
+}
+
+static void next_point(void)
+{
+    int count = usable_count();
+    held = 0;
+    for (int i = 0; i < count * POINTS; i++) {
+        if (++point >= POINTS) {
+            point = 0;
+            tried++;
+        }
+        if (tried >= count)
+            tried = 0;
+        if (aim_at(&things[tried], point))
+            return;
+    }
+    rest();
 }
 
 void interact_stop(void)
 {
-    stage = SEARCH;
     target = 0;
-    misses = pressing = wanted = 0;
-    lost = LOST;
-    nearby = NEARBY;
-    sample = -1;
+    thing_count = misses = pressing = wanted = 0;
+    rest();
 }
 
-static void lock(const cursor_hit_t *hit)
+static void lock(uint32_t object)
 {
-    if (options.seconds && target != hit->object)
-        log_line("talk: %s, class %02X, icon %d size %.2f at %.2f %.2f", view_name(hit->object),
-                 view_class(hit->object), hit->icon, hit->size, aim.x, aim.y);
-    stage = LOCKED;
-    target = hit->object;
-    found = aim;
-    misses = lost = 0;
+    if (options.seconds)
+        log_line("talk: %s at %.2f %.2f, %.1f away, %d in reach", view_name(object), aim_x, aim_y,
+                 things[tried].distance, usable_count());
+    target = object;
+    misses = 0;
 }
 
-static void verify(const cursor_hit_t *hit)
+static void update(uint32_t hit)
 {
-    if (++held <= HOLD)
+    DWORD now = GetTickCount();
+    if (now - refreshed > REFRESH) {
+        refreshed = now;
+        refresh();
+        tried = min(tried, max(usable_count() - 1, 0));
+    }
+    const thing_t *thing = target ? find_thing(target) : NULL;
+    if (target) {
+        misses = hit == target ? 0 : misses + 1;
+        if (thing && thing->usable && misses <= PATIENCE && aim_at(thing, point))
+            return;
+        target = 0;
+    }
+    if (!usable_count()) {
+        rest();
         return;
-    if (may_use(hit)) {
+    }
+    if (held > HOLD && hit == things[tried].object) {
         lock(hit);
         return;
     }
-    held = 0;
-    if (++candidate < HISTORY)
-        aim = history[candidate];
-    else
-        search();
+    if (held++ > HOLD || !aim_at(&things[tried], point))
+        next_point();
 }
 
-static void update(const cursor_hit_t *hit)
+static void show_far(float width, float height, float size)
 {
-    switch (stage) {
-    case SEARCH:
-        if (may_use(hit)) {
-            stage = VERIFY;
-            candidate = held = 0;
-            break;
-        }
-        if (is_hit(hit) && nearby == NEARBY && !pad_state_riding())
-            look_around(history[1]);
-        search();
-        break;
-    case VERIFY:
-        verify(hit);
-        break;
-    case LOCKED:
-        if (may_use(hit)) {
-            misses = 0;
-            target = hit->object;
-        } else if (++misses > PATIENCE) {
-            look_around(aim);
-            search();
-        }
+    float x = aim_x, y = aim_y;
+    for (int i = 0; i < thing_count; i++) {
+        if (things[i].usable || things[i].distance > FAR_REACH || !aim_at(&things[i], 0))
+            continue;
+        prompts_add_faint(controls_input(CONTROL_CLICK), aim_x * width, aim_y * height, size);
         break;
     }
+    aim_x = x;
+    aim_y = y;
 }
 
 bool interact_update(bool confirm)
 {
     RECT area;
-    cursor_hit_t hit = view_cursor_hit();
     GetClientRect(pointer_window(), &area);
-    float width = (float)area.right, height = (float)area.bottom;
+    float width = (float)area.right, height = (float)area.bottom, size = ICON_SIZE * height / SCREEN_HEIGHT;
     if (pressing) {
-        pointer_aim(found.x * width, found.y * height);
+        pointer_aim(aim_x * width, aim_y * height);
         return pressing-- > 2;
     }
-    update(&hit);
-    pointer_aim(aim.x * width, aim.y * height);
-    if (stage != LOCKED && lost < LOST)
-        lost++;
-    if (confirm)
-        wanted = WANTED;
-    else if (wanted)
-        wanted--;
-    if (lost == LOST) {
-        target = 0;
+    update(view_cursor_hit().object);
+    pointer_aim(aim_x * width, aim_y * height);
+    wanted = confirm ? WANTED : max(wanted - 1, 0);
+    if (!target) {
+        show_far(width, height, size);
         return false;
     }
-    prompts_add(controls_input(CONTROL_CLICK), found.x * width, found.y * height, ICON_SIZE * height / SCREEN_HEIGHT);
-    if (wanted && stage == LOCKED && !misses) {
+    float beside = carried() ? size * 0.7f : 0.0f;
+    prompts_add(controls_input(CONTROL_CLICK), aim_x * width + beside, aim_y * height - beside, size);
+    if (wanted && !misses) {
         pressing = PRESS_FRAMES;
         wanted = 0;
     }
