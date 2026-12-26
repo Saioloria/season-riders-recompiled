@@ -1,5 +1,5 @@
-18 shot menu
-18.5 move 505 180
-19 shot pointer
-19.5 click
-28 shot rider
+14 shot menu
+15 move 505 180
+15.3 shot pointer
+15.5 click
+23 shot rider

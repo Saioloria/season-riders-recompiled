@@ -6,9 +6,12 @@
 #include <windows.h>
 
 #include "direct3d.h"
+#include "input.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "profile.h"
+#include "sound.h"
 
 #define MAX_STEPS 256
 #define FAR_AWAY 10000
@@ -23,10 +26,11 @@ typedef struct {
 static step_t steps[MAX_STEPS];
 static int step_count;
 static LARGE_INTEGER started, frequency;
+static HANDLE game_thread;
 
 static bool is_command(const char *name)
 {
-    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot"};
+    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -134,16 +138,20 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "down") || !strcmp(command, "up")) {
         button(command[0] == 'd', value != 0);
     } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
-        native32_input_key(value, command[0] == 'p');
+        input_test_key(value, command[0] == 'p');
     } else if (!strcmp(command, "key")) {
-        native32_input_key(value, 1);
+        input_test_key(value, true);
         Sleep(step->values[1] ? (DWORD)step->values[1] : 100);
-        native32_input_key(value, 0);
+        input_test_key(value, false);
     } else if (!strcmp(command, "type")) {
         for (const char *c = step->text; *c; c++) {
             PostMessageA(game_window(), WM_CHAR, (WPARAM)(unsigned char)*c, 0);
             wait_frames(3);
         }
+    } else if (!strcmp(command, "profile")) {
+        profile_report();
+        if (strcmp(step->text, "stop"))
+            profile_start(game_thread);
     } else {
         take_picture(step->text);
     }
@@ -173,9 +181,16 @@ static DWORD WINAPI run(LPVOID unused)
         log_line("no window");
     }
     take_picture("end");
+    profile_report();
+    sound_report();
     log_line("test run over, %u frames", direct3d_frames());
     TerminateProcess(GetCurrentProcess(), window ? 0 : 4);
     return 0;
+}
+
+void test_run_watch(void *thread)
+{
+    game_thread = thread;
 }
 
 bool test_run_start(void)

@@ -110,10 +110,11 @@ in test runs. Logs and pictures are in `build/smoke/`. The pictures show the gam
 A script plays the game in a test run:
 
 ```powershell
-.venv\Scripts\python tools\play.py tests\scripts\new-game.txt --seconds 40
+.venv\Scripts\python tools\play.py tests\scripts\first-steps.txt --release --seconds 75
 ```
 
-Each line has the time in seconds since the start, a command and its values. Pictures and the log go to `build/play/`.
+Each line has the time in seconds since the start, a command and its values. Pictures and the log go to `build/play/`. A test run
+shows 60 frames a second and logs how long the game itself needs for a frame.
 
 | Command | Effect |
 |---|---|
@@ -124,12 +125,15 @@ Each line has the time in seconds since the start, a command and its values. Pic
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
+| `profile` | measures from here on where the time goes, `profile stop` ends it. The result is in the log |
 
 | File in `runtime/` | Task |
 |---|---|
 | `main.c` | start, check of the executable, stop at unknown addresses and crashes |
 | `imports.c` | Windows functions the game gets from us instead |
-| `direct3d.c` | device creation, pictures of the frames |
+| `direct3d.c`, `sound.c`, `input.c` | Direct3D, DirectSound and DirectInput: passed through for the player, watched or simulated in test runs |
+| `shadow.c` | keeps the vertex buffers of a test run in normal memory, as Direct3D does for the player |
+| `profile.c` | measures where the time goes |
 | `test_run.c` | scripts and the end of a test run |
 | `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |
 

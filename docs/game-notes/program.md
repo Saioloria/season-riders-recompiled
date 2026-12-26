@@ -43,3 +43,20 @@ If a run reaches one of them, the program stops with its address, and it goes in
 
 Direct3D 9 refuses to work on a desktop that is not visible. `Direct3DCreate9Ex` works there, but it has no managed
 resources, so the test run creates those as dynamic ones. The visible game uses the normal interface.
+
+## Input
+
+- The mouse comes from Windows: the game reads how far the pointer moved, puts it back to the same place in the window and
+  moves its own pointer. The buttons and the wheel come as window messages, text as `WM_CHAR`.
+- The keyboard comes from DirectInput 8, read as a whole each frame. The keys are W, A, S, D to walk and the space bar to
+  jump. The arrow keys do nothing.
+- The right mouse button turns the camera quickly. Everything is in the game's own help, `Data\Help.mht`.
+
+## Graphics and sound
+
+- Vertex buffers are created in Direct3D's managed pool without flags, so reading them is fast. The game relies on that:
+  `0x004E7850` animates the characters on the processor, directly in the locked buffer, and reads its own results back.
+- That function and the vector functions `0x00405BB0`, `0x00405C60` and `0x00405CE0` take about 70 % of the time in the
+  first village. A frame takes about 17 ms there on the development PC. They are the first candidates for functions of our
+  own.
+- Sound is DirectSound 8 with 3D buffers. The first village loads 186 sounds.

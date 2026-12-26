@@ -1,0 +1,10 @@
+#ifndef SR_INPUT_H
+#define SR_INPUT_H
+
+#include <stdbool.h>
+#include <windows.h>
+
+HRESULT WINAPI input_create(HINSTANCE instance, DWORD version, const GUID *interface_id, void **input, void *outer);
+void input_test_key(int code, bool down);
+
+#endif

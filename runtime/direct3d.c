@@ -6,6 +6,10 @@
 
 #include "log.h"
 #include "options.h"
+#include "shadow.h"
+#include "vtable.h"
+
+#define TEST_FRAME_RATE 60
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
                                            IDirect3DDevice9 **);
@@ -21,12 +25,9 @@ static volatile LONG frames;
 
 static void replace(void **slot, void *function, void **original)
 {
-    DWORD protection;
-    if (*slot == function || !VirtualProtect(slot, sizeof *slot, PAGE_EXECUTE_READWRITE, &protection))
-        return;
-    *original = *slot;
-    *slot = function;
-    VirtualProtect(slot, sizeof *slot, protection, &protection);
+    if (*slot != function)
+        *original = *slot;
+    vtable_replace(slot, function);
 }
 
 static bool write_bmp(const char *path, const D3DSURFACE_DESC *description, const D3DLOCKED_RECT *pixels)
@@ -74,17 +75,47 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
         IDirect3DSurface9_Release(target);
 }
 
+static void pace_test_run(void)
+{
+    static LARGE_INTEGER frequency, last;
+    static LONGLONG work, longest;
+    LARGE_INTEGER now;
+    if (!frequency.QuadPart)
+        QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&now);
+    if (last.QuadPart) {
+        LONGLONG used = now.QuadPart - last.QuadPart;
+        work += used;
+        if (used > longest)
+            longest = used;
+        if (frames % 500 == 0) {
+            log_line("frame %ld: the game needs %.1f ms for a frame, at most %.1f ms", frames,
+                     (double)work * 1000 / (double)frequency.QuadPart / 500,
+                     (double)longest * 1000 / (double)frequency.QuadPart);
+            work = longest = 0;
+        }
+        while (now.QuadPart - last.QuadPart < frequency.QuadPart / TEST_FRAME_RATE) {
+            Sleep(1);
+            QueryPerformanceCounter(&now);
+        }
+    }
+    last = now;
+}
+
 static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, const RECT *target, HWND window,
                               const RGNDATA *region)
 {
     const char *path = picture_path;
+    HRESULT result = D3D_OK;
     if (path) {
         save_picture(device, path);
         picture_path = NULL;
     }
-    HRESULT result = real_present(device, source, target, window, region);
-    LONG count = InterlockedIncrement(&frames);
-    if (count == 1)
+    if (options.seconds)
+        pace_test_run();
+    else
+        result = real_present(device, source, target, window, region);
+    if (InterlockedIncrement(&frames) == 1)
         log_line("first frame: %08lX", result);
     return result;
 }
@@ -115,9 +146,13 @@ static HRESULT WINAPI create_texture(IDirect3DDevice9 *device, UINT width, UINT 
 static HRESULT WINAPI create_vertices(IDirect3DDevice9 *device, UINT length, DWORD usage, DWORD format, D3DPOOL pool,
                                       IDirect3DVertexBuffer9 **buffer, HANDLE *shared)
 {
+    bool managed = pool == D3DPOOL_MANAGED;
     replace_managed(&usage, &pool);
-    return check("vertex buffer", real_create_vertices(device, length, usage, format, pool, buffer, shared), pool,
-                 usage);
+    HRESULT result = check("vertex buffer", real_create_vertices(device, length, usage, format, pool, buffer, shared),
+                           pool, usage);
+    if (SUCCEEDED(result) && managed)
+        shadow_attach(*buffer, length);
+    return result;
 }
 
 static HRESULT WINAPI create_indices(IDirect3DDevice9 *device, UINT length, DWORD usage, D3DFORMAT format,

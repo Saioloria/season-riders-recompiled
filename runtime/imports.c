@@ -8,9 +8,11 @@
 
 #include "direct3d.h"
 #include "engine_info.h"
+#include "input.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "sound.h"
 
 #define TEST_DRIVE "R:\\"
 
@@ -116,6 +118,8 @@ void imports_install(void)
     redirect("MessageBoxA", (FARPROC)message_box);
     redirect("ShellExecuteA", (FARPROC)shell_execute);
     redirect("SetUnhandledExceptionFilter", (FARPROC)set_exception_filter);
+    redirect("DirectInput8Create", (FARPROC)input_create);
+    redirect("DirectSoundCreate8", (FARPROC)sound_create);
     redirect("Direct3DCreate9", (FARPROC)direct3d_create);
     redirect("ExitProcess", (FARPROC)exit_process);
 }

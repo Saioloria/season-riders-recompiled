@@ -19,7 +19,7 @@ help:
 	$(info make test     build and run the tests       RELEASE=1)
 	$(info make smoke    start the game hidden and check it  GAME=autumn)
 	$(info make check    compare with an emulated CPU  SAMPLE=300 SEED=1)
-	$(info make run      build and start the game      GAME=autumn FORM=patched RELEASE=1)
+	$(info make run      build and start the game      GAME=autumn FORM=patched)
 	$(info make all      setup, lift, build and test)
 	$(info make clean    delete build/, keep build/deps/, orig/ and gen/)
 	@$(BOOTSTRAP) -c ""
@@ -48,7 +48,7 @@ build test: $(PYTHON)
 	$(PYTHON) tools/build.py $@ $(FLAGS)
 
 run: $(PYTHON)
-	$(PYTHON) tools/build.py run --game $(GAME) --engine $(ENGINE) --form $(FORM) $(FLAGS)
+	$(PYTHON) tools/build.py run --release --game $(GAME) --engine $(ENGINE) --form $(FORM)
 
 smoke: build
 	$(PYTHON) tools/smoke.py $(GAME) $(FLAGS)

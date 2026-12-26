@@ -11,11 +11,12 @@ programs in one launcher. The games' own code is translated to C and runs withou
 
 ## Status
 
-Autumn starts and shows its main menu. Nothing beyond the menu is tested yet, and there is nothing to download.
+In Autumn you can start a new game and walk through the first village. Riding, quests and races are not tested yet, and
+there is nothing to download.
 
 | Game | Engine build | Status |
 |---|---|---|
-| Autumn Riders | `2007-12` | starts, main menu visible |
+| Autumn Riders | `2007-12` | first steps in the game |
 | Winter Riders | `2008-06` | planned |
 | Spring Riders | `2008-11` | planned |
 | Summer Riders | `2008-11` | planned |

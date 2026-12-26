@@ -12,7 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - 32-bit Windows program with build presets and tests
 - `tools/lift.py` translates the whole Autumn executable to C, and the result compiles
 - `tools/check_lift.py` compares translated functions with an emulated x86 CPU
-- Autumn starts with both forms of the executable and shows its main menu
+- Autumn starts with both forms of the executable. A new game can be started, and the rider walks and jumps in the first
+  village, with mouse, keyboard and sound
 - `make smoke` starts the game on a hidden desktop, without sound or real input, and checks the log
 - SDL3 3.4.22 as the platform layer, downloaded and built by CMake. pcrecomp's SDL2 code for Windows games is patched to
   SDL3

@@ -128,6 +128,7 @@ int main(int argc, char **argv)
     HANDLE thread = CreateThread(NULL, GUEST_STACK, run_game, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (!thread)
         return fail("Cannot start the thread of the game");
+    test_run_watch(thread);
     WaitForSingleObject(thread, INFINITE);
     return 0;
 }

@@ -27,11 +27,13 @@ target_include_directories(native32 PUBLIC ${PCRECOMP_DIR}/runtime/native32 ${PC
 target_compile_options(native32 PRIVATE /w)
 
 add_library(runtime STATIC
-  runtime/direct3d.c runtime/hash.c runtime/imports.c runtime/log.c runtime/main.c runtime/options.c runtime/test_run.c)
+  runtime/direct3d.c runtime/hash.c runtime/imports.c runtime/input.c runtime/log.c
+  runtime/main.c runtime/options.c
+  runtime/profile.c runtime/shadow.c runtime/sound.c runtime/test_run.c runtime/vtable.c)
 target_include_directories(runtime PUBLIC runtime)
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
-target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 shell32 user32)
+target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 dinput8 dsound shell32 user32)
 
 enable_testing()
 include(${PCRECOMP_DIR}/cmake/pcrecomp_gen.cmake)
@@ -42,7 +44,8 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
       continue()
     endif()
     add_executable(season-riders-${name})
-    pcrecomp_gen_sources(season-riders-${name} DIR "${SR_GEN_DIR}/${name}/src")
+    pcrecomp_gen_sources(season-riders-${name} DIR "${SR_GEN_DIR}/${name}/src"
+      OPTIONS "$<$<CONFIG:Release>:/O2>")
     target_link_libraries(season-riders-${name} PRIVATE runtime)
     target_compile_options(season-riders-${name} PRIVATE /MP /bigobj)
     target_link_options(season-riders-${name} PRIVATE

@@ -41,12 +41,14 @@ milestone becomes a version.
 
 ## M4: Controls and sound
 
-- [ ] Mouse, keyboard and sound work like in the original
-- [ ] A new game starts
+- [x] Mouse, keyboard and sound work like in the original
+- [x] A new game starts
 
 ## M5: Autumn playable
 
 - [ ] Riding, quests, races, saving and loading work
+- [ ] The game runs smoothly: the animation of the characters takes most of a frame, see
+  [program](game-notes/program.md)
 - [ ] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
 - [ ] A comparison with the original shows no difference in the physics
 

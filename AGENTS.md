@@ -13,8 +13,8 @@ All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual 
 
 The machine code is translated to C, compiled as x86 and linked with our own runtime.
 
-**State:** M0, M2 and M3 are done: Autumn starts with both forms of the executable and shows its main menu. Next is M4,
-controls and sound. From M1 the port of the translator to C is still open.
+**State:** M0 and M2 to M4 are done: in Autumn a new game starts and the rider walks through the first village. Next is
+M5, everything else in Autumn. From M1 the port of the translator to C is still open.
 
 ```powershell
 make verify     # unpacked games match the hashes in config/
