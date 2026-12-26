@@ -87,7 +87,7 @@ In this order, set by the owner on 2026-12-26:
 - [ ] A comparison with the original shows no difference in the physics
 - [x] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
 
-After M5 the other three games follow, then the launcher, then sharper pictures. Each of them begins when the owner says
+The launcher came early, because the owner asked for it. After M5 the other three games follow, then sharper pictures. Each of them begins when the owner says
 so.
 
 ## M6: All four games
@@ -99,7 +99,7 @@ so.
 
 ## M7: For players
 
-- [ ] One launcher holds all four games, after the [sketch](design/launcher.md)
+- [ ] One [launcher](launcher.md) holds all four games. It is there and starts Autumn, the other games follow with M6
 - [ ] The translation runs on the player's computer, from their own copy
 - [ ] Packages and CI
 

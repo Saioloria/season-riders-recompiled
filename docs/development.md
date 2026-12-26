@@ -72,6 +72,8 @@ The program is always 32 bit, like the games. CMake comes from the `PATH` or fro
 each engine build and form in `gen/`, for example `season-riders-2007-12-patched.exe`. It accepts only the executable it
 was made from. `--help` lists its options.
 
+`make launcher` builds and opens the [launcher](launcher.md).
+
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
 Besides the tools, the tests check four parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
@@ -127,7 +129,7 @@ in test runs. Logs and pictures are in `build/smoke/`. The pictures show the gam
 ```
 
 This opens the release build in a visible window, with sound and real input, and shows the log when it is closed. Saved
-games stay in `build/visit/user/` for the next visit. `--load` loads the first saved game by itself, and with `--ride` the
+games stay in `build/visit/user/` for the next visit. `--load` loads the first saved game by itself (`--row 2` the second in the list), and with `--ride` the
 rider then sits on the horse. F9 does that again at any time. `--saves FOLDER --fresh` starts with a copy of other saved
 games.
 

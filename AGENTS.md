@@ -21,6 +21,7 @@ make verify     # unpacked games match the hashes in config/
 make lift       # translate an engine build to gen/
 make build
 make test
+make launcher   # build and open the launcher
 make smoke     # start the game hidden in every form and check its log
 make check      # compare translated functions with an emulated CPU
 ```

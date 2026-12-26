@@ -14,7 +14,7 @@ typedef struct {
     char disc[MAX_PATH];
     unsigned seconds;
     unsigned frame_rate;
-    int width, height;
+    int width, height, row;
     bool windowed;
     bool original;
     bool verify;

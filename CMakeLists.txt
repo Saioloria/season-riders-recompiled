@@ -64,6 +64,31 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
   endforeach()
 endforeach()
 
+file(GLOB shaders CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/launcher/shaders/*")
+add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/shader_files.c"
+  COMMAND ${CMAKE_COMMAND} "-DFOLDER=${PROJECT_SOURCE_DIR}/launcher/shaders" "-DOUTPUT=${PROJECT_BINARY_DIR}/shader_files.c"
+    -P "${PROJECT_SOURCE_DIR}/cmake/EmbedText.cmake"
+  DEPENDS ${shaders} cmake/EmbedText.cmake)
+
+add_library(launcher STATIC
+  launcher/draw.c launcher/engine_none.c launcher/flight.c launcher/games.c launcher/gl.c launcher/panel.c launcher/phrases.c launcher/pictures.c
+  launcher/places.c launcher/preferences.c launcher/room.c launcher/scene.c launcher/script.c launcher/ui.c launcher/work.c
+  "${PROJECT_BINARY_DIR}/shader_files.c")
+target_include_directories(launcher PUBLIC launcher)
+target_compile_definitions(launcher PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_options(launcher PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
+target_include_directories(launcher SYSTEM PRIVATE ${STB_DIR})
+target_link_libraries(launcher PUBLIC runtime opengl32)
+
+add_executable(season-riders-launcher launcher/main.c)
+target_link_libraries(season-riders-launcher PRIVATE launcher)
+target_compile_definitions(season-riders-launcher PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_options(season-riders-launcher PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
+target_link_options(season-riders-launcher PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+add_custom_command(TARGET season-riders-launcher POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/assets/launcher"
+    "$<TARGET_FILE_DIR:season-riders-launcher>/launcher")
+
 add_executable(test-prompts tests/test_prompts.c)
 target_link_libraries(test-prompts PRIVATE runtime)
 foreach(path IN ITEMS player original test-run)
@@ -87,5 +112,10 @@ target_link_libraries(test-texts PRIVATE runtime)
 target_compile_options(test-texts PRIVATE /utf-8)
 target_compile_definitions(test-texts PRIVATE _CRT_SECURE_NO_WARNINGS)
 add_test(NAME texts COMMAND test-texts)
+
+add_executable(test-launcher tests/test_launcher.c)
+target_link_libraries(test-launcher PRIVATE launcher)
+target_compile_options(test-launcher PRIVATE /utf-8)
+add_test(NAME launcher COMMAND test-launcher "${PROJECT_BINARY_DIR}/test-launcher" "${Python3_EXECUTABLE}")
 
 add_test(NAME tools COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PROJECT_SOURCE_DIR}/tests)

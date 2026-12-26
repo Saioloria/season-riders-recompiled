@@ -37,3 +37,15 @@ if(NOT EXISTS "${FETCHCONTENT_BASE_DIR}/sdl3-src/CMakeLists.txt")
   message(STATUS "Downloading SDL3")
 endif()
 FetchContent_MakeAvailable(SDL3)
+
+set(STB_COMMIT 21866938dc8288aec83f31bb02e655a0d3847cd7)
+set(STB_DIR "${FETCHCONTENT_BASE_DIR}/stb")
+foreach(entry IN ITEMS
+    stb_image.h=dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
+    stb_truetype.h=428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f)
+  string(REPLACE "=" ";" entry "${entry}")
+  list(GET entry 0 file)
+  list(GET entry 1 hash)
+  file(DOWNLOAD "https://raw.githubusercontent.com/nothings/stb/${STB_COMMIT}/${file}" "${STB_DIR}/${file}"
+    EXPECTED_HASH SHA256=${hash})
+endforeach()

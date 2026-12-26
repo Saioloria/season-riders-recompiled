@@ -42,10 +42,10 @@ static bool click(uint32_t root, const char *window, const char *name)
     return true;
 }
 
-static bool choose_first(uint32_t root)
+static bool choose_row(uint32_t root)
 {
     uint32_t list = find_shown(root, "LoadGameMenu", "TableView");
-    return list && engine_choose_row(list, 0);
+    return list && engine_choose_row(list, options.row > 1 ? (uint32_t)options.row - 1 : 0);
 }
 
 static void enter_world(bool in_world, DWORD now)
@@ -71,7 +71,7 @@ void start_update(bool in_world)
     last = now;
     if (stage == OPEN_LIST && click(root, "MainMenu", "LoadGame"))
         stage = CHOOSE;
-    else if (stage == CHOOSE && choose_first(root))
+    else if (stage == CHOOSE && choose_row(root))
         stage = LOAD;
     else if (stage == LOAD && click(root, "LoadGameMenu", "LoadSelected"))
         stage = WAIT;

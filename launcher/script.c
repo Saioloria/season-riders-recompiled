@@ -1,0 +1,134 @@
+#include "script.h"
+
+#include <string.h>
+
+#include "input.h"
+#include "log.h"
+#include "options.h"
+#include "panel.h"
+
+#define STEPS 256
+#define HOLD 0.08f
+
+typedef struct {
+    float seconds;
+    char command[16], text[256];
+} step_t;
+
+static step_t steps[STEPS];
+static int step_count, next_step;
+static char wanted[64], released_pad[24];
+static SDL_Scancode released_key;
+static float release_at;
+static Uint64 spent, slowest;
+static int frames;
+
+bool script_read(const char *path)
+{
+    char *text = SDL_LoadFile(path, NULL);
+    if (!text) {
+        log_line("cannot read the script: %s", SDL_GetError());
+        return false;
+    }
+    for (char *line = text; line && *line && step_count < STEPS;) {
+        char *end = strchr(line, '\n');
+        if (end)
+            *end = 0;
+        step_t *step = &steps[step_count];
+        step->text[0] = 0;
+        if (SDL_sscanf(line, "%f %15s %255[^\r\n]", &step->seconds, step->command, step->text) >= 2)
+            step_count++;
+        line = end ? end + 1 : NULL;
+    }
+    SDL_free(text);
+    return true;
+}
+
+static void push_key(SDL_Window *window, SDL_Scancode key, bool down)
+{
+    SDL_Event event = {.key = {.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, .windowID = SDL_GetWindowID(window),
+                               .scancode = key, .key = SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, true), .down = down}};
+    SDL_PushEvent(&event);
+}
+
+static void push_pointer(SDL_Window *window, float x, float y, SDL_FRect stage, Uint32 type)
+{
+    float density = SDL_GetWindowPixelDensity(window);
+    float px = (stage.x + x * stage.w / 1280.0f) / density, py = (stage.y + y * stage.h / 720.0f) / density;
+    SDL_Event event = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .windowID = SDL_GetWindowID(window), .x = px, .y = py, .xrel = 9}};
+    SDL_PushEvent(&event);
+    if (type == SDL_EVENT_MOUSE_MOTION)
+        return;
+    event = (SDL_Event){.button = {.type = type, .windowID = SDL_GetWindowID(window), .button = SDL_BUTTON_LEFT,
+                                   .down = type == SDL_EVENT_MOUSE_BUTTON_DOWN, .clicks = 1, .x = px, .y = py}};
+    SDL_PushEvent(&event);
+}
+
+static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect stage)
+{
+    const char *command = step->command;
+    float x = 0.0f, y = 0.0f;
+    SDL_sscanf(step->text, "%f %f", &x, &y);
+    log_line("step: %s %s", command, step->text);
+    if (!strcmp(command, "move")) {
+        push_pointer(window, x, y, stage, SDL_EVENT_MOUSE_MOTION);
+    } else if (!strcmp(command, "click")) {
+        push_pointer(window, x, y, stage, SDL_EVENT_MOUSE_BUTTON_DOWN);
+        push_pointer(window, x, y, stage, SDL_EVENT_MOUSE_BUTTON_UP);
+    } else if (!strcmp(command, "key")) {
+        released_key = SDL_GetScancodeFromName(step->text);
+        release_at = seconds + HOLD;
+        push_key(window, released_key, true);
+    } else if (!strcmp(command, "pad")) {
+        SDL_strlcpy(released_pad, step->text, sizeof released_pad);
+        release_at = seconds + HOLD;
+        if (!input_test_pad(step->text, 1.0f))
+            log_line("unknown button or axis: %s", step->text);
+    } else if (!strcmp(command, "controller")) {
+        if (!input_test_controller(step->text))
+            log_line("unknown controller: %s", step->text);
+    } else if (!strcmp(command, "size")) {
+        SDL_SetWindowSize(window, (int)x, (int)y);
+    } else if (!strcmp(command, "source")) {
+        panel_take_source(step->text);
+    } else if (!strcmp(command, "speed")) {
+        log_line("%d frames, %.2f ms each, at most %.2f ms", frames, frames ? (double)spent / frames / 1e6 : 0.0, (double)slowest / 1e6);
+        spent = slowest = 0;
+        frames = 0;
+    } else if (!strcmp(command, "shot")) {
+        SDL_strlcpy(wanted, step->text, sizeof wanted);
+    } else {
+        log_line("unknown command %s", command);
+    }
+}
+
+void script_update(SDL_Window *window, float seconds, SDL_FRect stage)
+{
+    if (release_at > 0.0f && seconds >= release_at) {
+        if (released_key)
+            push_key(window, released_key, false);
+        if (released_pad[0])
+            input_test_pad(released_pad, 0.0f);
+        released_key = SDL_SCANCODE_UNKNOWN;
+        released_pad[0] = 0;
+        release_at = 0.0f;
+    }
+    if (release_at == 0.0f && next_step < step_count && seconds >= steps[next_step].seconds)
+        run(window, &steps[next_step++], seconds, stage);
+}
+
+bool script_wants_picture(char *path, size_t size)
+{
+    if (!wanted[0] || !options.shots[0])
+        return false;
+    SDL_snprintf(path, size, "%s\\%s.bmp", options.shots, wanted);
+    wanted[0] = 0;
+    return true;
+}
+
+void script_frame(Uint64 nanoseconds)
+{
+    spent += nanoseconds;
+    slowest = SDL_max(slowest, nanoseconds);
+    frames++;
+}

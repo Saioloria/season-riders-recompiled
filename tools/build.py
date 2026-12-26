@@ -22,9 +22,17 @@ def find_cmake():
     sys.exit("no CMake found, install the Visual Studio Build Tools with C++")
 
 
+def program_folder(engine, form):
+    return engine + ("-patched" if form == "patched" else "")
+
+
+def program_name(engine, form):
+    return "season-riders-" + program_folder(engine, form)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Configure, build, test and start the program, or delete build/ except build/deps/.")
-    parser.add_argument("action", choices=("build", "test", "run", "clean"))
+    parser.add_argument("action", choices=("build", "test", "run", "launcher", "clean"))
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--game", default="autumn")
     parser.add_argument("--engine", default="2007-12")
@@ -37,13 +45,15 @@ def main():
         return 0
     preset = "release" if arguments.release else "debug"
     cmake = find_cmake()
-    name = f"season-riders-{arguments.engine}" + ("-patched" if arguments.form == "patched" else "")
+    name = program_name(arguments.engine, arguments.form)
     commands = [[cmake, "--preset", "x86"], [cmake, "--build", "--preset", preset]]
     if arguments.action == "test":
         commands.append([cmake.with_name("ctest" + cmake.suffix), "--preset", preset])
     if arguments.action == "run":
         commands.append([ROOT / "build" / "x86" / preset.capitalize() / f"{name}.exe", "--game",
                          ROOT / "orig" / arguments.game, "--user", ROOT / "build" / "user", "--windowed"])
+    if arguments.action == "launcher":
+        commands.append([ROOT / "build" / "x86" / preset.capitalize() / "season-riders-launcher.exe"])
     for command in commands:
         code = subprocess.run([str(part) for part in command], cwd=ROOT).returncode
         if code:

@@ -8,7 +8,7 @@ SEED ?= 1
 FLAGS := $(if $(RELEASE),--release)
 
 .DEFAULT_GOAL := help
-.PHONY: help all setup unpack verify lift build test smoke check run clean
+.PHONY: help all setup unpack verify lift build test smoke check run launcher clean
 
 help:
 	$(info make setup    get pcrecomp and the Python packages)
@@ -20,6 +20,7 @@ help:
 	$(info make smoke    start the game hidden and check it  GAME=autumn)
 	$(info make check    compare with an emulated CPU  SAMPLE=300 SEED=1)
 	$(info make run      build and start the game      GAME=autumn FORM=patched)
+	$(info make launcher build and open the launcher)
 	$(info make all      setup, lift, build and test)
 	$(info make clean    delete build/, keep build/deps/, orig/ and gen/)
 	@$(BOOTSTRAP) -c ""
@@ -49,6 +50,9 @@ build test: $(PYTHON)
 
 run: $(PYTHON)
 	$(PYTHON) tools/build.py run --release --game $(GAME) --engine $(ENGINE) --form $(FORM)
+
+launcher: $(PYTHON)
+	$(PYTHON) tools/build.py launcher --release
 
 smoke: build
 	$(PYTHON) tools/smoke.py $(GAME) $(FLAGS)

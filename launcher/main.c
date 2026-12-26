@@ -1,0 +1,433 @@
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+
+#include "controls.h"
+#include "draw.h"
+#include "gamepad.h"
+#include "games.h"
+#include "log.h"
+#include "native32.h"
+#include "options.h"
+#include "panel.h"
+#include "phrases.h"
+#include "preferences.h"
+#include "room.h"
+#include "scene.h"
+#include "script.h"
+#include "ui.h"
+#include "work.h"
+
+#define TITLE "Season Riders Recompiled"
+#define STEP 16
+#define STICK 0.55f
+#define REPEAT_FIRST 380
+#define REPEAT_NEXT 120
+#define GONE 4.2f
+#define SKIP_FROM 0.4f
+#define SIGNS_FADE 0.25f
+#define SMALLEST 1120
+#define FRAME_NS (1000000000 / 60)
+
+typedef enum { STAGE_ROOM, STAGE_LEAVING, STAGE_PLAYING } stage_t;
+
+static SDL_Window *window;
+static stage_t stage;
+static char root[MAX_PATH];
+static int play_row;
+static bool quit, asked_quit, picture_wanted;
+static target_t picture_target;
+
+static bool take_options(int argc, char **argv)
+{
+    const struct {
+        const char *name;
+        char *value;
+    } paths[] = {{"--root", root}, {"--user", options.user}, {"--log", options.log}, {"--script", options.script}, {"--shots", options.shots}};
+    for (int i = 1; i < argc; i++) {
+        bool known = false;
+        for (size_t k = 0; k < SDL_arraysize(paths) && i + 1 < argc && !known; k++) {
+            if (strcmp(argv[i], paths[k].name))
+                continue;
+            known = GetFullPathNameA(argv[++i], MAX_PATH, paths[k].value, NULL) != 0;
+        }
+        if (!known && !strcmp(argv[i], "--version")) {
+            options.version = known = true;
+        } else if (!known && !strcmp(argv[i], "--seconds") && i + 1 < argc) {
+            options.seconds = strtoul(argv[++i], NULL, 10);
+            known = options.seconds != 0;
+        }
+        if (!known) {
+            fprintf(stderr, "unknown option or missing value: %s\n"
+                            "usage: season-riders-launcher [--root PROJECT] [--user FOLDER] [--log FILE] [--version]\n"
+                            "       [--seconds N [--script FILE] [--shots FOLDER]]\n", argv[i]);
+            return false;
+        }
+    }
+    return true;
+}
+
+static int fail(const char *text)
+{
+    log_line("%s: %s", text, SDL_GetError());
+    if (!options.seconds)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TITLE, text, NULL);
+    return 1;
+}
+
+static bool open_window(void)
+{
+    SDL_Rect desktop = {0, 0, 1920, 1080};
+    int width = 1280;
+    SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &desktop);
+    for (int wanted = 1280; wanted <= 2560; wanted += 320)
+        if (wanted <= desktop.w * 3 / 4 && wanted * 9 / 16 <= desktop.h * 3 / 4)
+            width = wanted;
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+    window = SDL_CreateWindow(TITLE, width, width * 9 / 16, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!window || !SDL_GL_CreateContext(window) || !gl_load())
+        return false;
+    SDL_SetWindowMinimumSize(window, SMALLEST, SMALLEST * 9 / 16);
+    SDL_SetWindowAspectRatio(window, 16.0f / 9.0f, 16.0f / 9.0f);
+    SDL_GL_SetSwapInterval(options.seconds ? 0 : 1);
+    return true;
+}
+
+static void set_fullscreen(bool wanted)
+{
+    preferences.fullscreen = wanted;
+    preferences_save();
+    SDL_SetWindowFullscreen(window, wanted);
+}
+
+static SDL_FRect stage_area(int width, int height)
+{
+    float w = SDL_min((float)width, (float)height * 16.0f / 9.0f);
+    w = (float)((int)w / STEP * STEP);
+    float h = w * 9.0f / 16.0f;
+    return (SDL_FRect){(float)(int)(((float)width - w) / 2), (float)(int)(((float)height - h) / 2), w, h};
+}
+
+static void take_key(const SDL_KeyboardEvent *key)
+{
+    bool enter = key->scancode == SDL_SCANCODE_RETURN || key->scancode == SDL_SCANCODE_KP_ENTER;
+    if ((enter && key->mod & SDL_KMOD_ALT) || key->scancode == SDL_SCANCODE_F11) {
+        if (!key->repeat)
+            set_fullscreen(!preferences.fullscreen);
+        return;
+    }
+    if (!key->repeat)
+        input.key = key->scancode;
+    input.device = DEVICE_KEYS;
+    switch (key->scancode) {
+    case SDL_SCANCODE_UP: case SDL_SCANCODE_W: input.y = -1; break;
+    case SDL_SCANCODE_DOWN: case SDL_SCANCODE_S: input.y = 1; break;
+    case SDL_SCANCODE_LEFT: case SDL_SCANCODE_A: input.x = -1; break;
+    case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_D: input.x = 1; break;
+    case SDL_SCANCODE_TAB: input.turn = key->mod & SDL_KMOD_SHIFT ? -1 : 1; break;
+    case SDL_SCANCODE_Q: case SDL_SCANCODE_PAGEUP: input.previous = !key->repeat; break;
+    case SDL_SCANCODE_E: case SDL_SCANCODE_PAGEDOWN: input.next = !key->repeat; break;
+    case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE: input.confirm = !key->repeat; break;
+    case SDL_SCANCODE_ESCAPE: input.back = !key->repeat; break;
+    default: break;
+    }
+}
+
+static void take_mouse(const SDL_Event *event, SDL_FRect area)
+{
+    float density = SDL_GetWindowPixelDensity(window);
+    if (event->type == SDL_EVENT_MOUSE_MOTION) {
+        input.pointer.x = (event->motion.x * density - area.x) / area.w * STAGE_WIDTH;
+        input.pointer.y = (event->motion.y * density - area.y) / area.h * STAGE_HEIGHT;
+        if (SDL_fabsf(event->motion.xrel) + SDL_fabsf(event->motion.yrel) > 2.0f)
+            input.device = DEVICE_MOUSE;
+    } else if (event->type == SDL_EVENT_MOUSE_WHEEL) {
+        input.wheel += event->wheel.integer_y;
+        input.device = DEVICE_MOUSE;
+    } else if (event->button.button == SDL_BUTTON_LEFT) {
+        input.clicked |= event->button.down;
+        input.held = event->button.down;
+        input.device = DEVICE_MOUSE;
+    } else if (event->button.down && event->button.button != SDL_BUTTON_RIGHT) {
+        input.key = (SDL_Scancode)(MOUSE_KEY + (event->button.button == SDL_BUTTON_MIDDLE ? FIRST_MOUSE_KEY : event->button.button));
+    }
+}
+
+static int direction(float stick, const char *less, const char *more)
+{
+    int pad = gamepad_pressed(gamepad_input(more)) - gamepad_pressed(gamepad_input(less));
+    return pad ? pad : (stick > STICK) - (stick < -STICK);
+}
+
+static void take_pad(void)
+{
+    static const char *const names[] = {"south", "east", "left_shoulder", "right_shoulder"};
+    static bool held[SDL_arraysize(names)];
+    static int last_x, last_y;
+    static Uint64 again;
+    bool *const actions[] = {&input.confirm, &input.back, &input.previous, &input.next};
+    float stick_x, stick_y;
+    Uint64 now = SDL_GetTicks();
+    gamepad_update();
+    if (gamepad_touched())
+        input.device = DEVICE_PAD;
+    gamepad_stick(false, &stick_x, &stick_y);
+    int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
+    if (y)
+        x = 0;
+    if (x != last_x || y != last_y || ((x || y) && now >= again)) {
+        again = now + (x == last_x && y == last_y ? REPEAT_NEXT : REPEAT_FIRST);
+        input.x = x ? x : input.x;
+        input.y = y ? y : input.y;
+    }
+    last_x = x;
+    last_y = y;
+    for (size_t i = 0; i < SDL_arraysize(names); i++) {
+        bool down = gamepad_pressed(gamepad_input(names[i]));
+        *actions[i] |= down && !held[i];
+        held[i] = down;
+    }
+}
+
+static void take_input(SDL_FRect area)
+{
+    const input_t before = input;
+    SDL_Event event;
+    input = (input_t){.pointer = before.pointer, .held = before.held, .device = before.device};
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+            asked_quit = true;
+        else if (event.type == SDL_EVENT_KEY_DOWN)
+            take_key(&event.key);
+        else if (event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_WHEEL ||
+                 event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+            take_mouse(&event, area);
+    }
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS || options.seconds)
+        take_pad();
+    input.woken = before.device == DEVICE_MOUSE && input.device != DEVICE_MOUSE;
+}
+
+static void leave(int row)
+{
+    play_row = row;
+    stage = STAGE_LEAVING;
+    scene_leave();
+}
+
+static void come_back(const char *text)
+{
+    stage = STAGE_ROOM;
+    controls_load();
+    games_refresh();
+    scene_come_back();
+    if (text)
+        room_notice(text, games[preferences.game].name);
+    SDL_ShowWindow(window);
+    SDL_RaiseWindow(window);
+}
+
+static void follow_game(void)
+{
+    static bool started;
+    if (stage == STAGE_LEAVING && scene_left() > GONE) {
+        run_state_t state = games_running();
+        if (state == RUN_NOTHING && !started) {
+            started = games_play(preferences.game, play_row);
+            if (!started)
+                come_back(phrase(SAY_GAME_FAILED));
+        } else if (state == RUN_PLAYING) {
+            stage = STAGE_PLAYING;
+            SDL_HideWindow(window);
+        } else if (state == RUN_ENDED || state == RUN_CRASHED) {
+            started = false;
+            come_back(state == RUN_CRASHED ? phrase(SAY_GAME_CRASHED) : NULL);
+        }
+    } else if (stage == STAGE_PLAYING) {
+        run_state_t state = games_running();
+        if (state == RUN_ENDED || state == RUN_CRASHED) {
+            started = false;
+            come_back(state == RUN_CRASHED ? phrase(SAY_GAME_CRASHED) : NULL);
+        }
+    }
+}
+
+static void follow_work(void)
+{
+    static work_state_t last;
+    work_update();
+    if (last == WORK_RUNNING && work.state == WORK_DONE) {
+        bool first = true;
+        games_forget_unloaded(work.game);
+        games_refresh();
+        for (int i = 0; i < GAMES; i++)
+            first &= i == work.game || games[i].state == GAME_MISSING;
+        if (first && phrases_speech == SPEECH_GERMAN && games_has_language(1))
+            games_set_language(1);
+        preferences.game = work.game;
+        preferences_save();
+    }
+    last = work.state;
+}
+
+static void save_picture(int width, int height, const char *path)
+{
+    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ABGR8888);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, gl_window);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, surface->pixels);
+    SDL_FlipSurface(surface, SDL_FLIP_VERTICAL);
+    log_line("picture %s: %s", path, SDL_SaveBMP(surface, path) ? "ok" : SDL_GetError());
+    SDL_DestroySurface(surface);
+}
+
+static bool draw(int width, int height, SDL_FRect area, float seconds, bool calm)
+{
+    char text[128];
+    scene_wish_t wish = {.away = panel_is_open(), .calm = calm};
+    room_action_t room_action = ROOM_NOTHING;
+    panel_action_t panel_action = PANEL_NOTHING;
+    static scene_wish_t shown;
+    scene_update(&shown, seconds);
+    gl_window = 0;
+    if (picture_wanted && gl_target(&picture_target, width, height, GL_RGBA8))
+        gl_window = picture_target.buffer;
+    if (!scene_draw(width, height, area))
+        return false;
+    draw_begin(width, height, area);
+    if (stage == STAGE_ROOM) {
+        room_action = room_draw(&wish, !panel_is_open(), 1.0f - SDL_min(panel_shown() * 1.4f, 1.0f), seconds);
+        panel_action = panel_draw(seconds, calm);
+        shown = wish;
+    } else if (scene_left() < SIGNS_FADE) {
+        room_draw(&wish, false, 1.0f - scene_left() / SIGNS_FADE, seconds);
+        shown.hot = -1;
+    } else if (scene_left() > GONE - 1.0f) {
+        SDL_snprintf(text, sizeof text, phrase(SAY_STARTING), games[preferences.game].name);
+        draw_text(FONT_TITLE, 30.0f, STAGE_WIDTH / 2, 370.0f, ALIGN_CENTER,
+                  (SDL_FColor){0.96f, 0.92f, 0.82f, SDL_clamp((scene_left() - GONE + 1.0f) * 2.0f, 0.0f, 1.0f)}, text);
+    }
+    draw_end();
+    if (room_action == ROOM_PLAY)
+        leave(games[preferences.game].save_count ? 0 : -1);
+    else if (panel_action == PANEL_PLAY)
+        leave(panel_row());
+    if (panel_action == PANEL_FULLSCREEN)
+        set_fullscreen(preferences.fullscreen);
+    asked_quit |= room_action == ROOM_QUIT;
+    quit |= panel_action == PANEL_QUIT;
+    return true;
+}
+
+static void think_about_quitting(void)
+{
+    if (!asked_quit)
+        return;
+    asked_quit = false;
+    if (work.state == WORK_RUNNING && stage == STAGE_ROOM)
+        panel_ask_quit();
+    else
+        quit = true;
+}
+
+static bool wants_calm(void)
+{
+    BOOL animated = TRUE;
+    SystemParametersInfoA(SPI_GETCLIENTAREAANIMATION, 0, &animated, 0);
+    return !animated;
+}
+
+static int run(void)
+{
+    char path[1024];
+    Uint64 started = SDL_GetTicksNS(), last = started;
+    bool calm = wants_calm();
+    while (!quit) {
+        int width, height;
+        Uint64 now = SDL_GetTicksNS();
+        float seconds = SDL_min((float)(now - last) / 1e9f, 0.05f), passed = (float)(now - started) / 1e9f;
+        last = now;
+        SDL_GetWindowSizeInPixels(window, &width, &height);
+        SDL_FRect area = stage_area(width, height);
+        if (options.seconds)
+            script_update(window, passed, area);
+        take_input(area);
+        follow_work();
+        follow_game();
+        think_about_quitting();
+        if (options.seconds && passed > (float)options.seconds)
+            break;
+        if (stage == STAGE_PLAYING || SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED || area.w < STEP) {
+            SDL_Delay(60);
+            continue;
+        }
+        if (stage == STAGE_LEAVING && (input.confirm || input.back) && scene_left() > SKIP_FROM)
+            scene_skip(GONE);
+        picture_wanted = options.seconds && script_wants_picture(path, sizeof path);
+        if (!draw(width, height, area, seconds, calm))
+            return fail("OpenGL cannot draw the launcher");
+        if (options.seconds) {
+            glFinish();
+            script_frame(SDL_GetTicksNS() - now);
+            if (picture_wanted)
+                save_picture(width, height, path);
+            Uint64 used = SDL_GetTicksNS() - now;
+            if (used < FRAME_NS)
+                SDL_DelayNS(FRAME_NS - used);
+        }
+        SDL_GL_SwapWindow(window);
+    }
+    log_line("the launcher ends, OpenGL %s", glGetError() == GL_NO_ERROR ? "without errors" : "with errors");
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (!take_options(argc, argv))
+        return 2;
+    if (options.version) {
+        printf(TITLE " " SR_VERSION ", launcher\n");
+        return 0;
+    }
+    if (options.seconds) {
+        int code = native32_headless();
+        if (code != -1)
+            return code;
+        if (!GetEnvironmentVariableA("NATIVE32_HEADLESS", NULL, 0)) {
+            log_line("no hidden desktop for the test run, not starting it on the visible one");
+            return 1;
+        }
+    }
+    if (options.log[0])
+        log_open(options.log);
+    log_line(TITLE " " SR_VERSION ", launcher");
+    SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
+    if (!SDL_Init(SDL_INIT_VIDEO))
+        return fail("SDL does not start");
+    games_find_root(root);
+    preferences_load();
+    controls_load();
+    games_refresh();
+    gamepad_start();
+    if (options.script[0] && !script_read(options.script))
+        return 1;
+    if (options.shots[0])
+        SDL_CreateDirectory(options.shots);
+    if (!open_window())
+        return fail("The launcher needs a graphics driver with OpenGL 3.3");
+    if (!scene_start() || !draw_start() || !panel_start())
+        return fail("Files of the launcher are missing. They are in the folder launcher next to the program");
+    SDL_SetWindowFullscreen(window, preferences.fullscreen);
+    SDL_ShowWindow(window);
+    int code = run();
+    work_stop();
+    SDL_Quit();
+    return code;
+}

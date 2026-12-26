@@ -52,3 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Fullscreen without a border in the size of the screen, also in wide formats. Alt and Enter change between it and a window
   while the game runs, and the window can have any size
 - Makefile for all common steps
+- A launcher for all four games: a tack room with the season behind its window. It reads discs, starts Autumn with the newest
+  or any other save, backs saves up and changes every setting, key and button, with mouse, keyboard or controller, in
+  German and English
+- `--row` loads another save of the list than the first one

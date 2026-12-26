@@ -22,13 +22,14 @@ static bool take_path(const char *text, char *out)
 
 void options_usage(void)
 {
-    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--size WIDTHxHEIGHT] [--original] [--load] [--ride] [--log FILE]\n"
+    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--size WIDTHxHEIGHT] [--original] [--load [--row N]] [--ride] [--log FILE]\n"
           "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--verify] [--frame-rate N]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window instead of fullscreen, Alt and Enter change between them\n"
           "  --size      size of the window's inside, such as 1280x720\n"
           "  --load      load the first saved game by itself\n"
+          "  --row       with --load, the line of the list of saved games to load, 1 is the first\n"
           "  --first-start  ask how to play, also in a test run\n"
           "  --ride      F9 sits on the horse, to try riding. With --load it happens by itself\n"
           "  --original  use the game's own code instead of our faster versions\n"
@@ -82,6 +83,9 @@ bool options_parse(int argc, char **argv)
             test_option = name;
         } else if (value && !strcmp(name, "--seconds")) {
             options.seconds = strtoul(value, NULL, 10);
+            i++;
+        } else if (value && !strcmp(name, "--row")) {
+            options.row = atoi(value);
             i++;
         } else if (value && !strcmp(name, "--frame-rate")) {
             options.frame_rate = strtoul(value, NULL, 10);

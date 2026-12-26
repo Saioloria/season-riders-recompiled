@@ -1,6 +1,7 @@
 # Launcher
 
-The owner's sketch for the launcher of M7, drawn on 2026-12-26.
+The owner's sketch for the launcher, drawn on 2026-12-26. It says what the launcher can do. What it looks like was decided
+later, see [launcher](../launcher.md).
 
 ![Sketch: a list of games on the left, a large play button at the bottom right](launcher-sketch.png)
 

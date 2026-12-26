@@ -39,14 +39,14 @@ cd season-riders-recompiled
 make setup
 make unpack      # with your own copies in work/
 make lift
-make run
+make launcher
 ```
 
 [Development](docs/development.md) explains what you need and every step.
 
 ## More
 
-- [Controls](docs/controls.md)
+- [Launcher](docs/launcher.md) and [controls](docs/controls.md)
 - [Roadmap](docs/roadmap.md) and [changelog](CHANGELOG.md)
 - [Ideas](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Aidea) and
   [bugs](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Abug)
