@@ -84,7 +84,7 @@ In this order, set by the owner on 2026-12-26:
 - [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
 - [x] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
 - [ ] A comparison with the original shows no difference in the physics
-- [ ] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
+- [x] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
 
 After M5 the other three games follow, then the launcher, then sharper pictures. Each of them begins when the owner says
 so.
