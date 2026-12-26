@@ -190,5 +190,7 @@ Every item lives in one place:
   same commit.
 - pcrecomp is MIT: its copyright line and licence text stay with every copy and go into every package. The C port of its
   translator counts as a copy.
-- ReSettlered4 and The Found Expedition are GPL-3.0: code may be copied. Keep their copyright notices and mark changes.
+- The projects of fthomys, such as ReSettlered4 and The Found Expedition, are GPL-3.0-or-later: code may be copied.
+  `CREDITS.md` thanks fthomys without a list of what was taken, as the owner wants it. A file that contains their code says
+  so in its first lines, with project, licence and the date of our change. This is the one exception from "no comments".
 - unicorn is GPL-2.0 and used for tests only. Never ship it.

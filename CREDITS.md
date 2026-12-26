@@ -1,6 +1,14 @@
 # Credits
 
-Everything from other projects gets a row here in the same commit.
+A huge thanks to my friend [fthomys](https://github.com/fthomys). Without his recompilations this one would not exist. Go
+and look at them:
+
+- [The Found Expedition](https://github.com/fthomys/the-found-expedition): Pitfall: The Lost Expedition
+- [ReSettlered4](https://github.com/fthomys/ReSettlered4): The Settlers IV Gold
+- [ReSettlered II](https://github.com/fthomys/ReSettlered2): The Settlers II Gold Edition
+- [Hero's Tail Recompiled](https://github.com/fthomys/heros-tail-recompiled): Spyro: A Hero's Tail
+
+## Libraries and tools
 
 | Project | Commit or version | Licence | Files |
 |---|---|---|---|
@@ -9,10 +17,3 @@ Everything from other projects gets a row here in the same commit.
 | [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | Python package, not in the repository |
 | [pefile](https://github.com/erocarrera/pefile) | 2024.8.26 | MIT | Python package, not in the repository |
 | [Unicorn](https://www.unicorn-engine.org/) | 2.1.4 | GPL-2.0 | Python package for tests only, never shipped |
-
-## Models for this project
-
-- [pcrecomp](https://github.com/sp00nznet/pcrecomp): the translator this project starts from
-- [The Found Expedition](https://github.com/fthomys/the-found-expedition): structure of the repository, how libraries are
-  downloaded and patched, and the launcher
-- [ReSettlered4](https://github.com/fthomys/ReSettlered4): recompiler and Windows layer in C

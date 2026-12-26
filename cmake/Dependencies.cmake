@@ -1,3 +1,5 @@
+# From The Found Expedition by fthomys, https://github.com/fthomys/the-found-expedition
+# License: GPL-3.0-or-later. Changed for this project on 2026-12-26.
 set(FETCHCONTENT_BASE_DIR "${PROJECT_SOURCE_DIR}/build/deps" CACHE PATH "Downloaded libraries")
 include(FetchContent)
 

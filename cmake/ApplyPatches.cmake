@@ -1,3 +1,5 @@
+# From The Found Expedition by fthomys, https://github.com/fthomys/the-found-expedition
+# License: GPL-3.0-or-later. Changed for this project on 2026-12-26.
 file(GLOB patches "${PATCHES}/*.patch")
 list(SORT patches)
 get_filename_component(source "." ABSOLUTE)
