@@ -14,6 +14,7 @@ and look at them:
 |---|---|---|---|
 | [pcrecomp](https://github.com/sp00nznet/pcrecomp), copyright (c) 2026 sp00nz | `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | MIT | submodule `pcrecomp/`, changed at build time by `patches/pcrecomp/` |
 | [SDL](https://github.com/libsdl-org/SDL) | 3.4.22 | Zlib | downloaded by CMake, linked into the program |
+| [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | 1.5A | CC0 | `assets/prompts/` |
 | [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | Python package, not in the repository |
 | [pefile](https://github.com/erocarrera/pefile) | 2024.8.26 | MIT | Python package, not in the repository |
 | [Unicorn](https://www.unicorn-engine.org/) | 2.1.4 | GPL-2.0 | Python package for tests only, never shipped |

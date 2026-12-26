@@ -75,7 +75,7 @@ Decided by the owner: this comes before the rest of M5.
 
 ## M7: For players
 
-- [ ] One launcher holds all four games
+- [ ] One launcher holds all four games, after the [sketch](design/launcher.md)
 - [ ] The translation runs on the player's computer, from their own copy
 - [ ] Packages and CI
 

@@ -77,6 +77,7 @@ Planned. Create a folder when its first file exists.
 | `launcher/` | one launcher for all four games | yes |
 | `tools/` | unpack, test, inspect | yes |
 | `patches/pcrecomp/`, `patches/sdl/` | our fixes to pcrecomp and SDL3 | yes |
+| `assets/` | pictures that go into the program | yes |
 | `cmake/` | downloads of libraries and patches | yes |
 | `docs/` | architecture, development, game notes, roadmap | yes |
 | `.claude/memory/`, `.claude/skills/` | decisions of the owner and our own skills for Claude Code | yes |

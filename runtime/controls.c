@@ -11,8 +11,10 @@
 #include "pad_state.h"
 
 #define BINDINGS 4
-#define POINTER_SPEED 1100.0f
 #define WORLD_TIMEOUT 150
+#define STICK_STEP 0.55f
+#define REPEAT_FIRST 400
+#define REPEAT_NEXT 130
 
 typedef struct {
     const char *name;
@@ -28,7 +30,7 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, FUNCTIONS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, FUNCTIONS };
 
 pad_state_t pad_state;
 static bool swap_sticks;
@@ -42,12 +44,13 @@ static function_t functions[FUNCTIONS] = {
     {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},   {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
     {"menu", 0x01, "Escape", "start", {0}, {0}},  {"click", 0, "", "south", {0}, {0}},
     {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "left_trigger", {0}, {0}},
+    {"cancel", 0, "", "east", {0}, {0}},
 };
 
 static bool has_button(int function)
 {
     return function == JUMP || function == BRAKE || function == MENU || function == CLICK ||
-           function == SPRINT;
+           function == SPRINT || function == CANCEL;
 }
 
 static const key_pair_t key_pairs[] = {
@@ -246,7 +249,41 @@ static unsigned held(unsigned frames, int function)
     return any_input(&functions[function]) ? frames + 1 : 0;
 }
 
-static void read_pad(float seconds, controls_state_t *state)
+const char *controls_input(control_t control)
+{
+    return gamepad_input_name(functions[control == CONTROL_CLICK ? CLICK : CANCEL].inputs[0]);
+}
+
+static int direction(float stick, const char *less, const char *more)
+{
+    int pad = gamepad_pressed(gamepad_input(more)) - gamepad_pressed(gamepad_input(less));
+    return pad ? pad : (stick > STICK_STEP) - (stick < -STICK_STEP);
+}
+
+static void read_navigation(float stick_x, float stick_y, navigation_t *navigation)
+{
+    static int last_x, last_y;
+    static bool confirming, cancelling;
+    static Uint64 again;
+    int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
+    bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
+    Uint64 now = SDL_GetTicks();
+    if (y)
+        x = 0;
+    if (x != last_x || y != last_y || ((x || y) && now >= again)) {
+        again = now + (x == last_x && y == last_y ? REPEAT_NEXT : REPEAT_FIRST);
+        navigation->x = x;
+        navigation->y = y;
+    }
+    navigation->confirm = confirm && !confirming;
+    navigation->cancel = cancel && !cancelling;
+    last_x = x;
+    last_y = y;
+    confirming = confirm;
+    cancelling = cancel;
+}
+
+static void read_pad(controls_state_t *state)
 {
     float left_x, left_y, right_x, right_y;
     bool in_world = (uint32_t)(GetTickCount() - pad_state.world_seen) < WORLD_TIMEOUT;
@@ -262,20 +299,13 @@ static void read_pad(float seconds, controls_state_t *state)
     pad_state.move_y = -left_y;
     pad_state.camera_x = curve(right_x);
     pad_state.camera_y = curve(right_y);
-    float x = in_world ? 0.0f : left_x + right_x, y = in_world ? 0.0f : left_y + right_y;
-    x += (float)(gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"))) * 0.6f;
-    y += (float)(gamepad_pressed(gamepad_input("dpad_down")) - gamepad_pressed(gamepad_input("dpad_up"))) * 0.6f;
-    state->pointer_x = curve(SDL_clamp(x, -1.0f, 1.0f)) * POINTER_SPEED * seconds;
-    state->pointer_y = curve(SDL_clamp(y, -1.0f, 1.0f)) * POINTER_SPEED * seconds;
-    state->click = any_input(&functions[CLICK]);
+    state->in_world = in_world;
+    read_navigation(in_world ? 0.0f : left_x, in_world ? 0.0f : left_y, &state->navigation);
+    state->pad_click = any_input(&functions[CLICK]);
 }
 
 void controls_read(const bool *pressed, bool focused, controls_state_t *state)
 {
-    static Uint64 last;
-    Uint64 now = SDL_GetTicksNS();
-    float seconds = last ? SDL_min((float)(now - last) / 1e9f, 0.1f) : 0.0f;
-    last = now;
     memset(state, 0, sizeof *state);
     if (!focused) {
         pad_state = (pad_state_t){.world_seen = pad_state.world_seen, .ridden_seen = pad_state.ridden_seen,
@@ -285,12 +315,14 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     for (int i = 0; i < SDL_SCANCODE_COUNT; i++)
         if (pressed[i])
             pad_state.in_use = false;
-    read_pad(seconds, state);
+    read_pad(state);
     for (int i = 0; i < FUNCTIONS; i++)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;
-    state->click |= any_key(&functions[CLICK], pressed);
+    state->click = any_key(&functions[CLICK], pressed);
     state->camera = any_key(&functions[CAMERA], pressed);
+    pad_state.mount = pressed[SDL_SCANCODE_F9] || gamepad_pressed(gamepad_input("back"));
+    state->menu = pad_state.menu || any_key(&functions[MENU], pressed);
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
             state->keys[key_pairs[i].directinput] = 0x80;

@@ -49,7 +49,7 @@ static void open_pads(void)
     SDL_JoystickID *ids = SDL_GetGamepads(&count);
     for (int i = 0; ids && i < count; i++) {
         int free_slot = -1;
-        if (SDL_GetGamepadFromID(ids[i]))
+        if (SDL_GetGamepadFromID(ids[i]) || (options.seconds && !SDL_IsJoystickVirtual(ids[i])))
             continue;
         for (int k = PADS - 1; k >= 0; k--)
             if (!pads[k])
@@ -101,6 +101,33 @@ int gamepad_input(const char *name)
         if (!strcmp(name, inputs[i].name))
             return i;
     return 0;
+}
+
+const char *gamepad_input_name(int input)
+{
+    return inputs[input].name;
+}
+
+const char *gamepad_family(void)
+{
+    for (int i = 0; i < PADS; i++) {
+        if (!pads[i])
+            continue;
+        switch (SDL_GetGamepadType(pads[i])) {
+        case SDL_GAMEPAD_TYPE_PS3:
+        case SDL_GAMEPAD_TYPE_PS4:
+        case SDL_GAMEPAD_TYPE_PS5:
+            return "playstation";
+        case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+        case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+        case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+        case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+            return "switch";
+        default:
+            return "xbox";
+        }
+    }
+    return "xbox";
 }
 
 static float axis(SDL_Gamepad *pad, int number)

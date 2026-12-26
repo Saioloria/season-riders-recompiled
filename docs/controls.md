@@ -11,15 +11,29 @@ plugged in while the game runs.
 | Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
 | Turn the camera | `camera` | right mouse button and mouse | right stick |
 | Menu | `menu` | Escape | Start, Options or + |
-| Click | `click` | left mouse button | bottom button: A, Cross or B |
-| Move the pointer | | mouse | directional pad, in menus both sticks as well |
+| Choose in menus | | mouse | directional pad or left stick |
+| Confirm, talk, use | `click` | left mouse button | bottom button: A, Cross or B |
+| Go back in menus | `cancel` | | right button: B, Circle or A |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
 sticks and buttons go straight into the game's functions for walking, riding and the camera. On the horse the left stick
 sets the speed, and the horse stops when it is let go. Behind another window the game reads no controller.
 
-The pointer disappears in the world while a controller is used and comes back with the mouse or a key. It can leave the
-window at any time and is only held while the right mouse button turns the camera.
+The pointer disappears while a controller is used and comes back with the mouse or a key. It can leave the window at any
+time and is only held while the right mouse button turns the camera.
+
+## Menus and people with a controller
+
+- Menus are walked through entry by entry. The button to press stands next to the chosen entry, in the look of the
+  connected controller. Grey entries are skipped.
+- Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
+  the rider change with left and right.
+- A new game needs a name. Without a keyboard the game calls the rider "Rider".
+- In the world the button appears on a person, a horse or a thing as soon as it is close enough.
+- The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
+  leaves them again.
+
+Not possible yet: naming the rider letter by letter and moving things around in the inventory.
 
 ## Different from the original
 

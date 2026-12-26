@@ -14,7 +14,8 @@ static HWND game_window;
 static POINT last_seen, anchor;
 static bool seen, turning, camera_held, asked_alone;
 static DWORD camera_asked;
-static float pushed_x, pushed_y;
+static POINT aim;
+static bool aiming;
 static unsigned warps, background_warps;
 static volatile LONG test_x, test_y, test_focused = 1;
 
@@ -63,24 +64,22 @@ static void warp(POINT client)
     SetCursorPos(client.x, client.y);
 }
 
-void pointer_push(float x, float y)
+void pointer_aim(float x, float y)
 {
-    pushed_x += x;
-    pushed_y += y;
+    aim.x = (LONG)x;
+    aim.y = (LONG)y;
+    aiming = true;
+}
+
+HWND pointer_window(void)
+{
+    return game_window;
 }
 
 void pointer_camera(bool held)
 {
     camera_held = held;
     camera_asked = GetTickCount();
-}
-
-static POINT take_pushed(void)
-{
-    POINT whole = {(LONG)pushed_x, (LONG)pushed_y};
-    pushed_x -= (float)whole.x;
-    pushed_y -= (float)whole.y;
-    return whole;
 }
 
 void pointer_check_buttons(void)
@@ -121,7 +120,7 @@ static LONG away_from_edge(LONG position, LONG size)
 
 BOOL WINAPI pointer_get(POINT *point)
 {
-    POINT cursor, move = take_pushed();
+    POINT cursor, move = {0, 0};
     bool inside;
     *point = game_base();
     if (asked_alone)
@@ -155,6 +154,11 @@ BOOL WINAPI pointer_get(POINT *point)
         move.y += away_from_edge((LONG)MEM32(engine_info.pointer + 4), area.bottom);
         seen = false;
     }
+    if (aiming && pad_state.in_use) {
+        move.x = aim.x - (LONG)MEM32(engine_info.pointer);
+        move.y = aim.y - (LONG)MEM32(engine_info.pointer + 4);
+    }
+    aiming = false;
     turning = turn;
     point->x += move.x;
     point->y += move.y;

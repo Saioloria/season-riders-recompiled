@@ -73,7 +73,7 @@ def main():
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--keep-user", action="store_true", help="keep the saved games of the last run")
     parser.add_argument("--original", action="store_true", help="the game's own code instead of our faster versions")
-    parser.add_argument("--ride", action="store_true", help="sit on the horse as soon as possible")
+    parser.add_argument("--ride", action="store_true", help="F9 or the back button sits on the horse")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
     arguments = parser.parse_args()
     extra = [f"--{name}" for name in ("original", "verify", "ride") if getattr(arguments, name)]

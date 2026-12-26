@@ -54,6 +54,23 @@ resources, so the test run creates those as dynamic ones. The visible game uses 
   not use it: `runtime/controls.c` turns every device into the keys the game expects, so it works for all engine builds.
 - The right mouse button turns the camera quickly. Everything is in the game's own help, `Data\Help.mht`.
 
+### Windows
+
+Everything the player clicks is an object in a tree that begins at the engine object. `runtime/view.c` reads it, and the
+script command `tree` lists it.
+
+| Offset (2007-12) | What |
+|---|---|
+| `+0x04`, `+0x08`, `+0x28`, `+0x30` | class, name, parent, first and last child |
+| `+0x6C` | `0x1` active, `0x20` enabled, `0x2000` visible |
+| `+0x84` | left, top, right and bottom around the object's own position |
+| methods `0x6C`, `0xF4`, `0xFC` | matrix with the position in pixels, width and height |
+
+Sizes count in units of a screen 768 high. Classes: `0x27` Cursor, `0x29` Window, `0x2A` Button, `0x2B` Edit, `0x2F`
+TableView, `0x5F` TextDialogView, `0x66` PlayerItemSelectionView, `0x75` PlayerItemView, `0x7D` a person, `0x7E` a horse.
+A click on a button is event `0x2914`. A TableView moves its choice by the number written to `+0x43C`. The Cursor holds the
+object below the pointer at `+0x84` and its picture at `+0x344`. The size at `+0x358` is 0.5 when it is too far away.
+
 ### Actions
 
 An object asks for an action by number. Keys are `0xFF` plus the DirectInput code, so W (`0x11`) is `0x110`.

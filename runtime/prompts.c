@@ -1,0 +1,182 @@
+#define COBJMACROS
+#include "prompts.h"
+
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "gamepad.h"
+#include "log.h"
+#include "prompt_files.h"
+
+#define SHOWN 16
+#define TEXTURES 64
+#define SMALLEST 8
+
+typedef struct {
+    char input[24];
+    float x, y, size;
+} prompt_t;
+
+typedef struct {
+    float x, y, z, w;
+    D3DCOLOR color;
+    float u, v;
+} vertex_t;
+
+static prompt_t shown[SHOWN];
+static int count;
+static IDirect3DDevice9 *owner;
+static IDirect3DTexture9 *textures[TEXTURES];
+
+void prompts_clear(void)
+{
+    count = 0;
+}
+
+void prompts_add(const char *input, float x, float y, float size)
+{
+    if (count == SHOWN)
+        return;
+    prompt_t *prompt = &shown[count++];
+    SDL_strlcpy(prompt->input, input, sizeof prompt->input);
+    prompt->x = x;
+    prompt->y = y;
+    prompt->size = size;
+}
+
+static SDL_Surface *half(SDL_Surface *source)
+{
+    SDL_Surface *target = SDL_CreateSurface(source->w / 2, source->h / 2, SDL_PIXELFORMAT_ARGB8888);
+    for (int y = 0; target && y < target->h; y++)
+        for (int x = 0; x < target->w; x++) {
+            unsigned sum[4] = {0}, alpha = 0;
+            for (int i = 0; i < 4; i++) {
+                const Uint8 *pixel = (Uint8 *)source->pixels + (y * 2 + i / 2) * source->pitch + (x * 2 + i % 2) * 4;
+                for (int c = 0; c < 3; c++)
+                    sum[c] += pixel[c] * pixel[3];
+                alpha += pixel[3];
+            }
+            Uint8 *pixel = (Uint8 *)target->pixels + y * target->pitch + x * 4;
+            for (int c = 0; c < 3; c++)
+                pixel[c] = (Uint8)(alpha ? sum[c] / alpha : 0);
+            pixel[3] = (Uint8)(alpha / 4);
+        }
+    return target;
+}
+
+static void fill(IDirect3DTexture9 *texture, UINT level, const SDL_Surface *surface)
+{
+    D3DLOCKED_RECT locked;
+    if (FAILED(IDirect3DTexture9_LockRect(texture, level, &locked, NULL, 0)))
+        return;
+    for (int y = 0; y < surface->h; y++)
+        memcpy((BYTE *)locked.pBits + y * locked.Pitch, (BYTE *)surface->pixels + y * surface->pitch,
+               (size_t)surface->w * 4);
+    IDirect3DTexture9_UnlockRect(texture, level);
+}
+
+static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const prompt_file_t *file)
+{
+    SDL_Surface *loaded = SDL_LoadPNG_IO(SDL_IOFromConstMem(file->data, file->size), true);
+    SDL_Surface *surface = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888) : NULL;
+    IDirect3DTexture9 *texture = NULL;
+    UINT levels = 1;
+    SDL_DestroySurface(loaded);
+    if (!surface) {
+        log_line("picture %s: %s", file->name, SDL_GetError());
+        return NULL;
+    }
+    for (int size = surface->w; size > SMALLEST; size /= 2)
+        levels++;
+    IDirect3DDevice9_CreateTexture(device, (UINT)surface->w, (UINT)surface->h, levels, 0, D3DFMT_A8R8G8B8,
+                                   D3DPOOL_MANAGED, &texture, NULL);
+    for (UINT level = 0; texture && surface && level < levels; level++) {
+        fill(texture, level, surface);
+        SDL_Surface *smaller = half(surface);
+        SDL_DestroySurface(surface);
+        surface = smaller;
+    }
+    SDL_DestroySurface(surface);
+    return texture;
+}
+
+static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const char *input)
+{
+    char name[48];
+    snprintf(name, sizeof name, "%s_%s", gamepad_family(), input);
+    for (int i = 0; i < TEXTURES && prompt_files[i].name; i++) {
+        if (strcmp(prompt_files[i].name, name))
+            continue;
+        if (!textures[i])
+            textures[i] = load(device, &prompt_files[i]);
+        return textures[i];
+    }
+    return NULL;
+}
+
+static void set_states(IDirect3DDevice9 *device)
+{
+    static const DWORD states[][2] = {
+        {D3DRS_ZENABLE, FALSE}, {D3DRS_ZWRITEENABLE, FALSE}, {D3DRS_ALPHATESTENABLE, FALSE},
+        {D3DRS_ALPHABLENDENABLE, TRUE}, {D3DRS_BLENDOP, D3DBLENDOP_ADD}, {D3DRS_SRCBLEND, D3DBLEND_SRCALPHA},
+        {D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA}, {D3DRS_SEPARATEALPHABLENDENABLE, FALSE},
+        {D3DRS_CULLMODE, D3DCULL_NONE}, {D3DRS_FILLMODE, D3DFILL_SOLID}, {D3DRS_LIGHTING, FALSE},
+        {D3DRS_FOGENABLE, FALSE}, {D3DRS_STENCILENABLE, FALSE}, {D3DRS_SCISSORTESTENABLE, FALSE},
+        {D3DRS_SRGBWRITEENABLE, FALSE}, {D3DRS_COLORWRITEENABLE, 0xF}, {D3DRS_WRAP0, 0},
+    };
+    static const DWORD stages[][2] = {
+        {D3DTSS_COLOROP, D3DTOP_MODULATE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE}, {D3DTSS_COLORARG2, D3DTA_DIFFUSE},
+        {D3DTSS_ALPHAOP, D3DTOP_MODULATE}, {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE},
+        {D3DTSS_TEXCOORDINDEX, 0}, {D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE},
+    };
+    static const DWORD samplers[][2] = {
+        {D3DSAMP_MINFILTER, D3DTEXF_LINEAR}, {D3DSAMP_MAGFILTER, D3DTEXF_LINEAR}, {D3DSAMP_MIPFILTER, D3DTEXF_LINEAR},
+        {D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP}, {D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP}, {D3DSAMP_SRGBTEXTURE, FALSE},
+        {D3DSAMP_MIPMAPLODBIAS, 0}, {D3DSAMP_MAXMIPLEVEL, 0},
+    };
+    for (size_t i = 0; i < SDL_arraysize(states); i++)
+        IDirect3DDevice9_SetRenderState(device, (D3DRENDERSTATETYPE)states[i][0], states[i][1]);
+    for (size_t i = 0; i < SDL_arraysize(stages); i++)
+        IDirect3DDevice9_SetTextureStageState(device, 0, (D3DTEXTURESTAGESTATETYPE)stages[i][0], stages[i][1]);
+    for (size_t i = 0; i < SDL_arraysize(samplers); i++)
+        IDirect3DDevice9_SetSamplerState(device, 0, (D3DSAMPLERSTATETYPE)samplers[i][0], samplers[i][1]);
+    IDirect3DDevice9_SetTextureStageState(device, 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    IDirect3DDevice9_SetTextureStageState(device, 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    IDirect3DDevice9_SetVertexShader(device, NULL);
+    IDirect3DDevice9_SetPixelShader(device, NULL);
+    IDirect3DDevice9_SetFVF(device, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+}
+
+static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
+{
+    IDirect3DTexture9 *texture = find(device, prompt->input);
+    float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->size / 2) - 0.5f;
+    vertex_t corners[4];
+    if (!texture)
+        return;
+    for (int i = 0; i < 4; i++) {
+        float u = (float)(i % 2), v = (float)(i / 2);
+        corners[i] = (vertex_t){left + u * prompt->size, top + v * prompt->size, 0, 1, 0xFFFFFFFF, u, v};
+    }
+    IDirect3DDevice9_SetTexture(device, 0, (IDirect3DBaseTexture9 *)texture);
+    IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLESTRIP, 2, corners, sizeof corners[0]);
+}
+
+void prompts_draw(IDirect3DDevice9 *device)
+{
+    IDirect3DStateBlock9 *before;
+    if (owner != device)
+        memset(textures, 0, sizeof textures);
+    owner = device;
+    if (!count || FAILED(IDirect3DDevice9_CreateStateBlock(device, D3DSBT_ALL, &before)))
+        return;
+    if (SUCCEEDED(IDirect3DDevice9_BeginScene(device))) {
+        set_states(device);
+        for (int i = 0; i < count; i++)
+            draw(device, &shown[i]);
+        IDirect3DDevice9_EndScene(device);
+    }
+    IDirect3DStateBlock9_Apply(before);
+    IDirect3DStateBlock9_Release(before);
+}

@@ -7,6 +7,7 @@
 #include "log.h"
 #include "options.h"
 #include "shadow.h"
+#include "prompts.h"
 #include "vtable.h"
 
 #define TEST_FRAME_RATE 60
@@ -107,6 +108,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
+    prompts_draw(device);
     if (path) {
         save_picture(device, path);
         picture_path = NULL;

@@ -10,6 +10,7 @@
 #include "controls.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "focus.h"
 #include "gamepad.h"
 #include "log.h"
 #include "options.h"
@@ -64,9 +65,11 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)
         ((BYTE *)data)[i] |= controls.keys[i];
-    press_button(controls.click, &clicking, WM_LBUTTONDOWN, MK_LBUTTON);
+    focus_menu_key(controls.menu, controls.in_world);
+    bool chosen = focus_update(&controls.navigation, controls.in_world);
+    chosen |= controls.pad_click && !controls.in_world && !focus_active();
+    press_button(controls.click || chosen, &clicking, WM_LBUTTONDOWN, MK_LBUTTON);
     press_button(controls.camera, &turning, WM_RBUTTONDOWN, MK_RBUTTON);
-    pointer_push(controls.pointer_x, controls.pointer_y);
     return DI_OK;
 }
 

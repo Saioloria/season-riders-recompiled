@@ -6,7 +6,8 @@
 
 void pointer_use_window(HWND window);
 bool pointer_focused(void);
-void pointer_push(float x, float y);
+void pointer_aim(float x, float y);
+HWND pointer_window(void);
 void pointer_camera(bool held);
 void pointer_check_buttons(void);
 BOOL WINAPI pointer_get(POINT *point);

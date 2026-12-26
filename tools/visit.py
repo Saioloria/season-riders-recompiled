@@ -1,7 +1,7 @@
 """Open the game in a visible window for the owner to try something.
 
 python tools/visit.py                          continue where the last visit ended
-python tools/visit.py --ride                   sit on the horse after every start and load
+python tools/visit.py --ride                   F9 or the back button sits on the horse
 python tools/visit.py --fresh --saves FOLDER   start again with a copy of these saved games
 """
 import argparse

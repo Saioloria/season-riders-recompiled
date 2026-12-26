@@ -27,7 +27,7 @@ void options_usage(void)
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window\n"
-          "  --ride      sit on the horse as soon as the game world is there, to try riding\n"
+          "  --ride      F9 or the back button of a controller sits on the horse, to try riding\n"
           "  --original  use the game's own code instead of our faster versions\n"
           "  --log       write the log to a file\n"
           "  --seconds   test run on a hidden desktop: no sound, no real mouse or keyboard, stops after N seconds\n"

@@ -26,10 +26,16 @@ add_library(native32 STATIC
 target_include_directories(native32 PUBLIC ${PCRECOMP_DIR}/runtime/native32 ${PCRECOMP_DIR}/runtime/recomp32)
 target_compile_options(native32 PRIVATE /w)
 
+file(GLOB prompt_pictures CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/prompts/*.png")
+add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
+  COMMAND ${CMAKE_COMMAND} "-DFOLDER=${PROJECT_SOURCE_DIR}/assets/prompts" "-DOUTPUT=${PROJECT_BINARY_DIR}/prompt_files.c"
+    -P "${PROJECT_SOURCE_DIR}/cmake/Embed.cmake"
+  DEPENDS ${prompt_pictures} cmake/Embed.cmake)
+
 add_library(runtime STATIC
-  runtime/controls.c runtime/direct3d.c runtime/engine.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/log.c
-  runtime/main.c runtime/options.c runtime/pointer.c
-  runtime/profile.c runtime/shadow.c runtime/sound.c runtime/test_run.c runtime/vtable.c)
+  runtime/controls.c runtime/direct3d.c runtime/engine.c runtime/focus.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/interact.c runtime/log.c
+  runtime/main.c runtime/options.c runtime/pointer.c runtime/view.c
+  runtime/profile.c runtime/prompts.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/sound.c runtime/test_run.c runtime/vtable.c)
 target_include_directories(runtime PUBLIC runtime)
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)

@@ -25,7 +25,7 @@ Start it in the background, it waits until the window is closed:
 | Option | What |
 |---|---|
 | none | continues with the saved games of the last visit |
-| `--ride` | sits the rider on the horse after every start and every load |
+| `--ride` | F9 or the small left button of the controller sits the rider on the horse, wherever it is |
 | `--saves FOLDER --fresh` | throws the last visit away and starts with a copy of these saved games. Ask first if the owner played there |
 | `--original` | the game without our changes |
 

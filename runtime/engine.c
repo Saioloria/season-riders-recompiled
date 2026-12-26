@@ -8,10 +8,9 @@
 #include "native32.h"
 #include "options.h"
 #include "pad_state.h"
+#include "view.h"
 
-#define WORLD_TIMEOUT 200
-#define WORLD_LEFT 1000
-#define MOUNT_DELAY 3000
+#define RIDING 500
 #define METHOD_MESSAGE 0x08
 #define METHOD_EVENT 0x90
 #define EVENT_BUTTON_CLICK 0x2914
@@ -58,6 +57,11 @@ bool engine_event(const char *path, uint32_t event)
     return object != 0;
 }
 
+void engine_click(uint32_t object)
+{
+    call_method(object, METHOD_EVENT, EVENT_BUTTON_CLICK, 0, 0);
+}
+
 void engine_queue(request_t request, const char *path)
 {
     strcpy_s(queued, sizeof queued, path);
@@ -73,31 +77,25 @@ static bool mount(void)
     return player && horse;
 }
 
-static void ride_when_ready(void)
+static void ride_when_asked(void)
 {
-    static DWORD since;
-    static bool done;
-    DWORD now = GetTickCount();
-    DWORD away = now - pad_state.world_seen;
-    if (away > WORLD_LEFT)
-        done = false;
-    if (away > WORLD_TIMEOUT)
-        since = 0;
-    else if (!since)
-        since = now;
-    if (done || !since || now - since < MOUNT_DELAY)
-        return;
-    done = true;
-    if (now - pad_state.ridden_seen > MOUNT_DELAY)
+    static bool was_down;
+    bool down = pad_state.mount;
+    if (down && !was_down && GetTickCount() - pad_state.ridden_seen > RIDING)
         engine_queue(REQUEST_MOUNT, "");
+    was_down = down;
 }
 
 void engine_run_queue(void)
 {
     if (options.ride)
-        ride_when_ready();
+        ride_when_asked();
     if (!InterlockedExchange(&waiting, 0))
         return;
+    if (queued_request == REQUEST_TREE) {
+        view_log_tree();
+        return;
+    }
     bool done = queued_request == REQUEST_MOUNT ? mount() : engine_event(queued, EVENT_BUTTON_CLICK);
     log_line("%s %s: %s", queued_request == REQUEST_MOUNT ? "mount" : "click on", queued,
              done ? "done" : "there is no such object");

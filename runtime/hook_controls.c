@@ -2,6 +2,7 @@
 #include <windows.h>
 
 #include "engine_info.h"
+#include "view.h"
 #include "gamepad.h"
 #include "hooks.h"
 #include "log.h"
@@ -46,7 +47,6 @@
 #define STEERING_RATE 5.0f
 #define SPEED_RATE 70.0f
 #define CAMERA_TILT 0.35f
-#define WORLD_TIMEOUT 200
 
 static bool in_horse_input, in_walk_input;
 static uint32_t walker;
@@ -109,12 +109,16 @@ void hook_action_value(void)
         pad_state.world_seen = GetTickCount();
         if (action == ACTION_CAMERA_ON)
             pointer_camera(X87_ST[0] != 0.0);
+        if (pad_state.in_use && (action == ACTION_CAMERA_X || action == ACTION_CAMERA_Y))
+            X87_ST[0] = 0.0;
         X87_ST[0] += stick_value(action);
     }
 }
 
 static void release_camera(uint32_t object, uint32_t action)
 {
+    if (view_class(object) == CLASS_CURSOR)
+        view_cursor = object;
     if (!options.original && walker && object == walker && action == ACTION_CAMERA_ON)
         MEM32(walker + WALKER_CAMERA_FOLLOWS) = 0;
 }
@@ -204,7 +208,7 @@ void hook_walk_input(void)
 void hook_pointer_shown(void)
 {
     lifted_pointer_shown();
-    if (!options.original && pad_state.in_use && GetTickCount() - pad_state.world_seen < WORLD_TIMEOUT)
+    if (!options.original && pad_state.in_use)
         g_eax = 0;
 }
 

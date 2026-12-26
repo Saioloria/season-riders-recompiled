@@ -17,7 +17,9 @@
     "find_object": "0x00427000",
     "horse_obeys": "0x00450160",
     "pointer": "0x005BA040",
-    "pointer_base": "0x005B72E0"
+    "pointer_base": "0x005B72E0",
+    "modal_window": "0x005DA8EC",
+    "hovered": "0x005D6848"
   },
   "hooks": {
     "animate": "0x004E7850",
