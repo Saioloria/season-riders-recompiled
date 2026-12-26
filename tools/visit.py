@@ -2,6 +2,7 @@
 
 python tools/visit.py --load                   load the first saved game of the last visit by itself
 python tools/visit.py --load --ride            and sit on the horse, F9 does it again
+python tools/visit.py --fullscreen             fill the screen, Alt and Enter change to a window
 python tools/visit.py --fresh --saves FOLDER   start again with a copy of these saved games
 """
 import argparse
@@ -36,6 +37,7 @@ def main():
     parser.add_argument("--load", action="store_true")
     parser.add_argument("--ride", action="store_true")
     parser.add_argument("--original", action="store_true")
+    parser.add_argument("--fullscreen", action="store_true")
     parser.add_argument("--fresh", action="store_true", help="throw away the saved games of the last visit")
     parser.add_argument("--saves", type=Path, help="folder with saved games to start with")
     arguments = parser.parse_args()
@@ -46,7 +48,8 @@ def main():
     program = shutil.copy2(source, FOLDER)
     log = FOLDER / "log.txt"
     command = [program, "--game", play.ROOT / "orig" / arguments.game, "--user",
-               prepare_user(arguments.saves, arguments.fresh), "--windowed", "--log", log]
+               prepare_user(arguments.saves, arguments.fresh), "--log", log]
+    command += [] if arguments.fullscreen else ["--windowed"]
     command += [f"--{name}" for name in ("load", "ride", "original") if getattr(arguments, name)]
     environment = {name: value for name, value in os.environ.items() if not name.startswith("SDL_")}
     print("the game is open", flush=True)

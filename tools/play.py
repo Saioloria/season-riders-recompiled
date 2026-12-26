@@ -41,15 +41,15 @@ def convert_picture(path):
 
 
 def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
-         saves=None):
+         saves=None, fullscreen=False):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
     if saves:
         shutil.copytree(saves, folder / "user", ignore=shutil.ignore_patterns("controls.ini"))
     source = ROOT / "orig" / game
-    command = [program(game, form, configuration), "--game", source, "--user", folder / "user", "--windowed",
-               "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
+    command = [program(game, form, configuration), "--game", source, "--user", folder / "user",
+               *(() if fullscreen else ("--windowed",)), "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
     if script:
         command += ["--script", script]
     if disc:
@@ -80,18 +80,22 @@ def main():
     parser.add_argument("--load", action="store_true", help="load the first saved game by itself")
     parser.add_argument("--ride", action="store_true", help="F9 sits on the horse, with --load it happens by itself")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
+    parser.add_argument("--fullscreen", action="store_true", help="fill the hidden screen")
+    parser.add_argument("--size", help="size of the window's inside, such as 1920x1080")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
         parser.error("--saves and --keep-user exclude each other")
     extra = [f"--{name}" for name in ("original", "verify", "load", "ride") if getattr(arguments, name)]
     extra += ["--frame-rate", arguments.frame_rate]
+    if arguments.size:
+        extra += ["--size", arguments.size]
     name = arguments.script.stem if arguments.script else "plain"
     folder = (arguments.folder or ROOT / "build" / "play" / arguments.game / name).resolve()
     code, log, pictures = play(arguments.game, arguments.form, folder, arguments.seconds,
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
                                "Release" if arguments.release else "Debug", arguments.keep_user,
-                               extra, arguments.saves)
+                               extra, arguments.saves, arguments.fullscreen)
     print(log)
     print(f"exit code {code}, pictures in {folder / 'shots'}: {', '.join(p.name for p in pictures) or 'none'}")
     return 1 if code is None else code

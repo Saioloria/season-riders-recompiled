@@ -4,6 +4,8 @@
 #include <d3d9.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "log.h"
 #include "options.h"
@@ -13,6 +15,7 @@
 
 #define TEST_FRAME_RATE 60
 #define REPORTS 5
+#define TABLE_SIZE 4096
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
                                            IDirect3DDevice9 **);
@@ -33,6 +36,8 @@ typedef struct {
 } hook_t;
 
 static IDirect3DDevice9 *hooked;
+static IDirect3DDevice9Vtbl *table;
+static bool extended;
 
 static void replace(void **slot, void *function, void **original)
 {
@@ -187,21 +192,41 @@ static const hook_t *device_hooks(int *count)
         {offsetof(IDirect3DDevice9Vtbl, CreateIndexBuffer), (void *)(ULONG_PTR)create_indices,
          (void **)&real_create_indices},
     };
-    *count = options.seconds ? ARRAYSIZE(hooks) : 1;
+    *count = extended ? ARRAYSIZE(hooks) : 1;
     return hooks;
 }
 
-static void **slot_of(IDirect3DDevice9 *device, const hook_t *hook)
+static bool copy_table(const IDirect3DDevice9 *device)
 {
-    return (void **)((char *)device->lpVtbl + hook->place);
+    MEMORY_BASIC_INFORMATION memory;
+    const char *start = (const char *)device->lpVtbl;
+    if (!VirtualQuery(start, &memory, sizeof memory))
+        return false;
+    size_t readable = (size_t)((const char *)memory.BaseAddress + memory.RegionSize - start);
+    if (readable < sizeof *table)
+        return false;
+    table = malloc(TABLE_SIZE);
+    if (!table)
+        return false;
+    memset(table, 0, TABLE_SIZE);
+    memcpy(table, start, min(readable, TABLE_SIZE));
+    return true;
 }
 
 static void hook_device(IDirect3DDevice9 *device)
 {
     int count;
     const hook_t *hooks = device_hooks(&count);
-    for (int i = 0; i < count; i++)
-        replace(slot_of(device, &hooks[i]), hooks[i].function, hooks[i].original);
+    if (!copy_table(device)) {
+        log_line("the functions of Direct3D cannot be replaced");
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        void **slot = (void **)((char *)table + hooks[i].place);
+        *hooks[i].original = *slot;
+        *slot = hooks[i].function;
+    }
+    device->lpVtbl = table;
     hooked = device;
 }
 
@@ -218,22 +243,32 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
     return result;
 }
 
+static IDirect3D9 *create_extended(UINT version)
+{
+    IDirect3D9Ex *created = NULL;
+    HRESULT result = Direct3DCreate9Ex(version, &created);
+    if (FAILED(result))
+        log_line("Direct3DCreate9Ex: %08lX", result);
+    extended = SUCCEEDED(result);
+    return (IDirect3D9 *)created;
+}
+
 void *WINAPI direct3d_create(UINT version)
 {
     IDirect3D9 *direct3d = NULL;
-    if (options.seconds) {
-        IDirect3D9Ex *extended = NULL;
-        HRESULT result = Direct3DCreate9Ex(version, &extended);
-        if (FAILED(result))
-            log_line("Direct3DCreate9Ex: %08lX", result);
-        direct3d = (IDirect3D9 *)extended;
-    } else {
+    if (options.seconds || !options.original)
+        direct3d = create_extended(version);
+    if (!direct3d && !options.seconds)
         direct3d = Direct3DCreate9(version);
-    }
     if (direct3d)
         replace((void **)&direct3d->lpVtbl->CreateDevice, (void *)(ULONG_PTR)create_device,
                 (void **)&real_create_device);
     return direct3d;
+}
+
+bool direct3d_can_resize(void)
+{
+    return extended;
 }
 
 void direct3d_request_picture(const char *path)
@@ -253,11 +288,9 @@ unsigned direct3d_frames(void)
 void direct3d_keep_hooks(void)
 {
     static unsigned times;
-    int count;
-    const hook_t *hooks = device_hooks(&count);
-    if (!hooked || *slot_of(hooked, &hooks[0]) != *hooks[0].original)
+    if (!hooked || hooked->lpVtbl == table)
         return;
-    hook_device(hooked);
+    hooked->lpVtbl = table;
     if (++times <= REPORTS)
         log_line("Direct3D had taken its functions back after %ld frames", frames);
 }

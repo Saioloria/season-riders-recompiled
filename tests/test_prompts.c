@@ -66,12 +66,28 @@ static int check_picture(void)
     return left < SIZE * SIZE / 4 || right < SIZE * SIZE / 4;
 }
 
+static bool resize_with_buffer(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS parameters)
+{
+    IDirect3DVertexBuffer9 *buffer = NULL;
+    IDirect3DDevice9_CreateVertexBuffer(device, 4096, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, 0, D3DPOOL_DEFAULT, &buffer,
+                                        NULL);
+    parameters.BackBufferWidth = WIDTH / 2;
+    HRESULT smaller = IDirect3DDevice9_Reset(device, &parameters);
+    parameters.BackBufferWidth = WIDTH;
+    HRESULT back = IDirect3DDevice9_Reset(device, &parameters);
+    if (buffer)
+        IDirect3DVertexBuffer9_Release(buffer);
+    printf("change of size: %08lX, %08lX\n", smaller, back);
+    return SUCCEEDED(smaller) && SUCCEEDED(back);
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 3)
         return 2;
     path = argv[1];
     options.seconds = !strcmp(argv[2], "test-run");
+    options.original = !strcmp(argv[2], "original");
     remove(path);
     HWND window = CreateWindowA("STATIC", "prompts", WS_POPUP, 0, 0, WIDTH, HEIGHT, NULL, NULL, NULL, NULL);
     IDirect3D9 *direct3d = direct3d_create(D3D_SDK_VERSION);
@@ -92,8 +108,13 @@ int main(int argc, char **argv)
     if (SUCCEEDED(IDirect3DDevice9_BeginStateBlock(device)) &&
         SUCCEEDED(IDirect3DDevice9_EndStateBlock(device, &block)))
         IDirect3DStateBlock9_Release(block);
+    if (!options.original && !resize_with_buffer(device, parameters))
+        return 1;
     HANDLE thread = CreateThread(NULL, 0, take_picture, NULL, 0, NULL);
     for (int i = 0; i < FRAMES || (thread && WaitForSingleObject(thread, 10) == WAIT_TIMEOUT); i++)
         show_frame(device);
-    return check_picture();
+    int result = check_picture();
+    IDirect3DDevice9_Release(device);
+    IDirect3D9_Release(direct3d);
+    return result;
 }

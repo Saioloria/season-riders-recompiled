@@ -7,6 +7,7 @@
 #include <shlobj.h>
 
 #include "direct3d.h"
+#include "display.h"
 #include "engine_info.h"
 #include "input.h"
 #include "log.h"
@@ -124,5 +125,6 @@ void imports_install(void)
     redirect("DirectInput8Create", (FARPROC)input_create);
     redirect("DirectSoundCreate8", (FARPROC)sound_create);
     redirect("Direct3DCreate9", (FARPROC)direct3d_create);
+    redirect("CreateWindowExA", (FARPROC)display_create_window);
     redirect("ExitProcess", (FARPROC)exit_process);
 }

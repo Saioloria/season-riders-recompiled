@@ -9,6 +9,7 @@
 
 #include "controls.h"
 #include "direct3d.h"
+#include "display.h"
 #include "engine.h"
 #include "engine_info.h"
 #include "focus.h"
@@ -63,6 +64,8 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     engine_run_queue();
     pointer_check_buttons();
     read_keyboard(pressed);
+    bool alt = pressed[SDL_SCANCODE_LALT] || pressed[SDL_SCANCODE_RALT];
+    display_update(pointer_focused() && alt && pressed[SDL_SCANCODE_RETURN]);
     controls_read(pressed, pointer_focused(), &controls);
     if (window)
         memset(data, 0, size);

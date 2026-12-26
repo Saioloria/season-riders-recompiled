@@ -11,6 +11,7 @@ plugged in while the game runs.
 | Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
 | Turn the camera | `camera` | right mouse button and mouse | right stick |
 | Menu | `menu` | Escape | Start, Options or + |
+| Fullscreen or window | | Alt and Enter | |
 | Choose in menus | | mouse | directional pad or left stick |
 | Confirm, talk, use | `click` | left mouse button | bottom button: A, Cross or B |
 | Go back in menus | `cancel` | | right button: B, Circle or A |

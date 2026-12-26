@@ -91,6 +91,8 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    if (!options.original)
+        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     SetEnvironmentVariableA("PCRECOMP_MUTE", options.seconds ? "1" : "0");
     if (GetFileAttributesA(options.exe) == INVALID_FILE_ATTRIBUTES)
         return fail("%s is missing. Unpack the game first", options.exe);
@@ -118,7 +120,7 @@ int main(int argc, char **argv)
         return fail("Cannot load %s", options.exe);
     if (native32_bind(engine_info.image_base, NULL, 0))
         return fail("A library of the game is missing. d3dx9_28.dll comes with DirectX\\DXSETUP.exe on the disc");
-    if (options.windowed) {
+    if (options.windowed || !options.original) {
         if (!engine_info.fullscreen)
             return fail("--windowed is not known for engine %s", engine_info.engine);
         MEM32(engine_info.fullscreen) = 0;

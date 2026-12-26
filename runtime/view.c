@@ -17,10 +17,24 @@
 #define FLAG_VISIBLE 0x2000
 #define METHOD_MATRIX 0x6C
 #define METHOD_TEXT_LENGTH 0x1AC
+#define METHOD_SET_AREA 0xEC
+#define METHOD_CHANGED 0x7C
 #define METHOD_WIDTH 0xF4
 #define METHOD_HEIGHT 0xFC
 #define MATRIX_POSITION 0x30
 #define SHORT_TEXT 16
+#define OBJECT_PLACE 0x5C
+#define PLACE_SCALE 0x0C
+#define FLAG_MOVED 0x0008
+#define FLAG_SCALED 0x0040
+#define VIEW_AREA 0x74
+#define WINDOW_LAYOUT 0x26C
+#define WINDOW_OPTIONS 0x310
+#define OPTION_SCREEN_SCALE 0x40
+#define LAYOUT_SCREEN 0
+#define LAYOUT_WIDE 1
+#define LAYOUT_DIALOG 3
+#define SCREEN_HEIGHT 768.0f
 #define CURSOR_OBJECT 0x84
 #define CURSOR_USUAL_ICON 0x340
 #define CURSOR_ICON 0x344
@@ -127,6 +141,59 @@ uint32_t view_text_length(uint32_t object)
     uint32_t length = g_eax;
     mach_leave();
     return length;
+}
+
+static void set_scale(uint32_t object, float scale)
+{
+    uint32_t place = MEM32(object + OBJECT_PLACE);
+    if (!place)
+        return;
+    float *axis = (float *)(uintptr_t)(place + PLACE_SCALE);
+    axis[0] = axis[1] = axis[2] = scale;
+    MEM32(object + OBJECT_FLAGS) = (MEM32(object + OBJECT_FLAGS) | FLAG_SCALED) & ~(uint32_t)FLAG_MOVED;
+    call(object, METHOD_CHANGED);
+}
+
+static void set_area(uint32_t object, float width, float height)
+{
+    float edges[4] = {0.0f, 0.0f, width, height};
+    uint32_t arguments[4];
+    memcpy(arguments, edges, sizeof arguments);
+    g_ecx = object;
+    native32_call_guest(MEM32(MEM32(object) + METHOD_SET_AREA), 4, arguments);
+}
+
+static void fit_window(uint32_t window, float width, float height)
+{
+    float *area = (float *)(uintptr_t)(window + VIEW_AREA);
+    float own_height = area[3] - area[1];
+    switch (MEM32(window + WINDOW_LAYOUT)) {
+    case LAYOUT_SCREEN:
+        set_area(window, width, height);
+        break;
+    case LAYOUT_WIDE:
+        if (own_height <= 0.0f)
+            break;
+        set_area(window, own_height * width / height, own_height);
+        set_scale(window, height / own_height);
+        break;
+    case LAYOUT_DIALOG:
+        if (MEM32(window + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE)
+            set_scale(window, height / SCREEN_HEIGHT);
+        break;
+    }
+}
+
+void view_fit_windows(uint32_t object, float width, float height)
+{
+    if (view_class(object) == CLASS_WINDOW) {
+        mach_enter();
+        fit_window(object, width, height);
+        mach_leave();
+    }
+    for (uint32_t i = 0; i < view_child_count(object); i++)
+        if (view_child(object, i))
+            view_fit_windows(view_child(object, i), width, height);
 }
 
 static void log_tree(uint32_t object, int depth)

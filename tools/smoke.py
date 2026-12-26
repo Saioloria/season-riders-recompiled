@@ -13,13 +13,15 @@ CASES = {
     "cd without disc": ("cd", False, [r"file read init\.txt: ok", r'message box "Insert .* CD"', r"ended with code 0"]),
     "cd with disc": ("cd", True, [r"file read R:\\.*\.ico: ok", *STARTED]),
     "patched": ("patched", False, STARTED),
+    "patched fullscreen": ("patched", False, [r"window: fullscreen, \d+ x \d+", *STARTED]),
 }
 
 
 def run(game, case, seconds, configuration):
     form, disc, expected = CASES[case]
     folder = ROOT / "build" / "smoke" / game / case.replace(" ", "-")
-    code, log, _ = play(game, form, folder, seconds, disc=disc, configuration=configuration)
+    code, log, _ = play(game, form, folder, seconds, disc=disc, configuration=configuration,
+                        fullscreen="fullscreen" in case)
     problems = [f"not in the log: {pattern}" for pattern in expected if not re.search(pattern, log)]
     if code:
         problems.insert(0, f"exit code {code}")

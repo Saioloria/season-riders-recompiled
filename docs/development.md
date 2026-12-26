@@ -75,8 +75,8 @@ was made from. `--help` lists its options.
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
 Besides the tools, the tests check two parts of the runtime. `tests/test_device.c` checks when the controller gives way to
-mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, once through the
-Direct3D of the player and once through that of a test run. It is skipped where there is no Direct3D 9.
+mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
+test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where there is no Direct3D 9.
 
 ## Libraries and patches
 
@@ -130,7 +130,8 @@ saves.
 .venv\Scripts\python tools\play.py tests\scripts\ready-to-ride.txt --release --load --keep-user --seconds 40 --folder FOLDER
 ```
 
-The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too.
+The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
+`--fullscreen`.
 
 ### Our own versions of functions
 
@@ -160,6 +161,8 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1 |
 | `controller NAME` | plugs in a simulated controller: `xbox`, `playstation` or `switch`. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
+| `size WIDTH HEIGHT` | gives the window another size |
+| `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `mount` | sits the rider on the horse |
@@ -181,8 +184,9 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `imports.c` | Windows functions the game gets from us instead |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
-| `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through for the player, watched in test runs |
-| `shadow.c` | keeps the vertex buffers of a test run in normal memory, as Direct3D does for the player |
+| `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through, watched in test runs |
+| `display.c` | window and fullscreen, and the size of the picture while the game runs |
+| `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
 | `profile.c` | measures where the time goes |
 | `test_run.c` | scripts and the end of a test run |
 | `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |

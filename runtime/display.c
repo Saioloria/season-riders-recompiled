@@ -1,0 +1,149 @@
+#include "display.h"
+
+#include "direct3d.h"
+#include "engine_info.h"
+#include "log.h"
+#include "native32.h"
+#include "options.h"
+#include "pointer.h"
+#include "view.h"
+
+#define ENGINE_WIDTH 0x2E0
+#define ENGINE_HEIGHT 0x2E4
+#define ENGINE_ASPECT 0x2F4
+#define RENDERER_VIEW 0x54
+#define RENDERER_ASPECT 0xAC
+#define RENDERER_VIEWPORT 0xE4
+#define RENDERER_FULL_VIEW 0x718
+#define SMALLEST 64
+
+typedef struct {
+    DWORD x, y, width, height;
+    float near_z, far_z;
+} viewport_t;
+
+static bool fullscreen;
+static RECT window_place;
+static volatile LONG asked = -1, asked_width, asked_height;
+
+static RECT monitor_area(HWND window)
+{
+    MONITORINFO info = {.cbSize = sizeof info};
+    POINT corner = {0, 0};
+    HMONITOR monitor = window ? MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST)
+                              : MonitorFromPoint(corner, MONITOR_DEFAULTTOPRIMARY);
+    GetMonitorInfoA(monitor, &info);
+    return info.rcMonitor;
+}
+
+static RECT centered(HWND window, int width, int height)
+{
+    RECT monitor = monitor_area(window), place = {0, 0, width, height};
+    AdjustWindowRect(&place, WS_OVERLAPPEDWINDOW, FALSE);
+    int outer_width = place.right - place.left, outer_height = place.bottom - place.top;
+    place.left = monitor.left + max(0, (monitor.right - monitor.left - outer_width) / 2);
+    place.top = monitor.top + max(0, (monitor.bottom - monitor.top - outer_height) / 2);
+    place.right = place.left + outer_width;
+    place.bottom = place.top + outer_height;
+    return place;
+}
+
+HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWORD style, int x, int y, int width,
+                                  int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID data)
+{
+    if (style == WS_OVERLAPPEDWINDOW && !options.original) {
+        window_place = options.width ? centered(NULL, options.width, options.height)
+                                     : (RECT){x, y, x + width, y + height};
+        fullscreen = !options.windowed;
+        RECT place = fullscreen ? monitor_area(NULL) : window_place;
+        if (fullscreen)
+            style = WS_POPUP;
+        x = place.left;
+        y = place.top;
+        width = place.right - place.left;
+        height = place.bottom - place.top;
+        log_line("window: %s, %d x %d at %d %d", fullscreen ? "fullscreen" : "window", width, height, x, y);
+    }
+    return CreateWindowExA(extended, name, title, style, x, y, width, height, parent, menu, instance, data);
+}
+
+bool display_is_fullscreen(void)
+{
+    return fullscreen;
+}
+
+void display_ask(bool wanted)
+{
+    InterlockedExchange(&asked, wanted);
+}
+
+void display_ask_size(int width, int height)
+{
+    InterlockedExchange(&asked_height, height);
+    InterlockedExchange(&asked_width, width);
+}
+
+static void place_window(HWND window, DWORD style, RECT place)
+{
+    SetWindowLongPtrA(window, GWL_STYLE, (LONG_PTR)(style | WS_VISIBLE));
+    SetWindowPos(window, NULL, place.left, place.top, place.right - place.left, place.bottom - place.top,
+                 SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
+}
+
+static void change_mode(HWND window, bool wanted)
+{
+    if (wanted == fullscreen)
+        return;
+    if (wanted)
+        GetWindowRect(window, &window_place);
+    fullscreen = wanted;
+    place_window(window, wanted ? WS_POPUP : WS_OVERLAPPEDWINDOW, wanted ? monitor_area(window) : window_place);
+}
+
+static void tell_engine(DWORD width, DWORD height)
+{
+    uint32_t engine = MEM32(engine_info.engine_object), renderer = MEM32(engine_info.renderer);
+    const viewport_t view = {0, 0, width, height, 0.0f, 1.0f};
+    float aspect = (float)width / (float)height;
+    MEM32(engine + ENGINE_WIDTH) = width;
+    MEM32(engine + ENGINE_HEIGHT) = height;
+    *(float *)(uintptr_t)(engine + ENGINE_ASPECT) = aspect;
+    *(float *)(uintptr_t)(renderer + RENDERER_ASPECT) = aspect;
+    *(viewport_t *)(uintptr_t)(renderer + RENDERER_VIEW) = view;
+    *(viewport_t *)(uintptr_t)(renderer + RENDERER_VIEWPORT) = view;
+    *(viewport_t *)(uintptr_t)(renderer + RENDERER_FULL_VIEW) = view;
+    if (engine_info.pointer_area)
+        *(RECT *)(uintptr_t)engine_info.pointer_area = (RECT){0, 0, (LONG)width, (LONG)height};
+    view_fit_windows(engine, (float)width, (float)height);
+    log_line("window: the game draws %lu x %lu", width, height);
+}
+
+static void follow_size(void)
+{
+    if (!engine_info.renderer || !MEM32(engine_info.renderer) || !MEM32(engine_info.engine_object))
+        return;
+    DWORD width = MEM32(engine_info.screen_size), height = MEM32(engine_info.screen_size + 4);
+    uint32_t engine = MEM32(engine_info.engine_object);
+    if (width < SMALLEST || height < SMALLEST ||
+        (MEM32(engine + ENGINE_WIDTH) == width && MEM32(engine + ENGINE_HEIGHT) == height))
+        return;
+    tell_engine(width, height);
+}
+
+void display_update(bool toggle_key)
+{
+    static bool was_down;
+    HWND window = pointer_window();
+    if (options.original || !window || !direct3d_can_resize())
+        return;
+    if (toggle_key && !was_down)
+        display_ask(!fullscreen);
+    was_down = toggle_key;
+    LONG wanted = InterlockedExchange(&asked, -1);
+    LONG width = InterlockedExchange(&asked_width, 0);
+    if (wanted >= 0)
+        change_mode(window, wanted != 0);
+    if (width && !fullscreen)
+        place_window(window, WS_OVERLAPPEDWINDOW, centered(window, width, asked_height));
+    follow_size();
+}

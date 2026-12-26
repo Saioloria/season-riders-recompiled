@@ -1,0 +1,14 @@
+#ifndef SR_DISPLAY_H
+#define SR_DISPLAY_H
+
+#include <stdbool.h>
+#include <windows.h>
+
+HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWORD style, int x, int y, int width,
+                                  int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID data);
+bool display_is_fullscreen(void);
+void display_ask(bool fullscreen);
+void display_ask_size(int width, int height);
+void display_update(bool toggle_key);
+
+#endif

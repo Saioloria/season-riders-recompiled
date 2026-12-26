@@ -31,4 +31,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `--load` loads the first saved game by itself and `--ride` then sits on the horse, for trying something in the middle of
   the game
 - Getting on and off the horse with a controller
+- Fullscreen without a border in the size of the screen, also in wide formats. Alt and Enter change between it and a window
+  while the game runs, and the window can have any size
 - Makefile for all common steps

@@ -42,11 +42,31 @@ If a run reaches one of them, the program stops with its address, and it goes in
    loads `Global.pxo` from the archive.
 
 Direct3D 9 refuses to work on a desktop that is not visible. `Direct3DCreate9Ex` works there, but it has no managed
-resources, so the test run creates those as dynamic ones. The visible game uses the normal interface.
+resources, so we create those as dynamic ones, for the player and in test runs.
 
 Direct3D 9 keeps the function table of a device in the device itself and restores it at every `BeginStateBlock`, no
-matter who calls it. Functions we put into the table are gone afterwards. `direct3d_keep_hooks` looks once a frame and puts
-them back. The game has not been seen calling it, but overlays of other programs draw in the same device.
+matter who calls it. Functions we put into that table are gone afterwards. We therefore give the device a table of our
+own. It has to be larger than the documented one, because Direct3D keeps functions of its own behind it.
+
+### Window and size
+
+The game knows a window of 800x600 and an exclusive fullscreen mode of 800x600 or 1024x768. Our program always uses the window
+and makes it as large as the screen for fullscreen. The game draws every size correctly if it starts with it. When the
+size changes later, it only resets Direct3D and goes on with the old numbers, so `runtime/display.c` writes the new ones:
+
+| Address (2007-12) | What |
+|---|---|
+| `0x005B496C` | width and height for Direct3D, set by the game itself at `0x0040FFE0` |
+| engine object `+0x2E0`, `+0x2E4`, `+0x2F4` | width, height and their ratio |
+| renderer at `0x005BA148`, `+0x54`, `+0xE4`, `+0x718`, `+0xAC` | three viewports and the ratio, filled once at `0x0041ACB0` |
+| `0x005BA084` | left, top, right and bottom limit of the pointer |
+| window `+0x26C` | layout: 0 has the size of the screen, 1 is 768 high and as wide as the screen, 3 is a dialogue |
+
+A window calculates its scale once when it starts (`0x0050E9D0`), so all windows are laid out again.
+
+The game holds three dynamic vertex buffers and a render target. The usual Direct3D 9 refuses a reset while they exist, and
+the picture stays black. `Direct3DCreate9Ex` allows it. The player's window and the test runs both use it, only
+`--original` keeps the old one.
 
 ## Input
 

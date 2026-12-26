@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "direct3d.h"
+#include "display.h"
 #include "engine.h"
 #include "hooks.h"
 #include "input.h"
@@ -32,7 +33,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -162,6 +163,10 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
         change_focus(value != 0);
+    } else if (!strcmp(command, "size")) {
+        display_ask_size(value, step->values[1]);
+    } else if (!strcmp(command, "fullscreen")) {
+        display_ask(value != 0);
     } else if (!strcmp(command, "tremble")) {
         pointer_test_tremble(value != 0);
     } else if (!strcmp(command, "controller")) {

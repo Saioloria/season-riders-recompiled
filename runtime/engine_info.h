@@ -16,8 +16,11 @@ typedef struct {
     uint32_t horse_obeys;
     uint32_t pointer;
     uint32_t pointer_base;
+    uint32_t pointer_area;
     uint32_t modal_window;
     uint32_t hovered;
+    uint32_t screen_size;
+    uint32_t renderer;
 } engine_info_t;
 
 extern const engine_info_t engine_info;

@@ -16,7 +16,7 @@ import toolkit
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENGINE = "2007-12"
 ADDRESSES = ("fullscreen", "engine_object", "find_object", "horse_obeys", "pointer",
-             "pointer_base", "modal_window", "hovered")
+             "pointer_base", "pointer_area", "modal_window", "hovered", "screen_size", "renderer")
 HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
          "walk_input", "pointer_shown")
 
