@@ -166,7 +166,7 @@ bool ui_shows_button(const char **picture)
 {
     if (input.device == DEVICE_MOUSE)
         return false;
-    if (input.device == DEVICE_KEYS)
+    if (input.device == DEVICE_KEYBOARD)
         SDL_strlcpy(picture_name, "key_enter", sizeof picture_name);
     else
         SDL_snprintf(picture_name, sizeof picture_name, "%s_south", gamepad_family());

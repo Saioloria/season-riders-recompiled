@@ -18,7 +18,8 @@ metadata:
   the season that wipes across.
 - No shift between near and far when the mouse moves. It broke the picture at the edges.
 - Enlarging a picture is no camera ride and was turned down. The way through the window is rendered.
-- A game that is missing looks the same as the others, only grey.
+- Every game that cannot be started yet is grey, also when its disc has been read. It keeps the look of its medal.
+- Look at moving pictures in full size, moment by moment. A sheet of small pictures hid that the first ride was smeared.
 - The owner can unload a game, to try the loading again.
 - Each medal has the material of its season, winter with frost. Hooks and nails sit evenly.
 - Only what can be clicked lights up, and the light glides from one thing to the next.

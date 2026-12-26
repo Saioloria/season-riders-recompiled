@@ -6,12 +6,14 @@
 #include <windows.h>
 
 #include "controls.h"
+#include "device.h"
 #include "draw.h"
 #include "gamepad.h"
 #include "games.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "pad_state.h"
 #include "panel.h"
 #include "phrases.h"
 #include "preferences.h"
@@ -114,8 +116,24 @@ static SDL_FRect stage_area(int width, int height)
     return (SDL_FRect){(float)(int)(((float)width - w) / 2), (float)(int)(((float)height - h) / 2), w, h};
 }
 
+static bool key_counts(SDL_Scancode key)
+{
+    bool pressed[DEVICE_KEYS] = {0};
+    pressed[key] = true;
+    device_keys((uint32_t)SDL_GetTicks(), pressed);
+    return !pad_state.in_use;
+}
+
+static void forget_keys(void)
+{
+    static const bool nothing[DEVICE_KEYS] = {0};
+    device_keys((uint32_t)SDL_GetTicks(), nothing);
+}
+
 static void take_key(const SDL_KeyboardEvent *key)
 {
+    if (!key_counts(key->scancode))
+        return;
     bool enter = key->scancode == SDL_SCANCODE_RETURN || key->scancode == SDL_SCANCODE_KP_ENTER;
     if ((enter && key->mod & SDL_KMOD_ALT) || key->scancode == SDL_SCANCODE_F11) {
         if (!key->repeat)
@@ -124,7 +142,7 @@ static void take_key(const SDL_KeyboardEvent *key)
     }
     if (!key->repeat)
         input.key = key->scancode;
-    input.device = DEVICE_KEYS;
+    input.device = DEVICE_KEYBOARD;
     switch (key->scancode) {
     case SDL_SCANCODE_UP: case SDL_SCANCODE_W: input.y = -1; break;
     case SDL_SCANCODE_DOWN: case SDL_SCANCODE_S: input.y = 1; break;
@@ -145,12 +163,17 @@ static void take_mouse(const SDL_Event *event, SDL_FRect area)
     if (event->type == SDL_EVENT_MOUSE_MOTION) {
         input.pointer.x = (event->motion.x * density - area.x) / area.w * STAGE_WIDTH;
         input.pointer.y = (event->motion.y * density - area.y) / area.h * STAGE_HEIGHT;
-        if (SDL_fabsf(event->motion.xrel) + SDL_fabsf(event->motion.yrel) > 2.0f)
+        device_mouse((uint32_t)SDL_GetTicks(), (long)event->motion.x, (long)event->motion.y);
+        if (!pad_state.in_use && SDL_fabsf(event->motion.xrel) + SDL_fabsf(event->motion.yrel) > 2.0f)
             input.device = DEVICE_MOUSE;
     } else if (event->type == SDL_EVENT_MOUSE_WHEEL) {
         input.wheel += event->wheel.integer_y;
         input.device = DEVICE_MOUSE;
     } else if (event->button.button == SDL_BUTTON_LEFT) {
+        if (event->button.down)
+            device_mouse_button((uint32_t)SDL_GetTicks());
+        if (pad_state.in_use)
+            return;
         input.clicked |= event->button.down;
         input.held = event->button.down;
         input.device = DEVICE_MOUSE;
@@ -175,8 +198,10 @@ static void take_pad(void)
     float stick_x, stick_y;
     Uint64 now = SDL_GetTicks();
     gamepad_update();
-    if (gamepad_touched())
+    if (gamepad_touched()) {
+        device_pad_touched((uint32_t)SDL_GetTicks());
         input.device = DEVICE_PAD;
+    }
     gamepad_stick(false, &stick_x, &stick_y);
     int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
     if (y)
@@ -205,6 +230,8 @@ static void take_input(SDL_FRect area)
             asked_quit = true;
         else if (event.type == SDL_EVENT_KEY_DOWN)
             take_key(&event.key);
+        else if (event.type == SDL_EVENT_KEY_UP)
+            forget_keys();
         else if (event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_WHEEL ||
                  event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
             take_mouse(&event, area);
@@ -404,14 +431,16 @@ int main(int argc, char **argv)
             return 1;
         }
     }
-    if (options.log[0])
-        log_open(options.log);
-    log_line(TITLE " " SR_VERSION ", launcher");
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
     if (!SDL_Init(SDL_INIT_VIDEO))
         return fail("SDL does not start");
     games_find_root(root);
+    if (!options.log[0])
+        SDL_snprintf(options.log, sizeof options.log, "%s\\launcher.log", games_settings_folder());
+    log_open(options.log);
+    log_line(TITLE " " SR_VERSION ", launcher");
+    log_line("project folder %s", games_root()[0] ? games_root() : "not found");
     preferences_load();
     controls_load();
     games_refresh();

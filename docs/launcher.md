@@ -13,7 +13,7 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 
 | Thing in the room | What it is for |
 |---|---|
-| Four medals | choose a game. A game without its disc hangs there in grey, and while a disc is read the colour rises from the bottom |
+| Four medals | choose a game. Only a game that can be started has its colours, the others hang there in grey. While a disc is read the colour rises from the bottom |
 | Sign below the window | ride: continue the newest save. Without a disc it loads one |
 | Leather book | saves: continue any of them, back one up, open the folder, or go to the game's main menu |
 | Disc | load a disc, read one again, or unload one |
@@ -25,7 +25,8 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 | Horse head | about |
 
 A mouse, the keyboard and a controller all reach everything. The button to press stands next to the chosen thing, in the
-look of the controller that was touched last, and only there. The first press shows where the choice is.
+look of the controller that was touched last, and only there. The first press shows where the choice is. As in the game, keys
+and mouse movements that arrive together with the controller are ignored, because programs such as Steam double it.
 
 | | Keyboard | Controller |
 |---|---|---|
@@ -41,7 +42,7 @@ If Windows is set to show no animations, the launcher does not move either.
 
 Everything that belongs to a game is read from and written to `controls.ini` with the code of the runtime, so the launcher
 and the settings inside the game always agree. [Controls](controls.md) describes the file. What only the launcher needs is in
-`launcher.ini` in the same folder.
+`launcher.ini` in the same folder, and `launcher.log` there tells what the last start did.
 
 Inside the project folder both files and the saves are in `build/user/`, as with `make run`. Without a project folder they
 are where the games keep them. `--user FOLDER` takes another folder.
@@ -85,7 +86,8 @@ The camera stands still until a game starts. Then it really moves: `assets/launc
 each second, in which the window opens and the camera goes through it. `room-NN.jpg` is the light of the room, `day-NN.jpg`
 has the light of sky and sun in red and green and what covers the window in blue, so season, lantern and grey medals work here
 too. Between two pictures the shader moves both onto the present place of the camera, which keeps the ride smooth on fast
-monitors. The pictures are read while they are needed. The landscape behind them is drawn live.
+monitors, and blurs them along the way. The pictures themselves are sharp: rendered blur made the denoiser smear the medals.
+They are read while they are needed. The landscape behind them is drawn live.
 
 The pictures were made with Blender from our own models and free material, see [credits](../CREDITS.md). Nothing in them
 comes from the games. The Blender scripts are not in the repository yet.

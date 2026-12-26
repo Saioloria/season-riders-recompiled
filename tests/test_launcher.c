@@ -62,7 +62,7 @@ static void test_places(void)
 
 static int walk_from(int place, int x, int y)
 {
-    input = (input_t){.device = DEVICE_KEYS};
+    input = (input_t){.device = DEVICE_KEYBOARD};
     ui_focus(LAYER_ROOM, place + 1);
     for (int frame = 0; frame < 2; frame++) {
         ui_begin(LAYER_ROOM, 0.016f);

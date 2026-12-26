@@ -9,7 +9,7 @@
 typedef struct {
     int chosen;
     float ready[4];
-    bool lamp, away, calm;
+    bool lamp, open, away, calm;
     int hot;
 } scene_wish_t;
 

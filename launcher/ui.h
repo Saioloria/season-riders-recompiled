@@ -4,7 +4,7 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
-typedef enum { DEVICE_MOUSE, DEVICE_KEYS, DEVICE_PAD } device_t;
+typedef enum { DEVICE_MOUSE, DEVICE_KEYBOARD, DEVICE_PAD } device_t;
 typedef enum { LAYER_ROOM, LAYER_PANEL, LAYERS } layer_t;
 
 typedef struct {

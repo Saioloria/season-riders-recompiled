@@ -7,6 +7,7 @@
 #include "pictures.h"
 
 #define FRAMES 54
+#define SHUTTER 0.005f
 #define RATE 30.0f
 #define AHEAD 9
 #define WORKERS 3
@@ -32,7 +33,7 @@ static frame_t frames[FRAMES];
 static SDL_Thread *workers[WORKERS];
 static SDL_AtomicInt next_frame, needed, stopping;
 static texture_t room[2], day[2];
-static int shown[2] = {-1, -1};
+static int shown[2] = {-1, -1}, late;
 
 static float smooth(float value)
 {
@@ -76,6 +77,7 @@ static void forget(frame_t *frame)
 void flight_begin(void)
 {
     flight_end();
+    late = 0;
     SDL_SetAtomicInt(&stopping, 0);
     SDL_SetAtomicInt(&next_frame, 0);
     SDL_SetAtomicInt(&needed, 0);
@@ -86,6 +88,8 @@ void flight_begin(void)
 
 void flight_end(void)
 {
+    if (workers[0])
+        log_line("ride through the window: %d late pictures", late);
     SDL_SetAtomicInt(&stopping, 1);
     for (int i = 0; i < WORKERS; i++) {
         SDL_WaitThread(workers[i], NULL);
@@ -105,8 +109,12 @@ void flight_show(float seconds)
     int first = SDL_min((int)(seconds * RATE), FRAMES - 2);
     SDL_SetAtomicInt(&needed, first);
     for (int i = first; i < first + 2; i++) {
-        if (shown[i % 2] == i || !SDL_GetAtomicInt(&frames[i].ready))
+        if (shown[i % 2] == i)
             continue;
+        if (!SDL_GetAtomicInt(&frames[i].ready)) {
+            late++;
+            continue;
+        }
         gl_upload(&room[i % 2], frames[i].room, false);
         gl_upload(&day[i % 2], frames[i].day, false);
         shown[i % 2] = i;
@@ -129,7 +137,9 @@ void flight_bind(float seconds, int first_unit)
     gl_bind("day0", first_unit + 1, &day[first]);
     gl_bind("room1", first_unit + 2, &room[1 - first]);
     gl_bind("day1", first_unit + 3, &day[1 - first]);
+    bind_pose("before", seconds - SHUTTER / 2);
     bind_pose("now", seconds);
+    bind_pose("after", seconds + SHUTTER / 2);
     bind_pose("rest", 0.0f);
     bind_pose("pose0", (float)shown[first] / RATE);
     bind_pose("pose1", (float)shown[1 - first] / RATE);

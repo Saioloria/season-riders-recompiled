@@ -198,7 +198,7 @@ void scene_update(const scene_wish_t *new_wish, float seconds)
         from_season = to_season = wish.chosen;
         memcpy(ready, wish.ready, sizeof ready);
         lamp = 1.0f;
-        outside = wish.ready[wish.chosen];
+        outside = wish.open ? 1.0f : 0.0f;
         arrival = 0.0f;
     }
     clock_time += wish.calm ? 0.0f : seconds;
@@ -207,7 +207,7 @@ void scene_update(const scene_wish_t *new_wish, float seconds)
     for (int i = 0; i < 4; i++)
         ready[i] = nearer(ready[i], wish.ready[i], 5.0f * speed, seconds);
     lamp = nearer(lamp, wish.lamp ? 1.0f : 0.10f, 7.0f * speed, seconds);
-    outside = nearer(outside, eased(wish.ready[wish.chosen]), 2.6f * speed, seconds);
+    outside = nearer(outside, wish.open ? 1.0f : eased(wish.ready[wish.chosen]), 2.6f * speed, seconds);
     away = nearer(away, wish.away ? 1.0f : 0.0f, 14.0f * speed, seconds);
     arrival = clamped(arrival + seconds / (wish.calm ? 0.01f : 0.7f));
     ride += seconds;

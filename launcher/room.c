@@ -51,7 +51,7 @@ static void draw_games(void)
         const SDL_FRect *thing = &places[i].thing;
         float x = i == 1 ? 252.4f : thing->x + thing->w / 2, warm = ui_warmth(PLACE_GAME + i + 1);
         bool chosen = preferences.game == i, reading = work.state == WORK_RUNNING && work.game == i;
-        SDL_FColor color = between(game->state == GAME_MISSING && !reading ? pale : cream, gold, SDL_max(warm, chosen ? 1.0f : 0.0f));
+        SDL_FColor color = between(game->state != GAME_PLAYABLE && !reading ? pale : cream, gold, SDL_max(warm, chosen ? 1.0f : 0.0f));
         float width = written(FONT_TITLE, 20.0f, x, 379.0f, color, game->name);
         if (chosen)
             draw_box((SDL_FRect){x - width / 2, 384.5f, width, 1.6f}, 0.8f, 0, gold);
@@ -204,8 +204,9 @@ room_action_t room_draw(scene_wish_t *wish, bool active, float opacity, float se
     wish->lamp = preferences.lamp;
     for (int i = 0; i < GAMES; i++) {
         bool reading = work.state == WORK_RUNNING && work.game == i;
-        wish->ready[i] = reading ? work_progress() * 0.99f : games[i].state == GAME_MISSING ? 0.0f : 1.0f;
+        wish->ready[i] = reading ? work_progress() * 0.99f : games[i].state == GAME_PLAYABLE ? 1.0f : 0.0f;
     }
+    wish->open = games[preferences.game].state != GAME_MISSING && !(work.state == WORK_RUNNING && work.game == preferences.game);
     draw_look(opacity, 1.0f);
     draw_games();
     draw_plates();
