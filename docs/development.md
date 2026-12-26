@@ -159,7 +159,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1 |
-| `controller NAME` | plugs in a simulated controller: `xbox`, `playstation` or `switch`. `pad` moves the one plugged in last |
+| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation` or `switch`. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
@@ -180,6 +180,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
 | `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
 | `pages.c` | opens the game's windows as pages for a controller |
+| `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |
 | `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |

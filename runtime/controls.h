@@ -8,7 +8,7 @@
 #include "focus.h"
 #include "pages.h"
 
-typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT } control_t;
+typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT, CONTROL_WINDOWS, CONTROL_MENU } control_t;
 
 typedef struct {
     uint8_t keys[256];

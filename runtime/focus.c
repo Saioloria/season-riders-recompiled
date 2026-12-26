@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "interact.h"
+#include "letters.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -33,13 +34,17 @@
 #define SELECTOR_LEFT 0x2DC
 #define SELECTOR_RIGHT 0x2EC
 #define ICON_SIZE 40.0f
+#define LEAST_ICON 22.0f
 #define ACROSS 2.5f
 #define CONE 1.5f
+#define BACK_PENALTY 30.0f
 #define DEFAULT_NAME "Rider"
+#define NAME_FIELD "PlayerNameEdit"
+#define NAME_DONE "StartGameButton"
 #define MENU_FRAMES 12
 #define SMALL 150.0f
 
-typedef enum { ITEM_BUTTON, ITEM_LIST, ITEM_SELECTOR, ITEM_SLOT, ITEM_DIALOG } kind_t;
+typedef enum { ITEM_BUTTON, ITEM_LIST, ITEM_SELECTOR, ITEM_SLOT, ITEM_DIALOG, ITEM_EDIT, ITEM_LETTER } kind_t;
 
 typedef struct {
     uint32_t object, window;
@@ -117,6 +122,10 @@ static void find_items(uint32_t object, uint32_t window)
         case CLASS_SLOT:
             add_item(child, window, ITEM_SLOT, area);
             break;
+        case CLASS_EDIT:
+            if (!strcmp(view_name(child), NAME_FIELD))
+                add_item(child, window, ITEM_EDIT, area);
+            break;
         }
         find_items(child, window);
     }
@@ -141,8 +150,8 @@ static void show_page_prompts(void)
         left = i ? min(left, area.x) : area.x;
         right = max(right, area.x + area.width * scale);
         top = i ? min(top, area.y) : area.y;
-        prompts_add(controls_input(CONTROL_CANCEL), area.x + area.width * scale - size * 0.3f, area.y + size * 0.3f,
-                    size * 0.8f);
+        prompts_add(controls_input(CONTROL_CANCEL), area.x + area.width * scale - size * 0.32f, area.y + size * 0.32f,
+                    size * 0.65f);
     }
     if (!pages_can_turn())
         return;
@@ -192,6 +201,11 @@ static bool only_bars(void)
     return true;
 }
 
+bool focus_fills_screen(void)
+{
+    return full_menu;
+}
+
 bool focus_active(void)
 {
     return active;
@@ -208,6 +222,11 @@ static item_t *find(uint32_t object)
 static bool named(const item_t *item, const char *start)
 {
     return !strncmp(view_name(item->object), start, strlen(start));
+}
+
+static bool is_way_back(const item_t *item)
+{
+    return item->kind == ITEM_BUTTON && (named(item, "Cancel") || named(item, "No") || named(item, "ResumeGame"));
 }
 
 static uint32_t carried_from(void)
@@ -243,7 +262,7 @@ static item_t *nearest(const item_t *from, int x, int y, float cone)
         float dx = items[i].area.x + items[i].area.width / 2 - from_x;
         float dy = items[i].area.y + items[i].area.height / 2 - from_y;
         float along = dx * (float)x + dy * (float)y, across = fabsf(dx * (float)y) + fabsf(dy * (float)x);
-        float distance = along + across * ACROSS;
+        float distance = along + across * ACROSS + (is_way_back(&items[i]) ? BACK_PENALTY * scale : 0.0f);
         if (items[i].object == from->object || along < 4.0f || across > along * cone ||
             (best && distance >= best_distance))
             continue;
@@ -274,7 +293,7 @@ static void press_item(const item_t *item)
 static const item_t *way_back(void)
 {
     for (int i = 0; i < item_count; i++)
-        if (items[i].kind == ITEM_BUTTON && (named(&items[i], "Cancel") || named(&items[i], "No") || named(&items[i], "ResumeGame")))
+        if (is_way_back(&items[i]))
             return &items[i];
     return NULL;
 }
@@ -386,12 +405,6 @@ static void move(const item_t *item, int x, int y)
     choose(target);
 }
 
-static float beside(const item_t *item, float size)
-{
-    float right = item->area.x + item->area.width;
-    return item->area.width < SMALL * scale ? right - size * 0.3f : right - size / 2;
-}
-
 void focus_test_choose(const char *name)
 {
     test_choice = name;
@@ -411,23 +424,44 @@ static const item_t *test_chosen(const item_t *item)
     return item;
 }
 
+static float button_size(const item_t *item)
+{
+    return max(LEAST_ICON * scale, min(item->area.height * 1.1f, ICON_SIZE * scale));
+}
+
+static void prompt_at_button(const char *input, const item_t *item)
+{
+    RECT area;
+    float right = item->area.x + item->area.width, y = item->area.y + item->area.height / 2, size = button_size(item);
+    GetClientRect(pointer_window(), &area);
+    if (item->area.width < SMALL * scale)
+        prompts_add(input, right - size * 0.6f, y, size * 0.9f);
+    else
+        prompts_add(input, min(right + size * 0.5f, (float)area.right - size * 0.6f), y, size);
+}
+
 static void show_prompts(const item_t *item)
 {
-    float size = ICON_SIZE * scale;
+    const char *click = controls_input(CONTROL_CLICK);
     const item_t *back = way_back();
-    float y = item->area.y + item->area.height / 2, right = item->area.x + item->area.width;
+    float size = ICON_SIZE * scale, right = item->area.x + item->area.width, bottom = item->area.y + item->area.height;
+    float y = item->area.y + item->area.height / 2;
+    if (item->kind == ITEM_LETTER)
+        return;
     if (item->kind == ITEM_LIST)
-        prompts_add(controls_input(CONTROL_CLICK), right + size * 0.6f, on_page ? row_place(item) : y, size);
+        prompts_add(click, right + size * 0.6f, on_page ? row_place(item) : y, size * 0.8f);
     else if (item->kind == ITEM_DIALOG)
-        prompts_add(controls_input(CONTROL_CLICK), right, item->area.y + item->area.height, size);
+        prompts_add(click, right - size * 0.7f, bottom - size * 0.7f, size);
     else if (item->kind == ITEM_SELECTOR)
         prompts_add("dpad_horizontal", right + size * 0.6f, y, size);
+    else if (item->kind == ITEM_SLOT)
+        prompts_add(click, right - size * 0.1f, bottom - size * 0.1f, size * 0.6f);
     else if (item->area.width > item->area.height * 2)
-        prompts_add(controls_input(CONTROL_CLICK), beside(item, size), y, size);
+        prompt_at_button(click, item);
     else
-        prompts_add(controls_input(CONTROL_CLICK), item->area.x + item->area.width / 2, item->area.y - size * 0.4f, size);
+        prompts_add(click, item->area.x + item->area.width / 2, item->area.y - size * 0.4f, size * 0.8f);
     if (full_menu && back && back != item)
-        prompts_add(controls_input(CONTROL_CANCEL), beside(back, size), back->area.y + back->area.height / 2, size);
+        prompt_at_button(controls_input(CONTROL_CANCEL), back);
 }
 
 static void type_letter(void)
@@ -438,29 +472,71 @@ static void type_letter(void)
         PostMessageA(pointer_window(), WM_CHAR, (WPARAM)*typing++, 1);
 }
 
-static bool enter_default(uint32_t edit)
+static const item_t *find_by_name(const char *name)
 {
-    if (view_text_length(edit))
-        return false;
-    typing = DEFAULT_NAME;
-    return true;
+    for (int i = 0; i < item_count; i++)
+        if (!strcmp(view_name(items[i].object), name))
+            return &items[i];
+    return NULL;
 }
 
-static bool type_name(const item_t *button)
+static void open_letters(void)
 {
-    if (button->kind != ITEM_BUTTON || named(button, "Cancel"))
-        return false;
-    for (uint32_t i = 0; i < view_child_count(button->window); i++) {
-        uint32_t child = view_child(button->window, i);
-        if (child && view_class(child) == CLASS_EDIT && view_visible(child) && view_enabled(child))
-            return enter_default(child);
-        for (uint32_t k = 0; child && k < view_child_count(child); k++) {
-            uint32_t inner = view_child(child, k);
-            if (inner && view_class(inner) == CLASS_EDIT && view_visible(inner) && view_enabled(inner))
-                return enter_default(inner);
-        }
+    RECT area;
+    const item_t *pattern = find_by_name(NAME_DONE);
+    GetClientRect(pointer_window(), &area);
+    if (pattern)
+        letters_start(pattern->window, pattern->object, (float)area.right / scale);
+}
+
+static bool needs_name(const item_t *button)
+{
+    const item_t *field = find_by_name(NAME_FIELD);
+    return field && !strcmp(view_name(button->object), NAME_DONE) && !view_text_length(field->object);
+}
+
+static void keep_letters(void)
+{
+    uint32_t keys[LETTER_KEYS];
+    int count = letters_keys(keys), kept = 0;
+    for (int i = 0; i < item_count; i++)
+        for (int k = 0; k < count; k++)
+            if (items[i].object == keys[k]) {
+                items[kept] = items[i];
+                items[kept++].kind = ITEM_LETTER;
+                break;
+            }
+    item_count = kept;
+}
+
+static void prompt_before(control_t control, uint32_t label)
+{
+    rect_t area = inner_area(label, VIEW_AREA);
+    float size = ICON_SIZE * scale * 0.7f;
+    prompts_add(controls_input(control), area.x - size * 0.3f, area.y + area.height / 2, size);
+}
+
+static void use_letters(const navigation_t *navigation, const item_t *done, const item_t *field)
+{
+    uint32_t erase, change_case;
+    if (!done || !field || navigation->done) {
+        letters_stop();
+        if (field && !view_text_length(field->object))
+            typing = DEFAULT_NAME;
+        return;
     }
-    return false;
+    if (navigation->cancel && !view_text_length(field->object)) {
+        letters_stop();
+        return;
+    }
+    if (navigation->cancel)
+        letters_erase();
+    if (navigation->change)
+        letters_change_case();
+    letters_labels(&erase, &change_case);
+    prompt_before(CONTROL_CANCEL, erase);
+    prompt_before(CONTROL_WINDOWS, change_case);
+    prompt_at_button(controls_input(CONTROL_MENU), done);
 }
 
 static void confirm(const item_t *item)
@@ -469,9 +545,16 @@ static void confirm(const item_t *item)
         press_arrow(item, 1);
         return;
     }
+    if (item->kind == ITEM_LETTER) {
+        letters_press(item->object);
+        return;
+    }
+    if (item->kind == ITEM_EDIT || needs_name(item)) {
+        open_letters();
+        return;
+    }
     if (item->kind != ITEM_LIST) {
-        if (!type_name(item))
-            press_item(item);
+        press_item(item);
         return;
     }
     const item_t *button = on_page ? NULL : way_on(item);
@@ -528,6 +611,18 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         active = item_count > 0;
     else if (active && (navigation->cancel || !item_count || (in_world && (pad_state.move_x || pad_state.move_y))))
         active = false;
+    navigation_t rest = *navigation;
+    if (letters_open()) {
+        const item_t *done = find_by_name(NAME_DONE), *field = find_by_name(NAME_FIELD);
+        use_letters(navigation, done, field);
+        rest.cancel = false;
+        if (letters_open())
+            keep_letters();
+        else if (done)
+            focused = done->object;
+        active = item_count > 0;
+    }
+    navigation = &rest;
     if (!active) {
         focused = 0;
         if (in_world && !on_page)

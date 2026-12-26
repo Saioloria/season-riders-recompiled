@@ -33,7 +33,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
   DEPENDS ${prompt_pictures} cmake/Embed.cmake)
 
 add_library(runtime STATIC
-  runtime/controls.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/interact.c runtime/log.c
+  runtime/controls.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
   runtime/profile.c runtime/prompts.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/sound.c runtime/start.c runtime/test_run.c runtime/vtable.c)
 target_include_directories(runtime PUBLIC runtime)
@@ -55,7 +55,7 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
     target_link_libraries(season-riders-${name} PRIVATE runtime)
     target_compile_options(season-riders-${name} PRIVATE /MP /bigobj)
     target_link_options(season-riders-${name} PRIVATE
-      /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO)
+      /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO /INCREMENTAL:NO)
     add_test(NAME start-${name} COMMAND season-riders-${name} --version)
     set_tests_properties(start-${name} PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${PROJECT_VERSION}")
   endforeach()

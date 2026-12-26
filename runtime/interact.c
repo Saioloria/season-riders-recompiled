@@ -25,6 +25,9 @@
 #define POINTS 10
 #define FAR_REACH 4.5f
 #define HELPED 16
+#define BESIDE 0.45f
+#define PERSON_HEAD 1.55f
+#define THING_ABOVE 0.15f
 #define HELP_REACH 1.5f
 #define HELP_HEIGHT 2.2f
 #define WANTED 30
@@ -177,6 +180,17 @@ static bool aim_at(const thing_t *thing, int number)
     return true;
 }
 
+static bool beside(uint32_t object, float *x, float *y)
+{
+    float right[3], up[3], place[3];
+    view_place(object, place);
+    direct3d_camera_axes(right, up);
+    float height = view_class(object) == CLASS_PERSON ? PERSON_HEAD : THING_ABOVE;
+    for (int i = 0; i < 3; i++)
+        place[i] += right[i] * BESIDE + up[i] * height;
+    return direct3d_project(place, x, y);
+}
+
 static int usable_count(void)
 {
     int count = 0;
@@ -254,15 +268,13 @@ static void update(uint32_t hit)
 
 static void show_far(float width, float height, float size)
 {
-    float x = aim_x, y = aim_y;
+    float x, y;
     for (int i = 0; i < thing_count; i++) {
-        if (things[i].usable || things[i].distance > FAR_REACH || !aim_at(&things[i], 0))
+        if (things[i].usable || things[i].distance > FAR_REACH || !beside(things[i].object, &x, &y))
             continue;
-        prompts_add_faint(controls_input(CONTROL_CLICK), aim_x * width, aim_y * height, size);
+        prompts_add_faint(controls_input(CONTROL_CLICK), x * width, y * height, size);
         break;
     }
-    aim_x = x;
-    aim_y = y;
 }
 
 bool interact_update(bool confirm)
@@ -281,8 +293,9 @@ bool interact_update(bool confirm)
         show_far(width, height, size);
         return false;
     }
-    float beside = carried() ? size * 0.7f : 0.0f;
-    prompts_add(controls_input(CONTROL_CLICK), aim_x * width + beside, aim_y * height - beside, size);
+    float x, y;
+    if (beside(target, &x, &y))
+        prompts_add(controls_input(CONTROL_CLICK), x * width, y * height, size);
     if (wanted && !misses) {
         pressing = PRESS_FRAMES;
         wanted = 0;

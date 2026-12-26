@@ -16,6 +16,7 @@
 #define RENDERER_VIEWPORT 0xE4
 #define RENDERER_FULL_VIEW 0x718
 #define SMALLEST 64
+#define ARRANGE 30
 
 typedef struct {
     DWORD x, y, width, height;
@@ -24,6 +25,7 @@ typedef struct {
 
 static bool fullscreen;
 static RECT window_place;
+static DWORD arranged;
 static volatile LONG asked = -1, asked_width, asked_height;
 
 static RECT monitor_area(HWND window)
@@ -124,10 +126,14 @@ static void follow_size(void)
         return;
     DWORD width = MEM32(engine_info.screen_size), height = MEM32(engine_info.screen_size + 4);
     uint32_t engine = MEM32(engine_info.engine_object);
-    if (width < SMALLEST || height < SMALLEST ||
-        (MEM32(engine + ENGINE_WIDTH) == width && MEM32(engine + ENGINE_HEIGHT) == height))
+    if (width < SMALLEST || height < SMALLEST)
         return;
-    tell_engine(width, height);
+    if (MEM32(engine + ENGINE_WIDTH) != width || MEM32(engine + ENGINE_HEIGHT) != height)
+        tell_engine(width, height);
+    if (GetTickCount() - arranged < ARRANGE)
+        return;
+    arranged = GetTickCount();
+    view_arrange(engine, (float)width, (float)height);
 }
 
 void display_update(bool toggle_key)

@@ -13,6 +13,10 @@
 #define TEXTURES 64
 #define SMALLEST 8
 #define FAINT 0x70FFFFFF
+#define SOLID 128
+#define DARK 24
+#define UNUSED 110
+#define LARGEST 128
 
 typedef struct {
     char input[24];
@@ -78,6 +82,50 @@ static SDL_Surface *half(SDL_Surface *source)
     return target;
 }
 
+static Uint8 *pixel_at(const SDL_Surface *surface, int x, int y)
+{
+    return (Uint8 *)surface->pixels + y * surface->pitch + x * 4;
+}
+
+static void mark_outside(const SDL_Surface *surface, bool *outside)
+{
+    bool changed = true;
+    int width = surface->w, height = surface->h;
+    while (changed) {
+        changed = false;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) {
+                bool edge = !x || !y || x == width - 1 || y == height - 1;
+                if (outside[y * width + x] || pixel_at(surface, x, y)[3] >= SOLID)
+                    continue;
+                if (!edge && !outside[y * width + x - 1] && !outside[y * width + x + 1] &&
+                    !outside[(y - 1) * width + x] && !outside[(y + 1) * width + x])
+                    continue;
+                outside[y * width + x] = changed = true;
+            }
+    }
+}
+
+static void make_white(SDL_Surface *surface, bool has_unused_parts)
+{
+    static bool outside[LARGEST * LARGEST];
+    if (surface->w > LARGEST || surface->h > LARGEST)
+        return;
+    memset(outside, 0, sizeof outside);
+    mark_outside(surface, outside);
+    for (int y = 0; y < surface->h; y++)
+        for (int x = 0; x < surface->w; x++) {
+            Uint8 *pixel = pixel_at(surface, x, y);
+            bool colored = SDL_max(pixel[0], SDL_max(pixel[1], pixel[2])) - SDL_min(pixel[0], SDL_min(pixel[1], pixel[2])) > DARK;
+            Uint8 shade = has_unused_parts && !colored ? UNUSED : 255;
+            if (!outside[y * surface->w + x]) {
+                shade = (Uint8)(DARK + (shade - DARK) * pixel[3] / 255);
+                pixel[3] = 255;
+            }
+            pixel[0] = pixel[1] = pixel[2] = shade;
+        }
+}
+
 static void fill(IDirect3DTexture9 *texture, UINT level, const SDL_Surface *surface)
 {
     D3DLOCKED_RECT locked;
@@ -100,6 +148,7 @@ static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const prompt_file_t *fi
         log_line("picture %s: %s", file->name, SDL_GetError());
         return NULL;
     }
+    make_white(surface, strstr(file->name, "dpad") != NULL);
     for (int size = surface->w; size > SMALLEST; size /= 2)
         levels++;
     IDirect3DDevice9_CreateTexture(device, (UINT)surface->w, (UINT)surface->h, levels, 0, D3DFMT_A8R8G8B8,

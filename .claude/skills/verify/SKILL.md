@@ -33,7 +33,9 @@ Pick what the change can touch, not everything:
 |---|---|
 | a fast monitor | `--frame-rate 200` |
 | a restless mouse | `tremble 1` in the script |
+| the owner's controller | `controller elite` in the script, then `pad leftx 0.046` and `pad lefty 0.048`, because its stick rests there |
 | another controller | `controller playstation` in the script |
+| fullscreen, for everything that is drawn | the same script with `--fullscreen`, both pictures side by side |
 | a button pressed quickly, held, or pressed twice | short and long `pad` lines |
 | on foot and on the horse, early and late in the game | another folder for `--saves`, with and without `--ride` |
 | another window in front | `focus 0` and `focus 1` |

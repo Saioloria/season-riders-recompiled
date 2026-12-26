@@ -14,6 +14,8 @@
 #define METHOD_EVENT 0x90
 #define METHOD_ACCEPTS 0xBC
 #define MESSAGE_ICON 0x1AF
+#define MESSAGE_SET_TEXT 0x2755
+#define MESSAGE_SET_ACTIVE 0xFE
 #define NO_ICON 0xFFFFFFFFu
 #define PERSON_IN_REACH 0x130
 #define THING_IN_REACH 0x1A4
@@ -93,6 +95,43 @@ bool engine_choose_row(uint32_t list, uint32_t row)
     MEM32(list + LIST_SELECTED) = row;
     call_method(list, METHOD_EVENT, EVENT_ROW_CHOSEN, owner, 0);
     return true;
+}
+
+uint32_t engine_copy(uint32_t object, uint32_t parent)
+{
+    if (!engine_info.copy_object)
+        return 0;
+    mach_enter();
+    g_ecx = object;
+    native32_call_guest(engine_info.copy_object, 1, &parent);
+    uint32_t copy = g_eax;
+    mach_leave();
+    return copy;
+}
+
+void engine_set_active(uint32_t object, bool active)
+{
+    uint32_t value = active;
+    engine_message(object, MESSAGE_SET_ACTIVE, (uint32_t)(uintptr_t)&value, 0);
+}
+
+void engine_set_text(uint32_t object, const char *text)
+{
+    struct {
+        uint32_t unused;
+        union {
+            char letters[16];
+            const char *pointer;
+        } text;
+        uint32_t length, capacity;
+    } string = {0, {{0}}, (uint32_t)strlen(text), 15};
+    if (string.length < sizeof string.text.letters) {
+        strcpy_s(string.text.letters, sizeof string.text.letters, text);
+    } else {
+        string.text.pointer = text;
+        string.capacity = string.length;
+    }
+    engine_message(object, MESSAGE_SET_TEXT, (uint32_t)(uintptr_t)&string, 0);
 }
 
 bool engine_icon(uint32_t object, float *size)

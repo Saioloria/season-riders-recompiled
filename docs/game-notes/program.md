@@ -64,6 +64,11 @@ size changes later, it only resets Direct3D and goes on with the old numbers, so
 
 A window calculates its scale once when it starts (`0x0050E9D0`), so all windows are laid out again.
 
+Two things do not fit wide screens by themselves, and `view_arrange` in `runtime/view.c` corrects them. The menus are drawn
+for a width of 1024 from the left edge, some of their parts hang on the right one. Our program keeps them together in the
+middle and leaves only the picture on the left. Free windows have their place in pixels for 1024x768, so it is converted,
+and questions stand in the middle.
+
 The game holds three dynamic vertex buffers and a render target. The usual Direct3D 9 refuses a reset while they exist, and
 the picture stays black. `Direct3DCreate9Ex` allows it. The player's window and the test runs both use it, only
 `--original` keeps the old one.
@@ -104,6 +109,10 @@ negative numbers go down.
 
 Messages `0x13F` and `0x140` open and close a window. Its scripts call them `Start` and `Stop`. The windows are
 `CharacterSheet`, `HorseSheet`, `InventoryWindow`, `QuestWindow`, `MedalWindow`, `HelpWindow` and `MapWindow`.
+
+`0x0041CC20` copies an object with its look and scripts. A copy can be clicked and lights up only after it was switched on
+with message `0xFE`, because the game keeps a list of what is below the pointer. Message `0x2755` sets a text. An object's
+scripts are at `+0x64`, 0x44 bytes each, with the event at `+0x3C`.
 
 ### People and things
 

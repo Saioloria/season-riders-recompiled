@@ -1,5 +1,6 @@
 #include "view.h"
 
+#include <math.h>
 #include <string.h>
 #include <windows.h>
 
@@ -12,6 +13,10 @@
 #define OBJECT_PARENT 0x28
 #define OBJECT_CHILDREN 0x30
 #define OBJECT_FLAGS 0x6C
+#define OBJECT_SCRIPTS 0x64
+#define SCRIPT_SIZE 0x44
+#define SCRIPT_EVENT 0x3C
+#define EVENT_CLICK 0x2914
 #define FLAG_ACTIVE 0x0001
 #define FLAG_ENABLED 0x0020
 #define FLAG_VISIBLE 0x2000
@@ -35,6 +40,14 @@
 #define LAYOUT_WIDE 1
 #define LAYOUT_DIALOG 3
 #define SCREEN_HEIGHT 768.0f
+#define DESIGN_WIDTH 1024.0f
+#define DIALOG_CENTER 0.42f
+#define PLACED 96
+#define MENUS 16
+#define MENU_PARTS 24
+#define FULL_WIDTH 1000.0f
+#define MESSAGE_IS_STARTED 0x156
+#define METHOD_MESSAGE 0x08
 #define CURSOR_OBJECT 0x84
 #define CURSOR_USUAL_ICON 0x340
 #define CURSOR_ICON 0x344
@@ -215,6 +228,170 @@ void view_fit_windows(uint32_t object, float width, float height)
     for (uint32_t i = 0; i < view_child_count(object); i++)
         if (view_child(object, i))
             view_fit_windows(view_child(object, i), width, height);
+}
+
+bool view_is_started(uint32_t window)
+{
+    uint32_t started = 0, arguments[3] = {MESSAGE_IS_STARTED, (uint32_t)(uintptr_t)&started, 0};
+    mach_enter();
+    g_ecx = window;
+    native32_call_guest(MEM32(MEM32(window) + METHOD_MESSAGE), 3, arguments);
+    mach_leave();
+    return started != 0;
+}
+
+static float place_of(uint32_t object, int axis)
+{
+    uint32_t place = MEM32(object + OBJECT_PLACE);
+    return place ? ((const float *)(uintptr_t)place)[axis] : 0.0f;
+}
+
+static void move_if_needed(uint32_t object, float x, float y)
+{
+    if (fabsf(place_of(object, 0) - x) > 0.5f || fabsf(place_of(object, 1) - y) > 0.5f)
+        view_move(object, x, y);
+}
+
+void view_show(uint32_t object, bool shown)
+{
+    uint32_t flags = FLAG_ACTIVE | FLAG_ENABLED | FLAG_VISIBLE;
+    if (shown)
+        MEM32(object + OBJECT_FLAGS) |= flags;
+    else
+        MEM32(object + OBJECT_FLAGS) &= ~flags;
+}
+
+void view_place_part(uint32_t part, float x, float y, float width, float height)
+{
+    mach_enter();
+    set_area(part, width, height);
+    mach_leave();
+    view_move(part, x, y);
+}
+
+void view_remove_click(uint32_t object, uint32_t pattern)
+{
+    uint32_t scripts = MEM32(object + OBJECT_SCRIPTS);
+    if (!scripts || scripts == MEM32(pattern + OBJECT_SCRIPTS)) {
+        MEM32(object + OBJECT_SCRIPTS) = 0;
+        return;
+    }
+    for (uint32_t entry = MEM32(scripts + 4); entry && entry < MEM32(scripts + 8); entry += SCRIPT_SIZE)
+        if (MEM32(entry + SCRIPT_EVENT) == EVENT_CLICK)
+            MEM32(entry + SCRIPT_EVENT) = 0;
+}
+
+typedef struct {
+    uint32_t window;
+    float width, height;
+    int count;
+    uint32_t parts[MENU_PARTS];
+    float left[MENU_PARTS];
+} menu_t;
+
+static bool holds_views(uint32_t part)
+{
+    if (view_is_view(part))
+        return true;
+    for (uint32_t i = 0; i < view_child_count(part); i++)
+        if (view_child(part, i) && view_is_view(view_child(part, i)))
+            return true;
+    return false;
+}
+
+static bool fills_menu(uint32_t part)
+{
+    return !strcmp(view_name(part), "Background") || (view_is_view(part) && view_rect(part).width >= FULL_WIDTH);
+}
+
+static void read_menu(menu_t *menu, float width, float height)
+{
+    const float *area = (const float *)(uintptr_t)(menu->window + VIEW_AREA);
+    float own_height = area[3] - area[1];
+    menu->width = width;
+    menu->height = height;
+    menu->count = 0;
+    mach_enter();
+    set_area(menu->window, DESIGN_WIDTH, own_height);
+    mach_leave();
+    for (uint32_t i = 0; i < view_child_count(menu->window) && menu->count < MENU_PARTS; i++) {
+        uint32_t part = view_child(menu->window, i);
+        if (!part || !holds_views(part) || fills_menu(part))
+            continue;
+        menu->parts[menu->count] = part;
+        menu->left[menu->count++] = place_of(part, 0);
+    }
+    mach_enter();
+    set_area(menu->window, own_height * width / height, own_height);
+    mach_leave();
+}
+
+static void arrange_menu(uint32_t window, float width, float height)
+{
+    static menu_t menus[MENUS];
+    int number = 0;
+    while (number < MENUS && menus[number].window && menus[number].window != window)
+        number++;
+    if (number == MENUS)
+        return;
+    menu_t *menu = &menus[number];
+    if (!menu->window || menu->width != width || menu->height != height) {
+        menu->window = window;
+        read_menu(menu, width, height);
+    }
+    float shift = max(0.0f, (width * SCREEN_HEIGHT / height - DESIGN_WIDTH) / 2.0f);
+    for (int i = 0; i < menu->count; i++)
+        move_if_needed(menu->parts[i], menu->left[i] + shift, place_of(menu->parts[i], 1));
+}
+
+typedef struct {
+    uint32_t window;
+    float width, height;
+} placed_t;
+
+static void arrange_free_window(uint32_t window, float width, float height)
+{
+    static placed_t placed[PLACED];
+    static int count;
+    int number = 0;
+    while (number < count && placed[number].window != window)
+        number++;
+    if (number == PLACED)
+        return;
+    if (number == count)
+        placed[count++] = (placed_t){window, DESIGN_WIDTH, SCREEN_HEIGHT};
+    placed_t *last = &placed[number];
+    if (last->width == width && last->height == height)
+        return;
+    float ratio = height / last->height;
+    view_move(window, width / 2.0f + (place_of(window, 0) - last->width / 2.0f) * ratio, place_of(window, 1) * ratio);
+    last->width = width;
+    last->height = height;
+}
+
+static void center_dialog(uint32_t window, float width, float height)
+{
+    float scale = height / SCREEN_HEIGHT;
+    rect_t rect = view_rect(window);
+    move_if_needed(window, (width - rect.width * scale) / 2.0f,
+                   max(0.0f, height * DIALOG_CENTER - rect.height * scale / 2.0f));
+}
+
+void view_arrange(uint32_t object, float width, float height)
+{
+    uint32_t modal = engine_info.modal_window ? MEM32(engine_info.modal_window) : 0;
+    for (uint32_t i = 0; i < view_child_count(object); i++) {
+        uint32_t child = view_child(object, i);
+        if (!child || !view_active(child))
+            continue;
+        uint32_t layout = view_class(child) == CLASS_WINDOW ? MEM32(child + WINDOW_LAYOUT) : LAYOUT_SCREEN;
+        if (layout == LAYOUT_WIDE && !strcmp(view_name(object), "Menu"))
+            arrange_menu(child, width, height);
+        else if (layout == LAYOUT_DIALOG && (MEM32(child + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE))
+            child == modal ? center_dialog(child, width, height) : arrange_free_window(child, width, height);
+        if (view_is_view(child) || view_class(child) != CLASS_PERSON)
+            view_arrange(child, width, height);
+    }
 }
 
 static void log_tree(uint32_t object, int depth)

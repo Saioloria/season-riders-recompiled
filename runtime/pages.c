@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "engine.h"
+#include "focus.h"
 #include "log.h"
 #include "options.h"
 #include "pad_state.h"
@@ -11,7 +12,6 @@
 
 #define MESSAGE_START 0x13F
 #define MESSAGE_STOP 0x140
-#define MESSAGE_IS_STARTED 0x156
 #define MAP 5
 #define PAGES 6
 #define GAP 12.0f
@@ -46,10 +46,7 @@ static bool is_shown(uint32_t window)
 
 static bool is_started(uint32_t window)
 {
-    uint32_t started = 0;
-    if (window)
-        engine_message(window, MESSAGE_IS_STARTED, (uint32_t)(uintptr_t)&started, 0);
-    return started != 0;
+    return window && view_is_started(window);
 }
 
 static bool is_opening(void)
@@ -130,7 +127,7 @@ void pages_update(const page_buttons_t *buttons, bool in_world)
         if (!in_world || !pad_state.in_use || (!is_started(window_of(page, 0)) && !is_opening()))
             page = NONE;
     }
-    if (!in_world)
+    if (!in_world || (page == NONE && focus_fills_screen()))
         return;
     if (map || windows) {
         bool same = page != NONE && (page == MAP) == map;

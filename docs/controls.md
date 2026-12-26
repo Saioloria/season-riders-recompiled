@@ -30,12 +30,15 @@ window at any time and is only held while the right mouse button turns the camer
 
 ## Menus and people with a controller
 
-- Menus are walked through entry by entry. The button to press stands to the right of the chosen entry, in the look of
-  the controller that was touched last. Grey entries are skipped.
+- Menus are walked through entry by entry. The button to press stands in white to the right of the chosen entry, in the
+  look of the controller that was touched last. Grey entries are skipped.
 - Questions such as accepting a quest begin at Yes. The right button stands next to No and answers with it.
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
   the rider change with left and right.
-- A new game needs a name. Without a keyboard the game calls the rider "Rider".
+- A new game needs a name. The bottom button on the name or on OK opens a keyboard on the screen, with the letters in the
+  places of the own keyboard. The right button deletes, the top button changes between large and small, Start, Options or +
+  is done. Without a name the rider is called "Rider".
+- The left stick and the directional pad both move the choice, also in questions while the game goes on.
 - In the world the button appears on a person, a horse or a thing that can be used. It is faint while the rider is too far
   away. On the horse it appears at the saddle when the horse stands still, and gets off.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
@@ -53,8 +56,6 @@ window at any time and is only held while the right mouse button turns the camer
   at the horse's mouth for an apple.
 - Before a thing is thrown away the game asks, and the answer begins at No.
 - The right stick scrolls long texts of quests and of the help.
-
-Not possible yet: naming the rider letter by letter.
 
 ## Different from the original
 

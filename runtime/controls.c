@@ -261,7 +261,7 @@ static unsigned held(unsigned frames, int function)
 
 const char *controls_input(control_t control)
 {
-    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT};
+    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU};
     return gamepad_input_name(functions[places[control]].inputs[0]);
 }
 
@@ -274,10 +274,11 @@ static int direction(float stick, const char *less, const char *more)
 static void read_navigation(float stick_x, float stick_y, navigation_t *navigation)
 {
     static int last_x, last_y;
-    static bool confirming, cancelling;
+    static bool confirming, cancelling, changing, finishing;
     static Uint64 again;
     int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
     bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
+    bool change = any_input(&functions[WINDOWS]), done = any_input(&functions[MENU]);
     Uint64 now = SDL_GetTicks();
     if (y)
         x = 0;
@@ -288,10 +289,14 @@ static void read_navigation(float stick_x, float stick_y, navigation_t *navigati
     }
     navigation->confirm = confirm && !confirming;
     navigation->cancel = cancel && !cancelling;
+    navigation->change = change && !changing;
+    navigation->done = done && !finishing;
     last_x = x;
     last_y = y;
     confirming = confirm;
     cancelling = cancel;
+    changing = change;
+    finishing = done;
 }
 
 static void read_pad(controls_state_t *state)
@@ -312,12 +317,12 @@ static void read_pad(controls_state_t *state)
     pad_state.camera_x = curve(right_x);
     pad_state.camera_y = curve(right_y);
     state->in_world = in_world;
-    bool walking = in_world && !pages_open();
+    bool captured = pages_open() || focus_fills_screen(), walking = in_world && !captured;
     read_navigation(walking ? 0.0f : left_x, walking ? 0.0f : left_y, &state->navigation);
     state->pages = (page_buttons_t){any_input(&functions[MAP]), any_input(&functions[WINDOWS]),
                                     any_input(&functions[PREVIOUS]), any_input(&functions[NEXT])};
     state->navigation.scroll = right_y;
-    if (pages_open()) {
+    if (captured) {
         pad_state.move_x = pad_state.move_y = pad_state.camera_x = pad_state.camera_y = 0.0f;
         if (pad_state.jump)
             pad_state.jump = 2;

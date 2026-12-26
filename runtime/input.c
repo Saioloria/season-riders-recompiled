@@ -180,7 +180,7 @@ bool input_test_controller(const char *family)
     static const struct {
         const char *family;
         Uint16 vendor, product;
-    } known[] = {{"xbox", 0x045E, 0x0B12}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}};
+    } known[] = {{"xbox", 0x045E, 0x0B12}, {"elite", 0x045E, 0x0B22}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}};
     for (size_t i = 0; i < SDL_arraysize(known); i++) {
         if (strcmp(family, known[i].family))
             continue;

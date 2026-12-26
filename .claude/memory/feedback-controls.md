@@ -12,6 +12,8 @@ metadata:
   to press stands to the right of the chosen entry. It also stands on a person in reach and in a dialogue that goes on. The pointer is not visible meanwhile.
 - The controller is recognised by itself, and its own button pictures appear. Keys get pictures too wherever the game names
   them in a text.
+- The button pictures are white and never cover a text. Menus move with the left stick as well as with the directional pad.
+- Every screen is looked at in a window and in fullscreen before it counts as done.
 - Walking stays walking. Sprinting has a key of its own.
 - The camera never moves by itself on foot and can be turned while walking.
 - The mouse is never trapped in the window.
