@@ -23,7 +23,7 @@
 typedef struct {
     double seconds;
     char command[16];
-    char text[64];
+    char text[128];
     int values[2];
 } step_t;
 
@@ -35,7 +35,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -54,7 +54,7 @@ static bool read_script(const char *path)
     while (fgets(line, sizeof line, file)) {
         step_t step = {0};
         number++;
-        int count = sscanf_s(line, "%lf %15s %63[^\n]", &step.seconds, step.command, (unsigned)sizeof step.command,
+        int count = sscanf_s(line, "%lf %15s %127[^\n]", &step.seconds, step.command, (unsigned)sizeof step.command,
                              step.text, (unsigned)sizeof step.text);
         if (count <= 0)
             continue;
@@ -161,7 +161,9 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "object")) {
         engine_queue(REQUEST_CLICK, step->text);
     } else if (!strcmp(command, "choose")) {
-        focus_test_choose(step->text);
+        focus_choose(step->text);
+    } else if (!strcmp(command, "script")) {
+        engine_queue(REQUEST_SCRIPT, step->text);
     } else if (!strcmp(command, "tree")) {
         engine_queue(REQUEST_TREE, "");
     } else if (!strcmp(command, "mount")) {

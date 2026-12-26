@@ -1,0 +1,95 @@
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "controls.h"
+#include "engine_info.h"
+#include "gamepad.h"
+#include "native32.h"
+#include "options.h"
+#include "settings.h"
+#include "sound.h"
+
+const engine_info_t engine_info = {0};
+const recomp_dispatch_entry_t recomp_dispatch_table[] = {{0}};
+const uint32_t recomp_dispatch_count = 0;
+
+static int failures;
+
+static void expect(const char *what, bool right)
+{
+    if (right)
+        return;
+    printf("wrong: %s\n", what);
+    failures++;
+}
+
+static bool key_is(const char *function, const char *key)
+{
+    return !strcmp(controls_key_name(function), key);
+}
+
+static bool button_is(const char *function, const char *button)
+{
+    const char *name = controls_button_name(function);
+    return name && !strcmp(name, button);
+}
+
+static void test_file(void)
+{
+    const settings_t changed = {true, true, true, false, 8, 3, 0};
+    controls_load();
+    settings = changed;
+    gamepad_vibration = false;
+    controls_change("jump", SDL_SCANCODE_F, 0);
+    memset(&settings, 0, sizeof settings);
+    gamepad_vibration = true;
+    controls_change("jump", SDL_SCANCODE_G, 0);
+    settings = changed;
+    gamepad_vibration = false;
+    controls_save();
+    memset(&settings, 0, sizeof settings);
+    gamepad_vibration = true;
+    controls_load();
+    expect("settings come back from the file",
+           settings.classic && settings.invert_camera && settings.swap_sticks && !settings.fullscreen &&
+               settings.camera_speed == 8 && settings.music == 3 && settings.effects == 0);
+    expect("vibration comes back from the file", !gamepad_vibration);
+    expect("a changed key comes back from the file", key_is("jump", "G"));
+}
+
+static void test_changes(void)
+{
+    controls_change("jump", SDL_SCANCODE_W, 0);
+    expect("a key in use changes places", key_is("jump", "W") && key_is("forward", "G"));
+    controls_change("jump", 0, gamepad_input("south"));
+    expect("a button in use changes places", button_is("jump", "south") && button_is("click", "east"));
+    expect("stopping and sprinting share a button", button_is("brake", "right_trigger") && button_is("sprint", "right_trigger"));
+    controls_change("sprint", 0, gamepad_input("west"));
+    expect("only the chosen function changes", button_is("brake", "right_trigger") && button_is("sprint", "west"));
+}
+
+static void test_loudness(void)
+{
+    expect("full loudness leaves the game's value", sound_loudness(SETTING_STEPS, -700) == -700);
+    expect("zero is silent", sound_loudness(0, 0) == -10000);
+    expect("nothing is below silence", sound_loudness(1, -9900) == -10000);
+    for (int level = 1; level < SETTING_STEPS; level++)
+        expect("each step is louder", sound_loudness(level, 0) < sound_loudness(level + 1, 0));
+}
+
+int main(int count, char **arguments)
+{
+    char file[MAX_PATH];
+    if (count < 2)
+        return 2;
+    snprintf(options.user, sizeof options.user, "%s", arguments[1]);
+    CreateDirectoryA(options.user, NULL);
+    snprintf(file, sizeof file, "%s\\controls.ini", options.user);
+    DeleteFileA(file);
+    test_file();
+    test_changes();
+    test_loudness();
+    printf("%d failures\n", failures);
+    return failures != 0;
+}

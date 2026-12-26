@@ -9,7 +9,7 @@
 #include "log.h"
 #include "prompt_files.h"
 
-#define SHOWN 16
+#define SHOWN 32
 #define TEXTURES 64
 #define SMALLEST 8
 #define FAINT 0x70FFFFFF

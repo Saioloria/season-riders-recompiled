@@ -17,6 +17,9 @@ typedef struct {
     uint32_t run_script;
     uint32_t assign_text;
     uint32_t horse_obeys;
+    uint32_t facing;
+    uint32_t vector_angle;
+    uint32_t camera_angle;
     uint32_t pointer;
     uint32_t pointer_base;
     uint32_t pointer_area;

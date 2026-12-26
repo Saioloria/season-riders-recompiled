@@ -8,6 +8,7 @@
 
 #include "direct3d.h"
 #include "display.h"
+#include "engine.h"
 #include "engine_info.h"
 #include "input.h"
 #include "log.h"
@@ -98,6 +99,11 @@ static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI set_exception_filter(LPTOP_LEVEL_EXCE
     return NULL;
 }
 
+static UINT WINAPI code_page(void)
+{
+    return engine_text_is_utf8 ? CP_UTF8 : GetACP();
+}
+
 static VOID WINAPI exit_process(UINT code)
 {
     log_line("the game ended with code %u", code);
@@ -126,5 +132,6 @@ void imports_install(void)
     redirect("DirectSoundCreate8", (FARPROC)sound_create);
     redirect("Direct3DCreate9", (FARPROC)direct3d_create);
     redirect("CreateWindowExA", (FARPROC)display_create_window);
+    redirect("GetACP", (FARPROC)code_page);
     redirect("ExitProcess", (FARPROC)exit_process);
 }

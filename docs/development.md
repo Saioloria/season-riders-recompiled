@@ -74,7 +74,8 @@ was made from. `--help` lists its options.
 
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
-Besides the tools, the tests check two parts of the runtime. `tests/test_device.c` checks when the controller gives way to
+Besides the tools, the tests check three parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
+lets keys and buttons change places. `tests/test_device.c` checks when the controller gives way to
 mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where there is no Direct3D 9.
 
@@ -134,7 +135,7 @@ saves.
 ```
 
 The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
-`--fullscreen`.
+`--fullscreen`. `--language de` plays a copy of the game with the texts of another language.
 
 ### Our own versions of functions
 
@@ -168,6 +169,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
+| `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |
 | `choose NAME` | moves the choice of the controller to an entry with this name |
 | `mount` | sits the rider on the horse |
 | `tree` | lists all visible windows and what is below the pointer |
@@ -184,6 +186,8 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
 | `pages.c` | opens the game's windows as pages for a controller |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |
+| `settings.c`, `settings_menu.c` | the settings, and their pages in the main menu, made of copies of the entry "Credits" |
+| `words.c` | our own words in the seven languages, and the game's words from `Data\Word.pxw` |
 | `menu_extras.c` | our additions to the game's menus. Their scripts begin with `recomp` and reach us through `hook_script.c` |
 | `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
@@ -191,7 +195,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `imports.c` | Windows functions the game gets from us instead |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
-| `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through, watched in test runs |
+| `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through, watched in test runs. `sound.c` also sets the volume of music and effects |
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
 | `profile.c` | measures where the time goes |

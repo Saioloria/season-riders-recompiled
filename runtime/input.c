@@ -18,6 +18,7 @@
 #include "menu_extras.h"
 #include "options.h"
 #include "pointer.h"
+#include "settings_menu.h"
 #include "start.h"
 #include "vtable.h"
 
@@ -65,6 +66,12 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     engine_run_queue();
     pointer_check_buttons();
     read_keyboard(pressed);
+    settings_menu_update();
+    if (settings_menu_waits()) {
+        if (pointer_focused())
+            settings_menu_capture(pressed);
+        memset(pressed, 0, sizeof pressed);
+    }
     bool alt = pressed[SDL_SCANCODE_LALT] || pressed[SDL_SCANCODE_RALT];
     display_update(pointer_focused() && alt && pressed[SDL_SCANCODE_RETURN]);
     controls_read(pressed, pointer_focused(), &controls);
@@ -94,7 +101,6 @@ static void start_sdl(HWND handle)
     game_window = handle;
     pointer_use_window(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
-    controls_load();
     gamepad_start();
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         log_line("SDL video: %s", SDL_GetError());

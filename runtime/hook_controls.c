@@ -10,6 +10,7 @@
 #include "options.h"
 #include "pad_state.h"
 #include "pointer.h"
+#include "settings.h"
 
 #define ACTION_SIDE 0x00
 #define ACTION_FORWARD 0x01
@@ -28,6 +29,8 @@
 #define HORSE_SLOWEST 0x198
 #define HORSE_FASTEST 0x19C
 #define HORSE_STANDS 0
+#define HORSE_SLOWEST_GAIT 1
+#define HORSE_FASTEST_GAIT 5
 #define HORSE_REVERSES 6
 #define HORSE_JUMPS 7
 #define HORSE_BRAKES 10
@@ -38,6 +41,7 @@
 #define WALKER_CAMERA_X 0xB4
 #define WALKER_CAMERA_Y 0xB8
 #define WALKER_WALK_TIME 0xC8
+#define WALKER_CAMERA 0x124
 #define WALKER_CAMERA_FOLLOWS 0x3E8
 #define HORSE_CAMERA_REST 0x210
 
@@ -47,9 +51,15 @@
 #define STEERING_RATE 5.0f
 #define SPEED_RATE 70.0f
 #define CAMERA_TILT 0.35f
+#define CAMERA_RESTED 4.0f
+#define TURN_TIME 2500
+#define TURN_RATE 3.0f
+#define TURNED 0.02f
+#define CIRCLE 6.2831853f
 
 static bool in_horse_input, in_walk_input;
 static uint32_t walker;
+static float turning;
 
 static float *field(uint32_t object, uint32_t offset)
 {
@@ -64,7 +74,7 @@ static float approach(float value, float target, float step)
 static float walk_scale(void)
 {
     float amount = hypotf(pad_state.move_x, pad_state.move_y);
-    if (!in_walk_input)
+    if (!in_walk_input || settings.classic)
         return 1.0f;
     return pad_state.sprint && amount > SPRINT_STICK ? WALK_STICK / amount : WALK_STICK;
 }
@@ -77,11 +87,11 @@ static float stick_value(uint32_t action)
     case ACTION_FORWARD:
         return pad_state.move_y * walk_scale();
     case ACTION_CAMERA_X:
-        return pad_state.camera_x;
+        return pad_state.camera_x + turning;
     case ACTION_CAMERA_Y:
         return pad_state.camera_y * CAMERA_TILT;
     case ACTION_CAMERA_ON:
-        return !in_horse_input && (pad_state.camera_x != 0.0f || pad_state.camera_y != 0.0f) ? 1.0f : 0.0f;
+        return !in_horse_input && (pad_state.camera_x || pad_state.camera_y || turning) ? 1.0f : 0.0f;
     case ACTION_SPRINT:
         return in_walk_input && pad_state.sprint ? 1.0f : 0.0f;
     default:
@@ -117,7 +127,7 @@ void hook_action_value(void)
 
 static void release_camera(uint32_t object, uint32_t action)
 {
-    if (!options.original && walker && object == walker && action == ACTION_CAMERA_ON)
+    if (!options.original && !settings.classic && walker && object == walker && action == ACTION_CAMERA_ON)
         MEM32(walker + WALKER_CAMERA_FOLLOWS) = 0;
 }
 
@@ -161,6 +171,11 @@ static float wanted_speed(uint32_t horse, float speed)
     return 0.0f;
 }
 
+static bool is_gait(uint32_t state)
+{
+    return state >= HORSE_SLOWEST_GAIT && state <= HORSE_FASTEST_GAIT;
+}
+
 static void vibrate(uint32_t horse)
 {
     static uint32_t last_horse, last_state;
@@ -172,6 +187,8 @@ static void vibrate(uint32_t horse)
             gamepad_vibrate(0.7f, 0.4f, 200);
         else if (state == HORSE_BRAKES || state == HORSE_BRAKES_HARD)
             gamepad_vibrate(0.35f, 0.2f, 250);
+        else if (is_gait(state) && is_gait(last_state))
+            gamepad_vibrate(0.0f, 0.3f, 70);
     }
     last_horse = horse;
     last_state = state;
@@ -188,6 +205,56 @@ static void report(uint32_t horse)
              *field(horse, HORSE_FASTEST), *field(horse, HORSE_STEERING), pad_state.move_x, pad_state.move_y);
 }
 
+static bool wants_camera_behind(void)
+{
+    static bool was_down;
+    bool pressed = pad_state.behind && !was_down;
+    was_down = pad_state.behind != 0;
+    return pressed;
+}
+
+static float result_of(uint32_t function, uint32_t object, int count, const uint32_t *arguments)
+{
+    g_ecx = object;
+    native32_call_guest(function, count, arguments);
+    float result = (float)X87_ST[0];
+    X87_POP();
+    return result;
+}
+
+static float angle_from_behind(uint32_t object, uint32_t camera)
+{
+    float facing[3];
+    uint32_t place = (uint32_t)(uintptr_t)facing, stack = g_esp, result = g_eax;
+    g_ecx = object;
+    native32_call_guest(engine_info.facing, 1, &place);
+    for (int i = 0; i < 3; i++)
+        facing[i] = -facing[i];
+    float behind = result_of(engine_info.vector_angle, 0, 1, &place);
+    float angle = result_of(engine_info.camera_angle, camera, 0, NULL);
+    g_esp = stack;
+    g_eax = result;
+    return remainderf(angle - behind, CIRCLE);
+}
+
+static void turn_camera_behind(void)
+{
+    static DWORD started;
+    bool moves = pad_state.move_x || pad_state.move_y || pad_state.camera_x || pad_state.camera_y;
+    uint32_t camera = MEM32(walker + WALKER_CAMERA);
+    turning = 0.0f;
+    if (wants_camera_behind() && !moves && camera && engine_info.camera_angle)
+        started = GetTickCount();
+    if (!started)
+        return;
+    float angle = camera ? angle_from_behind(walker, camera) : 0.0f;
+    if (moves || fabsf(angle) < TURNED || GetTickCount() - started > TURN_TIME) {
+        started = 0;
+        return;
+    }
+    turning = max(-1.0f, min(-angle * TURN_RATE, 1.0f));
+}
+
 void hook_walk_input(void)
 {
     walker = g_ecx;
@@ -198,7 +265,10 @@ void hook_walk_input(void)
     in_walk_input = true;
     lifted_walk_input();
     in_walk_input = false;
-    *field(walker, WALKER_WALK_TIME) = 0.0f;
+    if (!settings.classic) {
+        *field(walker, WALKER_WALK_TIME) = 0.0f;
+        turn_camera_behind();
+    }
     if (options.seconds)
         report_walk();
 }
@@ -218,6 +288,7 @@ void hook_horse_input(void)
     static LARGE_INTEGER frequency, last;
     LARGE_INTEGER now;
     uint32_t horse = g_ecx;
+    turning = 0.0f;
     pad_state.ridden_seen = GetTickCount();
     pad_state.standing = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
     if (options.original) {
@@ -253,6 +324,8 @@ void hook_horse_input(void)
         *field(horse, HORSE_STEERING) = approach(steering, pad_state.move_x, STEERING_RATE * seconds);
     if (pad_state.camera_x != 0.0f || pad_state.camera_y != 0.0f)
         *field(horse, HORSE_CAMERA_REST) = 0.0f;
+    else if (wants_camera_behind())
+        *field(horse, HORSE_CAMERA_REST) = CAMERA_RESTED;
     vibrate(horse);
     if (options.seconds)
         report(horse);

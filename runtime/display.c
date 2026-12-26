@@ -1,11 +1,14 @@
 #include "display.h"
 
+#include "controls.h"
 #include "direct3d.h"
 #include "engine_info.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
 #include "pointer.h"
+#include "settings.h"
+#include "settings_menu.h"
 #include "view.h"
 
 #define ENGINE_WIDTH 0x2E0
@@ -56,7 +59,7 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
     if (style == WS_OVERLAPPEDWINDOW && !options.original) {
         window_place = options.width ? centered(NULL, options.width, options.height)
                                      : (RECT){x, y, x + width, y + height};
-        fullscreen = !options.windowed;
+        fullscreen = !options.windowed && settings.fullscreen;
         RECT place = fullscreen ? monitor_area(NULL) : window_place;
         if (fullscreen)
             style = WS_POPUP;
@@ -102,6 +105,13 @@ static void change_mode(HWND window, bool wanted)
     place_window(window, wanted ? WS_POPUP : WS_OVERLAPPEDWINDOW, wanted ? monitor_area(window) : window_place);
 }
 
+void display_change(bool wanted)
+{
+    HWND window = pointer_window();
+    if (window && direct3d_can_resize())
+        change_mode(window, wanted);
+}
+
 static void tell_engine(DWORD width, DWORD height)
 {
     uint32_t engine = MEM32(engine_info.engine_object), renderer = MEM32(engine_info.renderer);
@@ -128,12 +138,17 @@ static void follow_size(void)
     uint32_t engine = MEM32(engine_info.engine_object);
     if (width < SMALLEST || height < SMALLEST)
         return;
-    if (MEM32(engine + ENGINE_WIDTH) != width || MEM32(engine + ENGINE_HEIGHT) != height)
-        tell_engine(width, height);
-    if (GetTickCount() - arranged < ARRANGE)
+    bool changed = MEM32(engine + ENGINE_WIDTH) != width || MEM32(engine + ENGINE_HEIGHT) != height;
+    if (!changed && GetTickCount() - arranged < ARRANGE)
         return;
     arranged = GetTickCount();
+    if (changed) {
+        settings_menu_wake();
+        tell_engine(width, height);
+    }
     view_arrange(engine, (float)width, (float)height);
+    if (changed)
+        settings_menu_rest();
 }
 
 void display_update(bool toggle_key)
@@ -142,8 +157,11 @@ void display_update(bool toggle_key)
     HWND window = pointer_window();
     if (options.original || !window || !direct3d_can_resize())
         return;
-    if (toggle_key && !was_down)
+    if (toggle_key && !was_down) {
         display_ask(!fullscreen);
+        settings.fullscreen = !fullscreen;
+        controls_save();
+    }
     was_down = toggle_key;
     LONG wanted = InterlockedExchange(&asked, -1);
     LONG width = InterlockedExchange(&asked_width, 0);

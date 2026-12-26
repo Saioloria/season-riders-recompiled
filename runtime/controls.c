@@ -11,11 +11,16 @@
 #include "options.h"
 #include "pad_state.h"
 #include "pages.h"
+#include "settings.h"
 
 #define BINDINGS 4
 #define WORLD_TIMEOUT 150
 #define STICK_STEP 0.55f
 #define REPEAT_FIRST 400
+#define ON_FOOT 1u
+#define ON_HORSE 2u
+#define IN_MENUS 4u
+#define EVERYWHERE 7u
 #define REPEAT_NEXT 130
 #define RIDING 500
 
@@ -33,10 +38,9 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, FUNCTIONS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, FUNCTIONS };
 
 pad_state_t pad_state;
-static bool swap_sticks;
 
 static function_t functions[FUNCTIONS] = {
     {"forward", 0x11, "W", "", {0}, {0}},         {"back", 0x1F, "S", "", {0}, {0}},
@@ -49,7 +53,7 @@ static function_t functions[FUNCTIONS] = {
     {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "right_trigger", {0}, {0}},
     {"cancel", 0, "", "east", {0}, {0}},          {"map", 0x32, "M", "back", {0}, {0}},
     {"windows", 0, "", "north", {0}, {0}},        {"previous", 0, "", "left_shoulder", {0}, {0}},
-    {"next", 0, "", "right_shoulder", {0}, {0}},
+    {"next", 0, "", "right_shoulder", {0}, {0}},  {"behind", 0, "", "right_stick", {0}, {0}},
 };
 
 static bool has_button(int function)
@@ -139,23 +143,49 @@ static bool settings_path(char *path, size_t size)
     return true;
 }
 
-static void write_defaults(const char *path)
+static void write_bindings(SDL_IOStream *file, const function_t *function, bool controller)
 {
-    SDL_IOStream *file = SDL_IOFromFile(path, "w");
-    if (!file)
+    const char *separator = "";
+    SDL_IOprintf(file, "%s =", function->name);
+    for (int k = 0; k < BINDINGS; k++) {
+        const char *name = controller ? (function->inputs[k] ? gamepad_input_name(function->inputs[k]) : NULL)
+                                      : (function->keys[k] ? SDL_GetScancodeName(function->keys[k]) : NULL);
+        if (!name)
+            continue;
+        SDL_IOprintf(file, "%s %s", separator, name);
+        separator = ",";
+    }
+    SDL_IOprintf(file, "\n");
+}
+
+static void write_setting(void *file, const char *name, const char *value)
+{
+    SDL_IOprintf(file, "%s = %s\n", name, value);
+}
+
+void controls_save(void)
+{
+    char path[1024];
+    SDL_IOStream *file = settings_path(path, sizeof path) ? SDL_IOFromFile(path, "w") : NULL;
+    if (!file) {
+        log_line("the settings cannot be saved: %s", SDL_GetError());
         return;
+    }
     SDL_IOprintf(file, "# Several keys or buttons for one function are separated by commas.\n\n[keyboard]\n");
     for (int i = 0; i < FUNCTIONS; i++)
-        SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].keyboard);
+        write_bindings(file, &functions[i], false);
     SDL_IOprintf(file, "\n[controller]\n");
     for (int i = 0; i < FUNCTIONS; i++)
         if (has_button(i))
-            SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].controller);
-    SDL_IOprintf(file, "swap_sticks = off\nvibration = on\n");
+            write_bindings(file, &functions[i], true);
+    write_setting(file, "swap_sticks", settings.swap_sticks ? "on" : "off");
+    write_setting(file, "vibration", gamepad_vibration ? "on" : "off");
+    SDL_IOprintf(file, "\n[game]\n");
+    settings_write(write_setting, file);
     SDL_CloseIO(file);
 }
 
-static void read_line(char *line, bool controller, int number)
+static void read_line(char *line, bool controller, bool game, int number)
 {
     char *value = strchr(line, '=');
     if (!value)
@@ -163,12 +193,17 @@ static void read_line(char *line, bool controller, int number)
     *value++ = 0;
     line = trim(line);
     value = trim(value);
+    if (game) {
+        if (!settings_read(line, value))
+            log_line("controls.ini, line %d: unknown setting \"%s\"", number, line);
+        return;
+    }
     if (controller && !strcmp(line, "vibration")) {
         gamepad_vibration = strcmp(value, "off") != 0;
         return;
     }
     if (controller && !strcmp(line, "swap_sticks")) {
-        swap_sticks = !strcmp(value, "on");
+        settings.swap_sticks = !strcmp(value, "on");
         return;
     }
     for (int i = 0; i < FUNCTIONS; i++) {
@@ -192,10 +227,10 @@ void controls_load(void)
         return;
     char *text = SDL_LoadFile(path, NULL);
     if (!text) {
-        write_defaults(path);
+        controls_save();
         return;
     }
-    bool controller = false;
+    bool controller = false, game = false;
     int number = 0;
     for (char *line = text, *next; line; line = next) {
         next = strchr(line, '\n');
@@ -203,10 +238,12 @@ void controls_load(void)
             *next++ = 0;
         number++;
         line = trim(line);
-        if (*line == '[')
+        if (*line == '[') {
             controller = !strcmp(line, "[controller]");
-        else if (*line && *line != '#')
-            read_line(line, controller, number);
+            game = !strcmp(line, "[game]");
+        } else if (*line && *line != '#') {
+            read_line(line, controller, game, number);
+        }
     }
     SDL_free(text);
     log_line("controls from %s", path);
@@ -304,18 +341,19 @@ static void read_pad(controls_state_t *state)
     float left_x, left_y, right_x, right_y;
     bool in_world = (uint32_t)(GetTickCount() - pad_state.world_seen) < WORLD_TIMEOUT;
     gamepad_update();
-    gamepad_stick(swap_sticks, &left_x, &left_y);
-    gamepad_stick(!swap_sticks, &right_x, &right_y);
+    gamepad_stick(settings.swap_sticks, &left_x, &left_y);
+    gamepad_stick(!settings.swap_sticks, &right_x, &right_y);
     pad_state.jump = held(pad_state.jump, JUMP);
     pad_state.brake = held(pad_state.brake, BRAKE);
     pad_state.menu = held(pad_state.menu, MENU);
     pad_state.sprint = any_input(&functions[SPRINT]);
+    pad_state.behind = held(pad_state.behind, BEHIND);
     if (gamepad_touched())
         device_pad_touched(GetTickCount());
     pad_state.move_x = left_x;
     pad_state.move_y = -left_y;
-    pad_state.camera_x = curve(right_x);
-    pad_state.camera_y = curve(right_y);
+    pad_state.camera_x = curve(right_x) * settings_camera_factor();
+    pad_state.camera_y = curve(right_y) * settings_camera_factor() * (settings.invert_camera ? -1.0f : 1.0f);
     state->in_world = in_world;
     bool captured = pages_open() || focus_fills_screen(), walking = in_world && !captured;
     read_navigation(walking ? 0.0f : left_x, walking ? 0.0f : left_y, &state->navigation);
@@ -326,6 +364,7 @@ static void read_pad(controls_state_t *state)
         pad_state.move_x = pad_state.move_y = pad_state.camera_x = pad_state.camera_y = 0.0f;
         if (pad_state.jump)
             pad_state.jump = 2;
+        pad_state.behind = 0;
     }
     state->pad_click = any_input(&functions[CLICK]);
 }
@@ -350,4 +389,67 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
             state->keys[key_pairs[i].directinput] = 0x80;
+}
+
+static const struct {
+    const char *name;
+    int function;
+    unsigned where;
+} changeable[] = {
+    {"forward", 0, ON_FOOT | ON_HORSE},  {"back", 1, ON_FOOT | ON_HORSE},
+    {"left", 2, ON_FOOT | ON_HORSE},     {"right", 3, ON_FOOT | ON_HORSE},
+    {"jump", JUMP, ON_FOOT | ON_HORSE},  {"brake", BRAKE, ON_HORSE},
+    {"sprint", SPRINT, ON_FOOT},         {"menu", MENU, EVERYWHERE},
+    {"map", MAP, EVERYWHERE},            {"click", CLICK, EVERYWHERE},
+    {"cancel", CANCEL, IN_MENUS},        {"windows", WINDOWS, EVERYWHERE},
+    {"previous", PREVIOUS, IN_MENUS},    {"next", NEXT, IN_MENUS},
+    {"behind", BEHIND, ON_FOOT | ON_HORSE},
+};
+
+static int find_changeable(const char *name)
+{
+    for (int i = 0; i < (int)SDL_arraysize(changeable); i++)
+        if (!strcmp(changeable[i].name, name))
+            return i;
+    return -1;
+}
+
+const char *controls_key_name(const char *name)
+{
+    int number = find_changeable(name);
+    SDL_Scancode key = number < 0 ? 0 : functions[changeable[number].function].keys[0];
+    const char *text = key ? SDL_GetKeyName(SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, false)) : "";
+    return *text ? text : key ? SDL_GetScancodeName(key) : "-";
+}
+
+const char *controls_button_name(const char *name)
+{
+    int number = find_changeable(name);
+    return number < 0 ? "" : gamepad_input_name(functions[changeable[number].function].inputs[0]);
+}
+
+void controls_change(const char *name, SDL_Scancode key, int input)
+{
+    int number = find_changeable(name);
+    if (number < 0)
+        return;
+    function_t *function = &functions[changeable[number].function];
+    SDL_Scancode old_key = function->keys[0];
+    int old_input = function->inputs[0];
+    for (int i = 0; i < (int)SDL_arraysize(changeable); i++) {
+        function_t *other = &functions[changeable[i].function];
+        if (i == number || !(changeable[i].where & changeable[number].where))
+            continue;
+        for (int k = 0; k < BINDINGS; k++) {
+            if (key && other->keys[k] == key)
+                other->keys[k] = old_key;
+            if (input && other->inputs[k] == input)
+                other->inputs[k] = old_input;
+        }
+    }
+    if (key)
+        function->keys[0] = key;
+    if (input)
+        function->inputs[0] = input;
+    controls_save();
 }

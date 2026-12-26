@@ -35,7 +35,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
 add_library(runtime STATIC
   runtime/controls.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/hook_script.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/menu_extras.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
-  runtime/profile.c runtime/prompts.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/sound.c runtime/start.c runtime/test_run.c runtime/vtable.c)
+  runtime/profile.c runtime/prompts.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/sound.c runtime/start.c runtime/test_run.c runtime/vtable.c)
 target_include_directories(runtime PUBLIC runtime)
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
@@ -71,5 +71,9 @@ endforeach()
 add_executable(test-device tests/test_device.c runtime/device.c runtime/log.c)
 target_include_directories(test-device PRIVATE runtime)
 add_test(NAME device COMMAND test-device)
+
+add_executable(test-settings tests/test_settings.c)
+target_link_libraries(test-settings PRIVATE runtime)
+add_test(NAME settings COMMAND test-settings "${PROJECT_BINARY_DIR}/test-settings")
 
 add_test(NAME tools COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PROJECT_SOURCE_DIR}/tests)

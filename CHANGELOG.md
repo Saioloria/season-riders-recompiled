@@ -38,6 +38,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - A keyboard on the screen to name the rider with a controller
 - Map, clothes, bag, horse, quests, medals and help with a controller. Things can be put on, moved, used on the horse and
   thrown away
+- Settings in the main menu: original or modern controls, speed and direction of the camera, vibration, fullscreen, volume of
+  music and effects, and every key and button. In all seven languages
+- Pressing the right stick turns the camera behind the rider or the horse, and the controller ticks when the horse changes its
+  gait
 - Fullscreen without a border in the size of the screen, also in wide formats. Alt and Enter change between it and a window
   while the game runs, and the window can have any size
 - Makefile for all common steps

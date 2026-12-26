@@ -6,6 +6,7 @@
 #include "options.h"
 #include "pad_state.h"
 #include "recomp_types.h"
+#include "settings.h"
 
 #define CAMERA_TIMEOUT 200
 #define PAUSE 250
@@ -121,6 +122,18 @@ static LONG away_from_edge(LONG position, LONG size)
     return max(EDGE, min(position, size - EDGE)) - position;
 }
 
+static POINT camera_move(LONG x, LONG y)
+{
+    static float rest_x, rest_y;
+    float factor = settings_camera_factor();
+    rest_x += (float)x * factor;
+    rest_y += (float)y * factor * (settings.invert_camera ? -1.0f : 1.0f);
+    POINT move = {(LONG)rest_x, (LONG)rest_y};
+    rest_x -= (float)move.x;
+    rest_y -= (float)move.y;
+    return move;
+}
+
 BOOL WINAPI pointer_get(POINT *point)
 {
     POINT cursor, move = {0, 0};
@@ -148,8 +161,7 @@ BOOL WINAPI pointer_get(POINT *point)
         move.y = aiming ? aim.y - pointer.y : away_from_edge(pointer.y, area.bottom);
         seen = false;
     } else if (turn) {
-        move.x = cursor.x - anchor.x;
-        move.y = cursor.y - anchor.y;
+        move = camera_move(cursor.x - anchor.x, cursor.y - anchor.y);
         if (cursor.x != anchor.x || cursor.y != anchor.y)
             warp(anchor);
         seen = false;

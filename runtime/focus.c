@@ -17,6 +17,7 @@
 #include "pages.h"
 #include "pointer.h"
 #include "prompts.h"
+#include "settings_menu.h"
 #include "view.h"
 
 #define ITEMS 160
@@ -60,7 +61,7 @@ static uint32_t focused;
 static int row;
 static float scale = 1.0f;
 static const char *typing;
-static const char *volatile test_choice;
+static const char *volatile wanted_choice;
 static struct {
     float x, y;
     int frame;
@@ -139,6 +140,16 @@ static void find_quick_slots(void)
         uint32_t slot = view_find(bar, names[i]);
         if (slot && view_visible(slot))
             add_item(slot, bar, ITEM_SLOT, inner_area(slot, VIEW_AREA));
+    }
+}
+
+static void show_bound_buttons(void)
+{
+    for (int i = 0; i < item_count; i++) {
+        const char *input = settings_menu_button(view_name(items[i].object));
+        rect_t area = items[i].area;
+        if (input)
+            prompts_add(input, area.x + area.height * 0.1f, area.y + area.height / 2, area.height * 0.9f);
     }
 }
 
@@ -397,6 +408,8 @@ static void move(const item_t *item, int x, int y)
 {
     if (item->kind == ITEM_LIST && y && move_in_list(item, y))
         return;
+    if (x && settings_menu_change(view_name(item->object), x))
+        return;
     if (item->kind == ITEM_SELECTOR && x) {
         press_arrow(item, x);
         return;
@@ -408,18 +421,18 @@ static void move(const item_t *item, int x, int y)
     choose(target);
 }
 
-void focus_test_choose(const char *name)
+void focus_choose(const char *name)
 {
-    test_choice = name;
+    wanted_choice = name;
 }
 
-static const item_t *test_chosen(const item_t *item)
+static const item_t *asked_choice(const item_t *item)
 {
-    const char *name = test_choice;
+    const char *name = wanted_choice;
     for (int i = 0; name && i < item_count; i++) {
         if (strcmp(view_name(items[i].object), name))
             continue;
-        test_choice = NULL;
+        wanted_choice = NULL;
         chosen_by_player = true;
         choose(&items[i]);
         return &items[i];
@@ -460,7 +473,7 @@ static void show_prompts(const item_t *item)
     else if (item->kind == ITEM_SLOT)
         prompts_add(click, right - size * 0.1f, bottom - size * 0.1f, size * 0.6f);
     else if (item->area.width > item->area.height * 2)
-        prompt_at_button(click, item);
+        prompt_at_button(settings_menu_has_value(view_name(item->object)) ? "dpad_horizontal" : click, item);
     else
         prompts_add(click, item->area.x + item->area.width / 2, item->area.y - size * 0.4f, size * 0.8f);
     if (full_menu && back && back != item)
@@ -604,6 +617,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
             return false;
         }
     }
+    if (settings_menu_open())
+        show_bound_buttons();
     if (on_page) {
         show_page_prompts();
         scroll_texts(navigation->scroll);
@@ -641,12 +656,14 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         chosen_by_player = false;
         choose(item);
     }
-    item = test_chosen(item);
+    item = asked_choice(item);
     if (!press.frame) {
         if (moved)
             move(item, navigation->x, navigation->y);
         else if (navigation->confirm)
             confirm(item);
+        else if (navigation->cancel && settings_menu_open())
+            settings_menu_back();
         else if (navigation->cancel && way_back())
             press_item(way_back());
         item = find(focused);
@@ -672,6 +689,11 @@ void focus_menu_key(bool down, bool in_world)
 {
     static bool was_down;
     static int wait;
+    if (down && !was_down && settings_menu_open()) {
+        settings_menu_back();
+        was_down = down;
+        return;
+    }
     if (down && !was_down && !in_world && !options.original && !letters_open() && resume_game()) {
         was_down = down;
         return;

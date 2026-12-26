@@ -32,6 +32,7 @@
 #define LIST_OWNER 0x240
 #define LIST_SELECTED 0x434
 
+bool engine_text_is_utf8;
 static char queued[256];
 static request_t queued_request;
 static volatile LONG waiting;
@@ -167,7 +168,9 @@ void engine_set_text(uint32_t object, const char *text)
         string.text.pointer = text;
         string.capacity = string.length;
     }
+    engine_text_is_utf8 = true;
     engine_message(object, MESSAGE_SET_TEXT, (uint32_t)(uintptr_t)&string, 0);
+    engine_text_is_utf8 = false;
 }
 
 bool engine_icon(uint32_t object, float *size)
@@ -236,6 +239,10 @@ void engine_run_queue(void)
         ride_when_asked();
     if (!InterlockedExchange(&waiting, 0))
         return;
+    if (queued_request == REQUEST_SCRIPT) {
+        engine_run_script(MEM32(engine_info.engine_object), queued);
+        return;
+    }
     if (queued_request == REQUEST_TREE) {
         view_log_tree();
         return;

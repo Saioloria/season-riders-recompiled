@@ -297,6 +297,26 @@ void view_remove_click(uint32_t object, uint32_t pattern)
             MEM32(entry + SCRIPT_EVENT) = 0;
 }
 
+static float menu_shift;
+
+float view_menu_shift(void)
+{
+    return menu_shift;
+}
+
+void view_place_if_needed(uint32_t part, float x, float y, float width, float height)
+{
+    rect_t rect = view_local_rect(part);
+    if (fabsf(rect.x - x) > 0.5f || fabsf(rect.y - y) > 0.5f || fabsf(rect.width - width) > 0.5f ||
+        fabsf(rect.height - height) > 0.5f)
+        view_place_part(part, x, y, width, height);
+}
+
+static bool is_ours(uint32_t part)
+{
+    return !strncmp(view_name(part), "Settings", 8) || !strncmp(view_name(part), "Letters", 7);
+}
+
 typedef struct {
     uint32_t window;
     float width, height;
@@ -326,13 +346,17 @@ static void read_menu(menu_t *menu, float width, float height)
     float own_height = area[3] - area[1];
     menu->width = width;
     menu->height = height;
-    menu->count = 0;
     mach_enter();
     set_area(menu->window, DESIGN_WIDTH, own_height);
     mach_leave();
     for (uint32_t i = 0; i < view_child_count(menu->window) && menu->count < MENU_PARTS; i++) {
         uint32_t part = view_child(menu->window, i);
-        if (!part || !holds_views(part) || fills_menu(part))
+        if (!part || is_ours(part) || !holds_views(part) || fills_menu(part))
+            continue;
+        int known = 0;
+        while (known < menu->count && menu->parts[known] != part)
+            known++;
+        if (known < menu->count)
             continue;
         menu->parts[menu->count] = part;
         menu->left[menu->count++] = place_of(part, 0);
@@ -355,7 +379,7 @@ static void arrange_menu(uint32_t window, float width, float height)
         menu->window = window;
         read_menu(menu, width, height);
     }
-    float shift = max(0.0f, (width * SCREEN_HEIGHT / height - DESIGN_WIDTH) / 2.0f);
+    float shift = menu_shift = max(0.0f, (width * SCREEN_HEIGHT / height - DESIGN_WIDTH) / 2.0f);
     for (uint32_t i = 0; i < view_child_count(window); i++) {
         uint32_t part = view_child(window, i);
         for (int k = 0; part && k < menu->count; k++)

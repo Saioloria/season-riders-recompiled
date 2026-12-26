@@ -70,7 +70,7 @@ In this order, set by the owner on 2026-12-26:
 - [ ] Fullscreen works in the menu and in the game ([#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
 - [ ] Window and borderless fullscreen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4))
 - [ ] Everything can be reached with a controller: bottom row, map, inventory, equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
-- [ ] Settings inside the game, with every key and button ([#20](https://github.com/Saioloria/season-riders-recompiled/issues/20))
+- [x] Settings inside the game, with every key and button ([#20](https://github.com/Saioloria/season-riders-recompiled/issues/20))
 - [x] Leaving the game asks to save ([#21](https://github.com/Saioloria/season-riders-recompiled/issues/21))
 - [x] The menu key works after loading by itself ([#13](https://github.com/Saioloria/season-riders-recompiled/issues/13))
 - [x] A game saved on the horse loads ([#14](https://github.com/Saioloria/season-riders-recompiled/issues/14))

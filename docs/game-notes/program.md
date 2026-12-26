@@ -114,6 +114,13 @@ Messages `0x13F` and `0x140` open and close a window. Its scripts call them `Sta
 with message `0xFE`, because the game keeps a list of what is below the pointer. Message `0x2755` sets a text. An object's
 scripts are at `+0x64`, 0x44 bytes each, with the event at `+0x3C`.
 
+Texts go through `0x0040C440`, which reads them in the code page of Windows (`GetACP`). `imports.c` answers with UTF-8 while
+we set a text, so all seven languages look right on every computer. `Data\Word.pxw` holds the game's words: a header of 16
+bytes, then for each word two numbers, the length of its key, the key, the length of the text and the text.
+
+A hidden object does not follow when its window changes its size, and stays out of place when it is shown again. So
+everything hidden is shown for the moment of the change.
+
 Scripts are plain text. `0x00428560` runs one for an object and writes into the text while it does, so the text must not be
 a constant. The game saves with the script function `SaveHack` of `/Mission`, also from the main menu.
 
@@ -158,7 +165,11 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `0x00480FA0` | reads the keys on foot. `+0xAC` and `+0xB0` hold the direction: 0.5 walks, more than 0.8 runs |
 | `+0xC8` of the player | time spent walking. After 0.8 seconds the check at `0x00484577` runs instead |
 | `+0x3E8` of the player | 1 while the camera swings behind the player (`0x00484138`) and A and D steer. 0 walks as seen from the camera |
+| `+0x114`, `+0x124` of the player | 1 while standing still, when the camera does not swing by itself; the camera |
+| `0x00424DE0`, `0x004070E0`, `0x0043C1D0` | direction an object faces, angle of a direction, angle of a camera. The camera is behind an object when its angle is that of the opposite direction |
 | `0x00450500` | reads the keys on the horse, `0x00450A50` updates it |
+| `+0xD8` of the horse | 0 stands, 1 to 5 the gaits, 6 goes backwards, 7 jumps, 10 and 11 brake |
+| `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`) |
 | `0x00410B50` | asked before the pointer is drawn |
 | `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 
@@ -170,4 +181,6 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
   70 % of the time in the first village. Our version in `runtime/hook_animate.c` calculates four numbers at once and in
   single precision. On the development PC a frame there takes 5.9 ms instead of 17.4 ms. 265 million values of a test run
   were compared with the game's own code, the largest difference was 0.0000014.
-- Sound is DirectSound 8 with 3D buffers. The first village loads 186 sounds.
+- Sound is DirectSound 8 with 3D buffers. The first village loads 186 sounds. Long ones are read piece by piece into a buffer
+  of 65,152 bytes. `0x004E9A70` starts a sound, and `+0xA0` of it is the reader, with the sound's object at `+0x78`. Its name
+  begins with `MU_` or `MainTheme` for music.

@@ -49,6 +49,8 @@ void view_place_part(uint32_t part, float x, float y, float width, float height)
 void view_remove_click(uint32_t object, uint32_t pattern);
 uint32_t view_click_script(uint32_t object);
 rect_t view_local_rect(uint32_t object);
+float view_menu_shift(void);
+void view_place_if_needed(uint32_t part, float x, float y, float width, float height);
 void view_arrange(uint32_t object, float width, float height);
 void view_fit_windows(uint32_t object, float width, float height);
 void view_log_tree(void);

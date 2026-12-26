@@ -9,6 +9,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "settings_menu.h"
 #include "view.h"
 
 #define INTERVAL 500
@@ -72,6 +73,8 @@ static void save_and_answer(uint32_t button)
 
 void menu_extras_command(uint32_t object, const char *command)
 {
-    if (!strcmp(command, "save_and_quit") || !strcmp(command, "save_and_new"))
+    if (!strncmp(command, "settings ", 9))
+        settings_menu_command(command + 9);
+    else if (!strcmp(command, "save_and_quit") || !strcmp(command, "save_and_new"))
         save_and_answer(object);
 }

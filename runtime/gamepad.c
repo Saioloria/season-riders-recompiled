@@ -161,6 +161,14 @@ static bool is_touched(SDL_Gamepad *pad)
     return false;
 }
 
+int gamepad_pressed_input(void)
+{
+    for (int i = 1; i < (int)SDL_arraysize(inputs); i++)
+        if (gamepad_pressed(i))
+            return i;
+    return 0;
+}
+
 bool gamepad_touched(void)
 {
     if (pads[latest] && is_touched(pads[latest]))

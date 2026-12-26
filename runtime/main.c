@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "controls.h"
 #include "crash_report.h"
 #include "engine_info.h"
 #include "hash.h"
@@ -108,6 +109,7 @@ int main(int argc, char **argv)
                     engine_info.engine, engine_info.form);
     if (options.user[0] && !CreateDirectoryA(options.user, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
         return fail("Cannot create %s", options.user);
+    controls_load();
     if (!SetCurrentDirectoryA(options.game))
         return fail("Cannot open %s", options.game);
     native32_init();

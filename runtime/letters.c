@@ -70,12 +70,14 @@ static void build(uint32_t window, uint32_t pattern)
             if (!key)
                 return;
             view_remove_click(key, pattern);
+            engine_set_name(key, "LettersKey");
             keys[count].object = key;
             keys[count++].letter = letter_at(places[y][x]);
         }
     for (int i = 0; i < 2; i++) {
         labels[i] = engine_copy(pattern, window);
         view_remove_click(labels[i], pattern);
+        engine_set_name(labels[i], "LettersLabel");
     }
     engine_set_text(labels[0], "Del");
     engine_set_text(labels[1], "aA");

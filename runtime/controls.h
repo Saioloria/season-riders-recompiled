@@ -20,6 +20,10 @@ typedef struct {
 } controls_state_t;
 
 void controls_load(void);
+void controls_save(void);
+const char *controls_key_name(const char *name);
+const char *controls_button_name(const char *name);
+void controls_change(const char *name, SDL_Scancode key, int input);
 void controls_read(const bool *pressed, bool focused, controls_state_t *state);
 const char *controls_input(control_t control);
 SDL_Scancode controls_scancode(int directinput_code);

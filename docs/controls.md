@@ -10,6 +10,7 @@ plugged in while the game runs.
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | right button: B, Circle or A |
 | Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
 | Turn the camera | `camera` | right mouse button and mouse | right stick |
+| Camera behind the rider or the horse | `behind` | | press the right stick |
 | Menu, and back to the game | `menu` | Escape | Start, Options or + |
 | Fullscreen or window | | Alt and Enter | |
 | Choose in menus | | mouse | directional pad or left stick |
@@ -59,6 +60,26 @@ window at any time and is only held while the right mouse button turns the camer
 - Before a thing is thrown away the game asks, and the answer begins at No.
 - The right stick scrolls long texts of quests and of the help.
 
+## Settings in the game
+
+"Options" in the main menu, also out of a running game:
+
+| Setting | Values |
+|---|---|
+| Controls | modern or original: walking and the camera on foot, see below |
+| Camera speed | 1 to 10, for the mouse and the stick |
+| Invert camera, swap sticks, vibration | on or off |
+| Fullscreen | on or off, the same as Alt and Enter |
+| Music volume, effects volume | 0 to 10. Effects are everything but music |
+| Keyboard, Controller | a page with every function that can be changed |
+
+Left and right change a value, a click or the bottom button takes the next one. On the pages for keys and buttons, choose a
+function and then press the new key or button. If another function had it, the two change places. Without an answer the
+choice ends after eight seconds, and Escape ends it at once.
+
+Every change is saved at once in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
+Finnish, Czech and Hungarian have not been read by a native speaker yet.
+
 ## Different from the original
 
 | | Original, with `--original` | Ours |
@@ -72,10 +93,10 @@ and a half metres counts too, because turning exactly is harder than with a mous
 
 `--original` also turns the controller off.
 
-## Changing keys and buttons
+## The file `controls.ini`
 
 The first start writes `controls.ini` into the folder for settings: the one given with `--user`, otherwise
-`%APPDATA%\Season Riders Recompiled\`. `make run` uses `build\user\`. Each function takes up to four keys and four
+`%APPDATA%\Season Riders Recompiled\`. `make run` uses `build\user\`. Here each function takes up to four keys and four
 buttons, separated by commas. Deleting the file brings the standard back. A mistake is reported in the log with its line.
 
 - Keys have [SDL's names](https://wiki.libsdl.org/SDL3/SDL_Scancode), such as `W`, `Space`, `Left Shift` or `Keypad 0`.
@@ -83,6 +104,9 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - Buttons: `south`, `east`, `west`, `north`, `back`, `start`, `left_stick`, `right_stick`, `left_shoulder`,
   `right_shoulder`, `left_trigger`, `right_trigger`, `dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, `touchpad`.
 - `swap_sticks = on` walks with the right stick and turns the camera with the left one.
-- `vibration = off` turns vibration off. The controller vibrates when the horse jumps, lands and brakes.
+- `vibration = off` turns vibration off. The controller vibrates when the horse jumps, lands and brakes, and briefly when it
+  changes its gait.
+- The part `[game]` holds the other settings: `controls` (`modern` or `original`), `camera_speed`, `invert_camera`,
+  `fullscreen`, `music` and `effects`.
 
 The mouse buttons themselves cannot be changed yet.
