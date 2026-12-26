@@ -7,4 +7,5 @@ names, addresses or other private details: the repository will be public one day
 - [Menus and texts in the game](feedback-game-look.md): additions use the game's own menus and font
 - [Testing with the owner](feedback-testing.md): what they want to see and what not
 - [Working alone](feedback-working-alone.md): what the owner expects while they are away, and the order of the big steps
+- [Workflow](feedback-workflow.md): tips the owner passed on, and what they mean here
 - [Technical decisions](technical-decisions.md): choices that are not visible from one file

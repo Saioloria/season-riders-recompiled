@@ -1,0 +1,48 @@
+---
+name: verify
+description: Checks a change to the runtime by playing the game in hidden runs and trying to break it. Use before every commit that changes what the game does, such as controls, menus, drawing, loading or saving, and before saying that something works. Not for docs or tools alone.
+---
+
+# Verify
+
+Passing tests are not enough. Two faults reached the owner because hidden runs differed from the real window: they ran at
+60 frames a second, with a mouse that never moved and without other programs drawing in the same device.
+
+## 1. Build and test
+
+`make build RELEASE=1` for playing, `make build` for the tests. Nothing runs while a build is running. Then `make test`
+and `make smoke`, which may run at the same time.
+
+## 2. Play the change
+
+```
+.venv\Scripts\python tools\play.py SCRIPT --release --load --saves SAVES --folder build\play\NAME --seconds 40
+```
+
+- `--load` is in the world after about 20 seconds, `--ride` sits on the horse. `--saves` starts with a copy of saved games,
+  so the original stays as it is.
+- Several runs with different folders can run side by side, up to four. Keep each below a minute.
+- Begin a script with `move 390 300`. A pointer in the corner turns the camera.
+- Look at every picture yourself. A line in the log does not show that something is in the wrong place.
+
+## 3. Try to break it
+
+Pick what the change can touch, not everything:
+
+| Try | How |
+|---|---|
+| a fast monitor | `--frame-rate 200` |
+| a restless mouse | `tremble 1` in the script |
+| another controller | `controller playstation` in the script |
+| a button pressed quickly, held, or pressed twice | short and long `pad` lines |
+| on foot and on the horse, early and late in the game | another folder for `--saves`, with and without `--ride` |
+| another window in front | `focus 0` and `focus 1` |
+| without our changes | `--original` |
+| both forms | `--form cd` |
+
+When a fault is found, first make a run that shows it, then fix it, then repeat the same run.
+
+## 4. Report
+
+Say what was run and what it showed, with game, engine build and form. Say what only the real window can show: overlays,
+real controllers, fullscreen, sound. An issue about these stays open until the owner has tried it.

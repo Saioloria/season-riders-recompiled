@@ -40,10 +40,13 @@ def convert_picture(path):
     return target
 
 
-def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=()):
+def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
+         saves=None):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
+    if saves:
+        shutil.copytree(saves, folder / "user", ignore=shutil.ignore_patterns("controls.ini"))
     source = ROOT / "orig" / game
     command = [program(game, form, configuration), "--game", source, "--user", folder / "user", "--windowed",
                "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
@@ -72,12 +75,15 @@ def main():
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--keep-user", action="store_true", help="keep the saved games of the last run")
+    parser.add_argument("--saves", type=Path, help="folder with saved games to start with, it is copied")
     parser.add_argument("--original", action="store_true", help="the game's own code instead of our faster versions")
     parser.add_argument("--load", action="store_true", help="load the first saved game by itself")
     parser.add_argument("--ride", action="store_true", help="F9 sits on the horse, with --load it happens by itself")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
     arguments = parser.parse_args()
+    if arguments.saves and arguments.keep_user:
+        parser.error("--saves and --keep-user exclude each other")
     extra = [f"--{name}" for name in ("original", "verify", "load", "ride") if getattr(arguments, name)]
     extra += ["--frame-rate", arguments.frame_rate]
     name = arguments.script.stem if arguments.script else "plain"
@@ -85,7 +91,7 @@ def main():
     code, log, pictures = play(arguments.game, arguments.form, folder, arguments.seconds,
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
                                "Release" if arguments.release else "Debug", arguments.keep_user,
-                               extra)
+                               extra, arguments.saves)
     print(log)
     print(f"exit code {code}, pictures in {folder / 'shots'}: {', '.join(p.name for p in pictures) or 'none'}")
     return 1 if code is None else code
