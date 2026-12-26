@@ -11,12 +11,12 @@ programs in one launcher. The games' own code is translated to C and runs withou
 
 ## Status
 
-In Autumn you can start a new game and walk through the first village. Riding, quests and races are not tested yet, and
-there is nothing to download.
+Autumn runs, with a launcher, saves and controllers. A script has completed all of its quests and competitions, but nobody has
+played it from beginning to end by hand yet. There is nothing to download.
 
 | Game | Engine build | Status |
 |---|---|---|
-| Autumn Riders | `2007-12` | first steps in the game |
+| Autumn Riders | `2007-12` | runs, still being tested |
 | Winter Riders | `2008-06` | planned |
 | Spring Riders | `2008-11` | planned |
 | Summer Riders | `2008-11` | planned |

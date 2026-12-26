@@ -54,7 +54,7 @@ Decided by the owner: this comes before the rest of M5.
 - [ ] Tested with real controllers of the Xbox, the PlayStation 4 and 5 and the Switch
 - [x] Every key and every button of a controller can be changed in `controls.ini`
 - [x] The middle and side buttons of the mouse can be used like keys
-- [ ] Every key and button can be changed in the launcher
+- [x] Every key and button can be changed in the launcher
 - [ ] Button pictures of the device in use, only where the game shows pictures of keys itself. Autumn seems to have none, it
   names its keys in texts. Winter, Spring and Summer have not been checked
 - [x] Vibration where it fits
@@ -87,8 +87,8 @@ In this order, set by the owner on 2026-12-26:
 - [ ] A comparison with the original shows no difference in the physics
 - [x] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
 
-The launcher came early, because the owner asked for it. After M5 the other three games follow, then sharper pictures. Each of them begins when the owner says
-so.
+The launcher came early, because the owner asked for it. After M5 the other three games follow, then sharper pictures. Each
+of them begins when the owner says so.
 
 ## M6: All four games
 
