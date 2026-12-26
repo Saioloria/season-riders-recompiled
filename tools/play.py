@@ -73,11 +73,12 @@ def main():
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--keep-user", action="store_true", help="keep the saved games of the last run")
     parser.add_argument("--original", action="store_true", help="the game's own code instead of our faster versions")
-    parser.add_argument("--ride", action="store_true", help="F9 or the back button sits on the horse")
+    parser.add_argument("--load", action="store_true", help="load the first saved game by itself")
+    parser.add_argument("--ride", action="store_true", help="F9 sits on the horse, with --load it happens by itself")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
     arguments = parser.parse_args()
-    extra = [f"--{name}" for name in ("original", "verify", "ride") if getattr(arguments, name)]
+    extra = [f"--{name}" for name in ("original", "verify", "load", "ride") if getattr(arguments, name)]
     extra += ["--frame-rate", arguments.frame_rate]
     name = arguments.script.stem if arguments.script else "plain"
     folder = (arguments.folder or ROOT / "build" / "play" / arguments.game / name).resolve()

@@ -1,0 +1,8 @@
+10 move 390 300
+21.5 object Mount
+25 pad lefty -1
+25.5 pad lefty 0
+31 pad a 1
+31.12 pad a 0
+35 shot saved
+35.5 object SaveAndContinue

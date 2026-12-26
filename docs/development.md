@@ -114,13 +114,23 @@ in test runs. Logs and pictures are in `build/smoke/`. The pictures show the gam
 ### Try something in a window
 
 ```powershell
-.venv\Scripts\python tools\visit.py --ride
+.venv\Scripts\python tools\visit.py --load --ride
 ```
 
 This opens the release build in a visible window, with sound and real input, and shows the log when it is closed. Saved
-games stay in `build/visit/user/` for the next visit. With `--ride`, F9 or the
-small left button of the controller sits the rider on the horse. `--saves FOLDER --fresh` starts
-with a copy of other saved games.
+games stay in `build/visit/user/` for the next visit. `--load` loads the first saved game by itself, and with `--ride` the
+rider then sits on the horse. F9 does that again at any time. `--saves FOLDER --fresh` starts with a copy of other saved
+games.
+
+A game in which the horse can be ridden needs some quests first. `tests/scripts/ready-to-ride.txt` makes one out of any
+saved game: it presses a button of the game's own developer menu, which finishes these quests, gets off the horse and
+saves.
+
+```powershell
+.venv\Scripts\python tools\play.py tests\scripts\ready-to-ride.txt --release --load --keep-user --seconds 40 --folder FOLDER
+```
+
+The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too.
 
 ### Our own versions of functions
 
@@ -151,7 +161,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `controller NAME` | plugs in a simulated controller: `xbox`, `playstation` or `switch`. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
-| `object NAME` | clicks on an object of the game by its name |
+| `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `mount` | sits the rider on the horse |
 | `tree` | lists all visible windows and what is below the pointer |
 | `type TEXT` | types text |
@@ -165,6 +175,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pointer.c` | the mouse pointer: free to leave the window, held only while the camera turns |
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
 | `interact.c` | finds people and things in front of the rider for a controller |
+| `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |
 | `engine.c` | finds objects of the game by name and sends them messages |

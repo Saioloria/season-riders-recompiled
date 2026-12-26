@@ -38,6 +38,7 @@ bool view_active(uint32_t object);
 bool view_visible(uint32_t object);
 bool view_enabled(uint32_t object);
 rect_t view_rect(uint32_t object);
+uint32_t view_find(uint32_t object, const char *name);
 uint32_t view_text_length(uint32_t object);
 cursor_hit_t view_cursor_hit(void);
 void view_log_tree(void);

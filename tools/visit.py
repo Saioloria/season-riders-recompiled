@@ -1,7 +1,7 @@
 """Open the game in a visible window for the owner to try something.
 
-python tools/visit.py                          continue where the last visit ended
-python tools/visit.py --ride                   F9 or the back button sits on the horse
+python tools/visit.py --load                   load the first saved game of the last visit by itself
+python tools/visit.py --load --ride            and sit on the horse, F9 does it again
 python tools/visit.py --fresh --saves FOLDER   start again with a copy of these saved games
 """
 import argparse
@@ -33,6 +33,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--game", default="autumn")
     parser.add_argument("--form", choices=("cd", "patched"), default="patched")
+    parser.add_argument("--load", action="store_true")
     parser.add_argument("--ride", action="store_true")
     parser.add_argument("--original", action="store_true")
     parser.add_argument("--fresh", action="store_true", help="throw away the saved games of the last visit")
@@ -46,7 +47,7 @@ def main():
     log = FOLDER / "log.txt"
     command = [program, "--game", play.ROOT / "orig" / arguments.game, "--user",
                prepare_user(arguments.saves, arguments.fresh), "--windowed", "--log", log]
-    command += [f"--{name}" for name in ("ride", "original") if getattr(arguments, name)]
+    command += [f"--{name}" for name in ("load", "ride", "original") if getattr(arguments, name)]
     environment = {name: value for name, value in os.environ.items() if not name.startswith("SDL_")}
     print("the game is open", flush=True)
     code = subprocess.run([str(part) for part in command], env=environment).returncode

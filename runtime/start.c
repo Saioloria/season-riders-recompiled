@@ -1,0 +1,80 @@
+#include "start.h"
+
+#include <string.h>
+#include <windows.h>
+
+#include "engine.h"
+#include "engine_info.h"
+#include "log.h"
+#include "native32.h"
+#include "options.h"
+#include "view.h"
+
+#define STEP 300
+#define SETTLE 1000
+
+typedef enum { OPEN_LIST, CHOOSE, LOAD, WAIT, DONE } stage_t;
+
+static stage_t stage;
+static DWORD last, world_since;
+
+static uint32_t find_shown(uint32_t object, const char *window, const char *name)
+{
+    for (uint32_t i = 0; i < view_child_count(object); i++) {
+        uint32_t child = view_child(object, i);
+        if (!child || !view_active(child) || (view_is_view(child) && !view_visible(child)))
+            continue;
+        if (!strcmp(view_name(child), name) && !strcmp(view_name(object), window))
+            return child;
+        uint32_t found = find_shown(child, window, name);
+        if (found)
+            return found;
+    }
+    return 0;
+}
+
+static bool click(uint32_t root, const char *window, const char *name)
+{
+    uint32_t button = find_shown(root, window, name);
+    if (!button || !view_enabled(button))
+        return false;
+    engine_click(button);
+    return true;
+}
+
+static bool choose_first(uint32_t root)
+{
+    uint32_t list = find_shown(root, "LoadGameMenu", "TableView");
+    return list && engine_choose_row(list, 0);
+}
+
+static void enter_world(bool in_world, DWORD now)
+{
+    if (!in_world)
+        world_since = 0;
+    else if (!world_since)
+        world_since = now;
+    else if (now - world_since > SETTLE) {
+        log_line("start: the saved game is loaded");
+        if (options.ride)
+            engine_queue(REQUEST_MOUNT, "");
+        stage = DONE;
+    }
+}
+
+void start_update(bool in_world)
+{
+    DWORD now = GetTickCount();
+    uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
+    if (!options.load || stage == DONE || !root || now - last < STEP)
+        return;
+    last = now;
+    if (stage == OPEN_LIST && click(root, "MainMenu", "LoadGame"))
+        stage = CHOOSE;
+    else if (stage == CHOOSE && choose_first(root))
+        stage = LOAD;
+    else if (stage == LOAD && click(root, "LoadGameMenu", "LoadSelected"))
+        stage = WAIT;
+    else if (stage == WAIT)
+        enter_world(in_world, now);
+}

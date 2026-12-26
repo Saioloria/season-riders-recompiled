@@ -75,6 +75,17 @@ TableView, `0x5F` TextDialogView, `0x66` PlayerItemSelectionView, `0x75` PlayerI
 A click on a button is event `0x2914`. A TableView moves its choice by the number written to `+0x43C`. The Cursor holds the
 object below the pointer at `+0x84` and its picture at `+0x344`. The size at `+0x358` is 0.5 when it is too far away.
 
+A list asks its owner (`+0x240`) with message `0x2E12` for the number of rows and tells it with `0x2E15` which row is
+chosen. Event `0x2E11` reports the choice. The Cursor learns one to two frames later what is below a new position.
+
+### Horse and saving
+
+- The rider gets on and off through the object `HorseSaddleItem`. It can be clicked only after the quest `E1_Quest_L01_010`,
+  and the rider needs a helmet. The horse has more such objects for cleaning, feeding and watering.
+- The object `Mount` in the game's hidden developer menu finishes the quests up to that point and sits on the horse.
+- A save point opens `SaveDialog` with the buttons `SaveAndContinue`, `SaveAndRestButton` and `SaveAndQuitButton`. A game saved
+  on the horse loads with the rider on the horse.
+
 ### Actions
 
 An object asks for an action by number. Keys are `0xFF` plus the DirectInput code, so W (`0x11`) is `0x110`.

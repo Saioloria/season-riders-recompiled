@@ -105,6 +105,21 @@ rect_t view_rect(uint32_t object)
     return rect;
 }
 
+uint32_t view_find(uint32_t object, const char *name)
+{
+    for (uint32_t i = 0; i < view_child_count(object); i++) {
+        uint32_t child = view_child(object, i);
+        if (!child)
+            continue;
+        if (!strcmp(view_name(child), name))
+            return child;
+        uint32_t found = view_find(child, name);
+        if (found)
+            return found;
+    }
+    return 0;
+}
+
 uint32_t view_text_length(uint32_t object)
 {
     mach_enter();

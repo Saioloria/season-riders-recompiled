@@ -26,7 +26,6 @@
 #define LIST_MOVE 0x43C
 #define SELECTOR_LEFT 0x2DC
 #define SELECTOR_RIGHT 0x2EC
-#define FIRST_ROW 12.0f
 #define ICON_SIZE 40.0f
 #define ACROSS 2.5f
 #define DEFAULT_NAME "Rider"
@@ -140,6 +139,14 @@ static void collect(void)
         find_items(windows[i], windows[i]);
 }
 
+static bool only_bars(void)
+{
+    for (int i = 0; i < item_count; i++)
+        if (strcmp(view_name(items[i].window), "GameUI"))
+            return false;
+    return true;
+}
+
 bool focus_active(void)
 {
     return active;
@@ -220,11 +227,6 @@ static const item_t *way_on(const item_t *list)
     return NULL;
 }
 
-static void enter_list(const item_t *list)
-{
-    press_at(list->area.x + list->area.width / 3, list->area.y + FIRST_ROW * scale);
-}
-
 static bool move_in_list(const item_t *list, int y)
 {
     static uint32_t moved, before;
@@ -251,7 +253,7 @@ static void choose(const item_t *item)
 {
     focused = item->object;
     if (item->kind == ITEM_LIST)
-        enter_list(item);
+        engine_choose_row(item->object, 0);
     if (options.seconds)
         log_line("focus: %s", view_name(focused));
 }
@@ -373,7 +375,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     bool moved = navigation->x || navigation->y;
     if (full_menu)
         active = item_count > 0;
-    else if (!active && moved)
+    else if (!active && moved && (in_world || !only_bars()))
         active = item_count > 0;
     else if (active && (navigation->cancel || !item_count || (in_world && (pad_state.move_x || pad_state.move_y))))
         active = false;
@@ -408,21 +410,6 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     return run_press();
 }
 
-static uint32_t find_named(uint32_t object, const char *name)
-{
-    for (uint32_t i = 0; i < view_child_count(object); i++) {
-        uint32_t child = view_child(object, i);
-        if (!child)
-            continue;
-        if (!strcmp(view_name(child), name))
-            return child;
-        uint32_t found = find_named(child, name);
-        if (found)
-            return found;
-    }
-    return 0;
-}
-
 void focus_menu_key(bool down, bool in_world)
 {
     static bool was_down;
@@ -436,7 +423,7 @@ void focus_menu_key(bool down, bool in_world)
     if (full_menu)
         return;
     for (int i = 0; i < window_count; i++) {
-        uint32_t button = find_named(windows[i], "MainMenuButton");
+        uint32_t button = view_find(windows[i], "MainMenuButton");
         if (button)
             engine_click(button);
     }

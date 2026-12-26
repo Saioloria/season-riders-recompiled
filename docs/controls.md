@@ -32,7 +32,8 @@ window at any time and is only held while the right mouse button turns the camer
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
   the rider change with left and right.
 - A new game needs a name. Without a keyboard the game calls the rider "Rider".
-- In the world the button appears on a person, a horse or a thing as soon as it is close enough.
+- In the world the button appears on a person, a horse or a thing as soon as it is close enough. On the horse it appears at
+  the saddle when the horse stands still, and gets off.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
   leaves them again.
 

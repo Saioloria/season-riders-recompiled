@@ -16,6 +16,7 @@
 #define STICK_STEP 0.55f
 #define REPEAT_FIRST 400
 #define REPEAT_NEXT 130
+#define RIDING 500
 
 typedef struct {
     const char *name;
@@ -224,6 +225,11 @@ static bool is_game_key(uint8_t key)
     return false;
 }
 
+bool pad_state_riding(void)
+{
+    return (uint32_t)(GetTickCount() - pad_state.ridden_seen) < RIDING;
+}
+
 static float curve(float value)
 {
     return value * fabsf(value);
@@ -311,7 +317,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     memset(state, 0, sizeof *state);
     if (!focused) {
         pad_state = (pad_state_t){.world_seen = pad_state.world_seen, .ridden_seen = pad_state.ridden_seen,
-                                 .in_use = pad_state.in_use};
+                                 .in_use = pad_state.in_use, .standing = pad_state.standing};
         return;
     }
     read_pad(state);
@@ -321,7 +327,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
             state->keys[functions[i].game_key] = 0x80;
     state->click = any_key(&functions[CLICK], pressed);
     state->camera = any_key(&functions[CAMERA], pressed);
-    pad_state.mount = pressed[SDL_SCANCODE_F9] || gamepad_pressed(gamepad_input("back"));
+    pad_state.mount = pressed[SDL_SCANCODE_F9];
     state->menu = pad_state.menu || any_key(&functions[MENU], pressed);
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))

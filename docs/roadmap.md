@@ -65,7 +65,7 @@ In this order, set by the owner on 2026-12-26:
 
 - [ ] Button pictures are visible in the real window ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16))
 - [ ] Questions such as accepting a quest work with a controller ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17))
-- [ ] A visit starts on the horse in the middle of the game ([#23](https://github.com/Saioloria/season-riders-recompiled/issues/23))
+- [x] A visit starts on the horse in the middle of the game ([#23](https://github.com/Saioloria/season-riders-recompiled/issues/23))
 - [ ] The right trigger sprints ([#18](https://github.com/Saioloria/season-riders-recompiled/issues/18))
 - [ ] Fullscreen works in the menu and in the game ([#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
 - [ ] Window and borderless fullscreen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4))
@@ -73,7 +73,7 @@ In this order, set by the owner on 2026-12-26:
 - [ ] Settings inside the game, with every key and button ([#20](https://github.com/Saioloria/season-riders-recompiled/issues/20))
 - [ ] Leaving the game asks to save ([#21](https://github.com/Saioloria/season-riders-recompiled/issues/21))
 - [ ] The menu key works after loading by itself ([#13](https://github.com/Saioloria/season-riders-recompiled/issues/13))
-- [ ] A game saved on the horse loads ([#14](https://github.com/Saioloria/season-riders-recompiled/issues/14))
+- [x] A game saved on the horse loads ([#14](https://github.com/Saioloria/season-riders-recompiled/issues/14))
 - [ ] Texts show pictures of keys and buttons ([#22](https://github.com/Saioloria/season-riders-recompiled/issues/22))
 - [ ] The current task and past dialogues can be seen again ([#10](https://github.com/Saioloria/season-riders-recompiled/issues/10))
 - [ ] The first start asks for original or modern controls ([#11](https://github.com/Saioloria/season-riders-recompiled/issues/11))

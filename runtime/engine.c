@@ -10,11 +10,15 @@
 #include "pad_state.h"
 #include "view.h"
 
-#define RIDING 500
 #define METHOD_MESSAGE 0x08
 #define METHOD_EVENT 0x90
 #define EVENT_BUTTON_CLICK 0x2914
 #define MESSAGE_ENTER_TRANSPORT 0x44B7
+#define MESSAGE_ROW_COUNT 0x2E12
+#define MESSAGE_CHOOSE_ROW 0x2E15
+#define EVENT_ROW_CHOSEN 0x2E11
+#define LIST_OWNER 0x240
+#define LIST_SELECTED 0x434
 
 static char queued[256];
 static request_t queued_request;
@@ -52,6 +56,8 @@ uint32_t engine_message(uint32_t object, uint32_t message, uint32_t first, uint3
 bool engine_event(const char *path, uint32_t event)
 {
     uint32_t object = engine_find(path);
+    if (!object && !strchr(path, '/'))
+        object = view_find(MEM32(engine_info.engine_object), path);
     if (object)
         call_method(object, METHOD_EVENT, event, 0, 0);
     return object != 0;
@@ -60,6 +66,20 @@ bool engine_event(const char *path, uint32_t event)
 void engine_click(uint32_t object)
 {
     call_method(object, METHOD_EVENT, EVENT_BUTTON_CLICK, 0, 0);
+}
+
+bool engine_choose_row(uint32_t list, uint32_t row)
+{
+    uint32_t owner = MEM32(list + LIST_OWNER), size[2] = {0, 0}, choice[3] = {0, row, 1};
+    if (!owner)
+        return false;
+    engine_message(owner, MESSAGE_ROW_COUNT, (uint32_t)(uintptr_t)size, 0);
+    if (row >= size[0])
+        return false;
+    engine_message(owner, MESSAGE_CHOOSE_ROW, (uint32_t)(uintptr_t)choice, list);
+    MEM32(list + LIST_SELECTED) = row;
+    call_method(list, METHOD_EVENT, EVENT_ROW_CHOSEN, owner, 0);
+    return true;
 }
 
 void engine_queue(request_t request, const char *path)
@@ -81,7 +101,7 @@ static void ride_when_asked(void)
 {
     static bool was_down;
     bool down = pad_state.mount;
-    if (down && !was_down && GetTickCount() - pad_state.ridden_seen > RIDING)
+    if (down && !was_down && !pad_state_riding())
         engine_queue(REQUEST_MOUNT, "");
     was_down = down;
 }

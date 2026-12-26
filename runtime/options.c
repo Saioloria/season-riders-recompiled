@@ -22,12 +22,13 @@ static bool take_path(const char *text, char *out)
 
 void options_usage(void)
 {
-    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--original] [--ride] [--log FILE]\n"
+    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--original] [--load] [--ride] [--log FILE]\n"
           "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--verify] [--frame-rate N]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window\n"
-          "  --ride      F9 or the back button of a controller sits on the horse, to try riding\n"
+          "  --load      load the first saved game by itself\n"
+          "  --ride      F9 sits on the horse, to try riding. With --load it happens by itself\n"
           "  --original  use the game's own code instead of our faster versions\n"
           "  --log       write the log to a file\n"
           "  --seconds   test run on a hidden desktop: no sound, no real mouse or keyboard, stops after N seconds\n"
@@ -68,6 +69,8 @@ bool options_parse(int argc, char **argv)
             options.windowed = true;
         } else if (!strcmp(name, "--original")) {
             options.original = true;
+        } else if (!strcmp(name, "--load")) {
+            options.load = true;
         } else if (!strcmp(name, "--ride")) {
             options.ride = true;
         } else if (!strcmp(name, "--verify")) {

@@ -19,14 +19,15 @@ exception, and only when the owner has asked for it.
 Start it in the background, it waits until the window is closed:
 
 ```
-.venv\Scripts\python tools\visit.py --ride
+.venv\Scripts\python tools\visit.py --load --ride
 ```
 
 | Option | What |
 |---|---|
 | none | continues with the saved games of the last visit |
-| `--ride` | F9 or the small left button of the controller sits the rider on the horse, wherever it is |
-| `--saves FOLDER --fresh` | throws the last visit away and starts with a copy of these saved games. Ask first if the owner played there |
+| `--load` | loads the first saved game by itself, so nobody has to walk through the menu |
+| `--ride` | sits the rider on the horse after `--load`. F9 does it again |
+| `--saves FOLDER --fresh` | throws the last visit away and starts with a copy of these saved games. Ask first if the owner played there. `build/handover/riding` has the quests for riding done, `docs/development.md` says how to make it again |
 | `--original` | the game without our changes |
 
 Check that the process runs and responds. Then tell the owner in a few lines: what to click to get there, the keys and

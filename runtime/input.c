@@ -16,6 +16,7 @@
 #include "log.h"
 #include "options.h"
 #include "pointer.h"
+#include "start.h"
 #include "vtable.h"
 
 static HRESULT(WINAPI *real_create_device)(IDirectInput8A *, REFGUID, IDirectInputDevice8A **, IUnknown *);
@@ -67,6 +68,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)
         ((BYTE *)data)[i] |= controls.keys[i];
+    start_update(controls.in_world);
     focus_menu_key(controls.menu, controls.in_world);
     bool chosen = focus_update(&controls.navigation, controls.in_world);
     chosen |= controls.pad_click && !controls.in_world && !focus_active();

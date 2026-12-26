@@ -105,8 +105,8 @@ void hook_action_value(void)
 {
     uint32_t action = MEM32(g_esp + 8);
     lifted_action_value();
+    pad_state.world_seen = GetTickCount();
     if (!options.original) {
-        pad_state.world_seen = GetTickCount();
         if (action == ACTION_CAMERA_ON)
             pointer_camera(X87_ST[0] != 0.0);
         if (pad_state.in_use && (action == ACTION_CAMERA_X || action == ACTION_CAMERA_Y))
@@ -220,6 +220,7 @@ void hook_horse_input(void)
     LARGE_INTEGER now;
     uint32_t horse = g_ecx;
     pad_state.ridden_seen = GetTickCount();
+    pad_state.standing = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
     if (options.original) {
         lifted_horse_input();
         return;
