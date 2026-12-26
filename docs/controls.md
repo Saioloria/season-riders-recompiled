@@ -6,7 +6,7 @@ plugged in while the game runs.
 | Function | In `controls.ini` | Keyboard and mouse | Controller |
 |---|---|---|---|
 | Walk and ride | `forward`, `back`, `left`, `right`, second keys `forward_2` to `right_2` | W, S, A, D or the arrow keys | left stick, without steps from walking to a gallop |
-| Sprint on foot | `sprint` | Left Shift | left trigger |
+| Sprint on foot | `sprint` | Left Shift | right trigger |
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | right button: B, Circle or A |
 | Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
 | Turn the camera | `camera` | right mouse button and mouse | right stick |

@@ -45,7 +45,7 @@ static function_t functions[FUNCTIONS] = {
     {"left_2", 0xCB, "Left", "", {0}, {0}},       {"right_2", 0xCD, "Right", "", {0}, {0}},
     {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},   {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
     {"menu", 0x01, "Escape", "start", {0}, {0}},  {"click", 0, "", "south", {0}, {0}},
-    {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "left_trigger", {0}, {0}},
+    {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "right_trigger", {0}, {0}},
     {"cancel", 0, "", "east", {0}, {0}},
 };
 

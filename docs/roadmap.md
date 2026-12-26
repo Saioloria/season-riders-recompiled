@@ -66,7 +66,7 @@ In this order, set by the owner on 2026-12-26:
 - [ ] Button pictures are visible in the real window ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16))
 - [ ] Questions such as accepting a quest work with a controller ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17))
 - [x] A visit starts on the horse in the middle of the game ([#23](https://github.com/Saioloria/season-riders-recompiled/issues/23))
-- [ ] The right trigger sprints ([#18](https://github.com/Saioloria/season-riders-recompiled/issues/18))
+- [x] The right trigger sprints ([#18](https://github.com/Saioloria/season-riders-recompiled/issues/18))
 - [ ] Fullscreen works in the menu and in the game ([#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
 - [ ] Window and borderless fullscreen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4))
 - [ ] Everything can be reached with a controller: bottom row, map, inventory, equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
