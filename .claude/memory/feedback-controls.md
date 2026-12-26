@@ -1,0 +1,21 @@
+---
+name: feedback-controls
+description: How the owner wants the game to play with controller and keyboard, decided on 2026-12-26
+metadata:
+  type: feedback
+---
+
+- A controller is hooked into the game's own functions. Translating it to keys was built first and turned down.
+- B jumps, the right trigger brakes, only the right stick turns the camera.
+- The pointer is not moved with a controller. Menus are walked through entry by entry, as in a console game, and the button
+  to press stands next to the chosen entry. The pointer is not visible meanwhile.
+- The controller is recognised by itself, and its own button pictures appear. Keys get pictures too wherever the game names
+  them in a text.
+- Walking stays walking. Sprinting has a key of its own.
+- The camera never moves by itself on foot and can be turned while walking.
+- The mouse is never trapped in the window.
+
+**Why:** the owner tried the first versions and found them annoying to play. The game should feel like one made for a
+controller.
+**How to apply:** modern behaviour is the default, `--original` brings the old one back. New controls are tried by the owner
+with the skill `visit` before they count as done.

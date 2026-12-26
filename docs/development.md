@@ -107,6 +107,16 @@ with Cancel and stops after N seconds. Without a hidden desktop it does not star
 and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
+### Try something in a window
+
+```powershell
+.venv\Scripts\python tools\visit.py --ride
+```
+
+This opens the release build in a visible window, with sound and real input, and shows the log when it is closed. Saved
+games stay in `build/visit/user/` for the next visit. `--ride` sits the rider on the horse, `--saves FOLDER --fresh` starts
+with a copy of other saved games.
+
 ### Our own versions of functions
 
 `hooks` in the engine's config names functions of the game that we replace. `make lift` builds the replacement in and keeps

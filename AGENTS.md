@@ -79,6 +79,7 @@ Planned. Create a folder when its first file exists.
 | `patches/pcrecomp/`, `patches/sdl/` | our fixes to pcrecomp and SDL3 | yes |
 | `cmake/` | downloads of libraries and patches | yes |
 | `docs/` | architecture, development, game notes, roadmap | yes |
+| `.claude/memory/`, `.claude/skills/` | decisions of the owner and our own skills for Claude Code | yes |
 | `pcrecomp/` | submodule, pinned to `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | submodule |
 
 ## Engineering rules
@@ -114,8 +115,9 @@ suspect rounding or the time step first.
 - Changes to runtime behaviour: `make smoke`, which runs both executable forms.
 - Never start the game on the owner's visible desktop and never touch their mouse, keyboard or sound. Every run by an
   agent is a test run with `--seconds`: it uses a hidden desktop, simulated input and no sound, and it stops if there is
-  no hidden desktop. Only the owner starts the visible game. Every other SDL program runs with `SDL_VIDEO_DRIVER=dummy`
-  and `SDL_AUDIO_DRIVER=dummy` set before it starts.
+  no hidden desktop. Only the owner starts the visible game, or an agent whom the owner has just asked for it, with
+  `tools/visit.py`. Every other SDL program runs with `SDL_VIDEO_DRIVER=dummy` and `SDL_AUDIO_DRIVER=dummy` set before it
+  starts.
 - Tests use a scratch user folder, never real saved games. Do not test while a build is running.
 - Report what was tested and what was not, including which game and which executable form.
 
