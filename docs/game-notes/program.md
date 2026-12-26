@@ -121,6 +121,9 @@ bytes, then for each word two numbers, the length of its key, the key, the lengt
 A hidden object does not follow when its window changes its size, and stays out of place when it is shown again. So
 everything hidden is shown for the moment of the change.
 
+Bit `0x20` at `+0x6C` of an object only says that its place has been calculated. Whether a view can be used is the answer to
+message `0x2711`.
+
 Scripts are plain text. `0x00428560` runs one for an object and writes into the text while it does, so the text must not be
 a constant. The game saves with the script function `SaveHack` of `/Mission`, also from the main menu.
 

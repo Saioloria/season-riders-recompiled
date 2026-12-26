@@ -19,7 +19,6 @@
 #define SCRIPT_TEXT 0x1C
 #define EVENT_CLICK 0x2914
 #define FLAG_ACTIVE 0x0001
-#define FLAG_ENABLED 0x0020
 #define FLAG_VISIBLE 0x2000
 #define METHOD_MATRIX 0x6C
 #define METHOD_TEXT_LENGTH 0x1AC
@@ -47,6 +46,7 @@
 #define MENUS 16
 #define MENU_PARTS 24
 #define FULL_WIDTH 1000.0f
+#define MESSAGE_IS_ENABLED 0x2711
 #define MESSAGE_IS_STARTED 0x156
 #define METHOD_MESSAGE 0x08
 #define CURSOR_OBJECT 0x84
@@ -98,9 +98,19 @@ bool view_visible(uint32_t object)
     return (MEM32(object + OBJECT_FLAGS) & FLAG_VISIBLE) != 0;
 }
 
+static bool ask(uint32_t object, uint32_t message)
+{
+    uint32_t answer = 0, arguments[3] = {message, (uint32_t)(uintptr_t)&answer, 0};
+    mach_enter();
+    g_ecx = object;
+    native32_call_guest(MEM32(MEM32(object) + METHOD_MESSAGE), 3, arguments);
+    mach_leave();
+    return answer != 0;
+}
+
 bool view_enabled(uint32_t object)
 {
-    return (MEM32(object + OBJECT_FLAGS) & FLAG_ENABLED) != 0;
+    return ask(object, MESSAGE_IS_ENABLED);
 }
 
 static void call(uint32_t object, uint32_t method)
@@ -237,27 +247,13 @@ void view_fit_windows(uint32_t object, float width, float height)
 
 bool view_is_started(uint32_t window)
 {
-    uint32_t started = 0, arguments[3] = {MESSAGE_IS_STARTED, (uint32_t)(uintptr_t)&started, 0};
-    mach_enter();
-    g_ecx = window;
-    native32_call_guest(MEM32(MEM32(window) + METHOD_MESSAGE), 3, arguments);
-    mach_leave();
-    return started != 0;
+    return ask(window, MESSAGE_IS_STARTED);
 }
 
 static void move_if_needed(uint32_t object, float x, float y)
 {
     if (fabsf(place_of(object, 0) - x) > 0.5f || fabsf(place_of(object, 1) - y) > 0.5f)
         view_move(object, x, y);
-}
-
-void view_show(uint32_t object, bool shown)
-{
-    uint32_t flags = FLAG_ACTIVE | FLAG_ENABLED | FLAG_VISIBLE;
-    if (shown)
-        MEM32(object + OBJECT_FLAGS) |= flags;
-    else
-        MEM32(object + OBJECT_FLAGS) &= ~flags;
 }
 
 void view_place_part(uint32_t part, float x, float y, float width, float height)

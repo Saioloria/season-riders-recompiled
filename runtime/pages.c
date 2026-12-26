@@ -13,13 +13,16 @@
 #define MESSAGE_START 0x13F
 #define MESSAGE_STOP 0x140
 #define MAP 5
-#define PAGES 6
+#define PAGES 10
 #define GAP 12.0f
 #define SCREEN_HEIGHT 768.0f
 #define LOWEST 0.42f
 #define NONE (-1)
 #define SETTLE 150
 #define OPENING 1500
+#define CLOSING 1000
+#define LOOK 200
+#define READY 700
 
 static const char *const names[PAGES][PAGE_WINDOWS] = {
     {"global/CharacterSheet", "global/InventoryWindow"},
@@ -28,10 +31,14 @@ static const char *const names[PAGES][PAGE_WINDOWS] = {
     {"global/MedalWindow", NULL},
     {"global/HelpWindow", NULL},
     {"global/MapWindow", NULL},
+    {"global/JorvikShopWindow", "global/InventoryWindow"},
+    {"global/FirgroveShopWindow", "global/InventoryWindow"},
+    {"global/HillcrestShopWindow", "global/InventoryWindow"},
+    {"global/ValedaleShopWindow", "global/InventoryWindow"},
 };
 
 static int page = NONE, last_page;
-static DWORD opened;
+static DWORD opened, closed;
 static bool seen, was_started;
 
 static uint32_t window_of(int number, int place)
@@ -91,7 +98,7 @@ static void open_page(int number)
     page = number;
     opened = GetTickCount();
     seen = was_started = false;
-    if (number != MAP)
+    if (number < MAP)
         last_page = number;
     send(number, MESSAGE_START);
     arrange();
@@ -104,6 +111,7 @@ void pages_close(void)
     if (page != NONE)
         send(page, MESSAGE_STOP);
     page = NONE;
+    closed = GetTickCount();
 }
 
 static void turn(int step)
@@ -111,6 +119,24 @@ static void turn(int step)
     int next = (page + step + MAP) % MAP;
     pages_close();
     open_page(next);
+}
+
+static void take_over(void)
+{
+    static DWORD last, since;
+    static int found = NONE;
+    DWORD now = GetTickCount();
+    if (!pad_state.in_use || now - closed < CLOSING || now - last < LOOK)
+        return;
+    last = now;
+    int open = PAGES - 1;
+    while (open != NONE && !is_started(window_of(open, 0)))
+        open--;
+    if (open != found)
+        since = now;
+    found = open;
+    if (open != NONE && now - since >= READY)
+        open_page(open);
 }
 
 void pages_update(const page_buttons_t *buttons, bool in_world)
@@ -129,12 +155,14 @@ void pages_update(const page_buttons_t *buttons, bool in_world)
     }
     if (!in_world || (page == NONE && focus_fills_screen()))
         return;
+    if (page == NONE)
+        take_over();
     if (map || windows) {
         bool same = page != NONE && (page == MAP) == map;
         pages_close();
         if (!same)
             open_page(map ? MAP : last_page);
-    } else if (page != NONE && page != MAP && previous != next) {
+    } else if (pages_can_turn() && previous != next) {
         turn(next ? 1 : -1);
     }
 }
@@ -151,7 +179,7 @@ bool pages_settled(void)
 
 bool pages_can_turn(void)
 {
-    return page != NONE && page != MAP;
+    return page != NONE && page < MAP;
 }
 
 bool pages_with_items(void)

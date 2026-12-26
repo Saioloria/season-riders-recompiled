@@ -41,6 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
   thrown away
 - The quest window shows whole dialogues again, also of completed quests
 - Tutorials show pictures of the keys that are set or of the controller's buttons instead of naming keys
+- Shops, tutorials and messages of the phone with a controller
 - The first start asks for original or modern controls
 - Settings in the main menu: original or modern controls, speed and direction of the camera, vibration, fullscreen, volume of
   music and effects, and every key and button. In all seven languages

@@ -22,6 +22,7 @@
 #include "view.h"
 
 #define ITEMS 160
+#define CALM 400
 #define WINDOWS 24
 #define WINDOW_DEPTH 4
 #define SCREEN_HEIGHT 768.0f
@@ -57,7 +58,8 @@ typedef struct {
 static item_t items[ITEMS];
 static uint32_t windows[WINDOWS];
 static int item_count, window_count;
-static bool full_menu, on_page, active, chosen_by_player;
+static bool full_menu, on_page, active, chosen_by_player, covered;
+static uint32_t place_on_page;
 static uint32_t focused;
 static int row;
 static float scale = 1.0f;
@@ -176,7 +178,7 @@ static void collect(void)
 {
     RECT client = {0};
     window_count = item_count = 0;
-    on_page = false;
+    on_page = covered = false;
     if (!engine_info.engine_object || !MEM32(engine_info.engine_object))
         return;
     uint32_t modal = engine_info.modal_window ? MEM32(engine_info.modal_window) : 0;
@@ -191,7 +193,8 @@ static void collect(void)
     if (page && !pages_settled())
         return;
     for (int i = 0; i < window_count; i++)
-        full_menu |= is_full(windows[i]);
+        covered |= is_full(windows[i]);
+    full_menu |= covered;
     GetClientRect(pointer_window(), &client);
     scale = client.bottom ? (float)client.bottom / SCREEN_HEIGHT : 1.0f;
     for (int i = 0; i < window_count; i++)
@@ -312,6 +315,19 @@ static const item_t *way_back(void)
         if (is_way_back(&items[i]))
             return &items[i];
     return NULL;
+}
+
+static const item_t *only_button(void)
+{
+    const item_t *only = NULL;
+    for (int i = 0; i < item_count; i++) {
+        if (!strcmp(view_name(items[i].window), "GameUI"))
+            continue;
+        if (only || items[i].kind != ITEM_BUTTON)
+            return NULL;
+        only = &items[i];
+    }
+    return only;
 }
 
 static const item_t *way_on(const item_t *list)
@@ -469,7 +485,7 @@ static void show_prompts(const item_t *item)
     if (item->kind == ITEM_LIST)
         prompts_add(click, right + size * 0.6f, on_page ? row_place(item) : y, size * 0.8f);
     else if (item->kind == ITEM_DIALOG)
-        prompts_add(click, right - size * 0.7f, bottom - size * 0.7f, size);
+        prompts_add(click, right - size * 0.6f, bottom + size * 0.1f, size);
     else if (item->kind == ITEM_SELECTOR)
         prompts_add("dpad_horizontal", right + size * 0.6f, y, size);
     else if (item->kind == ITEM_SLOT)
@@ -593,6 +609,33 @@ static bool run_press(void)
     return press.frame >= 5 && press.frame < 8;
 }
 
+static uint32_t find_sign(void)
+{
+    uint32_t signs = engine_find("global/TutorialView"), phone = engine_find("global/GameUI/GUIView/Phone");
+    if (phone && view_active(phone) && view_visible(phone))
+        return phone;
+    for (uint32_t i = 0; signs && i < view_child_count(signs); i++) {
+        uint32_t sign = view_child(signs, i);
+        if (sign && view_is_view(sign) && view_active(sign) && view_visible(sign) && view_enabled(sign))
+            return sign;
+    }
+    return 0;
+}
+
+static bool use_sign(const navigation_t *navigation)
+{
+    uint32_t sign = find_sign();
+    if (!sign)
+        return false;
+    rect_t area = inner_area(sign, VIEW_AREA);
+    float size = ICON_SIZE * scale;
+    prompts_add("dpad_down", area.x + area.width / 2.0f, area.y - size * 0.6f, size * 1.2f);
+    if (navigation->y <= 0)
+        return false;
+    engine_click(sign);
+    return true;
+}
+
 static void use_quest_log(bool pressed)
 {
     uint32_t button = quest_log_button();
@@ -604,7 +647,7 @@ static void use_quest_log(bool pressed)
     if (!pressed)
         return;
     engine_click(button);
-    focused = 0;
+    focused = place_on_page = 0;
     chosen_by_player = false;
 }
 
@@ -620,8 +663,11 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     bool was_full = full_menu;
     collect();
     type_letter();
-    if (was_full && !full_menu)
+    static DWORD left_menu;
+    if (was_full && !full_menu) {
         active = false;
+        left_menu = GetTickCount();
+    }
     bool moved = navigation->x || navigation->y;
     if (on_page && navigation->cancel && !press.frame) {
         const item_t *source = find(carried_from());
@@ -634,6 +680,10 @@ bool focus_update(const navigation_t *navigation, bool in_world)
             return false;
         }
     }
+    if (navigation->cancel && !on_page && !press.frame && !letters_open() && only_button()) {
+        press_item(only_button());
+        return run_press();
+    }
     if (settings_menu_open())
         show_bound_buttons();
     if (on_page) {
@@ -643,7 +693,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     }
     if (full_menu)
         active = item_count > 0;
-    else if (!active && moved && (in_world || !only_bars()))
+    else if (!active && moved && !(in_world && navigation->y > 0 && find_sign()) && (in_world || !only_bars()))
         active = item_count > 0;
     else if (active && (navigation->cancel || !item_count || (in_world && (pad_state.move_x || pad_state.move_y))))
         active = false;
@@ -661,16 +711,19 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     navigation = &rest;
     if (!active) {
         focused = 0;
-        if (in_world && !on_page)
-            return interact_update(navigation->confirm);
+        press.frame = 0;
+        if (in_world && !on_page && !covered)
+            return !use_sign(navigation) &&
+                   interact_update(navigation->confirm && GetTickCount() - left_menu > CALM);
         interact_stop();
         return false;
     }
     interact_stop();
     const item_t *item = find(focused);
-    if (!item || (!chosen_by_player && first()->object != focused)) {
+    const item_t *start = on_page && find(place_on_page) ? find(place_on_page) : first();
+    if (!item || (!chosen_by_player && start->object != focused)) {
         moved = moved && item;
-        item = first();
+        item = start;
         chosen_by_player = false;
         choose(item);
     }
@@ -688,6 +741,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         if (item && !press.frame)
             pointer_aim(item->area.x + item->area.width / 2, item->area.y + item->area.height / 2);
     }
+    if (item && on_page)
+        place_on_page = item->object;
     if (item)
         show_prompts(item);
     return run_press();

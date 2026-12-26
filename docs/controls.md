@@ -46,6 +46,10 @@ window at any time and is only held while the right mouse button turns the camer
   away. On the horse it appears at the saddle when the horse stands still, and gets off.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
   leaves them again.
+- A green sign for a new tutorial or a ringing phone has the lower arm of the directional pad next to it. Pressing down
+  opens it at once.
+- A window with nothing but OK can be closed with the right button too. For a moment after a window has closed the bottom
+  button does nothing, so that pressing through a dialogue does not end on the horse.
 
 ## Windows with a controller
 
@@ -58,6 +62,9 @@ window at any time and is only held while the right mouse button turns the camer
 - To use a thing, take it and close the windows with the top button. The button then appears where the thing fits, such as
   at the horse's mouth for an apple.
 - Before a thing is thrown away the game asks, and the answer begins at No.
+- A shop opens with the bag next to it. Take a thing in the shop and put it into the bag to buy it, or put a thing from the
+  bag onto the $ to sell it. The game asks before both.
+- Windows that were opened with the mouse are taken over by the controller when it is used.
 - The right stick scrolls long texts of quests and of the help.
 
 ## Keys and buttons in texts

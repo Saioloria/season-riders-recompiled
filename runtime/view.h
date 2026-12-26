@@ -44,7 +44,6 @@ cursor_hit_t view_cursor_hit(void);
 void view_place(uint32_t object, float *place);
 void view_move(uint32_t object, float x, float y);
 bool view_is_started(uint32_t window);
-void view_show(uint32_t object, bool shown);
 void view_place_part(uint32_t part, float x, float y, float width, float height);
 void view_remove_click(uint32_t object, uint32_t pattern);
 uint32_t view_click_script(uint32_t object);
