@@ -1,0 +1,151 @@
+#include "gamepad.h"
+
+#include <SDL3/SDL.h>
+#include <string.h>
+
+#include "log.h"
+
+#define PADS 8
+#define AXIS_PRESSED 0.4f
+#define DEAD_ZONE 0.15f
+
+typedef struct {
+    const char *name;
+    int button;
+    int axis;
+    int sign;
+} input_t;
+
+bool gamepad_vibration = true;
+
+static const input_t inputs[] = {
+    {"", 0, 0, 0},
+    {"south", SDL_GAMEPAD_BUTTON_SOUTH, 0, 0},
+    {"east", SDL_GAMEPAD_BUTTON_EAST, 0, 0},
+    {"west", SDL_GAMEPAD_BUTTON_WEST, 0, 0},
+    {"north", SDL_GAMEPAD_BUTTON_NORTH, 0, 0},
+    {"back", SDL_GAMEPAD_BUTTON_BACK, 0, 0},
+    {"start", SDL_GAMEPAD_BUTTON_START, 0, 0},
+    {"left_stick", SDL_GAMEPAD_BUTTON_LEFT_STICK, 0, 0},
+    {"right_stick", SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0, 0},
+    {"left_shoulder", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0, 0},
+    {"right_shoulder", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0, 0},
+    {"dpad_up", SDL_GAMEPAD_BUTTON_DPAD_UP, 0, 0},
+    {"dpad_down", SDL_GAMEPAD_BUTTON_DPAD_DOWN, 0, 0},
+    {"dpad_left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, 0, 0},
+    {"dpad_right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 0, 0},
+    {"touchpad", SDL_GAMEPAD_BUTTON_TOUCHPAD, 0, 0},
+    {"left_trigger", 0, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1},
+    {"right_trigger", 0, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1},
+    {"left_stick_up", 0, SDL_GAMEPAD_AXIS_LEFTY, -1},
+    {"left_stick_down", 0, SDL_GAMEPAD_AXIS_LEFTY, 1},
+    {"left_stick_left", 0, SDL_GAMEPAD_AXIS_LEFTX, -1},
+    {"left_stick_right", 0, SDL_GAMEPAD_AXIS_LEFTX, 1},
+};
+
+static SDL_Gamepad *pads[PADS];
+static bool started;
+
+static void open_pads(void)
+{
+    int count = 0;
+    SDL_JoystickID *ids = SDL_GetGamepads(&count);
+    for (int i = 0; ids && i < count; i++) {
+        int free_slot = -1;
+        if (SDL_GetGamepadFromID(ids[i]))
+            continue;
+        for (int k = PADS - 1; k >= 0; k--)
+            if (!pads[k])
+                free_slot = k;
+        if (free_slot < 0)
+            break;
+        pads[free_slot] = SDL_OpenGamepad(ids[i]);
+        if (pads[free_slot])
+            log_line("controller: %s, type %s", SDL_GetGamepadName(pads[free_slot]),
+                     SDL_GetGamepadStringForType(SDL_GetGamepadType(pads[free_slot])));
+        else
+            log_line("controller does not open: %s", SDL_GetError());
+    }
+    SDL_free(ids);
+}
+
+void gamepad_start(void)
+{
+    SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
+    started = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+    if (!started)
+        log_line("no controllers: %s", SDL_GetError());
+}
+
+void gamepad_update(void)
+{
+    SDL_Event events[32];
+    int count;
+    if (!started)
+        return;
+    SDL_UpdateGamepads();
+    do {
+        count = SDL_PeepEvents(events, SDL_arraysize(events), SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    } while (count == SDL_arraysize(events));
+    for (int i = 0; i < PADS; i++) {
+        if (pads[i] && !SDL_GamepadConnected(pads[i])) {
+            log_line("controller unplugged");
+            SDL_CloseGamepad(pads[i]);
+            pads[i] = NULL;
+        }
+    }
+    open_pads();
+}
+
+int gamepad_input(const char *name)
+{
+    for (int i = 1; i < (int)SDL_arraysize(inputs); i++)
+        if (!strcmp(name, inputs[i].name))
+            return i;
+    return 0;
+}
+
+static float axis(SDL_Gamepad *pad, int number)
+{
+    return SDL_clamp((float)SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)number) / 32767.0f, -1.0f, 1.0f);
+}
+
+bool gamepad_pressed(int input)
+{
+    const input_t *entry = &inputs[input];
+    for (int i = 0; i < PADS; i++) {
+        if (!pads[i])
+            continue;
+        if (entry->sign ? axis(pads[i], entry->axis) * (float)entry->sign > AXIS_PRESSED
+                        : SDL_GetGamepadButton(pads[i], (SDL_GamepadButton)entry->button))
+            return true;
+    }
+    return false;
+}
+
+void gamepad_right_stick(float *x, float *y)
+{
+    *x = *y = 0.0f;
+    for (int i = 0; i < PADS; i++) {
+        if (!pads[i])
+            continue;
+        float dx = axis(pads[i], SDL_GAMEPAD_AXIS_RIGHTX), dy = axis(pads[i], SDL_GAMEPAD_AXIS_RIGHTY);
+        float length = SDL_sqrtf(dx * dx + dy * dy);
+        if (length <= DEAD_ZONE)
+            continue;
+        float scale = SDL_min((length - DEAD_ZONE) / (1.0f - DEAD_ZONE), 1.0f) / length;
+        *x = dx * scale;
+        *y = dy * scale;
+        return;
+    }
+}
+
+void gamepad_vibrate(float low, float high, unsigned milliseconds)
+{
+    if (!gamepad_vibration)
+        return;
+    for (int i = 0; i < PADS; i++)
+        if (pads[i])
+            SDL_RumbleGamepad(pads[i], (Uint16)(low * 65535.0f), (Uint16)(high * 65535.0f), milliseconds);
+}

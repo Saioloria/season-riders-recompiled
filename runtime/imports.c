@@ -118,6 +118,8 @@ void imports_install(void)
     redirect("MessageBoxA", (FARPROC)message_box);
     redirect("ShellExecuteA", (FARPROC)shell_execute);
     redirect("SetUnhandledExceptionFilter", (FARPROC)set_exception_filter);
+    redirect("GetCursorPos", (FARPROC)input_cursor);
+    redirect("SetCursorPos", (FARPROC)input_set_cursor);
     redirect("DirectInput8Create", (FARPROC)input_create);
     redirect("DirectSoundCreate8", (FARPROC)sound_create);
     redirect("Direct3DCreate9", (FARPROC)direct3d_create);

@@ -48,10 +48,14 @@ milestone becomes a version.
 
 Decided by the owner: this comes before the rest of M5.
 
-- [ ] Keyboard and mouse come from SDL3 instead of DirectInput
-- [ ] Controllers of the Xbox, the PlayStation 4 and 5 and the Switch, on Windows, macOS and Linux
-- [ ] Every key and button can be changed
-- [ ] Button pictures of the device in use, only where the game shows keys itself
+- [x] The keyboard comes from SDL3 instead of DirectInput
+- [ ] The mouse comes from SDL3 instead of Windows
+- [x] Controllers through SDL3, tested with a simulated one
+- [ ] Tested with real controllers of the Xbox, the PlayStation 4 and 5 and the Switch
+- [x] Every key and every button of a controller can be changed in `controls.ini`
+- [ ] The mouse buttons can be changed too, and everything in the launcher
+- [ ] Button pictures of the device in use, only where the game shows pictures of keys itself. Autumn seems to have none, it
+  names its keys in texts. Winter, Spring and Summer have not been checked
 - [ ] Vibration where it fits
 - [ ] Sound goes through SDL3 instead of DirectSound
 

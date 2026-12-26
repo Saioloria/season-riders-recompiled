@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `tools/check_lift.py` compares translated functions with an emulated x86 CPU
 - Autumn starts with both forms of the executable. A new game can be started, and the rider walks and jumps in the first
   village, with mouse, keyboard and sound
+- Controllers of the Xbox, the PlayStation 4 and 5 and the Switch through SDL3. Every key and button can be changed in
+  `controls.ini`
 - Faster character animation of our own. `--original` switches back to the game's code
 - `make smoke` starts the game on a hidden desktop, without sound or real input, and checks the log
 - SDL3 3.4.22 as the platform layer, downloaded and built by CMake. pcrecomp's SDL2 code for Windows games is patched to

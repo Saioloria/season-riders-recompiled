@@ -1,0 +1,15 @@
+#ifndef SR_GAMEPAD_H
+#define SR_GAMEPAD_H
+
+#include <stdbool.h>
+
+extern bool gamepad_vibration;
+
+void gamepad_start(void);
+void gamepad_update(void);
+int gamepad_input(const char *name);
+bool gamepad_pressed(int input);
+void gamepad_right_stick(float *x, float *y);
+void gamepad_vibrate(float low, float high, unsigned milliseconds);
+
+#endif

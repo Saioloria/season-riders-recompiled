@@ -48,8 +48,10 @@ resources, so the test run creates those as dynamic ones. The visible game uses 
 
 - The mouse comes from Windows: the game reads how far the pointer moved, puts it back to the same place in the window and
   moves its own pointer. The buttons and the wheel come as window messages, text as `WM_CHAR`.
-- The keyboard comes from DirectInput 8, read as a whole each frame. The keys are W, A, S, D to walk and the space bar to
-  jump. The arrow keys do nothing.
+- The game reads the whole keyboard from DirectInput 8 once a frame (`0x00411834`). `0x004123E0` onwards fills a table with
+  two keys for each action. W, A, S, D and the space bar work on foot, the arrow keys only on the horse.
+- The same code can read joysticks, up to eight axes and 32 buttons each, but nothing has been found that opens one. We do
+  not use it: `runtime/controls.c` turns every device into the keys the game expects, so it works for all engine builds.
 - The right mouse button turns the camera quickly. Everything is in the game's own help, `Data\Help.mht`.
 
 ## Graphics and sound

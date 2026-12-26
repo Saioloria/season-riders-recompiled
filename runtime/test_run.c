@@ -9,7 +9,6 @@
 #include "hooks.h"
 #include "input.h"
 #include "log.h"
-#include "native32.h"
 #include "options.h"
 #include "profile.h"
 #include "sound.h"
@@ -31,7 +30,7 @@ static HANDLE game_thread;
 
 static bool is_command(const char *name)
 {
-    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile"};
+    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -112,9 +111,9 @@ static void take_picture(const char *name)
 
 static void move_cursor(int x, int y)
 {
-    native32_input_mouse(-FAR_AWAY, -FAR_AWAY, 0);
+    input_test_mouse(-FAR_AWAY, -FAR_AWAY);
     wait_frames(2);
-    native32_input_mouse(x, y, 0);
+    input_test_mouse(x, y);
     wait_frames(2);
 }
 
@@ -132,7 +131,7 @@ static void run_step(const step_t *step)
     if (!strcmp(command, "move")) {
         move_cursor(value, step->values[1]);
     } else if (!strcmp(command, "drag")) {
-        native32_input_mouse(value, step->values[1], 0);
+        input_test_mouse(value, step->values[1]);
     } else if (!strcmp(command, "click")) {
         button(true, value != 0);
         button(false, value != 0);
@@ -149,6 +148,17 @@ static void run_step(const step_t *step)
             PostMessageA(game_window(), WM_CHAR, (WPARAM)(unsigned char)*c, 0);
             wait_frames(3);
         }
+    } else if (!strcmp(command, "pad")) {
+        char name[32] = "";
+        float amount = 0.0f;
+        sscanf_s(step->text, "%31s %f", name, (unsigned)sizeof name, &amount);
+        if (!input_test_pad(name, amount))
+            log_line("unknown button or axis: %s", name);
+    } else if (!strcmp(command, "window_key")) {
+        LPARAM scan = (LPARAM)MapVirtualKeyA((UINT)value, MAPVK_VK_TO_VSC) << 16 | 1;
+        PostMessageA(game_window(), WM_KEYDOWN, (WPARAM)value, scan);
+        Sleep(step->values[1] ? (DWORD)step->values[1] : 100);
+        PostMessageA(game_window(), WM_KEYUP, (WPARAM)value, scan | 0xC0000000);
     } else if (!strcmp(command, "profile")) {
         profile_report();
         if (strcmp(step->text, "stop"))

@@ -1,4 +1,5 @@
 import argparse
+import os
 import shutil
 import struct
 import subprocess
@@ -51,8 +52,10 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
     if disc:
         command += ["--disc", source]
     command += extra
+    environment = {name: value for name, value in os.environ.items() if not name.startswith("SDL_")}
     try:
-        code = subprocess.run([str(part) for part in command], capture_output=True, timeout=seconds + 60).returncode
+        code = subprocess.run([str(part) for part in command], capture_output=True, timeout=seconds + 60,
+                              env=environment).returncode
     except subprocess.TimeoutExpired:
         code = None
     log = folder / "log.txt"

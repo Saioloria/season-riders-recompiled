@@ -46,6 +46,7 @@ make run
 
 ## More
 
+- [Controls](docs/controls.md)
 - [Roadmap](docs/roadmap.md) and [changelog](CHANGELOG.md)
 - [Ideas](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Aidea) and
   [bugs](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Abug)

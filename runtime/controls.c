@@ -1,0 +1,244 @@
+#include "controls.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "gamepad.h"
+#include "log.h"
+#include "options.h"
+
+#define BINDINGS 4
+#define POINTER_SPEED 1100.0f
+
+typedef struct {
+    const char *name;
+    uint8_t game_key;
+    const char *keyboard;
+    const char *controller;
+    SDL_Scancode keys[BINDINGS];
+    int inputs[BINDINGS];
+} function_t;
+
+typedef struct {
+    uint8_t directinput;
+    uint8_t scancode;
+} key_pair_t;
+
+enum { CLICK = 13, CAMERA, FUNCTIONS };
+
+static function_t functions[FUNCTIONS] = {
+    {"forward", 0x11, "W", "left_stick_up, dpad_up", {0}, {0}},
+    {"back", 0x1F, "S", "left_stick_down, dpad_down", {0}, {0}},
+    {"left", 0x1E, "A", "left_stick_left, dpad_left", {0}, {0}},
+    {"right", 0x20, "D", "left_stick_right, dpad_right", {0}, {0}},
+    {"jump", 0x39, "Space", "west", {0}, {0}},
+    {"brake", 0x2D, "X", "east", {0}, {0}},
+    {"forward_2", 0xC8, "Up", "", {0}, {0}},
+    {"back_2", 0xD0, "Down", "", {0}, {0}},
+    {"left_2", 0xCB, "Left", "", {0}, {0}},
+    {"right_2", 0xCD, "Right", "", {0}, {0}},
+    {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},
+    {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
+    {"menu", 0x01, "Escape", "start", {0}, {0}},
+    {"click", 0, "", "south, right_trigger", {0}, {0}},
+    {"camera", 0, "", "left_trigger", {0}, {0}},
+};
+
+static const key_pair_t key_pairs[] = {
+    {0x01, SDL_SCANCODE_ESCAPE}, {0x02, SDL_SCANCODE_1}, {0x03, SDL_SCANCODE_2}, {0x04, SDL_SCANCODE_3},
+    {0x05, SDL_SCANCODE_4}, {0x06, SDL_SCANCODE_5}, {0x07, SDL_SCANCODE_6}, {0x08, SDL_SCANCODE_7},
+    {0x09, SDL_SCANCODE_8}, {0x0A, SDL_SCANCODE_9}, {0x0B, SDL_SCANCODE_0}, {0x0C, SDL_SCANCODE_MINUS},
+    {0x0D, SDL_SCANCODE_EQUALS}, {0x0E, SDL_SCANCODE_BACKSPACE}, {0x0F, SDL_SCANCODE_TAB}, {0x10, SDL_SCANCODE_Q},
+    {0x11, SDL_SCANCODE_W}, {0x12, SDL_SCANCODE_E}, {0x13, SDL_SCANCODE_R}, {0x14, SDL_SCANCODE_T},
+    {0x15, SDL_SCANCODE_Y}, {0x16, SDL_SCANCODE_U}, {0x17, SDL_SCANCODE_I}, {0x18, SDL_SCANCODE_O},
+    {0x19, SDL_SCANCODE_P}, {0x1A, SDL_SCANCODE_LEFTBRACKET}, {0x1B, SDL_SCANCODE_RIGHTBRACKET},
+    {0x1C, SDL_SCANCODE_RETURN}, {0x1D, SDL_SCANCODE_LCTRL}, {0x1E, SDL_SCANCODE_A}, {0x1F, SDL_SCANCODE_S},
+    {0x20, SDL_SCANCODE_D}, {0x21, SDL_SCANCODE_F}, {0x22, SDL_SCANCODE_G}, {0x23, SDL_SCANCODE_H},
+    {0x24, SDL_SCANCODE_J}, {0x25, SDL_SCANCODE_K}, {0x26, SDL_SCANCODE_L}, {0x27, SDL_SCANCODE_SEMICOLON},
+    {0x28, SDL_SCANCODE_APOSTROPHE}, {0x29, SDL_SCANCODE_GRAVE}, {0x2A, SDL_SCANCODE_LSHIFT},
+    {0x2B, SDL_SCANCODE_BACKSLASH}, {0x2C, SDL_SCANCODE_Z}, {0x2D, SDL_SCANCODE_X}, {0x2E, SDL_SCANCODE_C},
+    {0x2F, SDL_SCANCODE_V}, {0x30, SDL_SCANCODE_B}, {0x31, SDL_SCANCODE_N}, {0x32, SDL_SCANCODE_M},
+    {0x33, SDL_SCANCODE_COMMA}, {0x34, SDL_SCANCODE_PERIOD}, {0x35, SDL_SCANCODE_SLASH},
+    {0x36, SDL_SCANCODE_RSHIFT}, {0x37, SDL_SCANCODE_KP_MULTIPLY}, {0x38, SDL_SCANCODE_LALT},
+    {0x39, SDL_SCANCODE_SPACE}, {0x3A, SDL_SCANCODE_CAPSLOCK}, {0x3B, SDL_SCANCODE_F1}, {0x3C, SDL_SCANCODE_F2},
+    {0x3D, SDL_SCANCODE_F3}, {0x3E, SDL_SCANCODE_F4}, {0x3F, SDL_SCANCODE_F5}, {0x40, SDL_SCANCODE_F6},
+    {0x41, SDL_SCANCODE_F7}, {0x42, SDL_SCANCODE_F8}, {0x43, SDL_SCANCODE_F9}, {0x44, SDL_SCANCODE_F10},
+    {0x45, SDL_SCANCODE_NUMLOCKCLEAR}, {0x46, SDL_SCANCODE_SCROLLLOCK}, {0x47, SDL_SCANCODE_KP_7},
+    {0x48, SDL_SCANCODE_KP_8}, {0x49, SDL_SCANCODE_KP_9}, {0x4A, SDL_SCANCODE_KP_MINUS}, {0x4B, SDL_SCANCODE_KP_4},
+    {0x4C, SDL_SCANCODE_KP_5}, {0x4D, SDL_SCANCODE_KP_6}, {0x4E, SDL_SCANCODE_KP_PLUS}, {0x4F, SDL_SCANCODE_KP_1},
+    {0x50, SDL_SCANCODE_KP_2}, {0x51, SDL_SCANCODE_KP_3}, {0x52, SDL_SCANCODE_KP_0}, {0x53, SDL_SCANCODE_KP_PERIOD},
+    {0x56, SDL_SCANCODE_NONUSBACKSLASH}, {0x57, SDL_SCANCODE_F11}, {0x58, SDL_SCANCODE_F12},
+    {0x9C, SDL_SCANCODE_KP_ENTER}, {0x9D, SDL_SCANCODE_RCTRL}, {0xB5, SDL_SCANCODE_KP_DIVIDE},
+    {0xB8, SDL_SCANCODE_RALT}, {0xC7, SDL_SCANCODE_HOME}, {0xC8, SDL_SCANCODE_UP}, {0xC9, SDL_SCANCODE_PAGEUP},
+    {0xCB, SDL_SCANCODE_LEFT}, {0xCD, SDL_SCANCODE_RIGHT}, {0xCF, SDL_SCANCODE_END}, {0xD0, SDL_SCANCODE_DOWN},
+    {0xD1, SDL_SCANCODE_PAGEDOWN}, {0xD2, SDL_SCANCODE_INSERT}, {0xD3, SDL_SCANCODE_DELETE},
+};
+
+static char *trim(char *text)
+{
+    while (*text == ' ' || *text == '\t')
+        text++;
+    size_t length = strlen(text);
+    while (length && strchr(" \t\r\n", text[length - 1]))
+        text[--length] = 0;
+    return text;
+}
+
+static bool bind(function_t *function, bool controller, const char *list)
+{
+    char copy[128];
+    int count = 0;
+    bool ok = true;
+    SDL_strlcpy(copy, list, sizeof copy);
+    if (controller)
+        memset(function->inputs, 0, sizeof function->inputs);
+    else
+        memset(function->keys, 0, sizeof function->keys);
+    for (char *rest = copy, *part; rest && count < BINDINGS;) {
+        part = rest;
+        rest = strchr(rest, ',');
+        if (rest)
+            *rest++ = 0;
+        part = trim(part);
+        if (!*part)
+            continue;
+        if (controller)
+            ok &= (function->inputs[count] = gamepad_input(part)) != 0;
+        else
+            ok &= (function->keys[count] = SDL_GetScancodeFromName(part)) != SDL_SCANCODE_UNKNOWN;
+        count++;
+    }
+    return ok;
+}
+
+static bool settings_path(char *path, size_t size)
+{
+    if (options.user[0]) {
+        SDL_snprintf(path, size, "%s\\controls.ini", options.user);
+        return true;
+    }
+    char *folder = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
+    if (!folder)
+        return false;
+    SDL_snprintf(path, size, "%scontrols.ini", folder);
+    SDL_free(folder);
+    return true;
+}
+
+static void write_defaults(const char *path)
+{
+    SDL_IOStream *file = SDL_IOFromFile(path, "w");
+    if (!file)
+        return;
+    SDL_IOprintf(file, "# Several keys or buttons for one function are separated by commas.\n\n[keyboard]\n");
+    for (int i = 0; i < FUNCTIONS; i++)
+        SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].keyboard);
+    SDL_IOprintf(file, "\n[controller]\n");
+    for (int i = 0; i < FUNCTIONS; i++)
+        SDL_IOprintf(file, "%s = %s\n", functions[i].name, functions[i].controller);
+    SDL_IOprintf(file, "vibration = %s\n", gamepad_vibration ? "on" : "off");
+    SDL_CloseIO(file);
+}
+
+static void read_line(char *line, bool controller, int number)
+{
+    char *value = strchr(line, '=');
+    if (!value)
+        return;
+    *value++ = 0;
+    line = trim(line);
+    value = trim(value);
+    if (controller && !strcmp(line, "vibration")) {
+        gamepad_vibration = strcmp(value, "off") != 0;
+        return;
+    }
+    for (int i = 0; i < FUNCTIONS; i++) {
+        if (strcmp(line, functions[i].name))
+            continue;
+        if (!bind(&functions[i], controller, value))
+            log_line("controls.ini, line %d: unknown key or button in \"%s\"", number, value);
+        return;
+    }
+    log_line("controls.ini, line %d: unknown function \"%s\"", number, line);
+}
+
+void controls_load(void)
+{
+    char path[1024];
+    for (int i = 0; i < FUNCTIONS; i++) {
+        bind(&functions[i], false, functions[i].keyboard);
+        bind(&functions[i], true, functions[i].controller);
+    }
+    if (!settings_path(path, sizeof path))
+        return;
+    char *text = SDL_LoadFile(path, NULL);
+    if (!text) {
+        write_defaults(path);
+        return;
+    }
+    bool controller = false;
+    int number = 0;
+    for (char *line = text, *next; line; line = next) {
+        next = strchr(line, '\n');
+        if (next)
+            *next++ = 0;
+        number++;
+        line = trim(line);
+        if (*line == '[')
+            controller = !strcmp(line, "[controller]");
+        else if (*line && *line != '#')
+            read_line(line, controller, number);
+    }
+    SDL_free(text);
+    log_line("controls from %s", path);
+}
+
+SDL_Scancode controls_scancode(int directinput_code)
+{
+    for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
+        if (key_pairs[i].directinput == directinput_code)
+            return key_pairs[i].scancode;
+    return SDL_SCANCODE_UNKNOWN;
+}
+
+static bool is_game_key(uint8_t key)
+{
+    for (int i = 0; i < FUNCTIONS; i++)
+        if (functions[i].game_key == key)
+            return true;
+    return false;
+}
+
+static float curve(float value)
+{
+    return value * fabsf(value);
+}
+
+void controls_read(const bool *pressed, controls_state_t *state)
+{
+    static Uint64 last;
+    Uint64 now = SDL_GetTicksNS();
+    float seconds = last ? SDL_min((float)(now - last) / 1e9f, 0.1f) : 0.0f;
+    float x, y;
+    last = now;
+    memset(state, 0, sizeof *state);
+    gamepad_update();
+    for (int i = 0; i < FUNCTIONS; i++) {
+        bool active = false;
+        for (int k = 0; k < BINDINGS; k++) {
+            active |= functions[i].keys[k] && pressed[functions[i].keys[k]];
+            active |= functions[i].inputs[k] && gamepad_pressed(functions[i].inputs[k]);
+        }
+        if (active && functions[i].game_key)
+            state->keys[functions[i].game_key] = 0x80;
+        state->click |= active && i == CLICK;
+        state->camera |= active && i == CAMERA;
+    }
+    for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
+        if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
+            state->keys[key_pairs[i].directinput] = 0x80;
+    gamepad_right_stick(&x, &y);
+    state->pointer_x = curve(x) * POINTER_SPEED * seconds;
+    state->pointer_y = curve(y) * POINTER_SPEED * seconds;
+}

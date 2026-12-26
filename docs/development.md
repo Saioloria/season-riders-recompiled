@@ -131,6 +131,8 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | `click`, `down`, `up` | left mouse button, with `1` the right one |
 | `key CODE [MS]` | presses a key for 100 or MS milliseconds. CODE is a DirectInput code such as `0x1C` for Enter |
 | `press CODE`, `release CODE` | holds a key down and lets it go |
+| `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
+| `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1 |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
 | `profile` | measures from here on where the time goes, `profile stop` ends it. The result is in the log |
@@ -140,7 +142,8 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | `main.c` | start, check of the executable, stop at unknown addresses and crashes |
 | `hook_*.c` | our own versions of functions of the game |
 | `imports.c` | Windows functions the game gets from us instead |
-| `direct3d.c`, `sound.c`, `input.c` | Direct3D, DirectSound and DirectInput: passed through for the player, watched or simulated in test runs |
+| `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3, handed to the game as DirectInput keys. See [controls](controls.md) |
+| `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through for the player, watched in test runs |
 | `shadow.c` | keeps the vertex buffers of a test run in normal memory, as Direct3D does for the player |
 | `profile.c` | measures where the time goes |
 | `test_run.c` | scripts and the end of a test run |
