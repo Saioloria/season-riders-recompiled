@@ -139,6 +139,18 @@ of the world from one frame to the next. Looking through the whole tree takes 0.
 
 The saddle does not come into reach while the rider wears the first cap, `Hat_D` (`0x0048A5C6`).
 
+### Quests
+
+A quest is an object of class `0x7B` below `global/Quests`, such as `E1_Quest_L01_003`. Its words have the same name with
+`_Name`, `_Text` for the quest window, `_Giver`, `_Incomplete` and `_Complete` for the dialogues.
+
+| What (2007-12) | Where |
+|---|---|
+| state | `+0x74`: 0 not yet, 1 can be taken, 2 taken, 3 conditions met, 4 completed |
+| messages to a quest | `0x00486E30`. `0x2796` asks for its line in the quest window, only states 2 and 3 answer. `0x2E15` means that it was chosen |
+| text field of the quest window | `0x005BA5A8` |
+| puts names into a text, such as that of the rider | `0x0040DBC0`, for wide letters. Its buffer holds 4096 of them |
+
 ### Menu key
 
 In a game that was loaded the game's own menu key does nothing: `0x00479763` looks for `/Inventory/FadeDownGoToMenu`, which

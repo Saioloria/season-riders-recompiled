@@ -17,6 +17,7 @@
 #include "pages.h"
 #include "pointer.h"
 #include "prompts.h"
+#include "quest_log.h"
 #include "settings_menu.h"
 #include "view.h"
 
@@ -108,7 +109,7 @@ static void find_items(uint32_t object, uint32_t window)
         rect_t area = inner_area(child, VIEW_AREA);
         switch (view_class(child)) {
         case CLASS_BUTTON:
-            if (view_enabled(child))
+            if (view_enabled(child) && strcmp(view_name(child), QUEST_LOG_SWITCH))
                 add_item(child, window, ITEM_BUTTON, area);
             break;
         case CLASS_TABLE_VIEW:
@@ -591,6 +592,21 @@ static bool run_press(void)
     return press.frame >= 5 && press.frame < 8;
 }
 
+static void use_quest_log(bool pressed)
+{
+    uint32_t button = quest_log_button();
+    if (!button)
+        return;
+    rect_t area = view_rect(button);
+    float size = ICON_SIZE * scale;
+    prompts_add(FOCUS_OTHER, area.x + area.width * scale + size * 0.4f, area.y + area.height * scale / 2.0f, size * 0.65f);
+    if (!pressed)
+        return;
+    engine_click(button);
+    focused = 0;
+    chosen_by_player = false;
+}
+
 bool focus_update(const navigation_t *navigation, bool in_world)
 {
     prompts_clear();
@@ -621,6 +637,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         show_bound_buttons();
     if (on_page) {
         show_page_prompts();
+        use_quest_log(navigation->other);
         scroll_texts(navigation->scroll);
     }
     if (full_menu)

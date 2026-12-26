@@ -24,6 +24,8 @@
     "facing": "0x00424DE0",
     "vector_angle": "0x004070E0",
     "camera_angle": "0x0043C1D0",
+    "quest_text": "0x005BA5A8",
+    "fill_text": "0x0040DBC0",
     "pointer": "0x005BA040",
     "pointer_base": "0x005B72E0",
     "pointer_area": "0x005BA084",
@@ -44,6 +46,7 @@
     "run_script": "0x00428560",
     "draw_text": "0x004DED80",
     "measure_line": "0x004DE230",
-    "measure_text": "0x004DE570"
+    "measure_text": "0x004DE570",
+    "quest_message": "0x00486E30"
   }
 }

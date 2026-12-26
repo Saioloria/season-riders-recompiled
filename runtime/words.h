@@ -1,15 +1,20 @@
 #ifndef SR_WORDS_H
 #define SR_WORDS_H
 
+#include <stdbool.h>
+#include <stddef.h>
+
 typedef enum {
     WORD_CONTROLS, WORD_MODERN, WORD_ORIGINAL, WORD_CAMERA_SPEED, WORD_INVERT_CAMERA, WORD_SWAP_STICKS, WORD_VIBRATION,
     WORD_ON, WORD_OFF, WORD_FULLSCREEN, WORD_KEYBOARD, WORD_CONTROLLER, WORD_PRESS_KEY, WORD_PRESS_BUTTON, WORD_FORWARD,
     WORD_BACKWARD, WORD_LEFT, WORD_RIGHT, WORD_JUMP, WORD_STOP, WORD_SPRINT, WORD_USE, WORD_CLOSE, WORD_WINDOWS,
-    WORD_PREVIOUS, WORD_NEXT, WORD_BEHIND, WORD_BACK, WORDS
+    WORD_PREVIOUS, WORD_NEXT, WORD_BEHIND, WORD_QUESTS_DONE,
+    WORD_QUESTS_NOW, WORD_BACK, WORDS
 } word_t;
 
 int words_language(void);
 const char *word(word_t number);
+bool words_find(const char *key, char *text, size_t size);
 const char *word_of_game(const char *key, const char *otherwise);
 
 #endif

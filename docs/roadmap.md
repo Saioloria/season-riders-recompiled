@@ -75,7 +75,7 @@ In this order, set by the owner on 2026-12-26:
 - [x] The menu key works after loading by itself ([#13](https://github.com/Saioloria/season-riders-recompiled/issues/13))
 - [x] A game saved on the horse loads ([#14](https://github.com/Saioloria/season-riders-recompiled/issues/14))
 - [x] Texts show pictures of keys and buttons ([#22](https://github.com/Saioloria/season-riders-recompiled/issues/22))
-- [ ] The current task and past dialogues can be seen again ([#10](https://github.com/Saioloria/season-riders-recompiled/issues/10))
+- [x] The current task and past dialogues can be seen again ([#10](https://github.com/Saioloria/season-riders-recompiled/issues/10))
 - [ ] The first start asks for original or modern controls ([#11](https://github.com/Saioloria/season-riders-recompiled/issues/11))
 - [ ] Controllers work everywhere in the game ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9))
 - [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end

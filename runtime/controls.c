@@ -311,11 +311,12 @@ static int direction(float stick, const char *less, const char *more)
 static void read_navigation(float stick_x, float stick_y, navigation_t *navigation)
 {
     static int last_x, last_y;
-    static bool confirming, cancelling, changing, finishing;
+    static bool confirming, cancelling, changing, finishing, switching;
     static Uint64 again;
     int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
     bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
     bool change = any_input(&functions[WINDOWS]), done = any_input(&functions[MENU]);
+    bool other = gamepad_pressed(gamepad_input(FOCUS_OTHER));
     Uint64 now = SDL_GetTicks();
     if (y)
         x = 0;
@@ -328,12 +329,14 @@ static void read_navigation(float stick_x, float stick_y, navigation_t *navigati
     navigation->cancel = cancel && !cancelling;
     navigation->change = change && !changing;
     navigation->done = done && !finishing;
+    navigation->other = other && !switching;
     last_x = x;
     last_y = y;
     confirming = confirm;
     cancelling = cancel;
     changing = change;
     finishing = done;
+    switching = other;
 }
 
 static void read_pad(controls_state_t *state)

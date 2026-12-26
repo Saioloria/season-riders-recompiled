@@ -39,6 +39,8 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Previous page", "Vorige Seite", "F\xc3\xb6reg\xc3\xa5""ende sida", "Forrige side", "Edellinen sivu", "P\xc5\x99""edchoz\xc3\xad strana", "El\xc5\x91z\xc5\x91 oldal"},
     {"Next page", "N\xc3\xa4""chste Seite", "N\xc3\xa4sta sida", "Neste side", "Seuraava sivu", "Dal\xc5\xa1\xc3\xad strana", "K\xc3\xb6vetkez\xc5\x91 oldal"},
     {"Centre camera", "Kamera ausrichten", "Centrera kameran", "Sentrer kamera", "Keskit\xc3\xa4 kamera", "Vyst\xc5\x99""edit kameru", "Kamera k\xc3\xb6z\xc3\xa9pre"},
+    {"Completed quests", "Erledigte Aufgaben", "Avklarade uppdrag", "Fullf\xc3\xb8rte oppgaver", "Suoritetut teht\xc3\xa4v\xc3\xa4t", "Spln\xc4\x9bn\xc3\xa9 \xc3\xbakoly", "Teljes\xc3\xadtett feladatok"},
+    {"Current quests", "Aktuelle Aufgaben", "Aktuella uppdrag", "Aktuelle oppgaver", "Nykyiset teht\xc3\xa4v\xc3\xa4t", "Aktu\xc3\xa1ln\xc3\xad \xc3\xbakoly", "Aktu\xc3\xa1lis feladatok"},
     {"Back", "Zur\xc3\xbc""ck", "Tillbaka", "Tilbake", "Takaisin", "Zp\xc4\x9bt", "Vissza"},
 };
 static Uint8 *table;
@@ -96,6 +98,12 @@ const char *word(word_t number)
 {
     load();
     return words[number][language];
+}
+
+bool words_find(const char *key, char *text, size_t size)
+{
+    load();
+    return find(key, text, size);
 }
 
 const char *word_of_game(const char *key, const char *otherwise)

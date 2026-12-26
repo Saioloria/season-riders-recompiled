@@ -18,6 +18,7 @@ void engine_set_click(uint32_t object, const char *script);
 void engine_set_name(uint32_t object, const char *name);
 void engine_set_active(uint32_t object, bool active);
 extern bool engine_text_is_utf8;
+void engine_fill_text(char *text, size_t size);
 void engine_set_text(uint32_t object, const char *text);
 bool engine_icon(uint32_t object, float *size);
 bool engine_accepts(uint32_t object, uint32_t carried);

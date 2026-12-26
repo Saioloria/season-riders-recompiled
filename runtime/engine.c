@@ -24,6 +24,7 @@
 #define KIND_HORSE 3
 #define EVENT_BUTTON_CLICK 0x2914
 #define OBJECT_NAME 0x08
+#define FILLED 3072
 #define SCRIPT_LENGTH 1024
 #define MESSAGE_ENTER_TRANSPORT 0x44B7
 #define MESSAGE_ROW_COUNT 0x2E12
@@ -150,6 +151,21 @@ void engine_set_active(uint32_t object, bool active)
 {
     uint32_t value = active;
     engine_message(object, MESSAGE_SET_ACTIVE, (uint32_t)(uintptr_t)&value, 0);
+}
+
+void engine_fill_text(char *text, size_t size)
+{
+    static wchar_t letters[FILLED];
+    uint32_t place = (uint32_t)(uintptr_t)letters;
+    if (!engine_info.fill_text || !MultiByteToWideChar(CP_UTF8, 0, text, -1, letters, FILLED))
+        return;
+    mach_enter();
+    g_ecx = MEM32(engine_info.engine_object);
+    native32_call_guest(engine_info.fill_text, 1, &place);
+    const wchar_t *filled = (const wchar_t *)(uintptr_t)g_eax;
+    mach_leave();
+    if (filled)
+        WideCharToMultiByte(CP_UTF8, 0, filled, -1, text, (int)size, NULL, NULL);
 }
 
 void engine_set_text(uint32_t object, const char *text)

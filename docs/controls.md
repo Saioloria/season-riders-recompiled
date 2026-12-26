@@ -66,6 +66,12 @@ The game's tutorials name keys and the mouse. In their place stand pictures: of 
 of the controller touched last. They change at once, in all seven languages. The rest of a text stays as it was, so some
 sentences still speak of the cursor.
 
+## Quests
+
+Below the short text of a quest the quest window shows the whole dialogue again. The button in its title bar, or the left
+button of a controller (X, Square or Y), changes between the current quests and the completed ones, which have their first
+and last dialogue.
+
 ## Settings in the game
 
 "Options" in the main menu, also out of a running game:

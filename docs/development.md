@@ -196,6 +196,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `menu_extras.c` | our additions to the game's menus. Their scripts begin with `recomp` and reach us through `hook_script.c` |
 | `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
+| `quest_log.c` | whole dialogues and completed quests in the quest window |
 | `texts.c`, `font_pictures.c` | pictures of keys and buttons inside the game's texts. `hook_text.c` calls them before text is measured or drawn |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |
 | `engine.c` | finds objects of the game by name and sends them messages |

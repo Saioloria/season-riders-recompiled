@@ -9,6 +9,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "quest_log.h"
 #include "settings_menu.h"
 #include "view.h"
 
@@ -55,6 +56,7 @@ void menu_extras_update(bool in_world)
     if (options.original || GetTickCount() - last < INTERVAL || !engine_info.engine_object)
         return;
     last = GetTickCount();
+    quest_log_update();
     uint32_t menu = view_find(MEM32(engine_info.engine_object), "MainMenu");
     for (size_t i = 0; menu && i < ARRAYSIZE(questions); i++) {
         uint32_t dialog = view_find(menu, questions[i].dialog);
@@ -73,7 +75,9 @@ static void save_and_answer(uint32_t button)
 
 void menu_extras_command(uint32_t object, const char *command)
 {
-    if (!strncmp(command, "settings ", 9))
+    if (!strcmp(command, "quests"))
+        quest_log_switch();
+    else if (!strncmp(command, "settings ", 9))
         settings_menu_command(command + 9);
     else if (!strcmp(command, "save_and_quit") || !strcmp(command, "save_and_new"))
         save_and_answer(object);

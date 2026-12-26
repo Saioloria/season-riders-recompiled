@@ -14,6 +14,7 @@ extern const recomp_func_t lifted_run_script;
 extern const recomp_func_t lifted_draw_text;
 extern const recomp_func_t lifted_measure_line;
 extern const recomp_func_t lifted_measure_text;
+extern const recomp_func_t lifted_quest_message;
 
 void hook_animate(void);
 void hook_action_value(void);
@@ -26,6 +27,7 @@ void hook_run_script(void);
 void hook_draw_text(void);
 void hook_measure_line(void);
 void hook_measure_text(void);
+void hook_quest_message(void);
 void hooks_report(void);
 
 #endif

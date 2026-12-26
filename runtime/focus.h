@@ -3,9 +3,11 @@
 
 #include <stdbool.h>
 
+#define FOCUS_OTHER "west"
+
 typedef struct {
     int x, y;
-    bool confirm, cancel, change, done;
+    bool confirm, cancel, change, done, other;
     float scroll;
 } navigation_t;
 
