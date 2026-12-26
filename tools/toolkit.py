@@ -47,7 +47,7 @@ def folder():
     with tarfile.open(fileobj=io.BytesIO(archive)) as files:
         files.extractall(fresh, filter="data")
     for patch in patches:
-        result = git("apply", "--whitespace=nowarn", patch, folder=fresh)
+        result = git("apply", "--whitespace=nowarn", "--ignore-whitespace", patch, folder=fresh)
         if result.returncode:
             shutil.rmtree(fresh)
             sys.exit(f"{patch.name} does not apply:\n{result.stderr}")

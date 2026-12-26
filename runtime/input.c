@@ -15,6 +15,7 @@
 #include "focus.h"
 #include "gamepad.h"
 #include "log.h"
+#include "menu_extras.h"
 #include "options.h"
 #include "pointer.h"
 #include "start.h"
@@ -71,6 +72,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)
         ((BYTE *)data)[i] |= controls.keys[i];
+    menu_extras_update(controls.in_world);
     start_update(controls.in_world);
     focus_menu_key(controls.menu, controls.in_world);
     pages_update(&controls.pages, controls.in_world);

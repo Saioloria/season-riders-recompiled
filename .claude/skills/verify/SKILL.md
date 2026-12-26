@@ -38,6 +38,8 @@ Pick what the change can touch, not everything:
 | fullscreen, for everything that is drawn | the same script with `--fullscreen`, both pictures side by side |
 | a button pressed quickly, held, or pressed twice | short and long `pad` lines |
 | on foot and on the horse, early and late in the game | another folder for `--saves`, with and without `--ride` |
+| rare faults, when our code calls functions of the game | the same short run ten times or more, and look for `no frames` in the logs |
+| loading, a new game out of a running one, picking something up | anything that removes objects while we look at them |
 | another window in front | `focus 0` and `focus 1` |
 | without our changes | `--original` |
 | both forms | `--form cd` |

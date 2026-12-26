@@ -1,0 +1,35 @@
+Give up the machine at every level around a native call
+
+A hook of ours is native code. When it calls a function of the game, it holds
+the machine lock once for the registers it passes and native32_call_guest holds
+it again. The bridge to Windows gave up only one of the two. If the game then
+waited in EnterCriticalSection for a thread of its own, that thread could never
+run, and the program stood still. Seen in Autumn, build 2007-12, when a button
+was copied while the thread that loads the world held the lock at 0x00409B50:
+in two of fifteen starts.
+
+mach_release and mach_reacquire already do the right thing for calls that are
+known to wait. The bridge cannot know which call will, so it uses them always.
+At one level they do the same as mach_leave and mach_enter.
+
+diff --git a/runtime/native32/native32.c b/runtime/native32/native32.c
+--- a/runtime/native32/native32.c
++++ b/runtime/native32/native32.c
+@@ -756,7 +756,7 @@
+         }
+     }
+     if (in_place_call) g_esp -= IN_PLACE_ROOM;
+-    mach_leave();
++    int levels = mach_release();
+     SetLastError(guest_error);
+     /* The locals are reached through whatever base register the compiler
+      * chose, and the asm must leave it alone. MSVC uses ebp; clang-cl uses
+@@ -883,7 +883,7 @@
+      * value has to survive both ways across the bridge, into GetLastError
+      * itself and back out of FindNextFileA. */
+     DWORD last_error = GetLastError();
+-    mach_enter();
++    mach_reacquire(levels);
+     if (in_place_call) g_esp += IN_PLACE_ROOM;
+     if (st_ret) X87_PUSH(r_st);
+     g_cur_import = saved_import;

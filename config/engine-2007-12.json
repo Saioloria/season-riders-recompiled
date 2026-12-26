@@ -8,6 +8,8 @@
   "entry_point": "0x00557FFF",
   "extra_entries": [],
   "known_differences": {
+    "0x00539D10": "divides by its argument. The CPU stops at 0, the translated code goes on",
+    "0x00555EED": "begins with the flags of 0x0055E068, which a test of it alone cannot set. Its caller 0x00555ED0 agrees",
     "0x005626C3": "reads the x87 exception flags, which the translated code does not keep",
     "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads"
   },
@@ -16,6 +18,8 @@
     "engine_object": "0x005AE490",
     "find_object": "0x00427000",
     "copy_object": "0x0041CC20",
+    "run_script": "0x00428560",
+    "assign_text": "0x00402C80",
     "horse_obeys": "0x00450160",
     "pointer": "0x005BA040",
     "pointer_base": "0x005B72E0",
@@ -33,6 +37,7 @@
     "action_released": "0x0041C5F0",
     "horse_input": "0x00450500",
     "walk_input": "0x00480FA0",
-    "pointer_shown": "0x00410B50"
+    "pointer_shown": "0x00410B50",
+    "run_script": "0x00428560"
   }
 }

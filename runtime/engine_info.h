@@ -14,6 +14,8 @@ typedef struct {
     uint32_t engine_object;
     uint32_t find_object;
     uint32_t copy_object;
+    uint32_t run_script;
+    uint32_t assign_text;
     uint32_t horse_obeys;
     uint32_t pointer;
     uint32_t pointer_base;

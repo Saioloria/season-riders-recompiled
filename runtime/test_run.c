@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "crash_report.h"
 #include "direct3d.h"
 #include "display.h"
 #include "engine.h"
@@ -110,7 +111,8 @@ static void take_picture(const char *name)
     if (!options.shots[0])
         return;
     snprintf(path, sizeof path, "%s\\%s.bmp", options.shots, name);
-    direct3d_request_picture(path);
+    if (!direct3d_request_picture(path))
+        recomp_report_state("no frames");
 }
 
 static void move_cursor(int x, int y)

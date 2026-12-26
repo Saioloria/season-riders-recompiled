@@ -10,6 +10,7 @@ extern const recomp_func_t lifted_action_released;
 extern const recomp_func_t lifted_horse_input;
 extern const recomp_func_t lifted_walk_input;
 extern const recomp_func_t lifted_pointer_shown;
+extern const recomp_func_t lifted_run_script;
 
 void hook_animate(void);
 void hook_action_value(void);
@@ -18,6 +19,7 @@ void hook_action_released(void);
 void hook_horse_input(void);
 void hook_walk_input(void);
 void hook_pointer_shown(void);
+void hook_run_script(void);
 void hooks_report(void);
 
 #endif

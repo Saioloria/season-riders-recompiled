@@ -31,6 +31,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `--load` loads the first saved game by itself and `--ride` then sits on the horse, for trying something in the middle of
   the game
 - Getting on and off the horse with a controller
+- The questions before leaving the game and before a new game can save first
+- The menu key works after loading a game, and leads back from the menu to the game
+- The program no longer stands still now and then while a game loads, and no longer crashes when a new game begins out of a
+  running one
 - A keyboard on the screen to name the rider with a controller
 - Map, clothes, bag, horse, quests, medals and help with a controller. Things can be put on, moved, used on the horse and
   thrown away

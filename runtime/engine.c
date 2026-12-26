@@ -23,6 +23,8 @@
 #define THING_ITEMS 0x15C
 #define KIND_HORSE 3
 #define EVENT_BUTTON_CLICK 0x2914
+#define OBJECT_NAME 0x08
+#define SCRIPT_LENGTH 1024
 #define MESSAGE_ENTER_TRANSPORT 0x44B7
 #define MESSAGE_ROW_COUNT 0x2E12
 #define MESSAGE_CHOOSE_ROW 0x2E15
@@ -107,6 +109,40 @@ uint32_t engine_copy(uint32_t object, uint32_t parent)
     uint32_t copy = g_eax;
     mach_leave();
     return copy;
+}
+
+static void assign(uint32_t string, const char *text)
+{
+    uint32_t arguments[2] = {(uint32_t)(uintptr_t)text, (uint32_t)strlen(text)};
+    mach_enter();
+    g_ecx = string;
+    native32_call_guest(engine_info.assign_text, 2, arguments);
+    mach_leave();
+}
+
+void engine_run_script(uint32_t object, const char *script)
+{
+    char text[SCRIPT_LENGTH];
+    uint32_t arguments[2] = {(uint32_t)(uintptr_t)text, 0};
+    if (!engine_info.run_script || strcpy_s(text, sizeof text, script))
+        return;
+    mach_enter();
+    g_ecx = object;
+    native32_call_guest(engine_info.run_script, 2, arguments);
+    mach_leave();
+}
+
+void engine_set_click(uint32_t object, const char *script)
+{
+    uint32_t text = view_click_script(object);
+    if (text && engine_info.assign_text)
+        assign(text, script);
+}
+
+void engine_set_name(uint32_t object, const char *name)
+{
+    if (engine_info.assign_text)
+        assign(object + OBJECT_NAME, name);
 }
 
 void engine_set_active(uint32_t object, bool active)

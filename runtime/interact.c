@@ -19,7 +19,6 @@
 #define THINGS 24
 #define DEPTH 24
 #define REACH 9.0f
-#define REFRESH 200
 #define HOLD 3
 #define PATIENCE 5
 #define POINTS 10
@@ -55,7 +54,6 @@ static thing_t things[THINGS];
 static int thing_count, tried, point, held, misses, pressing, wanted;
 static uint32_t target;
 static float aim_x, aim_y;
-static DWORD refreshed;
 static uint32_t helped[HELPED];
 
 static uint32_t carried(void)
@@ -241,12 +239,8 @@ static void lock(uint32_t object)
 
 static void update(uint32_t hit)
 {
-    DWORD now = GetTickCount();
-    if (now - refreshed > REFRESH) {
-        refreshed = now;
-        refresh();
-        tried = min(tried, max(usable_count() - 1, 0));
-    }
+    refresh();
+    tried = min(tried, max(usable_count() - 1, 0));
     const thing_t *thing = target ? find_thing(target) : NULL;
     if (target) {
         misses = hit == target ? 0 : misses + 1;
@@ -283,6 +277,7 @@ bool interact_update(bool confirm)
     GetClientRect(pointer_window(), &area);
     float width = (float)area.right, height = (float)area.bottom, size = ICON_SIZE * height / SCREEN_HEIGHT;
     if (pressing) {
+        refresh();
         pointer_aim(aim_x * width, aim_y * height);
         return pressing-- > 2;
     }
@@ -294,7 +289,7 @@ bool interact_update(bool confirm)
         return false;
     }
     float x, y;
-    if (beside(target, &x, &y))
+    if (find_thing(target) && beside(target, &x, &y))
         prompts_add(controls_input(CONTROL_CLICK), x * width, y * height, size);
     if (wanted && !misses) {
         pressing = PRESS_FRAMES;

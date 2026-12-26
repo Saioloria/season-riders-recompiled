@@ -308,13 +308,14 @@ bool direct3d_can_resize(void)
     return extended;
 }
 
-void direct3d_request_picture(const char *path)
+bool direct3d_request_picture(const char *path)
 {
     picture_path = path;
     for (int i = 0; i < 40 && picture_path; i++)
         Sleep(50);
     if (picture_path)
         log_line("no picture: the game shows no frames");
+    return !picture_path;
 }
 
 unsigned direct3d_frames(void)

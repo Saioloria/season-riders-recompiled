@@ -10,7 +10,7 @@ plugged in while the game runs.
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | right button: B, Circle or A |
 | Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
 | Turn the camera | `camera` | right mouse button and mouse | right stick |
-| Menu | `menu` | Escape | Start, Options or + |
+| Menu, and back to the game | `menu` | Escape | Start, Options or + |
 | Fullscreen or window | | Alt and Enter | |
 | Choose in menus | | mouse | directional pad or left stick |
 | Confirm, talk, use | `click` | left mouse button | bottom button: A, Cross or B |
@@ -33,6 +33,8 @@ window at any time and is only held while the right mouse button turns the camer
 - Menus are walked through entry by entry. The button to press stands in white to the right of the chosen entry, in the
   look of the controller that was touched last. Grey entries are skipped.
 - Questions such as accepting a quest begin at Yes. The right button stands next to No and answers with it.
+- The questions before leaving the game and before a new game have a button that saves first, for the mouse too. A
+  controller begins there.
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
   the rider change with left and right.
 - A new game needs a name. The bottom button on the name or on OK opens a keyboard on the screen, with the letters in the

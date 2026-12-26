@@ -114,6 +114,12 @@ Messages `0x13F` and `0x140` open and close a window. Its scripts call them `Sta
 with message `0xFE`, because the game keeps a list of what is below the pointer. Message `0x2755` sets a text. An object's
 scripts are at `+0x64`, 0x44 bytes each, with the event at `+0x3C`.
 
+Scripts are plain text. `0x00428560` runs one for an object and writes into the text while it does, so the text must not be
+a constant. The game saves with the script function `SaveHack` of `/Mission`, also from the main menu.
+
+A new game removes the whole world at once, and things in it can disappear at any time. Never keep the address of an object
+of the world from one frame to the next. Looking through the whole tree takes 0.2 ms on the development PC.
+
 ### People and things
 
 | What (2007-12) | Where |
@@ -125,6 +131,12 @@ scripts are at `+0x64`, 0x44 bytes each, with the event at `+0x3C`.
 | kinds of things it takes | `+0x15C` of the thing, compared with `+0xDC` of the item. `+0x1FC` bit 2 of the item allows using it |
 
 The saddle does not come into reach while the rider wears the first cap, `Hat_D` (`0x0048A5C6`).
+
+### Menu key
+
+In a game that was loaded the game's own menu key does nothing: `0x00479763` looks for `/Inventory/FadeDownGoToMenu`, which
+these data do not have. `focus_menu_key` presses the menu button of the bottom row instead if the game has not opened the
+menu by itself. `--original` keeps the old behaviour.
 
 ### Horse and saving
 

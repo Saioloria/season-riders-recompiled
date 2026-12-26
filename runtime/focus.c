@@ -42,7 +42,7 @@
 #define NAME_FIELD "PlayerNameEdit"
 #define NAME_DONE "StartGameButton"
 #define MENU_FRAMES 12
-#define SMALL 150.0f
+#define SMALL 200.0f
 
 typedef enum { ITEM_BUTTON, ITEM_LIST, ITEM_SELECTOR, ITEM_SLOT, ITEM_DIALOG, ITEM_EDIT, ITEM_LETTER } kind_t;
 
@@ -239,6 +239,9 @@ static item_t *first(void)
     item_t *best = NULL;
     for (int i = 0; i < item_count; i++)
         if (!strcmp(view_name(items[i].window), "DestroyItemDialog") && named(&items[i], "No"))
+            return &items[i];
+    for (int i = 0; i < item_count; i++)
+        if (full_menu && named(&items[i], "SaveAnd"))
             return &items[i];
     for (int i = 0; i < item_count; i++)
         if (full_menu && (strstr(view_name(items[i].object), "Yes") || !strcmp(view_name(items[i].object), "ResumeGame")))
@@ -655,10 +658,24 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     return run_press();
 }
 
+static bool resume_game(void)
+{
+    uint32_t menu = view_find(MEM32(engine_info.engine_object), "MainMenu");
+    uint32_t button = menu && view_is_started(menu) ? view_find(menu, "ResumeGame") : 0;
+    if (!button || !view_enabled(button) || MEM32(engine_info.modal_window))
+        return false;
+    engine_click(button);
+    return true;
+}
+
 void focus_menu_key(bool down, bool in_world)
 {
     static bool was_down;
     static int wait;
+    if (down && !was_down && !in_world && !options.original && !letters_open() && resume_game()) {
+        was_down = down;
+        return;
+    }
     if (down && !was_down && in_world)
         wait = MENU_FRAMES;
     was_down = down;

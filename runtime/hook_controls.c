@@ -117,8 +117,6 @@ void hook_action_value(void)
 
 static void release_camera(uint32_t object, uint32_t action)
 {
-    if (view_class(object) == CLASS_CURSOR)
-        view_cursor = object;
     if (!options.original && walker && object == walker && action == ACTION_CAMERA_ON)
         MEM32(walker + WALKER_CAMERA_FOLLOWS) = 0;
 }

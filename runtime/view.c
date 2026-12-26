@@ -16,6 +16,7 @@
 #define OBJECT_SCRIPTS 0x64
 #define SCRIPT_SIZE 0x44
 #define SCRIPT_EVENT 0x3C
+#define SCRIPT_TEXT 0x1C
 #define EVENT_CLICK 0x2914
 #define FLAG_ACTIVE 0x0001
 #define FLAG_ENABLED 0x0020
@@ -52,8 +53,6 @@
 #define CURSOR_USUAL_ICON 0x340
 #define CURSOR_ICON 0x344
 #define CURSOR_ICON_SIZE 0x358
-
-uint32_t view_cursor;
 
 uint32_t view_class(uint32_t object)
 {
@@ -116,6 +115,12 @@ static float call_float(uint32_t object, uint32_t method)
     float value = (float)X87_ST[0];
     X87_POP();
     return value;
+}
+
+static float place_of(uint32_t object, int axis)
+{
+    uint32_t place = MEM32(object + OBJECT_PLACE);
+    return place ? ((const float *)(uintptr_t)place)[axis] : 0.0f;
 }
 
 rect_t view_rect(uint32_t object)
@@ -240,12 +245,6 @@ bool view_is_started(uint32_t window)
     return started != 0;
 }
 
-static float place_of(uint32_t object, int axis)
-{
-    uint32_t place = MEM32(object + OBJECT_PLACE);
-    return place ? ((const float *)(uintptr_t)place)[axis] : 0.0f;
-}
-
 static void move_if_needed(uint32_t object, float x, float y)
 {
     if (fabsf(place_of(object, 0) - x) > 0.5f || fabsf(place_of(object, 1) - y) > 0.5f)
@@ -267,6 +266,23 @@ void view_place_part(uint32_t part, float x, float y, float width, float height)
     set_area(part, width, height);
     mach_leave();
     view_move(part, x, y);
+}
+
+uint32_t view_click_script(uint32_t object)
+{
+    uint32_t scripts = MEM32(object + OBJECT_SCRIPTS);
+    for (uint32_t entry = scripts ? MEM32(scripts + 4) : 0; entry && entry < MEM32(scripts + 8); entry += SCRIPT_SIZE)
+        if (MEM32(entry + SCRIPT_EVENT) == EVENT_CLICK)
+            return entry + SCRIPT_TEXT;
+    return 0;
+}
+
+rect_t view_local_rect(uint32_t object)
+{
+    rect_t rect = view_rect(object);
+    rect.x = place_of(object, 0);
+    rect.y = place_of(object, 1);
+    return rect;
 }
 
 void view_remove_click(uint32_t object, uint32_t pattern)
@@ -340,8 +356,12 @@ static void arrange_menu(uint32_t window, float width, float height)
         read_menu(menu, width, height);
     }
     float shift = max(0.0f, (width * SCREEN_HEIGHT / height - DESIGN_WIDTH) / 2.0f);
-    for (int i = 0; i < menu->count; i++)
-        move_if_needed(menu->parts[i], menu->left[i] + shift, place_of(menu->parts[i], 1));
+    for (uint32_t i = 0; i < view_child_count(window); i++) {
+        uint32_t part = view_child(window, i);
+        for (int k = 0; part && k < menu->count; k++)
+            if (menu->parts[k] == part)
+                move_if_needed(part, menu->left[k] + shift, place_of(part, 1));
+    }
 }
 
 typedef struct {
@@ -407,8 +427,24 @@ static void log_tree(uint32_t object, int depth)
         log_tree(view_child(object, i), depth + 1);
 }
 
+static uint32_t child_named(uint32_t object, const char *name)
+{
+    for (uint32_t i = 0; object && i < view_child_count(object); i++)
+        if (view_child(object, i) && !strcmp(view_name(view_child(object, i)), name))
+            return view_child(object, i);
+    return 0;
+}
+
+static uint32_t find_cursor(void)
+{
+    uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
+    uint32_t cursor = child_named(child_named(child_named(root, "Mission"), "GameUI"), "Cursor");
+    return cursor && view_class(cursor) == CLASS_CURSOR ? cursor : 0;
+}
+
 cursor_hit_t view_cursor_hit(void)
 {
+    uint32_t view_cursor = find_cursor();
     if (!view_cursor || (engine_info.hovered && MEM32(engine_info.hovered)))
         return (cursor_hit_t){0, 0, 0.0f};
     int icon = (int)MEM32(view_cursor + CURSOR_ICON);
@@ -433,8 +469,8 @@ static void log_path(const char *what, uint32_t object)
 static void log_hovered(void)
 {
     log_path("view below the pointer", engine_info.hovered ? MEM32(engine_info.hovered) : 0);
-    log_path("cursor", view_cursor);
-    log_path("object below the pointer", view_cursor ? MEM32(view_cursor + CURSOR_OBJECT) : 0);
+    log_path("cursor", find_cursor());
+    log_path("object below the pointer", view_cursor_hit().object);
     log_line("tree: icon %d", view_cursor_hit().icon);
     log_path("carried", engine_info.carried ? MEM32(engine_info.carried) : 0);
 }

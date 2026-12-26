@@ -91,12 +91,14 @@ in `build/deps/`, which `make clean` keeps. To change the version, change the ad
 A patch is a file from `git diff` with the reason above it. The number at the start of its name gives the order. The
 submodule itself stays unchanged, and the tools refuse to run if it is not.
 
-The patches so far move pcrecomp from SDL2 to SDL3:
+The patches so far:
 
 | Patch | State |
 |---|---|
 | `0001-present-with-sdl3.patch` | drawing, keyboard, mouse and gamepad tested with SDL's dummy driver |
 | `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. It compiles, but has not run yet, because that needs one of these systems |
+| `0003-release-every-level.patch` | our own functions no longer stop the threads of the game, tested with 45 starts in which two of fifteen hung before |
+| `0004-read-nan-of-msvc.patch` | `make check` can compare functions whose result is not a number |
 
 pcrecomp's code for DOS, NeXTSTEP and consoles still uses SDL2. It is not part of this project's build.
 
@@ -107,7 +109,8 @@ make smoke                        # GAME=autumn
 ```
 
 `--seconds N` turns a start into a test run. It uses a hidden desktop, simulated input and no sound, answers message boxes
-with Cancel and stops after N seconds. Without a hidden desktop it does not start. `make smoke` runs the CD form without
+with Cancel and stops after N seconds. Without a hidden desktop it does not start. If a picture is missing because the game shows no frames, the log
+says which function it is in. `make smoke` runs the CD form without
 and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
@@ -181,6 +184,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
 | `pages.c` | opens the game's windows as pages for a controller |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |
+| `menu_extras.c` | our additions to the game's menus. Their scripts begin with `recomp` and reach us through `hook_script.c` |
 | `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |

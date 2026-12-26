@@ -1,0 +1,18 @@
+Read a result that is not a number
+
+The C library of Visual Studio prints such a value as -nan(ind) or nan(snan).
+Python's float() knows only nan, so the comparison of a function that returns
+one stopped with an error instead of a result.
+
+diff --git a/tools/lift/difftest.py b/tools/lift/difftest.py
+--- a/tools/lift/difftest.py
++++ b/tools/lift/difftest.py
+@@ -1566,7 +1566,7 @@
+             elif p[0] == 'T':
+                 out[cur]['depth'] = int(p[1])
+             elif p[0] == 'V':
+-                out[cur]['st'].append(float(p[1]))
++                out[cur]['st'].append(float(p[1].split('(')[0]))
+             elif p[0] == 'M':
+                 out[cur]['mem'][int(p[1], 16)] = int(p[2], 16)
+         first = (cur if cur is not None else first) + 1
