@@ -61,10 +61,32 @@ Decided by the owner: this comes before the rest of M5.
 
 ## M5: Autumn playable
 
-- [ ] Riding, quests, races, saving and loading work
+In this order, set by the owner on 2026-12-26:
+
+- [ ] Button pictures are visible in the real window ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16))
+- [ ] Questions such as accepting a quest work with a controller ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17))
+- [ ] A visit starts on the horse in the middle of the game ([#23](https://github.com/Saioloria/season-riders-recompiled/issues/23))
+- [ ] The right trigger sprints ([#18](https://github.com/Saioloria/season-riders-recompiled/issues/18))
+- [ ] Fullscreen works in the menu and in the game ([#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
+- [ ] Window and borderless fullscreen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4))
+- [ ] Everything can be reached with a controller: bottom row, map, inventory, equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
+- [ ] Settings inside the game, with every key and button ([#20](https://github.com/Saioloria/season-riders-recompiled/issues/20))
+- [ ] Leaving the game asks to save ([#21](https://github.com/Saioloria/season-riders-recompiled/issues/21))
+- [ ] The menu key works after loading by itself ([#13](https://github.com/Saioloria/season-riders-recompiled/issues/13))
+- [ ] A game saved on the horse loads ([#14](https://github.com/Saioloria/season-riders-recompiled/issues/14))
+- [ ] Texts show pictures of keys and buttons ([#22](https://github.com/Saioloria/season-riders-recompiled/issues/22))
+- [ ] The current task and past dialogues can be seen again ([#10](https://github.com/Saioloria/season-riders-recompiled/issues/10))
+- [ ] The first start asks for original or modern controls ([#11](https://github.com/Saioloria/season-riders-recompiled/issues/11))
+- [ ] Controllers work everywhere in the game ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9))
+- [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end
+- [ ] The open points of [SDL3](#sdl3-for-input-and-sound)
 - [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
 - [ ] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
 - [ ] A comparison with the original shows no difference in the physics
+- [ ] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
+
+After M5 the other three games follow, then the launcher, then sharper pictures. Each of them begins when the owner says
+so.
 
 ## M6: All four games
 

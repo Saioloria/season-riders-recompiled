@@ -10,6 +10,8 @@
   English and without private details, and change them when they no longer hold. `.claude/skills/` holds our own skills.
 - The owner's global website and design rules apply only to the launcher (M7). The browser check at several widths does
   not apply to this project; use "Checks before done" instead.
+- On "hi, bin wieder da" or a similar line: use the skill `continue` and work through the list without further questions. Here
+  this replaces the summary on "hallo" from the owner's global rules.
 - On "ende": check `docs/` and `CHANGELOG.md` against the real state and give a short report. No version bump.
 - "Mit Neon": send only our own code from `runtime/`, `tools/` and `config/`, never anything from `work/`, `orig/`,
   `gen/` or `build/`.
@@ -22,6 +24,7 @@ Load a skill only when the task needs it, once per session:
 | Crash, wrong behaviour | `superpowers:systematic-debugging` |
 | Recompiler and runtime in C/C++ | `fullstack-dev-skills:cpp-pro` |
 | Python tools | `fullstack-dev-skills:python-pro` |
+| The owner is back, the work goes on | `continue` |
 | The owner wants to see or play the game | `visit` |
 | The game stutters or should be faster | `measure` |
 | Before saying "done" | `superpowers:verification-before-completion` |

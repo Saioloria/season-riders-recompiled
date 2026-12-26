@@ -158,8 +158,11 @@ The history should be short and readable. The model is
   `Unreleased` in its commit. A release turns that section into the version.
 - The version number changes only with a release, not at the end of a session.
 
-**Only when the owner says so:** push, tag, release, change repository settings, make the repository
-public. Before it becomes public, run `python pcrecomp/tools/audit_repo.py .`, which also checks the history.
+**Push:** since 2026-12-26 the owner wants every finished and checked commit of the M5 list in `docs/roadmap.md` pushed to
+`main` without asking. Anything else is pushed only when the owner says so.
+
+**Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes
+public, run `python pcrecomp/tools/audit_repo.py .`, which also checks the history.
 
 ## Ideas, tasks and roadmap
 

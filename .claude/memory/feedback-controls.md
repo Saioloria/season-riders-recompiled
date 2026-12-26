@@ -6,9 +6,10 @@ metadata:
 ---
 
 - A controller is hooked into the game's own functions. Translating it to keys was built first and turned down.
-- B jumps, the right trigger brakes, only the right stick turns the camera.
+- B jumps, only the right stick turns the camera. The right trigger sprints on foot and brakes on the horse.
+- The way through the windows, the map and the equipment has to feel natural. The owner left its design to us.
 - The pointer is not moved with a controller. Menus are walked through entry by entry, as in a console game, and the button
-  to press stands next to the chosen entry. The pointer is not visible meanwhile.
+  to press stands to the right of the chosen entry. It also stands on a person in reach and in a dialogue that goes on. The pointer is not visible meanwhile.
 - The controller is recognised by itself, and its own button pictures appear. Keys get pictures too wherever the game names
   them in a text.
 - Walking stays walking. Sprinting has a key of its own.
