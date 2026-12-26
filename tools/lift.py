@@ -15,6 +15,7 @@ import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENGINE = "2007-12"
+HOOKS = ("animate",)
 
 sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 
@@ -43,7 +44,7 @@ def make_catalog(executable, target, entries):
     seeds = target / "seeds.json"
     catalog = target / "functions.json"
     stamp = target / "functions.key"
-    sources = [executable, Path(disasm32.__file__), Path(__file__)]
+    sources = [executable, Path(disasm32.__file__)]
     key = hashlib.sha256("".join(map(unpack.sha256, sources)).encode() + repr(sorted(entries)).encode()).hexdigest()
     if catalog.exists() and stamp.exists() and stamp.read_text() == key:
         return catalog
@@ -115,6 +116,33 @@ def find_gaps(executable, source, minimum=16):
     return len(lifted), gaps
 
 
+def install_hooks(source, hooks):
+    unknown = set(hooks) - set(HOOKS)
+    if unknown:
+        raise LiftError(f"unknown hooks in the config: {', '.join(sorted(unknown))}")
+    functions = {name: f"sub_{int(address, 16):08X}" for name, address in hooks.items()}
+    missing = set(functions.values())
+    for path in source.glob("recomp_[0-9]*.c"):
+        text = path.read_text()
+        for name, function in functions.items():
+            text, renamed = re.subn(rf"^void {function}\(void\) \{{", f"void lifted_{name}_body(void) {{", text,
+                                    flags=re.MULTILINE)
+            text = re.sub(rf"(g_alias_entry = 0x[0-9A-F]+u; ){function}\(\);", rf"\1lifted_{name}_body();", text)
+            if renamed:
+                missing.discard(function)
+        path.write_text(text, newline="\n")
+    if missing:
+        raise LiftError(f"functions to replace are not in the translation: {', '.join(sorted(missing))}")
+    with open(source / "recomp_funcs.h", "a", newline="\n") as f:
+        f.writelines(f"void lifted_{name}_body(void);\n" for name in functions)
+    lines = ['#include "hooks.h"', '#include "recomp_funcs.h"', ""]
+    for name in HOOKS:
+        lines.append(f"const recomp_func_t lifted_{name} = {f'lifted_{name}_body' if name in functions else '0'};")
+        if name in functions:
+            lines.append(f"void {functions[name]}(void) {{ hook_{name}(); }}")
+    (source / "hooks.c").write_text("\n".join(lines) + "\n", newline="\n")
+
+
 def write_engine_info(source, engine, form, data):
     digest = ", ".join(f"0x{byte:02x}" for byte in bytes.fromhex(data["exe_sha256"][form]))
     name = unpack.EXE if form == "cd" else unpack.PATCHED_EXE
@@ -154,6 +182,7 @@ def lift(engine, form, orig, gen, config):
     stats, lifted = drive32.lift_image(str(executable), str(catalog), str(source), seeds=entries)
     write_tables(source, lifted)
     write_engine_info(source, engine, form, engines[engine])
+    install_hooks(source, engines[engine]["hooks"])
     instructions, gaps = find_gaps(executable, source)
     report = {"engine": engine, "form": form, "functions": len(lifted), "instructions": instructions,
               "errors": stats["errors"], "no_terminator": stats["no_terminator"], "seconds": round(time.time() - started),

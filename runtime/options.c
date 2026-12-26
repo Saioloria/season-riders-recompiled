@@ -22,16 +22,18 @@ static bool take_path(const char *text, char *out)
 
 void options_usage(void)
 {
-    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--log FILE]\n"
-          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER]]\n"
+    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--original] [--log FILE]\n"
+          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--verify]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window\n"
+          "  --original  use the game's own code instead of our faster versions\n"
           "  --log       write the log to a file\n"
           "  --seconds   test run on a hidden desktop: no sound, no real mouse or keyboard, stops after N seconds\n"
           "  --script    what to do in a test run, see docs/development.md\n"
           "  --shots     folder for the pictures of a test run\n"
           "  --disc      files of the game's disc, shown to a test run as a CD drive\n"
+          "  --verify    run both versions in a test run and compare the results\n"
           "  --version   print the version\n",
           stderr);
 }
@@ -62,6 +64,11 @@ bool options_parse(int argc, char **argv)
             options.version = true;
         } else if (!strcmp(name, "--windowed")) {
             options.windowed = true;
+        } else if (!strcmp(name, "--original")) {
+            options.original = true;
+        } else if (!strcmp(name, "--verify")) {
+            options.verify = true;
+            test_option = name;
         } else if (value && !strcmp(name, "--seconds")) {
             options.seconds = strtoul(value, NULL, 10);
             i++;

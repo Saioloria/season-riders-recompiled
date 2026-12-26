@@ -56,7 +56,8 @@ resources, so the test run creates those as dynamic ones. The visible game uses 
 
 - Vertex buffers are created in Direct3D's managed pool without flags, so reading them is fast. The game relies on that:
   `0x004E7850` animates the characters on the processor, directly in the locked buffer, and reads its own results back.
-- That function and the vector functions `0x00405BB0`, `0x00405C60` and `0x00405CE0` take about 70 % of the time in the
-  first village. A frame takes about 17 ms there on the development PC. They are the first candidates for functions of our
-  own.
+- In the game's own code that function and the vector functions `0x00405BB0`, `0x00405C60` and `0x00405CE0` take about
+  70 % of the time in the first village. Our version in `runtime/hook_animate.c` calculates four numbers at once and in
+  single precision. On the development PC a frame there takes 5.9 ms instead of 17.4 ms. 265 million values of a test run
+  were compared with the game's own code, the largest difference was 0.0000014.
 - Sound is DirectSound 8 with 3D buffers. The first village loads 186 sounds.

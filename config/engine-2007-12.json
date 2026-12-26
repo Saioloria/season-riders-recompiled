@@ -13,5 +13,8 @@
   },
   "addresses": {
     "fullscreen": "0x00594180"
+  },
+  "hooks": {
+    "animate": "0x004E7850"
   }
 }

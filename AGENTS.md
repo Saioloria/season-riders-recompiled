@@ -41,6 +41,9 @@ Made by the owner. They replace the proposals in `KICKSTART.md`, section 1.
 - All four games live in one launcher, not in four programs.
 - SDL3 is the platform layer. New code for windows, input, sound, files and the launcher uses SDL3, never SDL2. The
   game's own Direct3D 9, DirectSound and DirectInput stay until our layer replaces them.
+- Controls: keyboard and mouse, and controllers of the Xbox, the PlayStation 4 and 5 and the Switch, on Windows, macOS and
+  Linux. Every key and button can be changed. Button pictures from the Kenney set appear only where the game itself shows
+  keys. Vibration where it fits.
 - The recompiler is written in C on Capstone's C API. pcrecomp's Python translator may be used first and is then ported
   to C into `recomp/`. Its output is the reference the port is checked against. Other tools may stay in Python.
 
@@ -80,8 +83,9 @@ Planned. Create a folder when its first file exists.
 
 ## Engineering rules
 
-- The original behaviour comes first and stays available. Every improvement is a hook that can be switched off. No
-  improvements before milestone M5.
+- The original behaviour comes first and stays available. Every improvement is a hook that can be switched off with
+  `--original`. A function of ours that replaces one of the game gets an address in `hooks` in the engine's config and a
+  comparison for `--verify`.
 - Both forms of the executable must run: the one from the CD, which asks for the disc, and the patched one, which does
   not. They differ in one byte and share addresses, entry points and hooks. `config/` holds both hashes. Reject an
   unknown hash with a clear message.

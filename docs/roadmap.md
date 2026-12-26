@@ -44,11 +44,21 @@ milestone becomes a version.
 - [x] Mouse, keyboard and sound work like in the original
 - [x] A new game starts
 
+## SDL3 for input and sound
+
+Decided by the owner: this comes before the rest of M5.
+
+- [ ] Keyboard and mouse come from SDL3 instead of DirectInput
+- [ ] Controllers of the Xbox, the PlayStation 4 and 5 and the Switch, on Windows, macOS and Linux
+- [ ] Every key and button can be changed
+- [ ] Button pictures of the device in use, only where the game shows keys itself
+- [ ] Vibration where it fits
+- [ ] Sound goes through SDL3 instead of DirectSound
+
 ## M5: Autumn playable
 
 - [ ] Riding, quests, races, saving and loading work
-- [ ] The game runs smoothly: the animation of the characters takes most of a frame, see
-  [program](game-notes/program.md)
+- [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
 - [ ] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
 - [ ] A comparison with the original shows no difference in the physics
 
@@ -69,9 +79,6 @@ milestone becomes a version.
 
 Improvements from the [ideas](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Aidea),
 each of them switchable.
-
-Before any work on controllers, key bindings or button pictures: ask the owner which support they want. The questions and
-the icon set are in [KICKSTART.md](../KICKSTART.md), section 13.
 
 ## M9: Linux and macOS
 

@@ -39,7 +39,7 @@ def convert_picture(path):
     return target
 
 
-def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False):
+def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=()):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
@@ -50,6 +50,7 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         command += ["--script", script]
     if disc:
         command += ["--disc", source]
+    command += extra
     try:
         code = subprocess.run([str(part) for part in command], capture_output=True, timeout=seconds + 60).returncode
     except subprocess.TimeoutExpired:
@@ -68,12 +69,16 @@ def main():
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--keep-user", action="store_true", help="keep the saved games of the last run")
+    parser.add_argument("--original", action="store_true", help="the game's own code instead of our faster versions")
+    parser.add_argument("--verify", action="store_true", help="run both and compare the results")
     arguments = parser.parse_args()
+    extra = [f"--{name}" for name in ("original", "verify") if getattr(arguments, name)]
     name = arguments.script.stem if arguments.script else "plain"
     folder = (arguments.folder or ROOT / "build" / "play" / arguments.game / name).resolve()
     code, log, pictures = play(arguments.game, arguments.form, folder, arguments.seconds,
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
-                               "Release" if arguments.release else "Debug", arguments.keep_user)
+                               "Release" if arguments.release else "Debug", arguments.keep_user,
+                               extra)
     print(log)
     print(f"exit code {code}, pictures in {folder / 'shots'}: {', '.join(p.name for p in pictures) or 'none'}")
     return 1 if code is None else code

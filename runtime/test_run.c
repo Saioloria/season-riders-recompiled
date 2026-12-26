@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "direct3d.h"
+#include "hooks.h"
 #include "input.h"
 #include "log.h"
 #include "native32.h"
@@ -183,6 +184,7 @@ static DWORD WINAPI run(LPVOID unused)
     take_picture("end");
     profile_report();
     sound_report();
+    hooks_report();
     log_line("test run over, %u frames", direct3d_frames());
     TerminateProcess(GetCurrentProcess(), window ? 0 : 4);
     return 0;

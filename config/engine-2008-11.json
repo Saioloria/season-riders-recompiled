@@ -8,5 +8,6 @@
   "entry_point": "0x0055BC9F",
   "extra_entries": [],
   "known_differences": {},
-  "addresses": {}
+  "addresses": {},
+  "hooks": {}
 }

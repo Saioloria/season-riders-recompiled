@@ -14,6 +14,8 @@ typedef struct {
     char disc[MAX_PATH];
     unsigned seconds;
     bool windowed;
+    bool original;
+    bool verify;
     bool version;
 } options_t;
 

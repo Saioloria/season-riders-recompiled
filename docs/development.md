@@ -107,6 +107,14 @@ with Cancel and stops after N seconds. Without a hidden desktop it does not star
 and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
+### Our own versions of functions
+
+`hooks` in the engine's config names functions of the game that we replace. `make lift` builds the replacement in and keeps
+the translated function next to it. `--original` runs the translated one. In a test run `--verify` runs both and compares
+the results; `tools/play.py` passes both options on.
+
+### Scripts
+
 A script plays the game in a test run:
 
 ```powershell
@@ -130,6 +138,7 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | File in `runtime/` | Task |
 |---|---|
 | `main.c` | start, check of the executable, stop at unknown addresses and crashes |
+| `hook_*.c` | our own versions of functions of the game |
 | `imports.c` | Windows functions the game gets from us instead |
 | `direct3d.c`, `sound.c`, `input.c` | Direct3D, DirectSound and DirectInput: passed through for the player, watched or simulated in test runs |
 | `shadow.c` | keeps the vertex buffers of a test run in normal memory, as Direct3D does for the player |

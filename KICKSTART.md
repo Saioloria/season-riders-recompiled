@@ -738,7 +738,7 @@ Nichts davon vor M5.
 | Fenster und randloses Vollbild | dieselbe Stelle |
 | Hohe Bildraten | erst klären, wie Physik und Animation ihre Zeit messen. Danach Physik mit festem Schritt, Bild dazwischen interpoliert |
 | Kantenglättung, anisotrope Filterung, weitere Sicht | Zustände beim Zeichnen ändern, Werte aus der Kamera |
-| Controller | über SDL3 oder XInput, auf die Aktionen des Spiels gelegt. **Vorher Lina fragen**, siehe unten |
+| Controller | über SDL3 oder XInput, auf die Aktionen des Spiels gelegt. Entschieden, siehe unten |
 | Sprache im Launcher wählen | die passende `Word.pxw` laden |
 | Alle vier Spiele in einem Launcher | Spiel wählen, Spielstände je Spiel |
 | Mods | Dateien aus einem Mod-Ordner vor `data.csa` suchen. Weil Texturen, Szenen und Skripte einzelne Dateien sind, wäre fast alles austauschbar |
@@ -746,11 +746,11 @@ Nichts davon vor M5.
 | AI Model für Upscaling |
 Eigene Mods dürfen keine Originaldateien enthalten.
 
-### Tastenbelegung und Tastenbilder: vorher Lina fragen
+### Tastenbelegung und Tastenbilder
 
 In `work/kenney_input-prompts_1.5.zip` liegt ein Icon-Set für die Tasten: "Input Prompts" 1.5 von [Kenney](https://www.kenney.nl), Lizenz CC0. Es darf also ins Repo, mit Eintrag in `CREDITS.md`. Nur die benutzten Bilder übernehmen, nicht das ganze Paket. Jedes Set gibt es als PNG in zwei Größen, als Vektor und als Schrift.
 
-Bevor die Tastenbelegung gebaut wird, diese Fragen stellen und auf die Antworten warten:
+Beantwortet am 2026-12-26: Tastatur, Xbox, PS4, PS5 und Switch, auf Windows, macOS und Linux; alles umbelegbar; Tastenbilder nur dort, wo das Spiel selbst welche zeigt; Vibration, wo es passt. Die Entscheidung steht in `AGENTS.md`. Die Fragen waren:
 
 1. **Welche Geräte?** Bilder gibt es für Tastatur und Maus, Xbox Series, PlayStation, Switch, Switch 2, GameCube, Wii, Wii U, Steam Controller, Steam Deck, Steam Frame, Touch, Playdate, Meta Quest und Valve Index.
 2. **Umbelegen?** Feste Belegung oder jede Taste änderbar, und wo: im Launcher, im Spiel oder beides?
