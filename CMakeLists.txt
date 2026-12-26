@@ -33,7 +33,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
   DEPENDS ${prompt_pictures} cmake/Embed.cmake)
 
 add_library(runtime STATIC
-  runtime/controls.c runtime/direct3d.c runtime/engine.c runtime/focus.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/interact.c runtime/log.c
+  runtime/controls.c runtime/device.c runtime/direct3d.c runtime/engine.c runtime/focus.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_animate.c runtime/imports.c runtime/input.c runtime/interact.c runtime/log.c
   runtime/main.c runtime/options.c runtime/pointer.c runtime/view.c
   runtime/profile.c runtime/prompts.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/sound.c runtime/test_run.c runtime/vtable.c)
 target_include_directories(runtime PUBLIC runtime)
@@ -60,5 +60,16 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
     set_tests_properties(start-${name} PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${PROJECT_VERSION}")
   endforeach()
 endforeach()
+
+add_executable(test-prompts tests/test_prompts.c)
+target_link_libraries(test-prompts PRIVATE runtime)
+foreach(path IN ITEMS player test-run)
+  add_test(NAME prompts-${path} COMMAND test-prompts "${PROJECT_BINARY_DIR}/prompts-${path}.bmp" ${path})
+  set_tests_properties(prompts-${path} PROPERTIES SKIP_RETURN_CODE 77)
+endforeach()
+
+add_executable(test-device tests/test_device.c runtime/device.c runtime/log.c)
+target_include_directories(test-device PRIVATE runtime)
+add_test(NAME device COMMAND test-device)
 
 add_test(NAME tools COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PROJECT_SOURCE_DIR}/tests)

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "controls.h"
+#include "direct3d.h"
 #include "engine.h"
 #include "engine_info.h"
 #include "focus.h"
@@ -57,6 +58,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
         if (FAILED(result))
             return result;
     }
+    direct3d_keep_hooks();
     engine_run_queue();
     pointer_check_buttons();
     read_keyboard(pressed);
@@ -152,19 +154,40 @@ void input_test_key(int code, bool down)
     test_keys[SDL_SCANCODE_UNKNOWN] = false;
 }
 
+static void plug_test_pad(Uint16 vendor, Uint16 product)
+{
+    SDL_VirtualJoystickDesc description;
+    SDL_INIT_INTERFACE(&description);
+    description.vendor_id = vendor;
+    description.product_id = product;
+    description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    description.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    description.name = "Test controller";
+    test_pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&description));
+    SDL_SetJoystickVirtualAxis(test_pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
+    SDL_SetJoystickVirtualAxis(test_pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
+}
+
+bool input_test_controller(const char *family)
+{
+    static const struct {
+        const char *family;
+        Uint16 vendor, product;
+    } known[] = {{"xbox", 0x045E, 0x0B12}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}};
+    for (size_t i = 0; i < SDL_arraysize(known); i++) {
+        if (strcmp(family, known[i].family))
+            continue;
+        plug_test_pad(known[i].vendor, known[i].product);
+        return test_pad != NULL;
+    }
+    return false;
+}
+
 bool input_test_pad(const char *name, float value)
 {
-    if (!test_pad) {
-        SDL_VirtualJoystickDesc description;
-        SDL_INIT_INTERFACE(&description);
-        description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-        description.naxes = SDL_GAMEPAD_AXIS_COUNT;
-        description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-        description.name = "Test controller";
-        test_pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&description));
-        SDL_SetJoystickVirtualAxis(test_pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
-        SDL_SetJoystickVirtualAxis(test_pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
-    }
+    if (!test_pad)
+        plug_test_pad(0, 0);
     SDL_GamepadButton button = SDL_GetGamepadButtonFromString(name);
     SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(name);
     if (button != SDL_GAMEPAD_BUTTON_INVALID)

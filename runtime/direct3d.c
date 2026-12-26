@@ -2,6 +2,7 @@
 #include "direct3d.h"
 
 #include <d3d9.h>
+#include <stddef.h>
 #include <stdio.h>
 
 #include "log.h"
@@ -11,6 +12,7 @@
 #include "vtable.h"
 
 #define TEST_FRAME_RATE 60
+#define REPORTS 5
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
                                            IDirect3DDevice9 **);
@@ -23,6 +25,14 @@ static HRESULT(WINAPI *real_create_indices)(IDirect3DDevice9 *, UINT, DWORD, D3D
                                             IDirect3DIndexBuffer9 **, HANDLE *);
 static const char *volatile picture_path;
 static volatile LONG frames;
+
+typedef struct {
+    size_t place;
+    void *function;
+    void **original;
+} hook_t;
+
+static IDirect3DDevice9 *hooked;
 
 static void replace(void **slot, void *function, void **original)
 {
@@ -81,6 +91,7 @@ static void pace_test_run(void)
     static LARGE_INTEGER frequency, last;
     static LONGLONG work, longest;
     LARGE_INTEGER now;
+    LONGLONG rate = options.frame_rate ? options.frame_rate : TEST_FRAME_RATE;
     if (!frequency.QuadPart)
         QueryPerformanceFrequency(&frequency);
     QueryPerformanceCounter(&now);
@@ -95,7 +106,7 @@ static void pace_test_run(void)
                      (double)longest * 1000 / (double)frequency.QuadPart);
             work = longest = 0;
         }
-        while (now.QuadPart - last.QuadPart < frequency.QuadPart / TEST_FRAME_RATE) {
+        while (now.QuadPart - last.QuadPart < frequency.QuadPart / rate) {
             Sleep(1);
             QueryPerformanceCounter(&now);
         }
@@ -165,6 +176,35 @@ static HRESULT WINAPI create_indices(IDirect3DDevice9 *device, UINT length, DWOR
                  usage);
 }
 
+static const hook_t *device_hooks(int *count)
+{
+    static const hook_t hooks[] = {
+        {offsetof(IDirect3DDevice9Vtbl, Present), (void *)(ULONG_PTR)present, (void **)&real_present},
+        {offsetof(IDirect3DDevice9Vtbl, CreateTexture), (void *)(ULONG_PTR)create_texture,
+         (void **)&real_create_texture},
+        {offsetof(IDirect3DDevice9Vtbl, CreateVertexBuffer), (void *)(ULONG_PTR)create_vertices,
+         (void **)&real_create_vertices},
+        {offsetof(IDirect3DDevice9Vtbl, CreateIndexBuffer), (void *)(ULONG_PTR)create_indices,
+         (void **)&real_create_indices},
+    };
+    *count = options.seconds ? ARRAYSIZE(hooks) : 1;
+    return hooks;
+}
+
+static void **slot_of(IDirect3DDevice9 *device, const hook_t *hook)
+{
+    return (void **)((char *)device->lpVtbl + hook->place);
+}
+
+static void hook_device(IDirect3DDevice9 *device)
+{
+    int count;
+    const hook_t *hooks = device_hooks(&count);
+    for (int i = 0; i < count; i++)
+        replace(slot_of(device, &hooks[i]), hooks[i].function, hooks[i].original);
+    hooked = device;
+}
+
 static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags,
                                     D3DPRESENT_PARAMETERS *parameters, IDirect3DDevice9 **device)
 {
@@ -173,17 +213,8 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
              parameters->Windowed ? "window" : "fullscreen", flags, parameters->PresentationInterval);
     HRESULT result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
     log_line("Direct3D device: %08lX", result);
-    if (SUCCEEDED(result)) {
-        IDirect3DDevice9Vtbl *table = (*device)->lpVtbl;
-        replace((void **)&table->Present, (void *)(ULONG_PTR)present, (void **)&real_present);
-        if (options.seconds) {
-            replace((void **)&table->CreateTexture, (void *)(ULONG_PTR)create_texture, (void **)&real_create_texture);
-            replace((void **)&table->CreateVertexBuffer, (void *)(ULONG_PTR)create_vertices,
-                    (void **)&real_create_vertices);
-            replace((void **)&table->CreateIndexBuffer, (void *)(ULONG_PTR)create_indices,
-                    (void **)&real_create_indices);
-        }
-    }
+    if (SUCCEEDED(result))
+        hook_device(*device);
     return result;
 }
 
@@ -217,4 +248,16 @@ void direct3d_request_picture(const char *path)
 unsigned direct3d_frames(void)
 {
     return (unsigned)frames;
+}
+
+void direct3d_keep_hooks(void)
+{
+    static unsigned times;
+    int count;
+    const hook_t *hooks = device_hooks(&count);
+    if (!hooked || *slot_of(hooked, &hooks[0]) != *hooks[0].original)
+        return;
+    hook_device(hooked);
+    if (++times <= REPORTS)
+        log_line("Direct3D had taken its functions back after %ld frames", frames);
 }

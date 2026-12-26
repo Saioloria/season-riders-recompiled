@@ -15,6 +15,7 @@ BOOL WINAPI pointer_set(int x, int y);
 void pointer_test_place(int x, int y);
 void pointer_test_move(int x, int y);
 void pointer_test_focus(bool focused);
+void pointer_test_tremble(bool trembles);
 void pointer_report(void);
 
 #endif

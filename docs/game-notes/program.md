@@ -44,6 +44,10 @@ If a run reaches one of them, the program stops with its address, and it goes in
 Direct3D 9 refuses to work on a desktop that is not visible. `Direct3DCreate9Ex` works there, but it has no managed
 resources, so the test run creates those as dynamic ones. The visible game uses the normal interface.
 
+Direct3D 9 keeps the function table of a device in the device itself and restores it at every `BeginStateBlock`, no
+matter who calls it. Functions we put into the table are gone afterwards. `direct3d_keep_hooks` looks once a frame and puts
+them back. The game has not been seen calling it, but overlays of other programs draw in the same device.
+
 ## Input
 
 - The mouse comes from Windows: the game reads how far the pointer moved, puts it back to the same place in the window and

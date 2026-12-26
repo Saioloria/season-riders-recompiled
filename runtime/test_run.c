@@ -32,7 +32,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree"};
+                                        "mount", "focus", "tree", "tremble", "controller"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -162,6 +162,11 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
         change_focus(value != 0);
+    } else if (!strcmp(command, "tremble")) {
+        pointer_test_tremble(value != 0);
+    } else if (!strcmp(command, "controller")) {
+        if (!input_test_controller(step->text))
+            log_line("unknown controller: %s", step->text);
     } else if (!strcmp(command, "pad")) {
         char name[32] = "";
         float amount = 0.0f;

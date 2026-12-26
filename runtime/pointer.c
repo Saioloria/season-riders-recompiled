@@ -1,5 +1,6 @@
 #include "pointer.h"
 
+#include "device.h"
 #include "engine_info.h"
 #include "log.h"
 #include "options.h"
@@ -17,7 +18,7 @@ static DWORD camera_asked;
 static POINT aim;
 static bool aiming;
 static unsigned warps, background_warps;
-static volatile LONG test_x, test_y, test_focused = 1;
+static volatile LONG test_x, test_y, test_focused = 1, test_trembles;
 
 void pointer_use_window(HWND window)
 {
@@ -35,7 +36,9 @@ static bool read_cursor(POINT *client, bool *inside)
 {
     RECT area;
     if (options.seconds) {
-        client->x = test_x;
+        static LONG side;
+        side = test_trembles ? !side : 0;
+        client->x = test_x + side;
         client->y = test_y;
         GetClientRect(game_window, &area);
         *inside = PtInRect(&area, *client) != 0;
@@ -128,35 +131,39 @@ BOOL WINAPI pointer_get(POINT *point)
     asked_alone = true;
     if (!game_window || !engine_info.pointer || !read_cursor(&cursor, &inside))
         return TRUE;
+    POINT pointer = {(LONG)MEM32(engine_info.pointer), (LONG)MEM32(engine_info.pointer + 4)};
     bool focused = pointer_focused();
     bool turn = focused && camera_held && GetTickCount() - camera_asked < CAMERA_TIMEOUT && (turning || inside);
+    if (focused && inside)
+        device_mouse(GetTickCount(), cursor.x, cursor.y);
+    if (turn)
+        device_mouse_button(GetTickCount());
+    turn = turn && !pad_state.in_use;
     if (turn && !turning)
         anchor = cursor;
-    if (turn)
-        pad_state.in_use = false;
-    if (turn) {
-        move.x += cursor.x - anchor.x;
-        move.y += cursor.y - anchor.y;
+    if (pad_state.in_use) {
+        RECT area;
+        GetClientRect(game_window, &area);
+        move.x = aiming ? aim.x - pointer.x : away_from_edge(pointer.x, area.right);
+        move.y = aiming ? aim.y - pointer.y : away_from_edge(pointer.y, area.bottom);
+        seen = false;
+    } else if (turn) {
+        move.x = cursor.x - anchor.x;
+        move.y = cursor.y - anchor.y;
         if (cursor.x != anchor.x || cursor.y != anchor.y)
             warp(anchor);
         seen = false;
     } else if (focused && inside && (!seen || cursor.x != last_seen.x || cursor.y != last_seen.y)) {
-        if (seen)
-            pad_state.in_use = false;
-        move.x = cursor.x - (LONG)MEM32(engine_info.pointer);
-        move.y = cursor.y - (LONG)MEM32(engine_info.pointer + 4);
+        move.x = cursor.x - pointer.x;
+        move.y = cursor.y - pointer.y;
         last_seen = cursor;
         seen = true;
     } else if (!inside || !focused) {
         RECT area;
         GetClientRect(game_window, &area);
-        move.x += away_from_edge((LONG)MEM32(engine_info.pointer), area.right);
-        move.y += away_from_edge((LONG)MEM32(engine_info.pointer + 4), area.bottom);
+        move.x = away_from_edge(pointer.x, area.right);
+        move.y = away_from_edge(pointer.y, area.bottom);
         seen = false;
-    }
-    if (aiming && pad_state.in_use) {
-        move.x = aim.x - (LONG)MEM32(engine_info.pointer);
-        move.y = aim.y - (LONG)MEM32(engine_info.pointer + 4);
     }
     aiming = false;
     turning = turn;
@@ -183,6 +190,11 @@ void pointer_test_move(int x, int y)
 {
     InterlockedAdd(&test_x, x);
     InterlockedAdd(&test_y, y);
+}
+
+void pointer_test_tremble(bool trembles)
+{
+    InterlockedExchange(&test_trembles, trembles);
 }
 
 void pointer_test_focus(bool focused)

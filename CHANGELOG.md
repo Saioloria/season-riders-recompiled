@@ -16,7 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
   village, with mouse, keyboard and sound
 - Controllers of the Xbox, the PlayStation 4 and 5 and the Switch through SDL3, built into walking, riding and the camera.
   Every key and button can be changed in `controls.ini`
-- Menus, lists, dialogues and people work with a controller, with the button to press shown next to the choice
+- Menus, lists, dialogues and people work with a controller, with the button to press shown to the right of the choice, in
+  the look of the controller touched last
+- A trembling mouse or a program that doubles the controller as keys no longer takes the controls away from it
+- Button pictures stay when another program resets Direct3D's functions
 - Sprinting has a key of its own, and the camera on foot stays where the player turned it. `--original` brings the old
   behaviour back
 - The mouse can leave the window at any time

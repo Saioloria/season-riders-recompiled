@@ -271,25 +271,29 @@ static void move(const item_t *item, int x, int y)
     choose(target);
 }
 
+static float beside(const item_t *item, float size)
+{
+    float right = item->area.x + item->area.width;
+    return item->area.width < SMALL * scale ? right - size * 0.3f : right - size / 2;
+}
+
 static void show_prompts(const item_t *item)
 {
     float size = ICON_SIZE * scale;
     const item_t *back = way_back();
-    float y = item->area.y + item->area.height / 2;
+    float y = item->area.y + item->area.height / 2, right = item->area.x + item->area.width;
     if (item->kind == ITEM_LIST)
-        prompts_add(controls_input(CONTROL_CLICK), item->area.x - size * 0.6f, y, size);
+        prompts_add(controls_input(CONTROL_CLICK), right + size * 0.6f, y, size);
     else if (item->kind == ITEM_DIALOG)
-        prompts_add(controls_input(CONTROL_CLICK), item->area.x + item->area.width, item->area.y + item->area.height, size);
+        prompts_add(controls_input(CONTROL_CLICK), right, item->area.y + item->area.height, size);
     else if (item->kind == ITEM_SELECTOR)
-        prompts_add("dpad_horizontal", item->area.x - size * 0.6f, y, size);
-    else if (item->kind == ITEM_BUTTON && item->area.width > item->area.height * 2 && item->area.width < SMALL * scale)
-        prompts_add(controls_input(CONTROL_CLICK), item->area.x - size * 0.2f, y, size);
+        prompts_add("dpad_horizontal", right + size * 0.6f, y, size);
     else if (item->area.width > item->area.height * 2)
-        prompts_add(controls_input(CONTROL_CLICK), item->area.x + size / 2, y, size);
+        prompts_add(controls_input(CONTROL_CLICK), beside(item, size), y, size);
     else
         prompts_add(controls_input(CONTROL_CLICK), item->area.x + item->area.width / 2, item->area.y - size * 0.4f, size);
     if (full_menu && back && back != item)
-        prompts_add(controls_input(CONTROL_CANCEL), back->area.x + size / 2, back->area.y + back->area.height / 2, size);
+        prompts_add(controls_input(CONTROL_CANCEL), beside(back, size), back->area.y + back->area.height / 2, size);
 }
 
 static void type_letter(void)

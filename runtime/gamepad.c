@@ -42,6 +42,7 @@ static const input_t inputs[] = {
 
 static SDL_Gamepad *pads[PADS];
 static bool started;
+static int latest;
 
 static void open_pads(void)
 {
@@ -110,7 +111,8 @@ const char *gamepad_input_name(int input)
 
 const char *gamepad_family(void)
 {
-    for (int i = 0; i < PADS; i++) {
+    for (int k = 0; k < PADS; k++) {
+        int i = (latest + k) % PADS;
         if (!pads[i])
             continue;
         switch (SDL_GetGamepadType(pads[i])) {
@@ -148,17 +150,26 @@ bool gamepad_pressed(int input)
     return false;
 }
 
+static bool is_touched(SDL_Gamepad *pad)
+{
+    for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++)
+        if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)button))
+            return true;
+    for (int which = 0; which < SDL_GAMEPAD_AXIS_COUNT; which++)
+        if (SDL_fabsf(axis(pad, which)) > AXIS_PRESSED)
+            return true;
+    return false;
+}
+
 bool gamepad_touched(void)
 {
+    if (pads[latest] && is_touched(pads[latest]))
+        return true;
     for (int i = 0; i < PADS; i++) {
-        if (!pads[i])
+        if (!pads[i] || !is_touched(pads[i]))
             continue;
-        for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++)
-            if (SDL_GetGamepadButton(pads[i], (SDL_GamepadButton)button))
-                return true;
-        for (int which = 0; which < SDL_GAMEPAD_AXIS_COUNT; which++)
-            if (SDL_fabsf(axis(pads[i], which)) > AXIS_PRESSED)
-                return true;
+        latest = i;
+        return true;
     }
     return false;
 }

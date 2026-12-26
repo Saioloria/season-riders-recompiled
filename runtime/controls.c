@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "device.h"
 #include "gamepad.h"
 #include "log.h"
 #include "options.h"
@@ -294,7 +295,8 @@ static void read_pad(controls_state_t *state)
     pad_state.brake = held(pad_state.brake, BRAKE);
     pad_state.menu = held(pad_state.menu, MENU);
     pad_state.sprint = any_input(&functions[SPRINT]);
-    pad_state.in_use |= gamepad_touched();
+    if (gamepad_touched())
+        device_pad_touched(GetTickCount());
     pad_state.move_x = left_x;
     pad_state.move_y = -left_y;
     pad_state.camera_x = curve(right_x);
@@ -312,10 +314,8 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
                                  .in_use = pad_state.in_use};
         return;
     }
-    for (int i = 0; i < SDL_SCANCODE_COUNT; i++)
-        if (pressed[i])
-            pad_state.in_use = false;
     read_pad(state);
+    device_keys(GetTickCount(), pressed);
     for (int i = 0; i < FUNCTIONS; i++)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;

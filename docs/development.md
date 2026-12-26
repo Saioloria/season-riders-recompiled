@@ -74,6 +74,10 @@ was made from. `--help` lists its options.
 
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
+Besides the tools, the tests check two parts of the runtime. `tests/test_device.c` checks when the controller gives way to
+mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, once through the
+Direct3D of the player and once through that of a test run. It is skipped where there is no Direct3D 9.
+
 ## Libraries and patches
 
 CMake downloads SDL3 in a fixed version, checks its SHA-256 and links it statically (`cmake/Dependencies.cmake`). It stays
@@ -133,7 +137,7 @@ A script plays the game in a test run:
 ```
 
 Each line has the time in seconds since the start, a command and its values. Pictures and the log go to `build/play/`. A test run
-shows 60 frames a second and logs how long the game itself needs for a frame.
+shows 60 frames a second, or as many as `--frame-rate` says, and logs how long the game itself needs for a frame.
 
 | Command | Effect |
 |---|---|
@@ -144,6 +148,8 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1 |
+| `controller NAME` | plugs in a simulated controller: `xbox`, `playstation` or `switch`. `pad` moves the one plugged in last |
+| `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
 | `object NAME` | clicks on an object of the game by its name |
 | `mount` | sits the rider on the horse |
@@ -159,6 +165,7 @@ shows 60 frames a second and logs how long the game itself needs for a frame.
 | `pointer.c` | the mouse pointer: free to leave the window, held only while the camera turns |
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
 | `interact.c` | finds people and things in front of the rider for a controller |
+| `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `imports.c` | Windows functions the game gets from us instead |

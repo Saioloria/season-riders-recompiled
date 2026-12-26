@@ -19,13 +19,16 @@ Buttons are named by their place, because the letters differ between controllers
 sticks and buttons go straight into the game's functions for walking, riding and the camera. On the horse the left stick
 sets the speed, and the horse stops when it is let go. Behind another window the game reads no controller.
 
-The pointer disappears while a controller is used and comes back with the mouse or a key. It can leave the window at any
-time and is only held while the right mouse button turns the camera.
+The pointer disappears while a controller is used and comes back when the mouse moves by 12 pixels within 0.3 seconds, a
+mouse button is held or a key is pressed. A trembling mouse and programs that turn the controller into keys or mouse
+movements, such as Steam, do not count: what arrives together with the controller is ignored. The pointer can leave the
+window at any time and is only held while the right mouse button turns the camera.
 
 ## Menus and people with a controller
 
-- Menus are walked through entry by entry. The button to press stands next to the chosen entry, in the look of the
-  connected controller. Grey entries are skipped.
+- Menus are walked through entry by entry. The button to press stands to the right of the chosen entry, in the look of
+  the controller that was touched last. Grey entries are skipped.
+- Questions such as accepting a quest begin at Yes. The right button stands next to No and answers with it.
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
   the rider change with left and right.
 - A new game needs a name. Without a keyboard the game calls the rider "Rider".

@@ -23,7 +23,7 @@ static bool take_path(const char *text, char *out)
 void options_usage(void)
 {
     fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--original] [--ride] [--log FILE]\n"
-          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--verify]]\n"
+          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--verify] [--frame-rate N]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window\n"
@@ -35,6 +35,7 @@ void options_usage(void)
           "  --shots     folder for the pictures of a test run\n"
           "  --disc      files of the game's disc, shown to a test run as a CD drive\n"
           "  --verify    run both versions in a test run and compare the results\n"
+          "  --frame-rate  frames a second of a test run, 60 without it\n"
           "  --version   print the version\n",
           stderr);
 }
@@ -74,6 +75,10 @@ bool options_parse(int argc, char **argv)
             test_option = name;
         } else if (value && !strcmp(name, "--seconds")) {
             options.seconds = strtoul(value, NULL, 10);
+            i++;
+        } else if (value && !strcmp(name, "--frame-rate")) {
+            options.frame_rate = strtoul(value, NULL, 10);
+            test_option = name;
             i++;
         } else if (value && path) {
             if (!take_path(value, path->value))

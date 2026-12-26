@@ -13,6 +13,7 @@ typedef struct {
     char script[MAX_PATH];
     char disc[MAX_PATH];
     unsigned seconds;
+    unsigned frame_rate;
     bool windowed;
     bool original;
     bool verify;
