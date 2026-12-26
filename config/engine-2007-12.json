@@ -13,7 +13,13 @@
     "0x0051A170": "divides by its argument, as 0x00539D10 does",
     "0x005626CF": "sets the control word of the FPU, which the comparison keeps from one case to the next",
     "0x005626C3": "reads the x87 exception flags, which the translated code does not keep",
-    "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads"
+    "0x005626F3": "raises x87 exceptions on purpose and ignores the status word it reads",
+    "0x0055F150": "divides by its argument, as 0x00539D10 does",
+    "0x005634B0": "divides by its argument, as 0x00539D10 does",
+    "0x0056500D": "writes a number as text and divides by the base, as 0x00539D10 does",
+    "0x00555E1D": "part of acos. Begins with the flags of 0x0055E068, as 0x00555EED does. Its caller 0x00555E00 agrees",
+    "0x0055F551": "asks the CPU for SSE2. CPUID is empty in the GCC build of the comparison and works in the game. Only ceil (0x00557BE0) and floor (0x00557D00) depend on the answer, and both ways give the same bits",
+    "0x005626B8": "reads the x87 exception flags, as 0x005626C3 does"
   },
   "addresses": {
     "fullscreen": "0x00594180",

@@ -79,7 +79,8 @@ In this order, set by the owner on 2026-12-26:
 - [x] The current task and past dialogues can be seen again ([#10](https://github.com/Saioloria/season-riders-recompiled/issues/10))
 - [x] The first start asks for original or modern controls ([#11](https://github.com/Saioloria/season-riders-recompiled/issues/11))
 - [ ] Controllers work everywhere in the game ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9))
-- [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end
+- [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end. A script has gone through all of
+  it, nobody has played it by hand yet
 - [ ] The open points of [SDL3](#sdl3-for-input-and-sound)
 - [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
 - [x] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
