@@ -1,3 +1,6 @@
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
@@ -42,19 +45,23 @@ static LONG WINAPI report_crash(EXCEPTION_POINTERS *exception)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-static bool check_executable(void)
+static int fail(const char *format, ...)
+{
+    char text[1024];
+    va_list arguments;
+    va_start(arguments, format);
+    vsnprintf(text, sizeof text, format, arguments);
+    va_end(arguments);
+    log_line("%s", text);
+    if (!options.seconds)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Season Riders Recompiled", text, NULL);
+    return 1;
+}
+
+static bool is_expected_executable(void)
 {
     uint8_t digest[32];
-    if (!hash_file(options.exe, digest)) {
-        log_line("cannot read %s", options.exe);
-        return false;
-    }
-    if (memcmp(digest, engine_info.exe_sha256, sizeof digest)) {
-        log_line("%s is not the executable this program was made from (%s, %s form)", options.exe,
-                 engine_info.engine, engine_info.form);
-        return false;
-    }
-    return true;
+    return hash_file(options.exe, digest) && !memcmp(digest, engine_info.exe_sha256, sizeof digest);
 }
 
 static DWORD WINAPI run_game(LPVOID unused)
@@ -85,23 +92,22 @@ int main(int argc, char **argv)
         }
     }
     SetEnvironmentVariableA("PCRECOMP_MUTE", options.seconds ? "1" : "0");
-    if (!native32_hold_image(options.exe, engine_info.image_base)) {
-        log_line("cannot reserve the memory of the game, or cannot read %s", options.exe);
-        return 1;
-    }
+    if (GetFileAttributesA(options.exe) == INVALID_FILE_ATTRIBUTES)
+        return fail("%s is missing. Unpack the game first", options.exe);
+    if (!native32_hold_image(options.exe, engine_info.image_base))
+        return fail("Cannot reserve the memory of the game for %s", options.exe);
     if (options.log[0] && !log_open(options.log))
         return 1;
-    log_line("Season Riders Recompiled " SR_VERSION ", %s, %s form", engine_info.engine, engine_info.form);
-    if (!check_executable())
-        return 1;
-    if (options.user[0] && !CreateDirectoryA(options.user, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
-        log_line("cannot create %s", options.user);
-        return 1;
-    }
-    if (!SetCurrentDirectoryA(options.game)) {
-        log_line("cannot open %s", options.game);
-        return 1;
-    }
+    int sdl = SDL_GetVersion();
+    log_line("Season Riders Recompiled " SR_VERSION ", %s, %s form, SDL %d.%d.%d", engine_info.engine,
+             engine_info.form, SDL_VERSIONNUM_MAJOR(sdl), SDL_VERSIONNUM_MINOR(sdl), SDL_VERSIONNUM_MICRO(sdl));
+    if (!is_expected_executable())
+        return fail("%s is not the executable this program was made from (%s, %s form)", options.exe,
+                    engine_info.engine, engine_info.form);
+    if (options.user[0] && !CreateDirectoryA(options.user, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
+        return fail("Cannot create %s", options.user);
+    if (!SetCurrentDirectoryA(options.game))
+        return fail("Cannot open %s", options.game);
     native32_init();
     native32_guest_seh = 1;
     find_exception_frame = recomp_eh_jump_hook;
@@ -109,25 +115,19 @@ int main(int argc, char **argv)
     SetUnhandledExceptionFilter(report_crash);
     imports_install();
     if (!native32_map(options.exe, engine_info.image_base))
-        return 1;
-    if (native32_bind(engine_info.image_base, NULL, 0)) {
-        log_line("a library of the game is missing. d3dx9_28.dll comes with DirectX\\DXSETUP.exe on the disc");
-        return 1;
-    }
+        return fail("Cannot load %s", options.exe);
+    if (native32_bind(engine_info.image_base, NULL, 0))
+        return fail("A library of the game is missing. d3dx9_28.dll comes with DirectX\\DXSETUP.exe on the disc");
     if (options.windowed) {
-        if (!engine_info.fullscreen) {
-            log_line("--windowed is not known for engine %s", engine_info.engine);
-            return 1;
-        }
+        if (!engine_info.fullscreen)
+            return fail("--windowed is not known for engine %s", engine_info.engine);
         MEM32(engine_info.fullscreen) = 0;
     }
     if (options.seconds && !test_run_start())
         return 1;
     HANDLE thread = CreateThread(NULL, GUEST_STACK, run_game, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
-    if (!thread) {
-        log_line("cannot start the thread of the game");
-        return 1;
-    }
+    if (!thread)
+        return fail("Cannot start the thread of the game");
     WaitForSingleObject(thread, INFINITE);
     return 0;
 }

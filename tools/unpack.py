@@ -13,6 +13,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import toolkit
+
 ROOT = Path(__file__).resolve().parent.parent
 SECTOR = 2048
 EXE = "PXStudioEngine.exe"
@@ -127,13 +129,9 @@ def copy_installer_from_iso(image, target):
 
 
 def open_cabinet(folder):
-    sys.path.insert(0, str(ROOT / "pcrecomp" / "tools" / "assets"))
-    try:
-        from isextract import ISCabinet
-    except ImportError as error:
-        raise UnpackError("pcrecomp is missing, run: git submodule update --init") from error
-    finally:
-        sys.path.pop(0)
+    sys.path.insert(0, str(toolkit.folder() / "tools" / "assets"))
+    from isextract import ISCabinet
+    sys.path.pop(0)
     entries = {p.name.lower(): p for p in Path(folder).iterdir()}
     if "data1.cab" not in entries:
         raise UnpackError(f"data1.cab is missing next to data1.hdr in {folder}")

@@ -1,0 +1,1246 @@
+Run the Windows layer for Linux and macOS on SDL3 instead of SDL2
+
+Window, input, fonts and sound of runtime/win32hle use SDL3 and SDL3_ttf. Sound
+goes through an audio stream that asks for data, mixed in the same 1024 frames
+as before. SDL3_ttf takes UTF-8 only, so the single-byte text of the A functions
+is converted, or every umlaut would be lost.
+
+Compiled with GCC against SDL3 on Windows. Not run yet: the layer needs Linux or
+macOS (milestone M9). The macOS parts are not compiled either.
+
+diff --git a/runtime/win32hle/README.md b/runtime/win32hle/README.md
+index 64c49a8..651a610 100644
+--- a/runtime/win32hle/README.md
++++ b/runtime/win32hle/README.md
+@@ -2,8 +2,8 @@
+ 
+ `native32/` runs a lifted 32-bit Windows program by forwarding its imports to
+ the **real** Win32 API, so it only runs on Windows. `win32hle/` *answers those
+-imports itself*, on libc / POSIX / SDL2, so the same lifted program runs on
+-Linux (or anywhere SDL2 builds). It is the Win32 counterpart of `nextstep/`,
++imports itself*, on libc / POSIX / SDL3, so the same lifted program runs on
++Linux (or anywhere SDL3 builds). It is the Win32 counterpart of `nextstep/`,
+ which already hosts recomp32 code on a non-Windows libsys HLE.
+ 
+ This is the portable path the OS-agnostic effort is built on; see
+@@ -69,23 +69,23 @@ is written for all of these:
+ | `kernel32_ext.c` | files on descriptors, `FindFirstFileA`, attributes, file times, disks, `.ini` profiles |
+ | `kernel32_crt.c` | what an MSVC CRT asks on its way to `WinMain`: std handles, codepage 1252, locale (the wide calls answer `ERROR_CALL_NOT_IMPLEMENTED`, as on Windows 95), environment, threads |
+ | `user32.c` | a window manager without a display: windows, classes, the message queue with `WM_PAINT`/`WM_TIMER` generated, focus/capture/activation, dialogs from templates (modal and not), and the standard controls (button, static, edit, list and combo boxes with owner-draw, trackbar, progress, hotkey) |
+-| `gdi32.c`, `gdidc.c` | DIBs and `StretchDIBits` into a framebuffer; device contexts, fonts (TrueType through SDL2_ttf, Liberation for Arial/MS Sans Serif, a game's own through `AddFontResourceA`, smoothed as the font's `gasp` table says, synthetic bold and italic) and `TextOutA` into a surface; DIB sections selected into DCs and blitted between depths, clip rectangles, and the *window surface* a GDI game's window DCs draw into (`hle_gdi_window_surface`) |
++| `gdi32.c`, `gdidc.c` | DIBs and `StretchDIBits` into a framebuffer; device contexts, fonts (TrueType through SDL3_ttf, Liberation for Arial/MS Sans Serif, a game's own through `AddFontResourceA`, smoothed as the font's `gasp` table says, synthetic bold and italic) and `TextOutA` into a surface; DIB sections selected into DCs and blitted between depths, clip rectangles, and the *window surface* a GDI game's window DCs draw into (`hle_gdi_window_surface`) |
+ | `ddraw.c`, `ddraw_int.h` | DirectDraw in software: `IDirectDraw`/`2`/`4`, surfaces 1–4 (lock, blit with colour fill, colour key and stretch, flip; each surface's own pixel format, z-buffers attached beside the flip chain, mipmap chains), palettes, clippers, a virtual display mode |
+ | `d3d.c`, `d3d_raster.c` | DirectX 6's Direct3D: `IDirect3D3` offering one HAL device, `IDirect3DDevice3`, viewports, materials, textures and vertex buffers, drawn by a software rasteriser (perspective-correct, z-buffered, bilinear, colour key, stage-0 texture ops, alpha test and blend, fog) on a thread per core, each owning a band of the screen |
+ | `dinput.c` | DirectInput 3 and 5: the system mouse (relative or absolute axes, three buttons) and keyboard (DIK codes), immediate and buffered, read from the input state the window messages come from; arriving input sets each device's notification event; a game controller the host reports (`hle_input_pad`), as Windows shows an Xbox 360 pad |
+ | `d3d_gpu.h`, `d3d_metal.m` | Direct3D on the host's GPU instead (`hle_d3d_metal_enable`, macOS; Objective-C, built without ARC, linked with Metal and Foundation): the same triangles and state, in textures of its own, shaded as `d3d_raster.c` shades; a surface's pixels come back to memory before DirectDraw touches it, and go up again when they changed there; blits with an end on the GPU are done there, and a flip's frame comes down for the presenter without the game waiting |
+ | `eh32.c` | guest C++ exceptions (MSVC frame-based EH): `_CxxThrowException` (`hle_eh_throw`, `win32hle_eh32`) dispatched from the guest's own fs:[0] chain and FuncInfo to its catch blocks, unwinding as it goes, then into the catching function's landing pad (`tools/lift/eh32.py`); native32's `eh32.c` on guest memory |
+-| `dsound.c` | DirectSound on SDL2 audio: buffers mixed in software at their rate, volume and pan, with play cursors in real time |
++| `dsound.c` | DirectSound on SDL3 audio: buffers mixed in software at their rate, volume and pan, with play cursors in real time |
+ | `bink.c` | `binkw32.dll` on ffmpeg (`HLE_WITH_FFMPEG`): `BinkOpen` on a name or on the game's open file, frames decoded and converted into the game's surface, the soundtrack into a `dsound.c` stream; `BinkBuffer*` for a GDI game, onto the window surface |
+ | `mss.c` | the part of Miles (`mss32.dll`) a game's own audio DLL calls: file and memory helpers, and the RIB lookup that hands out an ASI codec, MP3 on ffmpeg |
+-| `screen.c` | the SDL2 window for a DirectDraw game, or a GDI game's window surface: the picture scaled (sharp, smooth, CRT, nearest, integer; F12, F11), SDL input turned into the messages a mouse and keyboard give, and a host's popup menu over the picture (`hle_screen_menu`: submenus, check marks, mouse and arrow keys) |
++| `screen.c` | the SDL3 window for a DirectDraw game, or a GDI game's window surface: the picture scaled (sharp, smooth, CRT, nearest, integer; F12, F11), SDL input turned into the messages a mouse and keyboard give, and a host's popup menu over the picture (`hle_screen_menu`: submenus, check marks, mouse and arrow keys) |
+ | `winmm.c` | timers (`timeSetEvent` on threads, `timeKillEvent` waiting for a callback under way), joystick, waveOut on a `dsound.c` stream (each buffer given back as it has been played), MCI; no mixer and no recording device |
+ | `lz32.c` | LZ32: `LZOpenFileA` and the rest, a COMPRESS.EXE (SZDD) file read as its expansion, expanded in memory at open |
+ | `wsock32.c` | Winsock 1.1 on BSD sockets, by name and ordinal; `WSAAsyncSelect` through the pump; IPX as IPXEmu carries it on UDP |
+ | `ole32.c` | COM: class factories a host serves and ones the guest registers itself, GUID strings, BSTRs |
+ | `storage.c` | structured storage on compound files in Windows' format (`StgCreateDocfile`, `IStorage`, `IStream`, `OleSaveToStream`) |
+ | `advapi32.c` | an in-memory registry (seeded by the host, optionally saved to a file); COMCTL32, VERSION, SHELL32 |
+-| `present.c` | the plain SDL2 layer for a GDI game: the gdi32 framebuffer in a window |
++| `present.c` | the plain SDL3 layer for a GDI game: the gdi32 framebuffer in a window |
+ | `*_selftest.c` | synthetic lifted guests driving the spine, the loader, the host, the pump and present, headless, and the GDI and mmio shims called as a guest calls them; `build_selftests.sh` builds and runs them |
+ 
+ Mapped-drive `..` normalization is lexical and does not provide symlink
+diff --git a/runtime/win32hle/build_selftests.sh b/runtime/win32hle/build_selftests.sh
+index da3462e..f9f99bb 100644
+--- a/runtime/win32hle/build_selftests.sh
++++ b/runtime/win32hle/build_selftests.sh
+@@ -5,8 +5,8 @@
+ # (flat). HLE_BASED=1, or any macOS host, builds 64-bit instead, with the
+ # guest's 4 GB as one block in the host (based; guest_mem.c), and
+ # HLE_MEM_BASE=0x100000000000ull puts that block at a fixed address (the lift's
+-# RECOMP_MEM_BASE). Needs SDL2 and
+-# SDL2_ttf for the target (README; on a Mac, Homebrew's sdl2 and sdl2_ttf).
++# RECOMP_MEM_BASE). Needs SDL3 and
++# SDL3_ttf for the target (README; on a Mac, Homebrew's sdl3 and sdl3_ttf).
+ set -u
+ cd "$(dirname "$0")"
+ CORE=$(ls *.c | grep -v _selftest.c)
+@@ -14,21 +14,21 @@ TMP=${TMPDIR:-/tmp}
+ if [ "$(uname -s)" = Darwin ] || [ "${HLE_BASED:-0}" = 1 ]; then
+   CC=${CC:-cc}
+   ARCH=${HLE_MEM_BASE:+-DRECOMP_MEM_BASE=$HLE_MEM_BASE}
+-  LIBS=$(pkg-config --cflags --libs sdl2 SDL2_ttf)
++  LIBS=$(pkg-config --cflags --libs sdl3 sdl3-ttf)
+   TMP=$TMP/hle-based
+   mkdir -p "$TMP"
+ else
+   CC=${CC:-gcc}
+   ARCH=-m32
+-  # pkg-config reads the .pc files beside the 32-bit libSDL2.so and
+-  # libSDL2_ttf.so the compiler itself would link (Debian
++  # pkg-config reads the .pc files beside the 32-bit libSDL3.so and
++  # libSDL3_ttf.so the compiler itself would link (Debian
+   # /usr/lib/i386-linux-gnu, Fedora /usr/lib, Arch /usr/lib32), never the
+   # host's 64-bit ones. -print-file-name answers on gcc and clang alike, with
+   # the bare name when the library is not there. HLE_PKG_CONFIG_LIBDIR
+   # replaces that search.
+   if [ -z "${HLE_PKG_CONFIG_LIBDIR:-}" ]; then
+     HLE_PKG_CONFIG_LIBDIR=
+-    for l in libSDL2.so libSDL2_ttf.so; do
++    for l in libSDL3.so libSDL3_ttf.so; do
+       f=$($CC $ARCH -print-file-name=$l 2>/dev/null)
+       case $f in /*) ;; *) continue ;; esac
+       d=${f%/*}/pkgconfig
+@@ -38,19 +38,19 @@ else
+     done
+     HLE_PKG_CONFIG_LIBDIR=${HLE_PKG_CONFIG_LIBDIR}/usr/share/pkgconfig
+   fi
+-  # SDL_ttf.h includes only SDL.h, so the flags of SDL2_ttf's private
++  # SDL_ttf.h includes only SDL.h, so the flags of SDL3_ttf's private
+   # requirements (freetype2, harfbuzz and theirs) are not needed: pkgconf stops
+   # at depth 1 and does not ask for their 32-bit development files. The
+   # older pkg-config, without the option, does the whole walk.
+   export PKG_CONFIG_LIBDIR=$HLE_PKG_CONFIG_LIBDIR
+   # Ubuntu 24.04's pkgconf 1.8.1 answers depth 1 with nothing and no error
+-  # (it counts the query itself as a level): an answer without -lSDL2 is no
++  # (it counts the query itself as a level): an answer without -lSDL3 is no
+   # answer, and the whole walk is asked for.
+-  LIBS=$(pkg-config --maximum-traverse-depth=1 --cflags --libs sdl2 SDL2_ttf 2>/dev/null)
++  LIBS=$(pkg-config --maximum-traverse-depth=1 --cflags --libs sdl3 sdl3-ttf 2>/dev/null)
+   case $LIBS in
+-    *-lSDL2*) ;;
+-    *) if ! LIBS=$(pkg-config --cflags --libs sdl2 SDL2_ttf); then
+-         echo "No 32-bit SDL2 and SDL2_ttf in $HLE_PKG_CONFIG_LIBDIR: install their 32-bit development packages, with those they require, or set HLE_PKG_CONFIG_LIBDIR" >&2
++    *-lSDL3*) ;;
++    *) if ! LIBS=$(pkg-config --cflags --libs sdl3 sdl3-ttf); then
++         echo "No 32-bit SDL3 and SDL3_ttf in $HLE_PKG_CONFIG_LIBDIR: install their 32-bit development packages, with those they require, or set HLE_PKG_CONFIG_LIBDIR" >&2
+          exit 1
+        fi ;;
+   esac
+@@ -74,7 +74,7 @@ for t in *_selftest.c; do
+   exe=$TMP/${t%.c}
+   # shellcheck disable=SC2086  # CFLAGS and LIBS are lists
+   if $CC $CFLAGS "$OBJ"/*.o "$t" $LIBS -lpthread -lm -o "$exe"; then
+-    if SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$exe" > "$exe.out" 2>&1; then echo "ok    $t"; else echo "FAIL  $t"; tail -5 "$exe.out"; fail=1; fi
++    if SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$exe" > "$exe.out" 2>&1; then echo "ok    $t"; else echo "FAIL  $t"; tail -5 "$exe.out"; fail=1; fi
+   else
+     echo "BUILD FAIL  $t"; fail=1
+   fi
+diff --git a/runtime/win32hle/dsound.c b/runtime/win32hle/dsound.c
+index 15edaad..fb4f87b 100644
+--- a/runtime/win32hle/dsound.c
++++ b/runtime/win32hle/dsound.c
+@@ -1,5 +1,5 @@
+ /*
+- * dsound.c - DirectSound on SDL2 audio: IDirectSound and IDirectSoundBuffer,
++ * dsound.c - DirectSound on SDL3 audio: IDirectSound and IDirectSoundBuffer,
+  * with a software mixer.
+  *
+  * A secondary buffer is guest memory the game Locks and writes, as it would
+@@ -23,7 +23,7 @@
+ #include <string.h>
+ #include <math.h>
+ #include <pthread.h>
+-#include <SDL2/SDL.h>
++#include <SDL3/SDL.h>
+ #include "win32hle.h"
+ 
+ #define DS_OK               0u
+@@ -60,7 +60,7 @@ static struct { float pos[3], front[3], top[3], rolloff, distf; } g_lis = { { 0,
+ static pthread_mutex_t g_mix = PTHREAD_MUTEX_INITIALIZER;
+ #define MAX_BUFS 256
+ static dsbuf *g_buf[MAX_BUFS];
+-static SDL_AudioDeviceID g_dev;
++static SDL_AudioStream *g_dev;
+ static int g_audio_ok = -1;
+ static float g_master = 1.0f;
+ static uint64_t g_mix_at;       /* when the last mix ran (SDL's counter) */
+@@ -288,14 +288,26 @@ static int audio_open(void) {
+     return g_audio_ok = 1;
+ }
+ #else
++/* SDL3 asks a stream for bytes instead of handing out a buffer: mixed in the
++ * same 1024 frames a callback had. */
++static void SDLCALL feed(void *ud, SDL_AudioStream *stream, int more, int total) {
++    static Uint8 chunk[1024 * 4];
++    (void)total;
++    for (; more > 0; more -= (int)sizeof chunk) {
++        mix(ud, chunk, sizeof chunk);
++        SDL_PutAudioStreamData(stream, chunk, sizeof chunk);
++    }
++}
++static SDL_AudioStream *open_stream(void) {
++    SDL_AudioSpec want = { SDL_AUDIO_S16, 2, OUT_RATE };
++    return SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &want, feed, NULL);
++}
+ static int audio_open(void) {
+     if (g_audio_ok >= 0) return g_audio_ok;
+     g_audio_ok = 0;
+     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");      /* SIGINT and SIGTERM end the process, not WM_CLOSE */
+-    SDL_AudioSpec want, have;
+-    SDL_zero(want);
+-    want.freq = OUT_RATE, want.format = AUDIO_S16SYS, want.channels = 2, want.samples = 1024, want.callback = mix;
+-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) g_dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
++    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "1024");
++    if (SDL_InitSubSystem(SDL_INIT_AUDIO)) g_dev = open_stream();
+     if (!g_dev) {
+         /* No sound card (a server, a container): a silent device whose
+          * cursors still move, rather than DirectSound failing. A game whose
+@@ -303,12 +315,12 @@ static int audio_open(void) {
+          * sound.dll) would fault on it. */
+         fprintf(stderr, "[dsound] no audio device (%s): silent\n", SDL_GetError());
+         SDL_QuitSubSystem(SDL_INIT_AUDIO);
+-        SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
+-        if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) g_dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
++        SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
++        if (SDL_InitSubSystem(SDL_INIT_AUDIO)) g_dev = open_stream();
+         if (!g_dev) { fprintf(stderr, "[dsound] no audio: %s\n", SDL_GetError()); return 0; }
+     }
+-    SDL_PauseAudioDevice(g_dev, 0);
+-    fprintf(stderr, "[dsound] %s, %d Hz\n", SDL_GetCurrentAudioDriver(), have.freq);
++    SDL_ResumeAudioStreamDevice(g_dev);
++    fprintf(stderr, "[dsound] %s, %d Hz\n", SDL_GetCurrentAudioDriver(), OUT_RATE);
+     return g_audio_ok = 1;
+ }
+ #endif
+diff --git a/runtime/win32hle/dsound_selftest.c b/runtime/win32hle/dsound_selftest.c
+index 4150a8d..ed78b9c 100644
+--- a/runtime/win32hle/dsound_selftest.c
++++ b/runtime/win32hle/dsound_selftest.c
+@@ -17,7 +17,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include "win32hle.h"
+-#include <SDL.h>
++#include <SDL3/SDL.h>
+ #include "host.h"
+ 
+ static int fails;
+diff --git a/runtime/win32hle/gdi32.c b/runtime/win32hle/gdi32.c
+index 7906120..0c7b243 100644
+--- a/runtime/win32hle/gdi32.c
++++ b/runtime/win32hle/gdi32.c
+@@ -3,7 +3,7 @@
+  * Win32 game draws through (Fury3: CreateDIBSection + StretchBlt; many others:
+  * StretchDIBits). It is pure pixel work against a host framebuffer, so it needs
+  * no SDL and runs headless; presenting that framebuffer in a window is the
+- * user32/SDL layer's job (deferred until 32-bit SDL2 is in).
++ * user32/SDL layer's job (deferred until 32-bit SDL3 is in).
+  *
+  * Supports 32bpp BI_RGB DIBs, top-down or bottom-up, scaled with
+  * nearest-neighbour. 8/16/24bpp and palettes come with the palette layer.
+diff --git a/runtime/win32hle/gdidc.c b/runtime/win32hle/gdidc.c
+index ca61b7f..32a45e5 100644
+--- a/runtime/win32hle/gdidc.c
++++ b/runtime/win32hle/gdidc.c
+@@ -1,5 +1,5 @@
+ /*
+- * gdidc.c - GDI device contexts, fonts and text, on SDL2_ttf.
++ * gdidc.c - GDI device contexts, fonts and text, on SDL3_ttf.
+  *
+  * A DC is a small state record (font, colours, background mode, alignment,
+  * origins) that may be bound to pixels: a DirectDraw surface's, through its
+@@ -19,8 +19,8 @@
+ #include <string.h>
+ #include <strings.h>
+ #include <unistd.h>
+-#include <SDL2/SDL.h>
+-#include <SDL2/SDL_ttf.h>
++#include <SDL3/SDL.h>
++#include <SDL3_ttf/SDL_ttf.h>
+ #include "win32hle.h"
+ 
+ #define TRANSPARENT 1
+@@ -124,8 +124,8 @@ static int font_data(const char *path) {                 /* its slot, read on fi
+ }
+ static TTF_Font *open_font(const char *path, int size) {
+     int i = font_data(path);
+-    if (i < 0) return TTF_OpenFont(path, size);
+-    return TTF_OpenFontRW(SDL_RWFromConstMem(g_font_files[i].data, (int)g_font_files[i].n), 1, size);
++    if (i < 0) return TTF_OpenFont(path, (float)size);
++    return TTF_OpenFontIO(SDL_IOFromConstMem(g_font_files[i].data, g_font_files[i].n), true, (float)size);
+ }
+ /* Whether Windows smooths this face at this size: its 'gasp' table says,
+  * range by range (GASP_DOGRAY); with none, it does. Civilization III's
+@@ -185,19 +185,19 @@ static void g_AddFontResourceA(void) {
+     for (int i = 0; i < g_nfot; i++) if (!strcasecmp(g_fot[i].fot, name)) path = g_fot[i].ttf;
+     if (!path && hle_host_path(name, host, sizeof host)) path = host;
+     for (int i = 0; path && i < g_nadded; i++) if (!strcmp(g_added[i].path, path)) RET(1, 1);   /* added already */
+-    if (!path || (!TTF_WasInit() && TTF_Init() != 0)) {
++    if (!path || (!TTF_WasInit() && !TTF_Init())) {
+         fprintf(stderr, "[gdi] AddFontResourceA(\"%s\"): no such file\n", name);
+         RET(0, 1);
+     }
+     TTF_Font *f = open_font(path, 12);
+-    const char *family = f ? TTF_FontFaceFamilyName(f) : NULL;
++    const char *family = f ? TTF_GetFontFamilyName(f) : NULL;
+     if (family && g_nadded < MAX_ADDED) {
+         snprintf(g_added[g_nadded].family, sizeof g_added[0].family, "%s", family);
+         snprintf(g_added[g_nadded++].path, sizeof g_added[0].path, "%s", path);
+         fprintf(stderr, "[gdi] font \"%s\" from %s\n", family, path);
+     }
+     if (f) TTF_CloseFont(f);
+-    if (!family) fprintf(stderr, "[gdi] AddFontResourceA(\"%s\"): no font in %s (%s)\n", name, path, TTF_GetError());
++    if (!family) fprintf(stderr, "[gdi] AddFontResourceA(\"%s\"): no font in %s (%s)\n", name, path, SDL_GetError());
+     RET(family ? 1u : 0u, 1);
+ }
+ static void g_RemoveFontResourceA(void) { RET(1, 1); }
+@@ -245,9 +245,23 @@ static font_t *FONT(uint32_t h) {
+     }
+     return &g_font[h - FONT_BASE];
+ }
++/* SDL3_ttf takes UTF-8 only; the A functions' bytes are one character each. */
++static const char *utf8_of(const char *s) {
++    static char out[2048];
++    size_t n = 0;
++    for (; *s && n + 2 < sizeof out; s++) {
++        uint8_t c = (uint8_t)*s;
++        if (c < 0x80) out[n++] = (char)c;
++        else out[n++] = (char)(0xC0 | c >> 6), out[n++] = (char)(0x80 | (c & 0x3F));
++    }
++    out[n] = 0;
++    return out;
++}
++static bool text_size(TTF_Font *t, const char *s, int *w, int *h) { return TTF_GetStringSize(t, utf8_of(s), 0, w, h); }
++
+ static TTF_Font *ttf_of(font_t *f) {
+     if (f->ttf) return f->ttf;
+-    if (!TTF_WasInit() && TTF_Init() != 0) return NULL;
++    if (!TTF_WasInit() && !TTF_Init()) return NULL;
+     const char *file = hle_font_file(f->face, f->weight >= 600, f->italic);
+     if (!file) { fprintf(stderr, "[gdi] no TrueType font for \"%s\": text is not drawn\n", f->face); return NULL; }
+     /* A negative height is the em in pixels; a positive one the cell (ascent
+@@ -263,7 +277,7 @@ static TTF_Font *ttf_of(font_t *f) {
+     /* Crisp text is hinted fully, as GDI hints it, advances included: what
+      * FreeType does only for monochrome. */
+     TTF_SetFontHinting(f->ttf, f->crisp ? TTF_HINTING_MONO : TTF_HINTING_NORMAL);
+-    TTF_SetFontKerning(f->ttf, 0);                       /* GDI's TextOut does not kern */
++    TTF_SetFontKerning(f->ttf, false);                       /* GDI's TextOut does not kern */
+     int one_face = 0;                                    /* a game's own font, one file for every style */
+     for (int i = 0; i < g_nadded; i++) one_face |= file == g_added[i].path;
+     f->synth_bold = one_face && f->weight >= 600;        /* bold and italic as Windows makes them */
+@@ -613,7 +627,7 @@ static void g_ModifyWorldTransform(void) { RET(1, 3); }
+  * face's own. */
+ static float hscale(const font_t *f, TTF_Font *t) {
+     int ave = 0, h;
+-    if (!f || f->width <= 0 || !t || TTF_SizeText(t, "x", &ave, &h) != 0 || ave <= 0) return 1.0f;
++    if (!f || f->width <= 0 || !t || !text_size(t, "x", &ave, &h) || ave <= 0) return 1.0f;
+     return (float)f->width / (float)ave;
+ }
+ static int scaled(int w, float sx) { return sx == 1.0f ? w : (int)((float)w * sx + 0.5f); }
+@@ -627,11 +641,11 @@ static void g_GetTextExtentPoint32A(void) {              /* (hdc, text, n, &SIZE
+         char buf[1024];
+         if (n >= (int)sizeof buf) n = sizeof buf - 1;
+         memcpy(buf, APTR(1), (size_t)n), buf[n] = 0;
+-        TTF_SizeText(t, buf, &w, &h);
++        text_size(t, buf, &w, &h);
+         w = scaled(w, hscale(f, t));
+         if (f->synth_bold) w += n;                       /* a pixel more per character */
+     } else if (t) {
+-        w = 0, h = TTF_FontHeight(t);
++        w = 0, h = TTF_GetFontHeight(t);
+     }
+     if (A32(3)) MEM32(A32(3)) = (uint32_t)w, MEM32(A32(3) + 4) = (uint32_t)h;
+     RET(1, 4);
+@@ -643,8 +657,8 @@ static void g_GetTextMetricsA(void) {                    /* TEXTMETRICA */
+     uint32_t m = A32(1);
+     if (!m) RET(0, 2);
+     memset(hle_ptr(m), 0, 56);
+-    int asc = t ? TTF_FontAscent(t) : 10, desc = t ? -TTF_FontDescent(t) : 3, ave = 6, max = 12;
+-    if (t) { int w; TTF_SizeText(t, "x", &ave, &w); TTF_SizeText(t, "W", &max, &w); }
++    int asc = t ? TTF_GetFontAscent(t) : 10, desc = t ? -TTF_GetFontDescent(t) : 3, ave = 6, max = 12;
++    if (t) { int w; text_size(t, "x", &ave, &w); text_size(t, "W", &max, &w); }
+     if (f->width > 0) max = scaled(max, hscale(f, t)), ave = f->width;
+     int em = f->height < 0 ? -f->height : f->height > 0 ? f->height * 87 / 100 : 11, bold = f->synth_bold;
+     MEM32(m) = (uint32_t)(asc + desc), MEM32(m + 4) = (uint32_t)asc, MEM32(m + 8) = (uint32_t)desc;
+@@ -715,7 +729,7 @@ static void ink_from(uint8_t *ink, int iw, int ih, int x0, SDL_Surface *s) {
+         for (int i = 0; i < s->w; i++) {
+             int x = x0 + i, a;
+             if (x < 0 || x >= iw) continue;
+-            if (s->format->BytesPerPixel == 1) a = ((const uint8_t *)s->pixels)[j * s->pitch + i] ? 255 : 0;
++            if (SDL_BYTESPERPIXEL(s->format) == 1) a = ((const uint8_t *)s->pixels)[j * s->pitch + i] ? 255 : 0;
+             else a = (int)(((const uint32_t *)((const uint8_t *)s->pixels + j * s->pitch))[i] >> 24);
+             if (a > ink[j * iw + x]) ink[j * iw + x] = (uint8_t)a;
+         }
+@@ -723,7 +737,7 @@ static void ink_from(uint8_t *ink, int iw, int ih, int x0, SDL_Surface *s) {
+ }
+ static SDL_Surface *render(const font_t *f, TTF_Font *t, const char *s) {
+     SDL_Color white = { 255, 255, 255, 255 };
+-    return f->crisp ? TTF_RenderText_Solid(t, s, white) : TTF_RenderText_Blended(t, s, white);
++    return f->crisp ? TTF_RenderText_Solid(t, utf8_of(s), 0, white) : TTF_RenderText_Blended(t, utf8_of(s), 0, white);
+ }
+ /* The ink stretched or squeezed across to a width of nw, each new column
+  * the average of the old ones it covers. */
+@@ -745,20 +759,20 @@ static uint8_t *ink_scale(uint8_t *ink, int iw, int ih, int nw) {
+ }
+ static uint8_t *text_ink(const font_t *f, TTF_Font *t, const char *buf, int n, int *iw, int *ih) {
+     int w, h;
+-    if (TTF_SizeText(t, buf, &w, &h) != 0) return NULL;
++    if (!text_size(t, buf, &w, &h)) return NULL;
+     *iw = w + (f->synth_bold ? n + 1 : 0), *ih = h;
+     uint8_t *ink = (uint8_t *)calloc((size_t)*iw * *ih + 1, 1);
+     if (!f->synth_bold) {
+         SDL_Surface *s = render(f, t, buf);
+-        if (s) ink_from(ink, *iw, *ih, 0, s), SDL_FreeSurface(s);
++        if (s) ink_from(ink, *iw, *ih, 0, s), SDL_DestroySurface(s);
+         return ink;
+     }
+     for (int k = 0, x = 0; k < n; k++) {
+         char one[2] = { buf[k], 0 };
+         int adv = 0;
+-        if (TTF_GlyphMetrics(t, (uint8_t)buf[k], NULL, NULL, NULL, NULL, &adv) != 0) TTF_SizeText(t, one, &adv, NULL);
++        if (!TTF_GetGlyphMetrics(t, (uint8_t)buf[k], NULL, NULL, NULL, NULL, &adv)) text_size(t, one, &adv, NULL);
+         SDL_Surface *s = render(f, t, one);
+-        if (s) ink_from(ink, *iw, *ih, x, s), ink_from(ink, *iw, *ih, x + 1, s), SDL_FreeSurface(s);
++        if (s) ink_from(ink, *iw, *ih, x, s), ink_from(ink, *iw, *ih, x + 1, s), SDL_DestroySurface(s);
+         x += adv + 1;
+     }
+     return ink;
+@@ -785,7 +799,7 @@ static void g_TextOutA(void) {                           /* (hdc, x, y, text, n)
+     int x = (int)A32(1) - d->wox + d->vox, y = (int)A32(2) - d->woy + d->voy;
+     if ((d->align & 6) == 6) x -= iw / 2;                /* TA_CENTER */
+     else if (d->align & 2) x -= iw;                      /* TA_RIGHT */
+-    if ((d->align & 24) == 24) y -= TTF_FontAscent(t);   /* TA_BASELINE */
++    if ((d->align & 24) == 24) y -= TTF_GetFontAscent(t);   /* TA_BASELINE */
+     else if (d->align & 8) y -= ih;                      /* TA_BOTTOM */
+     uint32_t fg = pack(d, d->text), bg = pack(d, d->bk);
+     for (int j = 0; j < ih; j++) {
+diff --git a/runtime/win32hle/present.c b/runtime/win32hle/present.c
+index 439e930..7b8fd08 100644
+--- a/runtime/win32hle/present.c
++++ b/runtime/win32hle/present.c
+@@ -1,5 +1,5 @@
+ /*
+- * present.c - the optional SDL2 present/input layer for win32hle. It shows the
++ * present.c - the optional SDL3 present/input layer for win32hle. It shows the
+  * gdi32 framebuffer in a window and turns SDL input into WM_* messages posted
+  * to the user32 queue. This is the ONE piece of win32hle that needs a display;
+  * everything else is headless, which is why it lives on its own and user32 does
+@@ -13,7 +13,7 @@
+ #define _GNU_SOURCE
+ #include <stdint.h>
+ #include <stdio.h>
+-#include <SDL2/SDL.h>
++#include <SDL3/SDL.h>
+ #include "win32hle.h"
+ 
+ /* A subset of the Win32 message ids SDL events map to. */
+@@ -32,10 +32,8 @@ static int          g_w, g_h;
+ 
+ int hle_present_open(const char *title, int w, int h) {
+     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");      /* SIGINT and SIGTERM end the process */
+-    if (SDL_Init(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "[present] SDL_Init: %s\n", SDL_GetError()); return -1; }
+-    g_win = SDL_CreateWindow(title ? title : "win32hle",
+-                             SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+-                             w, h, SDL_WINDOW_SHOWN);
++    if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "[present] SDL_Init: %s\n", SDL_GetError()); return -1; }
++    g_win = SDL_CreateWindow(title ? title : "win32hle", w, h, 0);
+     if (!g_win) { fprintf(stderr, "[present] CreateWindow: %s\n", SDL_GetError()); return -1; }
+     g_winsurf = SDL_GetWindowSurface(g_win);   /* NULL under some drivers; frame copes */
+     g_w = w; g_h = h;
+@@ -47,9 +45,8 @@ void hle_present_frame(const uint32_t *fb) {
+     if (!g_win || !fb) return;
+     if (!g_winsurf) g_winsurf = SDL_GetWindowSurface(g_win);
+     if (!g_winsurf) return;
+-    SDL_Surface *src = SDL_CreateRGBSurfaceWithFormatFrom((void *)fb, g_w, g_h, 32, g_w * 4,
+-                                                          SDL_PIXELFORMAT_ARGB8888);
+-    if (src) { SDL_BlitScaled(src, NULL, g_winsurf, NULL); SDL_FreeSurface(src); }
++    SDL_Surface *src = SDL_CreateSurfaceFrom(g_w, g_h, SDL_PIXELFORMAT_ARGB8888, (void *)fb, g_w * 4);
++    if (src) { SDL_BlitSurfaceScaled(src, NULL, g_winsurf, NULL, SDL_SCALEMODE_NEAREST); SDL_DestroySurface(src); }
+     SDL_UpdateWindowSurface(g_win);
+ }
+ 
+@@ -62,25 +59,25 @@ void hle_present_pump(void) {
+     SDL_Event e;
+     while (SDL_PollEvent(&e)) {
+         switch (e.type) {
+-        case SDL_QUIT:
++        case SDL_EVENT_QUIT:
+             hle_post_message(0, WM_QUIT, 0, 0);
+             break;
+-        case SDL_KEYDOWN:
+-            hle_post_message(hwnd, WM_KEYDOWN, (uint32_t)e.key.keysym.sym, 0);
++        case SDL_EVENT_KEY_DOWN:
++            hle_post_message(hwnd, WM_KEYDOWN, (uint32_t)e.key.key, 0);
+             break;
+-        case SDL_KEYUP:
+-            hle_post_message(hwnd, WM_KEYUP, (uint32_t)e.key.keysym.sym, 0);
++        case SDL_EVENT_KEY_UP:
++            hle_post_message(hwnd, WM_KEYUP, (uint32_t)e.key.key, 0);
+             break;
+-        case SDL_MOUSEMOTION:
+-            hle_post_message(hwnd, WM_MOUSEMOVE, 0, mouse_lparam(e.motion.x, e.motion.y));
++        case SDL_EVENT_MOUSE_MOTION:
++            hle_post_message(hwnd, WM_MOUSEMOVE, 0, mouse_lparam((int)e.motion.x, (int)e.motion.y));
+             break;
+-        case SDL_MOUSEBUTTONDOWN:
+-        case SDL_MOUSEBUTTONUP: {
+-            int down = e.type == SDL_MOUSEBUTTONDOWN;
++        case SDL_EVENT_MOUSE_BUTTON_DOWN:
++        case SDL_EVENT_MOUSE_BUTTON_UP: {
++            int down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+             uint32_t msg = e.button.button == SDL_BUTTON_RIGHT
+                          ? (down ? WM_RBUTTONDOWN : WM_RBUTTONUP)
+                          : (down ? WM_LBUTTONDOWN : WM_LBUTTONUP);
+-            hle_post_message(hwnd, msg, 0, mouse_lparam(e.button.x, e.button.y));
++            hle_post_message(hwnd, msg, 0, mouse_lparam((int)e.button.x, (int)e.button.y));
+             break;
+         }
+         default: break;
+diff --git a/runtime/win32hle/present_selftest.c b/runtime/win32hle/present_selftest.c
+index 98aafc8..fe9c6ab 100644
+--- a/runtime/win32hle/present_selftest.c
++++ b/runtime/win32hle/present_selftest.c
+@@ -1,17 +1,17 @@
+ /*
+- * present_selftest.c - exercises the SDL2 present/input layer headless, under
++ * present_selftest.c - exercises the SDL3 present/input layer headless, under
+  * the SDL "dummy" video driver (no screen needed, works over RDP / in CI). It
+  * opens a window, presents a framebuffer, pushes SDL input events, pumps them,
+  * and checks each turned into the right WM_* message in the user32 queue.
+  *
+- * Forces SDL_VIDEODRIVER=dummy itself so the
++ * Asks for the dummy driver itself so the
+  * check is deterministic without a display.
+  */
+ #define _GNU_SOURCE
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+-#include <SDL2/SDL.h>
++#include <SDL3/SDL.h>
+ #include "win32hle.h"
+ 
+ /* host_lite's recomp_lookup wants the dispatch table the lifted program would
+@@ -27,7 +27,7 @@ static int fails;
+ static void ok(const char *w, int c) { if (!c) { printf("FAIL %s\n", w); fails++; } }
+ 
+ int main(void) {
+-    setenv("SDL_VIDEODRIVER", "dummy", 1);     /* headless: no screen required */
++    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");     /* headless: no screen required */
+ 
+     ok("present opens", hle_present_open("win32hle test", 8, 8) == 0);
+ 
+@@ -38,13 +38,13 @@ int main(void) {
+ 
+     /* push input and pump: a key, a mouse move, then quit */
+     SDL_Event e;
+-    SDL_zero(e); e.type = SDL_KEYDOWN; e.key.keysym.sym = SDLK_a;              SDL_PushEvent(&e);
+-    SDL_zero(e); e.type = SDL_MOUSEMOTION; e.motion.x = 3; e.motion.y = 5;     SDL_PushEvent(&e);
+-    SDL_zero(e); e.type = SDL_QUIT;                                           SDL_PushEvent(&e);
++    SDL_zero(e); e.type = SDL_EVENT_KEY_DOWN; e.key.key = SDLK_A;              SDL_PushEvent(&e);
++    SDL_zero(e); e.type = SDL_EVENT_MOUSE_MOTION; e.motion.x = 3; e.motion.y = 5;     SDL_PushEvent(&e);
++    SDL_zero(e); e.type = SDL_EVENT_QUIT;                                           SDL_PushEvent(&e);
+     hle_present_pump();
+ 
+     uint32_t msg, wp, lp;
+-    ok("key -> WM_KEYDOWN(a)", hle_msg_pop(&msg, &wp, &lp) && msg == WM_KEYDOWN && wp == (uint32_t)SDLK_a);
++    ok("key -> WM_KEYDOWN(a)", hle_msg_pop(&msg, &wp, &lp) && msg == WM_KEYDOWN && wp == (uint32_t)SDLK_A);
+     ok("motion -> WM_MOUSEMOVE(3,5)", hle_msg_pop(&msg, &wp, &lp) && msg == WM_MOUSEMOVE && lp == ((5u << 16) | 3u));
+     ok("quit -> WM_QUIT", hle_msg_pop(&msg, &wp, &lp) && msg == WM_QUIT);
+     ok("queue now empty", hle_msg_pop(&msg, &wp, &lp) == 0);
+diff --git a/runtime/win32hle/screen.c b/runtime/win32hle/screen.c
+index 7f63ead..8b0301d 100644
+--- a/runtime/win32hle/screen.c
++++ b/runtime/win32hle/screen.c
+@@ -1,5 +1,5 @@
+ /*
+- * screen.c - the display and input for a DirectDraw game on win32hle: an SDL2
++ * screen.c - the display and input for a DirectDraw game on win32hle: an SDL3
+  * window showing the primary surface (ddraw.c), scaled to the window with its
+  * aspect kept, and SDL's mouse and keyboard turned into the window messages
+  * a game's windows get (user32.c's hle_input_*).
+@@ -23,11 +23,10 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <pthread.h>
+-#include <SDL2/SDL.h>
+-#include <SDL2/SDL_ttf.h>
+-#include <SDL2/SDL_vulkan.h>
+-#ifdef __APPLE__
+-#include <SDL2/SDL_syswm.h>
++#include <SDL3/SDL.h>
++#include <SDL3_ttf/SDL_ttf.h>
++#include <SDL3/SDL_vulkan.h>
++#ifdef SDL_PLATFORM_APPLE
+ #include <objc/runtime.h>
+ #include <objc/message.h>
+ #endif
+@@ -94,7 +93,7 @@ static int g_menu_depth;                                 /* hle_screen_menu's le
+  * (NSApplicationPresentationHideDock | HideMenuBar), not only covered by the
+  * window, as a full-screen game has them. */
+ static void mac_presentation(int full) {
+-#ifdef __APPLE__
++#ifdef SDL_PLATFORM_APPLE
+     id app = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+     if (app) ((void (*)(id, SEL, unsigned long))objc_msgSend)(app, sel_registerName("setPresentationOptions:"), full ? 10ul : 0ul);
+ #else
+@@ -106,7 +105,7 @@ static void set_fullscreen(int on) {
+ #ifdef __EMSCRIPTEN__
+     (void)on;                                              /* the page does it, on the key itself (a gesture) */
+ #else
+-    if (g_win) SDL_SetWindowFullscreen(g_win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
++    if (g_win) SDL_SetWindowFullscreen(g_win, on != 0);
+     if (g_win) mac_presentation(on);
+ #endif
+     settings_changed();
+@@ -183,7 +182,7 @@ static int vk_of(SDL_Scancode s) {
+ }
+ /* the PC/AT set-1 scan code, which lParam carries */
+ static uint32_t scan_of(SDL_Scancode s) {
+-    static const uint8_t t[SDL_NUM_SCANCODES] = {
++    static const uint8_t t[SDL_SCANCODE_COUNT] = {
+         [SDL_SCANCODE_ESCAPE] = 0x01, [SDL_SCANCODE_1] = 2, [SDL_SCANCODE_2] = 3, [SDL_SCANCODE_3] = 4, [SDL_SCANCODE_4] = 5,
+         [SDL_SCANCODE_5] = 6, [SDL_SCANCODE_6] = 7, [SDL_SCANCODE_7] = 8, [SDL_SCANCODE_8] = 9, [SDL_SCANCODE_9] = 10,
+         [SDL_SCANCODE_0] = 11, [SDL_SCANCODE_MINUS] = 12, [SDL_SCANCODE_EQUALS] = 13, [SDL_SCANCODE_BACKSPACE] = 14,
+@@ -201,7 +200,7 @@ static uint32_t scan_of(SDL_Scancode s) {
+         [SDL_SCANCODE_F10] = 68, [SDL_SCANCODE_F11] = 87, [SDL_SCANCODE_F12] = 88, [SDL_SCANCODE_HOME] = 71, [SDL_SCANCODE_UP] = 72,
+         [SDL_SCANCODE_PAGEUP] = 73, [SDL_SCANCODE_LEFT] = 75, [SDL_SCANCODE_RIGHT] = 77, [SDL_SCANCODE_END] = 79,
+         [SDL_SCANCODE_DOWN] = 80, [SDL_SCANCODE_PAGEDOWN] = 81, [SDL_SCANCODE_INSERT] = 82, [SDL_SCANCODE_DELETE] = 83 };
+-    return (unsigned)s < SDL_NUM_SCANCODES ? t[s] : 0;
++    return (unsigned)s < SDL_SCANCODE_COUNT ? t[s] : 0;
+ }
+ 
+ /* window points -> game pixels, clamped to the picture. The last point
+@@ -221,13 +220,12 @@ static void to_game(int x, int y, int *gx, int *gy) {
+     int px = x, py = y;                                 /* in points, as events count */
+     if (w <= 0 || h <= 0) hle_dd_mode(&w, &h, &bpp);
+     if (g_ren && g_win) {                                /* HiDPI: the renderer counts pixels, events points */
+-        SDL_GetRendererOutputSize(g_ren, &pw, &ph);
++        SDL_GetRenderOutputSize(g_ren, &pw, &ph);
+         SDL_GetWindowSize(g_win, &ww, &wh);
+         if (ww > 0 && wh > 0) x = x * pw / ww, y = y * ph / wh;
+     }
+     else if (hle_screen_gl && g_win) {                  /* GL mode: the drawable counts pixels */
+-        if (hle_screen_gl == 2) SDL_Vulkan_GetDrawableSize(g_win, &pw, &ph);
+-        else SDL_GL_GetDrawableSize(g_win, &pw, &ph);
++        SDL_GetWindowSizeInPixels(g_win, &pw, &ph);
+         SDL_GetWindowSize(g_win, &ww, &wh);
+         if (ww > 0 && wh > 0) x = x * pw / ww, y = y * ph / wh;
+     }
+@@ -281,14 +279,17 @@ static void web_menu(int open) {
+  * to within 0.2 ms of the refresh and spins only the rest (it slept whole
+  * milliseconds and spun up to one, a sixteenth of the CPU at 60 a second). */
+ static uint64_t g_paced_back;                              /* when the last paced frame went out */
++/* SDL3 draws at fractions of a pixel; the layer keeps to whole ones. */
++static SDL_FRect frect(const SDL_Rect *r) { return (SDL_FRect){ (float)r->x, (float)r->y, (float)r->w, (float)r->h }; }
++
+ static int g_pace_k = 1, g_pace_hz;                         /* each frame held for k of the display's hz */
+ static void pace(void) {
+     static uint64_t last_call;
+     static double ema;
+     static int lower;
+     int k = g_pace_k;
+-    SDL_DisplayMode dm;
+-    int hz = SDL_GetCurrentDisplayMode(SDL_GetWindowDisplayIndex(g_win), &dm) == 0 && dm.refresh_rate > 0 ? dm.refresh_rate : 60;
++    const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_win));
++    int hz = dm && dm->refresh_rate > 0 ? (int)(dm->refresh_rate + 0.5f) : 60;
+     double freq = (double)SDL_GetPerformanceFrequency(), period = 1.0 / hz;
+     uint64_t now = SDL_GetPerformanceCounter();
+     if (g_paced_back) {
+@@ -350,7 +351,7 @@ static void present(int flip) {
+      * draws the host's menu (F10), over which the page's canvas hides. */
+     if (bpp == 16) {
+         int ww, wh;
+-        SDL_GetRendererOutputSize(g_ren, &ww, &wh);
++        SDL_GetRenderOutputSize(g_ren, &ww, &wh);
+         if ((long long)ww * h > (long long)wh * w) g_dst.h = wh, g_dst.w = (int)((long long)wh * w / h);
+         else g_dst.w = ww, g_dst.h = (int)((long long)ww * h / w);
+         if (g_mode == 4) {
+@@ -393,7 +394,7 @@ static void present(int flip) {
+         if (g_hd_n < (size_t)w * h * 4) { free(g_hd); g_hd_n = (size_t)w * h * 4; g_hd = (uint32_t *)malloc(g_hd_n * 4); }
+         hd = g_hd && hle_screen_compose_hook(px, pitch, w, h, g_hd);
+     }
+-    int fmt = bpp == 16 && !hd ? SDL_PIXELFORMAT_RGB565 : SDL_PIXELFORMAT_RGB888;
++    int fmt = bpp == 16 && !hd ? SDL_PIXELFORMAT_RGB565 : SDL_PIXELFORMAT_XRGB8888;
+     int tw = hd ? 2 * w : w, th = hd ? 2 * h : h;
+     if (!g_tex || g_tex_w != tw || g_tex_h != th || g_tex_fmt != fmt) {
+         if (g_tex) SDL_DestroyTexture(g_tex);
+@@ -414,7 +415,7 @@ static void present(int flip) {
+         SDL_UpdateTexture(g_tex, NULL, px, pitch);
+     }
+     int ww, wh;
+-    SDL_GetRendererOutputSize(g_ren, &ww, &wh);
++    SDL_GetRenderOutputSize(g_ren, &ww, &wh);
+     if ((long long)ww * h > (long long)wh * w) g_dst.h = wh, g_dst.w = (int)((long long)wh * w / h);
+     else g_dst.w = ww, g_dst.h = (int)((long long)ww * h / w);
+     if (g_mode == 4) {                                   /* integer: whole multiples of the game's size */
+@@ -439,36 +440,37 @@ static void present(int flip) {
+     SDL_SetRenderDrawColor(g_ren, 0, 0, 0, 255);
+     SDL_RenderClear(g_ren);
+     if (g_bars && (g_dst.w < ww || g_dst.h < wh)) {     /* the bars: the picture, tiny then stretched, dark */
+-        if (!g_small) g_small = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, 24, 15);
++        if (!g_small) g_small = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, 24, 15);
+         if (g_small) {
+-            SDL_SetTextureScaleMode(g_tex, SDL_ScaleModeLinear);
++            SDL_SetTextureScaleMode(g_tex, SDL_SCALEMODE_LINEAR);
+             SDL_SetRenderTarget(g_ren, g_small);
+-            SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
++            SDL_RenderTexture(g_ren, g_tex, NULL, NULL);
+             SDL_SetRenderTarget(g_ren, NULL);
+-            SDL_SetTextureScaleMode(g_small, SDL_ScaleModeLinear);
++            SDL_SetTextureScaleMode(g_small, SDL_SCALEMODE_LINEAR);
+             SDL_SetTextureColorMod(g_small, 90, 90, 90);
+-            SDL_RenderCopy(g_ren, g_small, NULL, NULL);
++            SDL_RenderTexture(g_ren, g_small, NULL, NULL);
+         }
+     }
+     int sharp = g_mode == 0 || g_mode == 2;
++    SDL_FRect dst = frect(&g_dst);
+     int k = g_dst.w / tw < g_dst.h / th ? g_dst.w / tw : g_dst.h / th;
+     if (sharp && k >= 1 && (tw * k != g_dst.w || th * k != g_dst.h)) {
+         if (!g_pre || g_pre_w != tw * k || g_pre_h != th * k) {
+             if (g_pre) SDL_DestroyTexture(g_pre);
+-            g_pre = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, tw * k, th * k);
++            g_pre = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, tw * k, th * k);
+             g_pre_w = tw * k, g_pre_h = th * k;
+         }
+     }
+     if (sharp && k >= 1 && g_pre && (tw * k != g_dst.w || th * k != g_dst.h)) {
+-        SDL_SetTextureScaleMode(g_tex, SDL_ScaleModeNearest);
++        SDL_SetTextureScaleMode(g_tex, SDL_SCALEMODE_NEAREST);
+         SDL_SetRenderTarget(g_ren, g_pre);
+-        SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
++        SDL_RenderTexture(g_ren, g_tex, NULL, NULL);
+         SDL_SetRenderTarget(g_ren, NULL);
+-        SDL_SetTextureScaleMode(g_pre, SDL_ScaleModeLinear);
+-        SDL_RenderCopy(g_ren, g_pre, NULL, &g_dst);
++        SDL_SetTextureScaleMode(g_pre, SDL_SCALEMODE_LINEAR);
++        SDL_RenderTexture(g_ren, g_pre, NULL, &dst);
+     } else {
+-        SDL_SetTextureScaleMode(g_tex, g_mode == 1 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+-        SDL_RenderCopy(g_ren, g_tex, NULL, &g_dst);
++        SDL_SetTextureScaleMode(g_tex, g_mode == 1 ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
++        SDL_RenderTexture(g_ren, g_tex, NULL, &dst);
+     }
+     if (ov) {                                            /* the Nx HD overlay (ov = N), over the scaled 1x picture */
+         int ow = ov * w, oh = ov * h;
+@@ -484,8 +486,8 @@ static void present(int flip) {
+             SDL_UpdateTexture(g_ov_tex, &ur, g_ov + (size_t)ovy * ow + ovx, ow * 4);
+         }
+         if (g_ov_tex) {
+-            SDL_SetTextureScaleMode(g_ov_tex, SDL_ScaleModeNearest);
+-            SDL_RenderCopy(g_ren, g_ov_tex, NULL, &g_dst);
++            SDL_SetTextureScaleMode(g_ov_tex, SDL_SCALEMODE_NEAREST);
++            SDL_RenderTexture(g_ren, g_ov_tex, NULL, &dst);
+         }
+     }
+     if (g_mode == 2 && g_dst.h >= 2 * h) {                /* crt: the lower third of every game row darker */
+@@ -493,7 +495,7 @@ static void present(int flip) {
+         SDL_SetRenderDrawColor(g_ren, 0, 0, 0, 96);
+         for (int y = 0; y < h; y++) {
+             int y0 = g_dst.y + (int)((long long)(3 * y + 2) * g_dst.h / (3 * h)), y1 = g_dst.y + (int)((long long)(y + 1) * g_dst.h / h);
+-            SDL_Rect r = { g_dst.x, y0, g_dst.w, y1 > y0 ? y1 - y0 : 1 };
++            SDL_FRect r = { (float)g_dst.x, (float)y0, (float)g_dst.w, (float)(y1 > y0 ? y1 - y0 : 1) };
+             SDL_RenderFillRect(g_ren, &r);
+         }
+         SDL_SetRenderDrawBlendMode(g_ren, SDL_BLENDMODE_NONE);
+@@ -553,11 +555,11 @@ static void update_cursor(void) {
+         const hle_cursor_image_t *img = hle_cursor_image(handle);
+         SDL_Cursor *c = img ? sdl_cursor_from(img) : NULL;
+         SDL_SetCursor(c ? c : SDL_GetDefaultCursor());
+-        if (made) SDL_FreeCursor(made);
++        if (made) SDL_DestroyCursor(made);
+         made = c;
+         was_handle = handle;
+     }
+-    if (show != was_shown) SDL_ShowCursor(show ? SDL_ENABLE : SDL_DISABLE);
++    if (show != was_shown) { if (show) SDL_ShowCursor(); else SDL_HideCursor(); }
+     fprintf(stderr, "[screen] cursor: %s\n", !show ? "drawn by the game" : made ? "the game's, from its resources" : "the system arrow");
+     was_shown = show;
+ }
+@@ -573,11 +575,11 @@ static int g_menu_scale, g_menu_eat_up;                  /* renderer pixels per
+ 
+ static int menu_ok(const hle_menu_item_t *it) { return it->label && (it->sub || it->id); }
+ static int menu_item_h(const hle_menu_item_t *it) {
+-    return it->label ? TTF_FontHeight(g_menu_font) + 8 * g_menu_scale : 7 * g_menu_scale;
++    return it->label ? TTF_GetFontHeight(g_menu_font) + 8 * g_menu_scale : 7 * g_menu_scale;
+ }
+ static int menu_text_w(const char *s) {
+     int w = 0, h;
+-    if (s && *s) TTF_SizeUTF8(g_menu_font, s, &w, &h);
++    if (s && *s) TTF_GetStringSize(g_menu_font, s, 0, &w, &h);
+     return w;
+ }
+ static void menu_dirty(void) { g_shown_seq = ~0u; }
+@@ -587,7 +589,7 @@ static void menu_close(void) { g_menu_depth = 0; menu_dirty(); }
+  * on the right opens to its parent's left instead. */
+ static void menu_place(int l, int x, int y) {
+     int pw, ph, s = g_menu_scale, w = 0, h = 2 * s;
+-    SDL_GetRendererOutputSize(g_ren, &pw, &ph);
++    SDL_GetRenderOutputSize(g_ren, &pw, &ph);
+     for (int i = 0; i < g_menu[l].n; i++) {
+         const hle_menu_item_t *it = &g_menu[l].items[i];
+         int iw = menu_text_w(it->label) + (it->hint ? menu_text_w(it->hint) + 32 * s : 0);
+@@ -665,54 +667,54 @@ static void menu_key(SDL_Scancode sc) {
+ static int menu_event(const SDL_Event *e) {
+     int x, y, row = -1, l, pw, ph, ww, wh;
+     switch (e->type) {
+-    case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP:
+-        x = e->type == SDL_MOUSEMOTION ? e->motion.x : e->button.x;
+-        y = e->type == SDL_MOUSEMOTION ? e->motion.y : e->button.y;
+-        SDL_GetRendererOutputSize(g_ren, &pw, &ph);
++    case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP:
++        x = (int)(e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.x : e->button.x);
++        y = (int)(e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.y : e->button.y);
++        SDL_GetRenderOutputSize(g_ren, &pw, &ph);
+         SDL_GetWindowSize(g_win, &ww, &wh);
+         if (ww > 0 && wh > 0) x = x * pw / ww, y = y * ph / wh;
+         l = menu_hit(x, y, &row);
+-        if (e->type == SDL_MOUSEMOTION) { if (l >= 0 && row >= 0 && g_menu[l].sel != row) menu_select(l, row); }
+-        else if (e->type == SDL_MOUSEBUTTONDOWN) {
++        if (e->type == SDL_EVENT_MOUSE_MOTION) { if (l >= 0 && row >= 0 && g_menu[l].sel != row) menu_select(l, row); }
++        else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+             g_menu_eat_up = 1;                           /* a click that closes the menu: its release isn't the game's */
+             if (l < 0) menu_close(); else if (row >= 0) menu_choose(l, row);
+         } else g_menu_eat_up = 0;
+         return 1;
+-    case SDL_KEYDOWN: menu_key(e->key.keysym.scancode); return 1;
+-    case SDL_KEYUP: case SDL_TEXTINPUT: case SDL_MOUSEWHEEL: return 1;
++    case SDL_EVENT_KEY_DOWN: menu_key(e->key.scancode); return 1;
++    case SDL_EVENT_KEY_UP: case SDL_EVENT_TEXT_INPUT: case SDL_EVENT_MOUSE_WHEEL: return 1;
+     default: return 0;
+     }
+ }
+ 
+ static void menu_text(const char *s, int x, int y, SDL_Color c) {
+-    SDL_Surface *t = s && *s ? TTF_RenderUTF8_Blended(g_menu_font, s, c) : NULL;
++    SDL_Surface *t = s && *s ? TTF_RenderText_Blended(g_menu_font, s, 0, c) : NULL;
+     if (!t) return;
+     SDL_Texture *tx = SDL_CreateTextureFromSurface(g_ren, t);   /* ponytail: made each frame; a cache if a menu ever grows long */
+-    SDL_Rect r = { x, y, t->w, t->h };
+-    if (tx) SDL_RenderCopy(g_ren, tx, NULL, &r), SDL_DestroyTexture(tx);
+-    SDL_FreeSurface(t);
++    SDL_FRect r = { (float)x, (float)y, (float)t->w, (float)t->h };
++    if (tx) SDL_RenderTexture(g_ren, tx, NULL, &r), SDL_DestroyTexture(tx);
++    SDL_DestroySurface(t);
+ }
+ static void menu_lines(const int *pts, int n, int dx, int dy) {   /* a stroke two pixels wide per scale */
+     for (int t = 0; t < 2 * g_menu_scale; t++)
+         for (int i = 0; i + 3 < 2 * n; i += 2)
+-            SDL_RenderDrawLine(g_ren, dx + pts[i] * g_menu_scale, dy + pts[i + 1] * g_menu_scale + t,
+-                               dx + pts[i + 2] * g_menu_scale, dy + pts[i + 3] * g_menu_scale + t);
++            SDL_RenderLine(g_ren, (float)(dx + pts[i] * g_menu_scale), (float)(dy + pts[i + 1] * g_menu_scale + t),
++                           (float)(dx + pts[i + 2] * g_menu_scale), (float)(dy + pts[i + 3] * g_menu_scale + t));
+ }
+ static void menu_draw(void) {
+-    int s = g_menu_scale, fh = TTF_FontHeight(g_menu_font);
++    int s = g_menu_scale, fh = TTF_GetFontHeight(g_menu_font);
+     for (int l = 0; l < g_menu_depth; l++) {
+-        SDL_Rect box = { g_menu[l].x, g_menu[l].y, g_menu[l].w, g_menu[l].h };
++        SDL_FRect box = { (float)g_menu[l].x, (float)g_menu[l].y, (float)g_menu[l].w, (float)g_menu[l].h };
+         SDL_SetRenderDrawColor(g_ren, 242, 242, 242, 255);
+         SDL_RenderFillRect(g_ren, &box);
+         SDL_SetRenderDrawColor(g_ren, 150, 150, 150, 255);
+-        SDL_RenderDrawRect(g_ren, &box);
++        SDL_RenderRect(g_ren, &box);
+         int y = g_menu[l].y + s;
+         for (int i = 0; i < g_menu[l].n; i++) {
+             const hle_menu_item_t *it = &g_menu[l].items[i];
+             int h = menu_item_h(it), x = g_menu[l].x;
+             if (!it->label) {
+                 SDL_SetRenderDrawColor(g_ren, 200, 200, 200, 255);
+-                SDL_Rect sep = { x + 8 * s, y + h / 2, g_menu[l].w - 16 * s, s };
++                SDL_FRect sep = { (float)(x + 8 * s), (float)(y + h / 2), (float)(g_menu[l].w - 16 * s), (float)s };
+                 SDL_RenderFillRect(g_ren, &sep);
+                 y += h;
+                 continue;
+@@ -721,7 +723,7 @@ static void menu_draw(void) {
+             SDL_Color c = lit ? (SDL_Color){ 255, 255, 255, 255 } : menu_ok(it) ? (SDL_Color){ 20, 20, 20, 255 }
+                                                                                : (SDL_Color){ 150, 150, 150, 255 };
+             if (lit) {
+-                SDL_Rect r = { x + 2 * s, y, g_menu[l].w - 4 * s, h };
++                SDL_FRect r = { (float)(x + 2 * s), (float)y, (float)(g_menu[l].w - 4 * s), (float)h };
+                 SDL_SetRenderDrawColor(g_ren, 0, 103, 192, 255);
+                 SDL_RenderFillRect(g_ren, &r);
+             }
+@@ -743,10 +745,10 @@ int hle_screen_menu_open(void) { return g_menu_depth > 0; }
+ /* The size of the display the window is on (the first, before it opens):
+  * SDL's desktop mode, in points, so a Retina Mac's logical size. */
+ int hle_screen_desktop(int *w, int *h) {
+-    SDL_DisplayMode m;
+-    int i = g_win ? SDL_GetWindowDisplayIndex(g_win) : 0;
+-    if (!SDL_WasInit(SDL_INIT_VIDEO) || SDL_GetDesktopDisplayMode(i < 0 ? 0 : i, &m) != 0) return 0;
+-    *w = m.w, *h = m.h;
++    SDL_DisplayID d = g_win ? SDL_GetDisplayForWindow(g_win) : 0;
++    const SDL_DisplayMode *m = SDL_WasInit(SDL_INIT_VIDEO) ? SDL_GetDesktopDisplayMode(d ? d : SDL_GetPrimaryDisplay()) : NULL;
++    if (!m) return 0;
++    *w = m->w, *h = m->h;
+     return 1;
+ }
+ #ifdef __EMSCRIPTEN__
+@@ -805,17 +807,19 @@ static void web_menu_poll(void) {
+ void hle_screen_menu(const hle_menu_item_t *items, int n, void (*chosen)(int id)) {
+     int pw, ph, ww, wh, mx, my;
+     if (!g_ren || !items || n <= 0) return;
+-    SDL_GetRendererOutputSize(g_ren, &pw, &ph);
++    SDL_GetRenderOutputSize(g_ren, &pw, &ph);
+     SDL_GetWindowSize(g_win, &ww, &wh);
+     int scale = ww > 0 && pw >= 2 * ww ? 2 : 1;          /* ponytail: 1x or 2x; a fractional HiDPI scale gets 1x */
+     if (!g_menu_font || scale != g_menu_scale) {
+-        const char *path = TTF_WasInit() || TTF_Init() == 0 ? hle_font_file("MS Sans Serif", 0, 0) : NULL;
++        const char *path = TTF_WasInit() || TTF_Init() ? hle_font_file("MS Sans Serif", 0, 0) : NULL;
+         if (g_menu_font) TTF_CloseFont(g_menu_font);
+-        g_menu_font = path ? TTF_OpenFont(path, 16 * scale) : NULL;
++        g_menu_font = path ? TTF_OpenFont(path, (float)(16 * scale)) : NULL;
+         g_menu_scale = scale;
+         if (!g_menu_font) { fprintf(stderr, "[screen] no font for the menu: install fonts-liberation\n"); return; }
+     }
+-    SDL_GetMouseState(&mx, &my);
++    float fx = 0, fy = 0;
++    SDL_GetMouseState(&fx, &fy);
++    mx = (int)fx, my = (int)fy;
+     if (ww > 0 && wh > 0) mx = mx * pw / ww, my = my * ph / wh;
+     g_menu[0].items = items, g_menu[0].n = n;
+     menu_place(0, mx, my);
+@@ -828,7 +832,7 @@ void hle_screen_menu(const hle_menu_item_t *items, int n, void (*chosen)(int id)
+  * mouse calls take: they differ on a HiDPI display. */
+ static SDL_Rect to_points(SDL_Rect r) {
+     int pw, ph, ww, wh;
+-    SDL_GetRendererOutputSize(g_ren, &pw, &ph);
++    SDL_GetRenderOutputSize(g_ren, &pw, &ph);
+     SDL_GetWindowSize(g_win, &ww, &wh);
+     if (pw <= 0 || ph <= 0) return r;
+     int x0 = (int)(((long long)r.x * ww + pw - 1) / pw), y0 = (int)(((long long)r.y * wh + ph - 1) / ph);
+@@ -844,7 +848,7 @@ static SDL_Rect to_points(SDL_Rect r) {
+  * focus, while the popup menu is open, or on Ctrl+Cmd (Ctrl+Win, Ctrl+Super);
+  * a click in the window takes it back. A host turns it off with
+  * hle_screen_confine. */
+-#if defined(__APPLE__)
++#if defined(SDL_PLATFORM_APPLE)
+ #define RELEASE_KEYS "Ctrl+Cmd"
+ #elif defined(_WIN32)
+ #define RELEASE_KEYS "Ctrl+Win"
+@@ -867,7 +871,7 @@ static void want_relative(int on) { g_want_rel = on; }
+ int hle_screen_relative(void) { return g_rel; }
+ static void warp(int x, int y);
+ static void warp_to_cursor(void) { int x, y; hle_input_position(&x, &y); warp(x, y); }
+-#ifdef __APPLE__
++#ifdef SDL_PLATFORM_APPLE
+ /* macOS: the mouse held by the window's mouseConfinementRect, set here rather
+  * than through SDL's mouse rectangle and grab. SDL (3.4's Cocoa, under
+  * sdl2-compat) turns its rectangle over with the content layout rectangle's
+@@ -877,10 +881,8 @@ static void warp_to_cursor(void) { int x, y; hle_input_position(&x, &y); warp(x,
+ typedef struct { double x, y, w, h; } ns_rect;
+ static SDL_Rect g_mac_held;                              /* the picture's rectangle while held; w 0: let go */
+ static id mac_window(void) {
+-    SDL_SysWMinfo info;
+-    SDL_VERSION(&info.version);
+-    if (!g_win || !SDL_GetWindowWMInfo(g_win, &info) || info.subsystem != SDL_SYSWM_COCOA) return NULL;
+-    return (id)info.info.cocoa.window;
++    if (!g_win) return NULL;
++    return (id)SDL_GetPointerProperty(SDL_GetWindowProperties(g_win), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);
+ }
+ static ns_rect mac_rect(void) {                          /* window points, from the bottom left */
+     /* turned over with the content view's own height: SDL's window size
+@@ -963,23 +965,23 @@ static void confine_update(void) {
+     }
+     int rel = want && g_want_rel, rel_changed = rel != g_rel;
+     if (rel_changed) {
+-        SDL_SetRelativeMouseMode(rel ? SDL_TRUE : SDL_FALSE);
++        SDL_SetWindowRelativeMouseMode(g_win, rel != 0);
+         g_rel = rel, g_rel_fx = g_rel_fy = 0;
+         if (!rel && want) warp_to_cursor();              /* the desktop's pointer where the game's cursor is */
+         fprintf(stderr, "[screen] mouse %s\n", rel ? "relative: the game has its movement" : "absolute");
+     }
+     int again = g_reconfine_at && (int32_t)(SDL_GetTicks() - g_reconfine_at) >= 0;
+-#ifdef __APPLE__
++#ifdef SDL_PLATFORM_APPLE
+     if (rel_changed) again = 1;                          /* SDL clears the rectangle when it changes mode */
+ #else
+     (void)rel_changed;
+ #endif
+     if (again) g_reconfine_at = 0;
+-#ifdef __APPLE__
++#ifdef SDL_PLATFORM_APPLE
+     if (want && held && !again) mac_confine_check();
+ #endif
+     if (!(again && want && held) && want == held && (!want || !memcmp(&r, &at, sizeof r))) return;
+-#ifdef __APPLE__
++#ifdef SDL_PLATFORM_APPLE
+     mac_confine(want ? &r : NULL);
+ #else
+     /* Not under gamescope: SDL holds the mouse in a rectangle with XFixes
+@@ -993,7 +995,7 @@ static void confine_update(void) {
+         if (again && want && held) SDL_SetWindowMouseRect(g_win, NULL);   /* else SDL sees no change */
+         SDL_SetWindowMouseRect(g_win, want ? &r : NULL);
+     }
+-    SDL_SetWindowMouseGrab(g_win, want ? SDL_TRUE : SDL_FALSE);
++    SDL_SetWindowMouseGrab(g_win, want != 0);
+ #endif
+     if (want) fprintf(stderr, "[screen] mouse held in the picture: %dx%d at %d,%d\n", r.w, r.h, r.x, r.y);
+     else fprintf(stderr, "[screen] mouse let go\n");
+@@ -1016,47 +1018,47 @@ void hle_screen_pump(void) {
+     while (g_win && SDL_PollEvent(&e)) {
+ #ifdef __EMSCRIPTEN__
+         if (getenv("RA2_INPUT_TRACE") || g_input_trace) {
+-            if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) fprintf(stderr, "[input] key %s scancode %d repeat %d\n", e.type == SDL_KEYDOWN ? "down" : "up", e.key.keysym.scancode, e.key.repeat);
+-            else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) fprintf(stderr, "[input] button %d %s at %d,%d\n", e.button.button, e.type == SDL_MOUSEBUTTONDOWN ? "down" : "up", e.button.x, e.button.y);
++            if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) fprintf(stderr, "[input] key %s scancode %d repeat %d\n", e.type == SDL_EVENT_KEY_DOWN ? "down" : "up", e.key.scancode, e.key.repeat);
++            else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) fprintf(stderr, "[input] button %d %s at %.0f,%.0f\n", e.button.button, e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? "down" : "up", e.button.x, e.button.y);
+         }
+ #endif
+         if (g_menu_depth && menu_event(&e)) continue;
+-        if (g_menu_eat_up && e.type == SDL_MOUSEBUTTONUP) { g_menu_eat_up = 0; continue; }
++        if (g_menu_eat_up && e.type == SDL_EVENT_MOUSE_BUTTON_UP) { g_menu_eat_up = 0; continue; }
+         switch (e.type) {
+-        case SDL_QUIT: {
++        case SDL_EVENT_QUIT: {
+             uint32_t h = hle_first_hwnd();
+             if (h) hle_post_message(h, WM_CLOSE, 0, 0); else hle_exit(0);
+             break;
+         }
+-        case SDL_KEYDOWN: case SDL_KEYUP: {
+-            SDL_Scancode sc = e.key.keysym.scancode;
++        case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: {
++            SDL_Scancode sc = e.key.scancode;
+             /* a key the host keeps for itself (a mod switch): the game never sees it */
+-            if (hle_screen_key_hook && hle_screen_key_hook((int)sc, e.type == SDL_KEYDOWN)) break;
++            if (hle_screen_key_hook && hle_screen_key_hook((int)sc, e.type == SDL_EVENT_KEY_DOWN)) break;
+             /* Ctrl+Cmd (Ctrl+Win, Ctrl+Super), as a virtual machine's: let the mouse go */
+-            if (e.type == SDL_KEYDOWN && (e.key.keysym.mod & KMOD_CTRL) && (e.key.keysym.mod & KMOD_GUI)
++            if (e.type == SDL_EVENT_KEY_DOWN && (e.key.mod & SDL_KMOD_CTRL) && (e.key.mod & SDL_KMOD_GUI)
+                 && (sc == SDL_SCANCODE_LCTRL || sc == SDL_SCANCODE_RCTRL || sc == SDL_SCANCODE_LGUI || sc == SDL_SCANCODE_RGUI)) {
+                 if (!g_released) fprintf(stderr, "[screen] mouse let go (" RELEASE_KEYS "); click the window to hold it again\n");
+                 g_released = 1;
+                 break;
+             }
+             /* the presenter's keys, the Windows build's: they do not reach the game */
+-            if ((sc == SDL_SCANCODE_RETURN && (e.key.keysym.mod & KMOD_ALT)) || sc == SDL_SCANCODE_F11) {
+-                if (e.type == SDL_KEYDOWN) set_fullscreen(!g_fullscreen);
++            if ((sc == SDL_SCANCODE_RETURN && (e.key.mod & SDL_KMOD_ALT)) || sc == SDL_SCANCODE_F11) {
++                if (e.type == SDL_EVENT_KEY_DOWN) set_fullscreen(!g_fullscreen);
+                 break;
+             }
+             if (sc == SDL_SCANCODE_F12) {
+-                if (e.type == SDL_KEYDOWN) {
++                if (e.type == SDL_EVENT_KEY_DOWN) {
+                     g_mode = (g_mode + 1) % 5;
+                     fprintf(stderr, "[screen] scaling: %s\n", k_modes[g_mode]);
+                     settings_changed();
+                 }
+                 break;
+             }
+-            int vk = vk_of(e.key.keysym.scancode);
+-            if (vk) hle_input_key(e.type == SDL_KEYDOWN, (uint32_t)vk, scan_of(e.key.keysym.scancode));
++            int vk = vk_of(e.key.scancode);
++            if (vk) hle_input_key(e.type == SDL_EVENT_KEY_DOWN, (uint32_t)vk, scan_of(e.key.scancode));
+             break;
+         }
+-        case SDL_MOUSEMOTION: {
++        case SDL_EVENT_MOUSE_MOTION: {
+             if (g_rel) {                                 /* movement alone, in game pixels as the picture shows them */
+                 SDL_Rect pd = to_points(g_dst);
+                 int w = g_src_w, h = g_src_h, bpp;
+@@ -1069,36 +1071,37 @@ void hle_screen_pump(void) {
+                 break;
+             }
+             int gx, gy;
+-            to_game(e.motion.x, e.motion.y, &gx, &gy);
++            to_game((int)e.motion.x, (int)e.motion.y, &gx, &gy);
+             hle_input_mouse(WM_MOUSEMOVE, gx, gy);
+             break;
+         }
+-        case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
+-            if (g_released && g_confine && e.type == SDL_MOUSEBUTTONDOWN) {   /* the click that takes the mouse back */
++        case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: {
++            if (g_released && g_confine && e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {   /* the click that takes the mouse back */
+                 g_released = 0, g_regrab_up = 1;
+                 break;
+             }
+-            if (g_regrab_up && e.type == SDL_MOUSEBUTTONUP) { g_regrab_up = 0; break; }
+-            int gx, gy, down = e.type == SDL_MOUSEBUTTONDOWN;
++            if (g_regrab_up && e.type == SDL_EVENT_MOUSE_BUTTON_UP) { g_regrab_up = 0; break; }
++            int gx, gy, down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+             if (g_rel) hle_input_position(&gx, &gy);       /* where the movement has put the cursor */
+-            else to_game(e.button.x, e.button.y, &gx, &gy);
++            else to_game((int)e.button.x, (int)e.button.y, &gx, &gy);
+             uint32_t m = e.button.button == SDL_BUTTON_RIGHT ? (down ? WM_RBUTTONDOWN : WM_RBUTTONUP)
+                        : e.button.button == SDL_BUTTON_MIDDLE ? (down ? WM_MBUTTONDOWN : WM_MBUTTONUP)
+                        : (down ? WM_LBUTTONDOWN : WM_LBUTTONUP);
+             hle_input_mouse(m, gx, gy);
+             break;
+         }
+-        case SDL_MOUSEWHEEL: {                           /* a notch is 120, as Windows counts it */
+-            int y = e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y;
++        case SDL_EVENT_MOUSE_WHEEL: {                           /* a notch is 120, as Windows counts it */
++            int y = e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.integer_y : e.wheel.integer_y;   /* whole notches: a touchpad moves in fractions */
+             if (y) hle_input_wheel(y * 120);
+             break;
+         }
+-        case SDL_WINDOWEVENT:
+-            if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) g_menu_depth = 0;   /* placed for the old size */
+-            if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_MOVED)
+-                g_reconfine_at = (SDL_GetTicks() + 300) | 1;
+-            if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_EXPOSED) g_shown_seq = ~0u;
++        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
++            g_menu_depth = 0;                              /* placed for the old size */
++            g_shown_seq = ~0u;
++            g_reconfine_at = (uint32_t)(SDL_GetTicks() + 300) | 1;
+             break;
++        case SDL_EVENT_WINDOW_MOVED: g_reconfine_at = (uint32_t)(SDL_GetTicks() + 300) | 1; break;
++        case SDL_EVENT_WINDOW_EXPOSED: g_shown_seq = ~0u; break;
+         default: break;
+         }
+     }
+@@ -1135,7 +1138,7 @@ static void warp(int x, int y) {
+     if (w <= 0 || h <= 0) hle_dd_mode(&w, &h, &bpp);
+     if (!g_win || !g_ren || g_rel || g_dst.w <= 0 || w <= 0 || h <= 0) return;   /* relative: there is no pointer to move */
+     SDL_Rect p = to_points((SDL_Rect){ g_dst.x + x * g_dst.w / w, g_dst.y + y * g_dst.h / h, 0, 0 });
+-    SDL_WarpMouseInWindow(g_win, p.x, p.y);
++    SDL_WarpMouseInWindow(g_win, (float)p.x, (float)p.y);
+     g_warp_w = w, g_warp_h = h;
+ }
+ 
+@@ -1167,15 +1170,15 @@ int hle_screen_open(const char *title, int fullscreen, int headless) {
+      * scrolls. (F11 or Option+Return toggles it; the title bar's green button
+      * no longer offers the Space.) */
+     SDL_SetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "0");
+-    if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "[screen] SDL: %s\n", SDL_GetError()); return -1; }
+-    g_win = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 960,
+-                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0)
++    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { fprintf(stderr, "[screen] SDL: %s\n", SDL_GetError()); return -1; }
++    g_win = SDL_CreateWindow(title, 1280, 960,
++                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0)
+                              | (hle_screen_gl == 2 ? SDL_WINDOW_VULKAN : hle_screen_gl ? SDL_WINDOW_OPENGL : 0));
+     if (!g_win) { fprintf(stderr, "[screen] window: %s\n", SDL_GetError()); return -1; }
+     if (fullscreen) mac_presentation(1);
+     {   /* the game's own icon for the window (on macOS, the Dock's) */
+         uint8_t *px; int iw, ih;
+-#ifdef __APPLE__
++#ifdef SDL_PLATFORM_APPLE
+         uint32_t psz = 0;
+         const uint8_t *png = hle_main_icon_png(&psz);
+         id data = png ? ((id (*)(id, SEL, const void *, unsigned long))objc_msgSend)((id)objc_getClass("NSData"),
+@@ -1189,14 +1192,14 @@ int hle_screen_open(const char *title, int fullscreen, int headless) {
+         } else
+ #endif
+         if (hle_main_icon_rgba(&px, &iw, &ih)) {
+-            SDL_Surface *ic = SDL_CreateRGBSurfaceWithFormatFrom(px, iw, ih, 32, iw * 4, SDL_PIXELFORMAT_RGBA32);
+-            if (ic) SDL_SetWindowIcon(g_win, ic), SDL_FreeSurface(ic);
++            SDL_Surface *ic = SDL_CreateSurfaceFrom(iw, ih, SDL_PIXELFORMAT_RGBA32, px, iw * 4);
++            if (ic) SDL_SetWindowIcon(g_win, ic), SDL_DestroySurface(ic);
+             free(px);
+             fprintf(stderr, "[screen] icon: the game's, %dx%d\n", iw, ih);
+         }
+     }
+     if (hle_screen_gl) {                                 /* the host's GL layer draws; no SDL renderer */
+-        SDL_ShowCursor(SDL_DISABLE);
++        SDL_HideCursor();
+         hle_cursor_hook = warp;
+         g_video_thread = pthread_self();
+         fprintf(stderr, "[screen] %s, %s window (the host draws), fullscreen F11\n", SDL_GetCurrentVideoDriver(),
+@@ -1209,20 +1212,19 @@ int hle_screen_open(const char *title, int fullscreen, int headless) {
+      * current on this thread, which its EGL path (proxied to the page's
+      * thread) does not do. The software renderer draws into the window's
+      * framebuffer, which SDL hands to the canvas from the page's thread. */
+-    g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_SOFTWARE);
++    g_ren = SDL_CreateRenderer(g_win, SDL_SOFTWARE_RENDERER);
+ #else
+-    g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_PRESENTVSYNC);
+-    if (!g_ren) g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_SOFTWARE);
++    g_ren = SDL_CreateRenderer(g_win, NULL);
++    if (!g_ren) g_ren = SDL_CreateRenderer(g_win, SDL_SOFTWARE_RENDERER);
++    if (g_ren) SDL_SetRenderVSync(g_ren, 1);
+ #endif
+     if (!g_ren) { fprintf(stderr, "[screen] renderer: %s\n", SDL_GetError()); return -1; }
+-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+-    SDL_ShowCursor(SDL_DISABLE);                         /* the game draws its own */
++    SDL_SetDefaultTextureScaleMode(g_ren, SDL_SCALEMODE_NEAREST);
++    SDL_HideCursor();                         /* the game draws its own */
+     hle_cursor_hook = warp;
+-    SDL_RendererInfo ri;
+-    SDL_GetRendererInfo(g_ren, &ri);
+     g_video_thread = pthread_self();
+     hle_dd_primary_hook = primary_changed;
+-    fprintf(stderr, "[screen] %s, renderer %s, scaling %s (F12), fullscreen F11%s\n", SDL_GetCurrentVideoDriver(), ri.name,
++    fprintf(stderr, "[screen] %s, renderer %s, scaling %s (F12), fullscreen F11%s\n", SDL_GetCurrentVideoDriver(), SDL_GetRendererName(g_ren),
+             k_modes[g_mode], g_confine ? ", mouse held in the picture (" RELEASE_KEYS " lets go)" : "");
+     return 0;
+ }
+diff --git a/runtime/win32hle/screen_selftest.c b/runtime/win32hle/screen_selftest.c
+index e366921..86a6e3e 100644
+--- a/runtime/win32hle/screen_selftest.c
++++ b/runtime/win32hle/screen_selftest.c
+@@ -6,7 +6,7 @@
+  */
+ #include <stdint.h>
+ #include <stdio.h>
+-#include <SDL.h>
++#include <SDL3/SDL.h>
+ #include "win32hle.h"
+ #include "host.h"
+ 
+@@ -22,16 +22,17 @@ static uint32_t fb[1024 * 768];
+ static void set_cursor(int x, int y) { uint32_t a[2] = { (uint32_t)x, (uint32_t)y }; call("SetCursorPos", 2, a); }
+ /* The host's own motion event brings the pointer back into the game. */
+ static int cursor_at(int x, int y) {
+-    int px, py, gx, gy;
++    int gx, gy;
++    float px, py;
+     SDL_PumpEvents();
+     SDL_GetMouseState(&px, &py);
+-    SDL_FlushEvent(SDL_MOUSEMOTION);
++    SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
+     SDL_Event e;
+-    SDL_zero(e); e.type = SDL_MOUSEMOTION; e.motion.x = px; e.motion.y = py;
++    SDL_zero(e); e.type = SDL_EVENT_MOUSE_MOTION; e.motion.x = px; e.motion.y = py;
+     SDL_PushEvent(&e);
+     hle_screen_pump();
+     hle_input_position(&gx, &gy);
+-    if (gx != x || gy != y) printf("     the pointer at %d,%d is %d,%d in the game, not %d,%d\n", px, py, gx, gy, x, y);
++    if (gx != x || gy != y) printf("     the pointer at %.0f,%.0f is %d,%d in the game, not %d,%d\n", px, py, gx, gy, x, y);
+     return gx == x && gy == y;
+ }
+ static uint32_t g_dd;
+diff --git a/runtime/win32hle/win32hle.h b/runtime/win32hle/win32hle.h
+index f51a587..0b217a4 100644
+--- a/runtime/win32hle/win32hle.h
++++ b/runtime/win32hle/win32hle.h
+@@ -2,15 +2,15 @@
+  * win32hle: a portable, *implemented* Win32-subset for recomp32 (global-register
+  * model) lifted code. Where native32/ forwards a guest's imports to the real
+  * Win32 API (and so only runs on Windows), win32hle answers them itself, on top
+- * of libc / POSIX / SDL2, so a lifted Win32 program runs on Linux (or anywhere
+- * SDL2 builds). It is the Win32 counterpart of runtime/nextstep/, which already
++ * of libc / POSIX / SDL3, so a lifted Win32 program runs on Linux (or anywhere
++ * SDL3 builds). It is the Win32 counterpart of runtime/nextstep/, which already
+  * hosts recomp32 code on a non-Windows libsys HLE.
+  *
+  * The whole layer rests on native32's shim ABI, which needs no inline asm:
+  *
+  *   An import is a `recomp_func_t` (void(void)) run *inside* the lifted model.
+  *   When it is entered, `g_esp` points at [ret][arg0][arg1]...; the shim reads
+- *   its stdcall arguments with A32/APTR/ASTR, does the work against libc/SDL2,
++ *   its stdcall arguments with A32/APTR/ASTR, does the work against libc/SDL3,
+  *   returns a value with RET/RETP, and that macro pops `ret + argc*4` (stdcall).
+  *
+  * Because every import is our own C, native -> guest calls (a WndProc, a thread
+@@ -240,7 +240,7 @@ void        hle_queue_dump(void);              /* the queue, to stderr */
+ void            hle_gdi_set_target(uint32_t *pixels, int w, int h); /* the blit destination */
+ const uint32_t *hle_gdi_framebuffer(int *w, int *h);                /* what present shows */
+ 
+-/* ---- optional SDL2 present/input layer (present.c) ----
++/* ---- optional SDL3 present/input layer (present.c) ----
+  * Shows the gdi32 framebuffer in a window and turns SDL input into WM_*
+  * messages. Separate from everything above so the core stays headless and
+  * SDL-free; link it only when you want a visible window. */
+@@ -333,7 +333,7 @@ extern const win32hle_shim win32hle_eh32[];           /* _CxxThrowException: gue
+ void hle_eh_throw(void);
+ void hle_eh_raise(uint32_t n, uint32_t args);          /* RaiseException(0xE06D7363): a throw by a C runtime in the exe */
+ extern const win32hle_shim win32hle_gdi32[];
+-extern const win32hle_shim win32hle_gdidc[];          /* DCs, fonts, text (SDL2_ttf) */
++extern const win32hle_shim win32hle_gdidc[];          /* DCs, fonts, text (SDL3_ttf) */
+ uint32_t hle_gdi_surface_dc(uint8_t *px, int w, int h, int pitch, int bpp);   /* a DC drawing into those pixels */
+ /* A GDI game's screen: the pixels its window DCs (GetDC, BeginPaint) draw
+  * into, at the display mode's size; screen.c shows them when there is no
+@@ -389,7 +389,7 @@ extern void (*hle_audio_tap)(const int16_t *stereo, int frames, int rate);
+ int  hle_file_fd(uint32_t handle);                    /* a file HANDLE's descriptor, or -1 */
+ extern const win32hle_shim win32hle_mss[];            /* Miles: file helpers, an MP3 ASI codec on ffmpeg (mss.c) */
+ extern const win32hle_shim win32hle_bink[];           /* binkw32 on ffmpeg (bink.c; stubs without HLE_WITH_FFMPEG) */
+-/* The SDL2 display and input for a DirectDraw game (screen.c): installs
++/* The SDL3 display and input for a DirectDraw game (screen.c): installs
+  * itself as the pump hook. headless: no window (a script drives input). */
+ int  hle_screen_open(const char *title, int fullscreen, int headless);
+ void hle_screen_pump(void);

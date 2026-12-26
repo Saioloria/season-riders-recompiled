@@ -21,7 +21,7 @@ help:
 	$(info make check    compare with an emulated CPU  SAMPLE=300 SEED=1)
 	$(info make run      build and start the game      GAME=autumn FORM=patched RELEASE=1)
 	$(info make all      setup, lift, build and test)
-	$(info make clean    delete build/, keep orig/ and gen/)
+	$(info make clean    delete build/, keep build/deps/, orig/ and gen/)
 	@$(BOOTSTRAP) -c ""
 
 all: setup

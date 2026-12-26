@@ -10,8 +10,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+import toolkit
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "pcrecomp"), str(ROOT / "pcrecomp" / "tools" / "pe")]
+PCRECOMP = toolkit.folder()
+sys.path[:0] = [str(PCRECOMP), str(PCRECOMP / "tools" / "pe")]
 
 import unpack
 

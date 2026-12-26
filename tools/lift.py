@@ -11,11 +11,12 @@ from pathlib import Path
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
+import toolkit
+
 ROOT = Path(__file__).resolve().parent.parent
-PCRECOMP = ROOT / "pcrecomp" / "tools"
 DEFAULT_ENGINE = "2007-12"
 
-sys.path[:0] = [str(PCRECOMP / name) for name in ("pe", "disasm", "lift")]
+sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 
 import disasm32
 import drive32

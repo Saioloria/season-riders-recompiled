@@ -39,6 +39,8 @@ Made by the owner. They replace the proposals in `KICKSTART.md`, section 1.
 - Licence GPL-3.0-or-later.
 - The games are done in order: Autumn, Winter, Spring, Summer. Work starts with engine build `2007-12`.
 - All four games live in one launcher, not in four programs.
+- SDL3 is the platform layer. New code for windows, input, sound, files and the launcher uses SDL3, never SDL2. The
+  game's own Direct3D 9, DirectSound and DirectInput stay until our layer replaces them.
 - The recompiler is written in C on Capstone's C API. pcrecomp's Python translator may be used first and is then ported
   to C into `recomp/`. Its output is the reference the port is checked against. Other tools may stay in Python.
 
@@ -54,6 +56,7 @@ Made by the owner. They replace the proposals in `KICKSTART.md`, section 1.
 - Never use leaked material.
 - Never guess an address or a structure. Find it in the binary, write it down with its engine build, then use it.
 - Never edit `pcrecomp/`. It is a submodule. A fix becomes a patch in `patches/pcrecomp/` with the reason at its top.
+  `tools/toolkit.py` applies the patches to the copy in `build/pcrecomp/`, and everything uses that copy.
 
 ## Layout
 
@@ -70,7 +73,8 @@ Planned. Create a folder when its first file exists.
 | `runtime/` | our code around the game | yes |
 | `launcher/` | one launcher for all four games | yes |
 | `tools/` | unpack, test, inspect | yes |
-| `patches/pcrecomp/` | our fixes to the submodule | yes |
+| `patches/pcrecomp/`, `patches/sdl/` | our fixes to pcrecomp and SDL3 | yes |
+| `cmake/` | downloads of libraries and patches | yes |
 | `docs/` | architecture, development, game notes, roadmap | yes |
 | `pcrecomp/` | submodule, pinned to `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | submodule |
 
@@ -106,7 +110,8 @@ suspect rounding or the time step first.
 - Changes to runtime behaviour: `make smoke`, which runs both executable forms.
 - Never start the game on the owner's visible desktop and never touch their mouse, keyboard or sound. Every run by an
   agent is a test run with `--seconds`: it uses a hidden desktop, simulated input and no sound, and it stops if there is
-  no hidden desktop. Only the owner starts the visible game.
+  no hidden desktop. Only the owner starts the visible game. Every other SDL program runs with `SDL_VIDEO_DRIVER=dummy`
+  and `SDL_AUDIO_DRIVER=dummy` set before it starts.
 - Tests use a scratch user folder, never real saved games. Do not test while a build is running.
 - Report what was tested and what was not, including which game and which executable form.
 

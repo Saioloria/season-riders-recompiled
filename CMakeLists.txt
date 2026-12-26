@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.28)
 project(SeasonRidersRecompiled VERSION 0.1.0 LANGUAGES C)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
@@ -9,7 +9,13 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-set(PCRECOMP_DIR "${PROJECT_SOURCE_DIR}/pcrecomp")
+if(EXISTS "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
+  set(Python3_EXECUTABLE "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
+endif()
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+include(cmake/Toolkit.cmake)
+include(cmake/Dependencies.cmake)
+
 set(SR_GEN_DIR "${PROJECT_SOURCE_DIR}/gen" CACHE PATH "Folder with the translated engine builds")
 
 add_library(native32 STATIC
@@ -25,7 +31,7 @@ add_library(runtime STATIC
 target_include_directories(runtime PUBLIC runtime)
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
-target_link_libraries(runtime PUBLIC native32 bcrypt d3d9 shell32 user32)
+target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 shell32 user32)
 
 enable_testing()
 include(${PCRECOMP_DIR}/cmake/pcrecomp_gen.cmake)
@@ -46,10 +52,4 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
   endforeach()
 endforeach()
 
-if(EXISTS "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
-  set(Python3_EXECUTABLE "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
-endif()
-find_package(Python3 3.11 COMPONENTS Interpreter)
-if(Python3_FOUND)
-  add_test(NAME tools COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PROJECT_SOURCE_DIR}/tests)
-endif()
+add_test(NAME tools COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PROJECT_SOURCE_DIR}/tests)

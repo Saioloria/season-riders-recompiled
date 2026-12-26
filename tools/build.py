@@ -23,7 +23,7 @@ def find_cmake():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Configure, build, test and start the program, or delete build/.")
+    parser = argparse.ArgumentParser(description="Configure, build, test and start the program, or delete build/ except build/deps/.")
     parser.add_argument("action", choices=("build", "test", "run", "clean"))
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--game", default="autumn")
@@ -31,8 +31,9 @@ def main():
     parser.add_argument("--form", choices=("cd", "patched"), default="patched")
     arguments = parser.parse_args()
     if arguments.action == "clean":
-        if (ROOT / "build").exists():
-            shutil.rmtree(ROOT / "build")
+        for path in (ROOT / "build").glob("*"):
+            if path.name != "deps":
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
         return 0
     preset = "release" if arguments.release else "debug"
     cmake = find_cmake()

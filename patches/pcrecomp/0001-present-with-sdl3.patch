@@ -1,0 +1,556 @@
+Draw the presenter with SDL3 instead of SDL2
+
+This project uses SDL3 only: SDL2 and SDL3 share function names, so one program
+cannot link both. present_sdl.c draws with float rectangles, reads gamepads by
+id and takes the project's SDL3::SDL3 target. The self-test asks for the dummy
+video driver with a hint, because SDL3 reads the environment only once and would
+open a real window otherwise.
+
+diff --git a/cmake/pcrecomp_present.cmake b/cmake/pcrecomp_present.cmake
+index 2674518..ce90e4b 100644
+--- a/cmake/pcrecomp_present.cmake
++++ b/cmake/pcrecomp_present.cmake
+@@ -2,8 +2,8 @@
+ #
+ # Links runtime/present, the window (docs/PRESENT.md), into <target>: on
+ # Windows the Direct3D 11 and GDI presenter and the XInput pad; elsewhere the
+-# SDL2 one (SDL2 found with pkg-config; Emscripten brings its own with
+-# -sUSE_SDL=2). The title defines `present_title` and includes
++# SDL3 one (the project's SDL3::SDL3 target, else find_package; Emscripten
++# brings its own with -sUSE_SDL=3). The title defines `present_title` and includes
+ # "present/present.h".
+ #
+ #   include(${PCRECOMP}/cmake/pcrecomp_present.cmake)
+@@ -19,9 +19,10 @@ function(pcrecomp_present target)
+   else()
+     target_sources(${target} PRIVATE "${d}/present.c" "${d}/present_sdl.c")
+     if(NOT EMSCRIPTEN)
+-      find_package(PkgConfig REQUIRED)
+-      pkg_check_modules(PCRECOMP_PRESENT_SDL2 REQUIRED IMPORTED_TARGET sdl2)
+-      target_link_libraries(${target} PRIVATE PkgConfig::PCRECOMP_PRESENT_SDL2 m)
++      if(NOT TARGET SDL3::SDL3)
++        find_package(SDL3 REQUIRED CONFIG)
++      endif()
++      target_link_libraries(${target} PRIVATE SDL3::SDL3 m)
+     endif()
+   endif()
+ endfunction()
+diff --git a/docs/PRESENT.md b/docs/PRESENT.md
+index 244d4c2..9e28217 100644
+--- a/docs/PRESENT.md
++++ b/docs/PRESENT.md
+@@ -12,7 +12,7 @@ and a title now keeps only its frame source and its own options.
+ | `present.c` | portable: the settings and the ini, the command line, where the picture goes, the title bar, BMPs |
+ | `present_win.c` | Windows: the window (its own, or the game's), the menu, fullscreen, the mouse, GDI |
+ | `present_d3d.c` | Windows: Direct3D 11, the five scalings, offscreen drawing for `present_test` |
+-| `present_sdl.c` | Linux, macOS, the browser: the same with SDL2 |
++| `present_sdl.c` | Linux, macOS, the browser: the same with SDL3 |
+ | `pad.c` | Windows: the XInput pad, and `controller.ini`'s pad-as-keys mapper |
+ | `present_selftest.c` | the checks, with no window and no game |
+ | `cmake/pcrecomp_present.cmake` | `pcrecomp_present(<target>)`: the right files and libraries for the system |
+@@ -113,7 +113,7 @@ default adapter is the virtual display, whose Direct3D is the "Microsoft Basic R
+ (WARP), not a passed-through card. If Direct3D can't draw at all, GDI does: `StretchDIBits`,
+ nearest, or halftone for smooth; no vivid and no CRT.
+ 
+-SDL2 draws it on Linux, macOS and in the browser: nearest or linear in the renderer, sharp as a
++SDL3 draws it on Linux, macOS and in the browser: nearest or linear in the renderer, sharp as a
+ whole-multiple nearest prescale then linear, CRT as a multiply overlay of the shader's scanlines and
+ grille, and vivid on the CPU. Its settings menu is a row of dialogs: Display, then the title's pages.
+ 
+diff --git a/runtime/present/present.c b/runtime/present/present.c
+index c35aba6..8ee0b22 100644
+--- a/runtime/present/present.c
++++ b/runtime/present/present.c
+@@ -2,7 +2,7 @@
+  * present.c - the presenter's portable half: its settings and the ini they
+  * live in, the command line, where the picture goes in the window, the title
+  * bar's words, and present_test's BMPs. present_win.c and present_d3d.c
+- * (Windows), or present_sdl.c (SDL2), are the window. docs/PRESENT.md.
++ * (Windows), or present_sdl.c (SDL3), are the window. docs/PRESENT.md.
+  */
+ #ifndef _CRT_SECURE_NO_WARNINGS
+ #define _CRT_SECURE_NO_WARNINGS
+diff --git a/runtime/present/present.h b/runtime/present/present.h
+index 55e846e..93dde51 100644
+--- a/runtime/present/present.h
++++ b/runtime/present/present.h
+@@ -4,7 +4,7 @@
+  *
+  * One presenter for every title, so a fix made here reaches all of them. It
+  * grew out of Gunman Chronicles' (Direct3D 11, sharp-bilinear), Theme Park's
+- * (dos32: a window of its own, and SDL2 on Linux) and GTA's (the lifted
++ * (dos32: a window of its own, and SDL3 on Linux) and GTA's (the lifted
+  * game's own window, fed by its DirectDraw shim). docs/PRESENT.md has the
+  * reasoning and what each title had fixed in its copy.
+  *
+@@ -21,7 +21,7 @@
+  *     takes the window over the first time.
+  * Pictures are 8-bit with a palette, 16-bit 5-6-5 or 32-bit 0x00RRGGBB. They
+  * are drawn with Direct3D 11 (WARP when there is no GPU), else GDI; on Linux
+- * and macOS with SDL2's renderer.
++ * and macOS with SDL3's renderer.
+  *
+  * The title defines `present_title` (below) and links the files for its
+  * system: cmake/pcrecomp_present.cmake does both lists.
+diff --git a/runtime/present/present_sdl.c b/runtime/present/present_sdl.c
+index 2af2ea7..02c1ffd 100644
+--- a/runtime/present/present_sdl.c
++++ b/runtime/present/present_sdl.c
+@@ -1,5 +1,5 @@
+ /*
+- * present_sdl.c - the presenter on SDL2 (Linux, macOS, the browser): what
++ * present_sdl.c - the presenter on SDL3 (Linux, macOS, the browser): what
+  * present_win.c and present_d3d.c do on Windows, with the same keys, settings
+  * and ini. Theme Park's present_sdl.c (same author, MIT).
+  *
+@@ -14,7 +14,7 @@
+ #ifdef __EMSCRIPTEN__
+ #include <emscripten.h>
+ #endif
+-#include <SDL.h>
++#include <SDL3/SDL.h>
+ #include <math.h>
+ #include <stdint.h>
+ #include <stdio.h>
+@@ -37,6 +37,12 @@ void present_dpi_aware(void) {}
+ void* present_window(void) { return wnd; }
+ void present_client(int* w, int* h) { *w = s_cw; *h = s_ch; }
+ 
++/* SDL3 draws at fractions of a pixel; the picture keeps to whole ones. */
++static SDL_FRect frect(const SDL_Rect* r) {
++    SDL_FRect f = { (float)r->x, (float)r->y, (float)r->w, (float)r->h };
++    return f;
++}
++
+ static void layout(void) {
+     present_fit(s_cw, s_ch, &s_frame, g_present.scale, &s_dst);
+     dst.x = s_dst.left; dst.y = s_dst.top; dst.w = s_dst.right - s_dst.left; dst.h = s_dst.bottom - s_dst.top;
+@@ -55,14 +61,14 @@ static void caption(void) {
+ }
+ 
+ void present_set_fullscreen(int on) {
+-    if (wnd) SDL_SetWindowFullscreen(wnd, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
++    if (wnd) SDL_SetWindowFullscreen(wnd, on != 0);
+     g_present.fullscreen = on;
+ }
+ 
+ static void capture(int on) {
+     if (on == present_captured || !present_title.mouse_move) return;
+     present_captured = on;
+-    SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
++    SDL_SetWindowRelativeMouseMode(wnd, on != 0);
+     if (on) present_hint_until = SDL_GetTicks() + 4000;
+     else { s_buttons = 0; present_title.mouse_move(0, 0, 0); }
+ }
+@@ -87,7 +93,7 @@ void present_resize(int w, int h) {
+     if (g_present.fullscreen) present_set_fullscreen(0);
+     SDL_RestoreWindow(wnd);
+     SDL_SetWindowSize(wnd, w, h);
+-    int d = SDL_GetWindowDisplayIndex(wnd);
++    SDL_DisplayID d = SDL_GetDisplayForWindow(wnd);
+     SDL_SetWindowPosition(wnd, SDL_WINDOWPOS_CENTERED_DISPLAY(d), SDL_WINDOWPOS_CENTERED_DISPLAY(d));
+     remember_place();
+ }
+@@ -104,7 +110,7 @@ static target win;
+ static SDL_Texture* sized(SDL_Renderer* r, SDL_Texture** t, int* w0, int* h0, int w, int h, int access) {
+     if (!*t || *w0 != w || *h0 != h) {
+         if (*t) SDL_DestroyTexture(*t);
+-        *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB888, access, w, h);
++        *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_XRGB8888, access, w, h);
+         SDL_SetTextureBlendMode(*t, SDL_BLENDMODE_NONE);
+         *w0 = w; *h0 = h;
+     }
+@@ -136,12 +142,12 @@ static const uint32_t* vivid(const uint32_t* f, int n) {
+ static void crt_overlay(target* p, const SDL_Rect* d, int src_h) {
+     if (!p->crt || p->crt_x != d->x || p->crt_w != d->w || p->crt_h != d->h || p->crt_sh != src_h) {
+         if (p->crt) SDL_DestroyTexture(p->crt);
+-        p->crt = SDL_CreateTexture(p->r, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STATIC, d->w, d->h);
++        p->crt = SDL_CreateTexture(p->r, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STATIC, d->w, d->h);
+         p->crt_x = d->x; p->crt_w = d->w; p->crt_h = d->h; p->crt_sh = src_h;
+         SDL_BlendMode twice = SDL_ComposeCustomBlendMode(SDL_BLENDFACTOR_DST_COLOR, SDL_BLENDFACTOR_SRC_COLOR,
+                                                          SDL_BLENDOPERATION_ADD, SDL_BLENDFACTOR_ZERO,
+                                                          SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
+-        float scale = SDL_SetTextureBlendMode(p->crt, twice) == 0 ? 0.5f : 1.0f;
++        float scale = SDL_SetTextureBlendMode(p->crt, twice) ? 0.5f : 1.0f;
+         if (scale == 1.0f) SDL_SetTextureBlendMode(p->crt, SDL_BLENDMODE_MOD);   /* darken only */
+         float k = ((float)d->h / src_h - 1.5f) / 1.5f;
+         k = k < 0 ? 0 : k > 1 ? 1 : k;
+@@ -162,7 +168,8 @@ static void crt_overlay(target* p, const SDL_Rect* d, int src_h) {
+         if (px) SDL_UpdateTexture(p->crt, NULL, px, d->w * 4);
+         free(px);
+     }
+-    SDL_RenderCopy(p->r, p->crt, NULL, d);
++    SDL_FRect f = frect(d);
++    SDL_RenderTexture(p->r, p->crt, NULL, &f);
+ }
+ 
+ static void draw(target* p, const SDL_Rect* d, int mode, int look) {
+@@ -175,16 +182,17 @@ static void draw(target* p, const SDL_Rect* d, int mode, int look) {
+     if (mode == PRESENT_SHARP || mode == PRESENT_CRT) {   /* whole multiple, nearest; then linear the rest */
+         int kx = d->w / fw > 1 ? d->w / fw : 1, ky = d->h / fh > 1 ? d->h / fh : 1;
+         SDL_Texture* m = sized(r, &p->mid, &p->mw, &p->mh, fw * kx, fh * ky, SDL_TEXTUREACCESS_TARGET);
+-        SDL_SetTextureScaleMode(t, SDL_ScaleModeNearest);
++        SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
+         SDL_SetRenderTarget(r, m);
+-        SDL_RenderCopy(r, t, NULL, NULL);
++        SDL_RenderTexture(r, t, NULL, NULL);
+         SDL_SetRenderTarget(r, NULL);
+-        SDL_SetTextureScaleMode(m, SDL_ScaleModeLinear);
++        SDL_SetTextureScaleMode(m, SDL_SCALEMODE_LINEAR);
+         t = m;
+-    } else SDL_SetTextureScaleMode(t, mode == PRESENT_SMOOTH ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
++    } else SDL_SetTextureScaleMode(t, mode == PRESENT_SMOOTH ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+     SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+     SDL_RenderClear(r);
+-    SDL_RenderCopy(r, t, NULL, d);
++    SDL_FRect f = frect(d);
++    SDL_RenderTexture(r, t, NULL, &f);
+     if (mode == PRESENT_CRT) crt_overlay(p, d, fh);
+ }
+ 
+@@ -206,12 +214,12 @@ void present_menu_add(void* mv, int id, const char* label) {
+ int present_ask(const char* text, const char* const* labels, int n) {
+     SDL_MessageBoxButtonData b[24];
+     if (n > 24) n = 24;
+-    for (int i = 0; i < n; i++) { b[i].flags = 0; b[i].buttonid = i; b[i].text = labels[i]; }
++    for (int i = 0; i < n; i++) { b[i].flags = 0; b[i].buttonID = i; b[i].text = labels[i]; }
+     b[n - 1].flags = SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;   /* the last is always Close or Cancel */
+     const SDL_MessageBoxData d = { SDL_MESSAGEBOX_INFORMATION | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT, wnd,
+                                    present_title.name ? present_title.name : "", text, n, b, NULL };
+     int id = -1;
+-    if (SDL_ShowMessageBox(&d, &id) < 0) return -1;
++    if (!SDL_ShowMessageBox(&d, &id)) return -1;
+     return id == n - 1 ? -1 : id;
+ }
+ 
+@@ -299,7 +307,7 @@ static int pc_scancode(SDL_Scancode s) {
+ static SDL_Keycode game_key(SDL_Keycode k, int mod) {
+     int gk = present_title.game_keys;
+     if ((k == SDLK_F9 && gk & PRESENT_KEY_F9) || (k == SDLK_F11 && gk & PRESENT_KEY_F11) || (k == SDLK_F12 && gk & PRESENT_KEY_F12) ||
+-        (k == SDLK_F10 && gk & PRESENT_KEY_F10 && !((mod & KMOD_CTRL) && (mod & KMOD_SHIFT))))   /* Ctrl+Shift+F10 stays the menu */
++        (k == SDLK_F10 && gk & PRESENT_KEY_F10 && !((mod & SDL_KMOD_CTRL) && (mod & SDL_KMOD_SHIFT))))   /* Ctrl+Shift+F10 stays the menu */
+         return SDLK_UNKNOWN;
+     return k;
+ }
+@@ -316,14 +324,12 @@ static void to_frame(int x, int y, int* fx, int* fy) {
+ 
+ static void event(const SDL_Event* e) {
+     switch (e->type) {
+-    case SDL_QUIT: s_closing = 1; break;
+-    case SDL_WINDOWEVENT:
+-        if (e->window.event == SDL_WINDOWEVENT_FOCUS_LOST) { capture(0); release_mouse(); present_release_held(); }
+-        break;
+-    case SDL_KEYDOWN: {
+-        int mod = e->key.keysym.mod;
+-        SDL_Keycode k = game_key(e->key.keysym.sym, mod);
+-        int alt_enter = k == SDLK_RETURN && (mod & KMOD_ALT);
++    case SDL_EVENT_QUIT: s_closing = 1; break;
++    case SDL_EVENT_WINDOW_FOCUS_LOST: capture(0); release_mouse(); present_release_held(); break;
++    case SDL_EVENT_KEY_DOWN: {
++        int mod = e->key.mod;
++        SDL_Keycode k = game_key(e->key.key, mod);
++        int alt_enter = k == SDLK_RETURN && (mod & SDL_KMOD_ALT);
+         if (alt_enter || k == SDLK_F11) {
+             if (!e->key.repeat) { present_set_fullscreen(!g_present.fullscreen); changed(); }
+             s_enter_taken |= alt_enter;
+@@ -335,45 +341,45 @@ static void event(const SDL_Event* e) {
+             return;
+         }
+         if (k == SDLK_F9) { if (!e->key.repeat) { g_present.look ^= 1; changed(); } return; }
+-        int sc = pc_scancode(e->key.keysym.scancode);
++        int sc = pc_scancode(e->key.scancode);
+         if (sc) present_key(sc, 1);   /* repeats too, as on a PC keyboard */
+         break; }
+-    case SDL_KEYUP: {
+-        SDL_Keycode k = game_key(e->key.keysym.sym, e->key.keysym.mod);
++    case SDL_EVENT_KEY_UP: {
++        SDL_Keycode k = game_key(e->key.key, e->key.mod);
+         if (k == SDLK_F9 || k == SDLK_F10 || k == SDLK_F11 || k == SDLK_F12) return;
+         if (k == SDLK_RETURN && s_enter_taken) { s_enter_taken = 0; return; }
+-        int sc = pc_scancode(e->key.keysym.scancode);
++        int sc = pc_scancode(e->key.scancode);
+         if (sc) present_key(sc, 0);
+         break; }
+-    case SDL_MOUSEMOTION:
++    case SDL_EVENT_MOUSE_MOTION:
+         if (present_title.mouse_move) {
+             if (present_captured && dst.w > 0 && dst.h > 0)
+                 present_title.mouse_move((double)e->motion.xrel * s_frame.w / dst.w,
+                                          (double)e->motion.yrel * s_frame.h / dst.h, s_buttons);
+         } else if (present_title.mouse) {
+-            to_frame(e->motion.x, e->motion.y, &s_ax, &s_ay);
++            to_frame((int)e->motion.x, (int)e->motion.y, &s_ax, &s_ay);
+             present_title.mouse(s_ax, s_ay, s_buttons);
+-            SDL_ShowCursor(in_dst(e->motion.x, e->motion.y) ? SDL_DISABLE : SDL_ENABLE);   /* the game draws its own */
++            if (in_dst((int)e->motion.x, (int)e->motion.y)) SDL_HideCursor(); else SDL_ShowCursor();   /* the game draws its own */
+         }
+         break;
+-    case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
++    case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: {
+         int bit = e->button.button == SDL_BUTTON_LEFT ? 1 : e->button.button == SDL_BUTTON_RIGHT ? 2
+                 : e->button.button == SDL_BUTTON_MIDDLE ? 4 : 0;
+-        int down = e->type == SDL_MOUSEBUTTONDOWN;
+-        if (!present_captured && bit == 2 && (present_title.menu_anywhere || !in_dst(e->button.x, e->button.y))) {
++        int down = e->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
++        if (!present_captured && bit == 2 && (present_title.menu_anywhere || !in_dst((int)e->button.x, (int)e->button.y))) {
+             if (!down) settings_menu();
+             return;
+         }
+         if (present_title.mouse_move && !present_captured) {      /* the click that takes the mouse is not the game's */
+-            if (down && bit == 1 && in_dst(e->button.x, e->button.y)) capture(1);
++            if (down && bit == 1 && in_dst((int)e->button.x, (int)e->button.y)) capture(1);
+             return;
+         }
+-        if (present_title.mouse && !present_title.mouse_move && down && !s_buttons && !in_dst(e->button.x, e->button.y))
++        if (present_title.mouse && !present_title.mouse_move && down && !s_buttons && !in_dst((int)e->button.x, (int)e->button.y))
+             return;                                                /* a press on the bars is not the game's */
+         s_buttons = down ? s_buttons | bit : s_buttons & ~bit;
+         if (present_title.mouse_move) present_title.mouse_move(0, 0, s_buttons);
+         else if (present_title.mouse) {                            /* SDL holds the mouse while a button is down */
+-            to_frame(e->button.x, e->button.y, &s_ax, &s_ay);
++            to_frame((int)e->button.x, (int)e->button.y, &s_ax, &s_ay);
+             present_title.mouse(s_ax, s_ay, s_buttons);
+         }
+         break; }
+@@ -393,7 +399,7 @@ static void tick(void) {
+         s_frame = f;
+         if (moved) layout();
+     }
+-    SDL_GetRendererOutputSize(ren, &ow, &oh);
++    SDL_GetRenderOutputSize(ren, &ow, &oh);
+     if (ow != s_cw || oh != s_ch) { s_cw = ow; s_ch = oh; layout(); }
+     caption();
+     if (s_frame.px) draw(&win, &dst, g_present.scale, g_present.look);
+@@ -405,7 +411,7 @@ static void first_size(int* w, int* h) {
+     SDL_Rect wa;
+     if (present_title.start) present_title.start(&cw, &ch);
+     if (present_saved_place(&x, &y, w, h)) return;
+-    if (SDL_GetDisplayUsableBounds(SDL_GetWindowDisplayIndex(wnd), &wa)) { wa.w = 1024; wa.h = 768; }
++    if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(wnd), &wa)) { wa.w = 1024; wa.h = 768; }
+     if (cw > 0 && ch > 0 && cw <= wa.w && ch <= wa.h) { *w = cw; *h = ch; return; }
+     int sw = present_title.shape_w > 0 ? present_title.shape_w : 4, sh = present_title.shape_h > 0 ? present_title.shape_h : 3;
+     *h = wa.h * 85 / 100;
+@@ -415,41 +421,38 @@ static void first_size(int* w, int* h) {
+ void present_run(void) {
+     int w, h;
+     /* Relative motion from the pointer as the desktop moves it (its speed and
+-     * acceleration), warped back to the middle, as present_win.c does. */
+-    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "1");
++     * acceleration), as present_win.c does. */
++    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
+     SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0");
+-    if (SDL_InitSubSystem(SDL_INIT_VIDEO)) { fprintf(stderr, "[present] no display (%s)\n", SDL_GetError()); return; }
+-    wnd = SDL_CreateWindow(present_title.name ? present_title.name : "", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+-                           640, 480, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
++    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { fprintf(stderr, "[present] no display (%s)\n", SDL_GetError()); return; }
++    wnd = SDL_CreateWindow(present_title.name ? present_title.name : "", 640, 480, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+     if (!wnd) { fprintf(stderr, "[present] no window (%s)\n", SDL_GetError()); return; }
+     first_size(&w, &h);   /* the start hook may ask the window about its display and borders */
+     if (present_title.mute && g_present.muted) present_title.mute(1);   /* the ini's, or PCRECOMP_MUTE */
+     SDL_SetWindowSize(wnd, w, h);
+     SDL_SetWindowPosition(wnd, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+-    Uint32 rf = g_present.gdi ? SDL_RENDERER_SOFTWARE : SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE;
+-    if (g_present.vsync && !g_present.gdi) rf |= SDL_RENDERER_PRESENTVSYNC;
+-    ren = SDL_CreateRenderer(wnd, -1, rf);
+-    if (!ren) ren = SDL_CreateRenderer(wnd, -1, SDL_RENDERER_SOFTWARE);
++    ren = SDL_CreateRenderer(wnd, g_present.gdi ? SDL_SOFTWARE_RENDERER : NULL);
++    if (!ren) ren = SDL_CreateRenderer(wnd, SDL_SOFTWARE_RENDERER);
+     if (!ren) { fprintf(stderr, "[present] no renderer (%s)\n", SDL_GetError()); return; }
+     win.r = ren;
+-    {
+-        SDL_RendererInfo i;
+-        SDL_GetRendererInfo(ren, &i);
+-        fprintf(stderr, "[present] SDL %s\n", i.name);
+-    }
++    if (g_present.vsync && !g_present.gdi) SDL_SetRenderVSync(ren, 1);
++    fprintf(stderr, "[present] SDL %s\n", SDL_GetRendererName(ren));
+     {
+         int x, y, sw, sh;   /* where it last was, if that is still on a display */
+         if (present_saved_place(&x, &y, &sw, &sh)) {
+             SDL_Point p = { x + sw / 2, y + sh / 2 };
+-            for (int d = 0; d < SDL_GetNumVideoDisplays(); d++) {
++            int count = 0;
++            SDL_DisplayID* displays = SDL_GetDisplays(&count);
++            for (int d = 0; displays && d < count; d++) {
+                 SDL_Rect b;
+-                if (!SDL_GetDisplayBounds(d, &b) && SDL_PointInRect(&p, &b)) { SDL_SetWindowPosition(wnd, x, y); break; }
++                if (SDL_GetDisplayBounds(displays[d], &b) && SDL_PointInRect(&p, &b)) { SDL_SetWindowPosition(wnd, x, y); break; }
+             }
++            SDL_free(displays);
+         }
+     }
+     SDL_ShowWindow(wnd);
+     if (g_present.fullscreen) present_set_fullscreen(1);
+-    SDL_ShowCursor(SDL_DISABLE);   /* the game draws its own */
++    SDL_HideCursor();   /* the game draws its own */
+ #ifdef __EMSCRIPTEN__
+     /* The browser owns the loop: one frame per animation frame, and main()
+      * never returns (the game thread is a worker). */
+@@ -469,7 +472,7 @@ void present_close(void) {
+     s_closing = 1;
+     SDL_Event e;
+     memset(&e, 0, sizeof e);
+-    e.type = SDL_QUIT;
++    e.type = SDL_EVENT_QUIT;
+     SDL_PushEvent(&e);
+ }
+ 
+@@ -485,7 +488,7 @@ int present_test(const char* dir) {
+     for (int m = 0; m < PRESENT_SCALES; m++) {
+         char path[4096];
+         snprintf(path, sizeof path, "%s/%s.bmp", dir, present_scale_name(m));
+-        SDL_Surface* sf = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_RGB888);
++        SDL_Surface* sf = SDL_CreateSurface(W, H, SDL_PIXELFORMAT_XRGB8888);
+         target t;
+         memset(&t, 0, sizeof t);
+         t.r = sf ? SDL_CreateSoftwareRenderer(sf) : NULL;
+@@ -495,7 +498,7 @@ int present_test(const char* dir) {
+         if (!t.r || present_write_bmp(path, sf->pixels, W, H, sf->pitch)) bad++;
+         else fprintf(stderr, "present-test: %s\n", path);
+         if (t.r) SDL_DestroyRenderer(t.r);   /* and its textures */
+-        SDL_FreeSurface(sf);
++        SDL_DestroySurface(sf);
+     }
+     return bad;
+ }
+@@ -505,41 +508,44 @@ int present_test(const char* dir) {
+ int present_pad_read(present_pad* p) { return present_pad_read_n(0, p); }
+ 
+ int present_pad_read_n(int n, present_pad* p) {
+-    static SDL_GameController* gcs[PRESENT_PADS];   /* pad n; one that leaves frees its number */
++    static SDL_Gamepad* gcs[PRESENT_PADS];   /* pad n; one that leaves frees its number */
+     static int tried;
+     memset(p, 0, sizeof *p);
+     if (n < 0 || n >= PRESENT_PADS || present_menu_open || !wnd || !(SDL_GetWindowFlags(wnd) & SDL_WINDOW_INPUT_FOCUS)) return 0;
+     if (!gcs[n]) {
+-        if (!tried++) SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+-        for (int i = 0; !gcs[n] && i < SDL_NumJoysticks(); i++) {
+-            SDL_GameController* c = SDL_IsGameController(i) ? SDL_GameControllerOpen(i) : NULL;
++        if (!tried++) SDL_InitSubSystem(SDL_INIT_GAMEPAD);
++        int count = 0;
++        SDL_JoystickID* ids = SDL_GetGamepads(&count);
++        for (int i = 0; !gcs[n] && ids && i < count; i++) {
++            SDL_Gamepad* c = SDL_OpenGamepad(ids[i]);
+             int taken = 0;
+             for (int k = 0; k < PRESENT_PADS; k++) taken |= c && gcs[k] == c;
+-            if (taken) SDL_GameControllerClose(c);   /* opening one again only counts it */
++            if (taken) SDL_CloseGamepad(c);   /* opening one again only counts it */
+             else gcs[n] = c;
+         }
++        SDL_free(ids);
+         if (!gcs[n]) return 0;
+     }
+-    SDL_GameController* gc = gcs[n];
+-    if (!SDL_GameControllerGetAttached(gc)) { SDL_GameControllerClose(gc); gcs[n] = NULL; return 0; }
+-    SDL_GameControllerUpdate();
+-    p->lx = SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_LEFTX) / 32767.0f;
+-    p->ly = SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_LEFTY) / 32767.0f;
+-    p->rx = SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_RIGHTX) / 32767.0f;
+-    p->ry = SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_RIGHTY) / 32767.0f;
+-    p->lt = SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_TRIGGERLEFT) / 32767.0f;
+-    p->rt = SDL_GameControllerGetAxis(gc, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) / 32767.0f;
+-    static const struct { SDL_GameControllerButton b; unsigned bit; } map[] = {
+-        { SDL_CONTROLLER_BUTTON_DPAD_UP, PRESENT_PAD_UP }, { SDL_CONTROLLER_BUTTON_DPAD_DOWN, PRESENT_PAD_DOWN },
+-        { SDL_CONTROLLER_BUTTON_DPAD_LEFT, PRESENT_PAD_LEFT }, { SDL_CONTROLLER_BUTTON_DPAD_RIGHT, PRESENT_PAD_RIGHT },
+-        { SDL_CONTROLLER_BUTTON_START, PRESENT_PAD_START }, { SDL_CONTROLLER_BUTTON_BACK, PRESENT_PAD_BACK },
+-        { SDL_CONTROLLER_BUTTON_LEFTSTICK, PRESENT_PAD_LSTICK }, { SDL_CONTROLLER_BUTTON_RIGHTSTICK, PRESENT_PAD_RSTICK },
+-        { SDL_CONTROLLER_BUTTON_LEFTSHOULDER, PRESENT_PAD_LB }, { SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, PRESENT_PAD_RB },
+-        { SDL_CONTROLLER_BUTTON_A, PRESENT_PAD_A }, { SDL_CONTROLLER_BUTTON_B, PRESENT_PAD_B },
+-        { SDL_CONTROLLER_BUTTON_X, PRESENT_PAD_X }, { SDL_CONTROLLER_BUTTON_Y, PRESENT_PAD_Y },
++    SDL_Gamepad* gc = gcs[n];
++    if (!SDL_GamepadConnected(gc)) { SDL_CloseGamepad(gc); gcs[n] = NULL; return 0; }
++    SDL_UpdateGamepads();
++    p->lx = SDL_GetGamepadAxis(gc, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f;
++    p->ly = SDL_GetGamepadAxis(gc, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
++    p->rx = SDL_GetGamepadAxis(gc, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.0f;
++    p->ry = SDL_GetGamepadAxis(gc, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.0f;
++    p->lt = SDL_GetGamepadAxis(gc, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / 32767.0f;
++    p->rt = SDL_GetGamepadAxis(gc, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / 32767.0f;
++    static const struct { SDL_GamepadButton b; unsigned bit; } map[] = {
++        { SDL_GAMEPAD_BUTTON_DPAD_UP, PRESENT_PAD_UP }, { SDL_GAMEPAD_BUTTON_DPAD_DOWN, PRESENT_PAD_DOWN },
++        { SDL_GAMEPAD_BUTTON_DPAD_LEFT, PRESENT_PAD_LEFT }, { SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PRESENT_PAD_RIGHT },
++        { SDL_GAMEPAD_BUTTON_START, PRESENT_PAD_START }, { SDL_GAMEPAD_BUTTON_BACK, PRESENT_PAD_BACK },
++        { SDL_GAMEPAD_BUTTON_LEFT_STICK, PRESENT_PAD_LSTICK }, { SDL_GAMEPAD_BUTTON_RIGHT_STICK, PRESENT_PAD_RSTICK },
++        { SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PRESENT_PAD_LB }, { SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PRESENT_PAD_RB },
++        { SDL_GAMEPAD_BUTTON_SOUTH, PRESENT_PAD_A }, { SDL_GAMEPAD_BUTTON_EAST, PRESENT_PAD_B },
++        { SDL_GAMEPAD_BUTTON_WEST, PRESENT_PAD_X }, { SDL_GAMEPAD_BUTTON_NORTH, PRESENT_PAD_Y },
+     };
+     for (size_t i = 0; i < sizeof map / sizeof map[0]; i++)
+-        if (SDL_GameControllerGetButton(gc, map[i].b)) p->buttons |= map[i].bit;
++        if (SDL_GetGamepadButton(gc, map[i].b)) p->buttons |= map[i].bit;
+     return 1;
+ }
+ 
+diff --git a/runtime/present/present_selftest.c b/runtime/present/present_selftest.c
+index 3b63d6b..04c883a 100644
+--- a/runtime/present/present_selftest.c
++++ b/runtime/present/present_selftest.c
+@@ -21,7 +21,7 @@
+ #ifdef _WIN32
+ #include <windows.h>
+ #else
+-#include <SDL.h>
++#include <SDL3/SDL.h>
+ #endif
+ 
+ #include "present_int.h"
+@@ -99,11 +99,12 @@ static void run_push(int type, SDL_Scancode sc, SDL_Keycode k) {
+     SDL_Event e;
+     memset(&e, 0, sizeof e);
+     e.type = (Uint32)type;
+-    if (type == SDL_MOUSEBUTTONDOWN) e.button.button = SDL_BUTTON_LEFT, e.button.x = 400, e.button.y = 300;
+-    else e.key.keysym.scancode = sc, e.key.keysym.sym = k;
++    if (type == SDL_EVENT_MOUSE_BUTTON_DOWN) e.button.button = SDL_BUTTON_LEFT, e.button.x = 400, e.button.y = 300;
++    else e.key.scancode = sc, e.key.key = k;
+     SDL_PushEvent(&e);
+ }
+-static int pad_ids[PRESENT_PADS], pads_own, pads_held, pads_up = 1;
++static SDL_JoystickID pad_ids[PRESENT_PADS];
++static int pads_own, pads_held, pads_up = 1;
+ static unsigned pads(void) {        /* a nibble a pad: the buttons A B X Y */
+     unsigned b = 0;
+     for (int n = 0; n < PRESENT_PADS; n++) {
+@@ -115,13 +116,13 @@ static unsigned pads(void) {        /* a nibble a pad: the buttons A B X Y */
+ static void run_ticked(void) {
+     if (present_menu_open) { pads_up &= pads() == 0; pads_up |= 2; return; }   /* the menu's own tick */
+     if (++run_tick == 3) {
+-        run_push(SDL_KEYDOWN, SDL_SCANCODE_LCTRL, SDLK_LCTRL);
+-        run_push(SDL_KEYDOWN, SDL_SCANCODE_UP, SDLK_UP);
+-        run_push(SDL_MOUSEBUTTONDOWN, 0, 0);
++        run_push(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_LCTRL, SDLK_LCTRL);
++        run_push(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_UP, SDLK_UP);
++        run_push(SDL_EVENT_MOUSE_BUTTON_DOWN, 0, 0);
+     } else if (run_tick == 5) {
+         run_held = keys_down == 2 && run_buttons == 1;
+         pads_own = pads() == 0x8421;   /* pad n holds button n alone */
+-        run_push(SDL_KEYDOWN, SDL_SCANCODE_F10, SDLK_F10);
++        run_push(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_F10, SDLK_F10);
+     } else if (run_tick == 7) {
+         run_up = keys_down == 0 && run_buttons == 0;
+         pads_held = pads() == 0x8421;
+@@ -392,15 +393,20 @@ int main(int argc, char** argv) {
+         while (n && (dir[n - 1] == '\\' || dir[n - 1] == '/')) dir[--n] = 0;
+     }
+ #ifndef _WIN32
++    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");       /* hints: SDL3 reads the environment only once */
++    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
+     SDL_Init(0);
+-    setenv("SDL_VIDEODRIVER", "dummy", 1);
+-    setenv("SDL_RENDER_DRIVER", "software", 1);
+     keys_down = 0;
+     present_title.key = key, present_title.mouse = run_mouse, present_title.frame = frame, present_title.tick = run_ticked;
+-    SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
++    SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+     for (int n = 0; n < PRESENT_PADS; n++) {
+-        pad_ids[n] = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0);
+-        SDL_JoystickSetVirtualButton(SDL_JoystickOpen(pad_ids[n]), SDL_CONTROLLER_BUTTON_A + n, 1);
++        SDL_VirtualJoystickDesc desc;
++        SDL_INIT_INTERFACE(&desc);
++        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
++        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
++        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
++        pad_ids[n] = SDL_AttachVirtualJoystick(&desc);
++        SDL_SetJoystickVirtualButton(SDL_OpenJoystick(pad_ids[n]), SDL_GAMEPAD_BUTTON_SOUTH + n, true);
+     }
+     present_run();
+     check("run: keys and a button held when the menu opens are let go", run_held && run_up == 1);

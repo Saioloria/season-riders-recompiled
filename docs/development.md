@@ -74,6 +74,28 @@ was made from. `--help` lists its options.
 
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
+## Libraries and patches
+
+CMake downloads SDL3 in a fixed version, checks its SHA-256 and links it statically (`cmake/Dependencies.cmake`). It stays
+in `build/deps/`, which `make clean` keeps. To change the version, change the address and the hash there.
+
+| Folder | Patches for | Applied by |
+|---|---|---|
+| `patches/pcrecomp/` | the submodule | `tools/toolkit.py`, to the copy in `build/pcrecomp/` |
+| `patches/sdl/` | SDL3 | CMake, after the download. There are none yet |
+
+A patch is a file from `git diff` with the reason above it. The number at the start of its name gives the order. The
+submodule itself stays unchanged, and the tools refuse to run if it is not.
+
+The patches so far move pcrecomp from SDL2 to SDL3:
+
+| Patch | State |
+|---|---|
+| `0001-present-with-sdl3.patch` | drawing, keyboard, mouse and gamepad tested with SDL's dummy driver |
+| `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. It compiles, but has not run yet, because that needs one of these systems |
+
+pcrecomp's code for DOS, NeXTSTEP and consoles still uses SDL2. It is not part of this project's build.
+
 ## Test runs
 
 ```powershell

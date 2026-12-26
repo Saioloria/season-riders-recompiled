@@ -73,5 +73,6 @@ the icon set are in [KICKSTART.md](../KICKSTART.md), section 13.
 
 ## M9: Linux and macOS
 
+- [ ] pcrecomp's layer for Linux and macOS runs with SDL3 (`patches/pcrecomp/0002`)
 - [ ] Our own layer for Direct3D 9
 - [ ] A 64-bit program

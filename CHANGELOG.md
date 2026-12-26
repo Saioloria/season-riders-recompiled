@@ -14,5 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `tools/check_lift.py` compares translated functions with an emulated x86 CPU
 - Autumn starts with both forms of the executable and shows its main menu
 - `make smoke` starts the game on a hidden desktop, without sound or real input, and checks the log
+- SDL3 3.4.22 as the platform layer, downloaded and built by CMake. pcrecomp's SDL2 code for Windows games is patched to
+  SDL3
 - `tools/play.py` plays a script in a hidden test run and saves pictures
 - Makefile for all common steps
