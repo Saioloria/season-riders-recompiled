@@ -12,6 +12,7 @@
 #include "pad_state.h"
 #include "pages.h"
 #include "settings.h"
+#include "words.h"
 
 #define BINDINGS 4
 #define WORLD_TIMEOUT 150
@@ -102,6 +103,28 @@ static char *trim(char *text)
     return text;
 }
 
+static bool is_mouse_key(SDL_Scancode key)
+{
+    return key >= MOUSE_KEY + FIRST_MOUSE_KEY && key <= MOUSE_KEY + LAST_MOUSE_KEY;
+}
+
+static SDL_Scancode key_from_name(const char *name)
+{
+    int button;
+    if (SDL_sscanf(name, "Mouse %d", &button) == 1 && is_mouse_key(MOUSE_KEY + button))
+        return MOUSE_KEY + button;
+    return SDL_GetScancodeFromName(name);
+}
+
+static const char *key_name(SDL_Scancode key)
+{
+    static char name[16];
+    if (!is_mouse_key(key))
+        return SDL_GetScancodeName(key);
+    SDL_snprintf(name, sizeof name, "Mouse %d", key - MOUSE_KEY);
+    return name;
+}
+
 static bool bind(function_t *function, bool controller, const char *list)
 {
     char copy[128];
@@ -123,7 +146,7 @@ static bool bind(function_t *function, bool controller, const char *list)
         if (controller)
             ok &= (function->inputs[count] = gamepad_input(part)) != 0;
         else
-            ok &= (function->keys[count] = SDL_GetScancodeFromName(part)) != SDL_SCANCODE_UNKNOWN;
+            ok &= (function->keys[count] = key_from_name(part)) != SDL_SCANCODE_UNKNOWN;
         count++;
     }
     return ok;
@@ -149,7 +172,7 @@ static void write_bindings(SDL_IOStream *file, const function_t *function, bool 
     SDL_IOprintf(file, "%s =", function->name);
     for (int k = 0; k < BINDINGS; k++) {
         const char *name = controller ? (function->inputs[k] ? gamepad_input_name(function->inputs[k]) : NULL)
-                                      : (function->keys[k] ? SDL_GetScancodeName(function->keys[k]) : NULL);
+                                      : (function->keys[k] ? key_name(function->keys[k]) : NULL);
         if (!name)
             continue;
         SDL_IOprintf(file, "%s %s", separator, name);
@@ -421,6 +444,11 @@ const char *controls_key_name(const char *name)
 {
     int number = find_changeable(name);
     SDL_Scancode key = number < 0 ? 0 : functions[changeable[number].function].keys[0];
+    static char mouse[32];
+    if (is_mouse_key(key)) {
+        SDL_snprintf(mouse, sizeof mouse, "%s %d", word(WORD_MOUSE), key - MOUSE_KEY);
+        return mouse;
+    }
     const char *text = key ? SDL_GetKeyName(SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, false)) : "";
     return *text ? text : key ? SDL_GetScancodeName(key) : "-";
 }
@@ -445,9 +473,13 @@ static const struct {
 
 const char *controls_key_picture(const char *name)
 {
-    static char text[4];
+    static char text[12];
     int number = find_changeable(name);
     SDL_Scancode code = number < 0 ? 0 : functions[changeable[number].function].keys[0];
+    if (is_mouse_key(code)) {
+        SDL_snprintf(text, sizeof text, "mouse_%d", code - MOUSE_KEY);
+        return text;
+    }
     SDL_Keycode key = SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false);
     for (size_t i = 0; i < SDL_arraysize(key_pictures); i++)
         if (key == key_pictures[i].key)

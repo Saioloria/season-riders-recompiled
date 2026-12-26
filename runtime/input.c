@@ -35,11 +35,14 @@ static SDL_Joystick *test_pad;
 
 static void read_keyboard(bool *pressed)
 {
+    static const int mouse_buttons[] = {VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2};
     int count = 0;
     const bool *state = window ? SDL_GetKeyboardState(&count) : NULL;
     memset(pressed, 0, SDL_SCANCODE_COUNT);
     if (state)
         memcpy(pressed, state, (size_t)count);
+    for (int i = 0; !options.seconds && i <= LAST_MOUSE_KEY - FIRST_MOUSE_KEY; i++)
+        pressed[MOUSE_KEY + FIRST_MOUSE_KEY + i] = (GetAsyncKeyState(mouse_buttons[i]) & 0x8000) != 0;
     for (int i = 0; options.seconds && i < SDL_SCANCODE_COUNT; i++)
         pressed[i] |= test_keys[i];
 }
@@ -168,6 +171,12 @@ void input_test_key(int code, bool down)
 {
     test_keys[controls_scancode(code)] = down;
     test_keys[SDL_SCANCODE_UNKNOWN] = false;
+}
+
+void input_test_mouse_button(int button, bool down)
+{
+    if (button >= FIRST_MOUSE_KEY && button <= LAST_MOUSE_KEY)
+        test_keys[MOUSE_KEY + button] = down;
 }
 
 static void plug_test_pad(Uint16 vendor, Uint16 product)

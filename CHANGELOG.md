@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Tutorials show pictures of the keys that are set or of the controller's buttons instead of naming keys
 - Shops, tutorials and messages of the phone with a controller
 - The first start asks for original or modern controls
+- The middle and side buttons of the mouse can be used like keys
 - Settings in the main menu: original or modern controls, speed and direction of the camera, vibration, fullscreen, volume of
   music and effects, and every key and button. In all seven languages
 - Pressing the right stick turns the camera behind the rider or the horse, and the controller ticks when the horse changes its

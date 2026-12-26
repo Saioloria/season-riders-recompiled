@@ -69,6 +69,17 @@ static void test_changes(void)
     expect("only the chosen function changes", button_is("brake", "right_trigger") && button_is("sprint", "west"));
 }
 
+static void test_mouse_buttons(void)
+{
+    controls_change("map", MOUSE_KEY + 4, 0);
+    expect("a mouse button has a name", key_is("map", "Mouse 4"));
+    expect("a mouse button has a picture", !strcmp(controls_key_picture("map"), "mouse_4"));
+    controls_change("map", SDL_SCANCODE_N, 0);
+    controls_change("map", MOUSE_KEY + 5, 0);
+    controls_load();
+    expect("a mouse button comes back from the file", key_is("map", "Mouse 5"));
+}
+
 static void test_loudness(void)
 {
     expect("full loudness leaves the game's value", sound_loudness(SETTING_STEPS, -700) == -700);
@@ -89,6 +100,7 @@ int main(int count, char **arguments)
     DeleteFileA(file);
     test_file();
     test_changes();
+    test_mouse_buttons();
     test_loudness();
     printf("%d failures\n", failures);
     return failures != 0;

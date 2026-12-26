@@ -98,7 +98,7 @@ The first start asks whether to play with modern or original controls. What that
 | Keyboard, Controller | a page with every function that can be changed |
 
 Left and right change a value, a click or the bottom button takes the next one. On the pages for keys and buttons, choose a
-function and then press the new key or button. If another function had it, the two change places. Without an answer the
+function and then press the new key or button. The middle and side buttons of the mouse count as keys. If another function had it, the two change places. Without an answer the
 choice ends after eight seconds, and Escape ends it at once.
 
 Every change is saved at once in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
@@ -134,4 +134,5 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   the next start), `camera_speed`, `invert_camera`,
   `fullscreen`, `music` and `effects`.
 
-The mouse buttons themselves cannot be changed yet.
+- The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
+  clicks and the right one always turns the camera.

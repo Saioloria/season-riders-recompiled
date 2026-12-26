@@ -44,6 +44,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"How do you want to play?", "Wie m\xc3\xb6""chtest du spielen?", "Hur vill du spela?", "Hvordan vil du spille?", "Miten haluat pelata?", "Jak chce\xc5\xa1 hr\xc3\xa1t?", "Hogyan szeretn\xc3\xa9l j\xc3\xa1tszani?"},
     {"Modern: sprint with a key", "Modern: Sprint per Taste", "Modern: spurta med en knapp", "Moderne: spurt med en tast", "Moderni: juokse n\xc3\xa4pp\xc3\xa4imell\xc3\xa4", "Modern\xc3\xad: b\xc4\x9bh kl\xc3\xa1vesou", "Modern: fut\xc3\xa1s gombbal"},
     {"Original: as it used to be", "Original: so wie fr\xc3\xbcher", "Original: som f\xc3\xb6rr", "Original: som f\xc3\xb8r", "Alkuper\xc3\xa4inen: kuten ennen", "P\xc5\xafvodn\xc3\xad: jako d\xc5\x99\xc3\xadve", "Eredeti: mint r\xc3\xa9gen"},
+    {"Mouse", "Maus", "Mus", "Mus", "Hiiri", "My\xc5\xa1", "Eg\xc3\xa9r"},
     {"Back", "Zur\xc3\xbc""ck", "Tillbaka", "Tilbake", "Takaisin", "Zp\xc4\x9bt", "Vissza"},
 };
 static Uint8 *table;

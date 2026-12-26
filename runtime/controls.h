@@ -8,6 +8,10 @@
 #include "focus.h"
 #include "pages.h"
 
+#define MOUSE_KEY 480
+#define FIRST_MOUSE_KEY 3
+#define LAST_MOUSE_KEY 5
+
 typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT, CONTROL_WINDOWS, CONTROL_MENU } control_t;
 
 typedef struct {
