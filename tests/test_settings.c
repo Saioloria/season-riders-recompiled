@@ -37,7 +37,7 @@ static bool button_is(const char *function, const char *button)
 
 static void test_file(void)
 {
-    const settings_t changed = {true, true, true, false, 8, 3, 0};
+    const settings_t changed = {true, true, true, true, false, 8, 3, 0};
     controls_load();
     settings = changed;
     gamepad_vibration = false;
@@ -52,7 +52,7 @@ static void test_file(void)
     gamepad_vibration = true;
     controls_load();
     expect("settings come back from the file",
-           settings.classic && settings.invert_camera && settings.swap_sticks && !settings.fullscreen &&
+           settings.classic && settings.controls_chosen && settings.invert_camera && settings.swap_sticks && !settings.fullscreen &&
                settings.camera_speed == 8 && settings.music == 3 && settings.effects == 0);
     expect("vibration comes back from the file", !gamepad_vibration);
     expect("a changed key comes back from the file", key_is("jump", "G"));

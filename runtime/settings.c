@@ -16,6 +16,7 @@ typedef struct {
 
 static const entry_t entries[] = {
     {"controls", &settings.classic, NULL, "original", "modern"},
+    {"controls_chosen", &settings.controls_chosen, NULL, "yes", "no"},
     {"camera_speed", NULL, &settings.camera_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},

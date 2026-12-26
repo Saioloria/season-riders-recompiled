@@ -12,6 +12,7 @@ bool settings_menu_waits(void);
 void settings_menu_capture(const bool *pressed);
 void settings_menu_command(const char *command);
 bool settings_menu_has_value(const char *row);
+bool settings_menu_is_heading(const char *row);
 bool settings_menu_change(const char *row, int step);
 void settings_menu_back(void);
 const char *settings_menu_button(const char *row);

@@ -41,6 +41,9 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Centre camera", "Kamera ausrichten", "Centrera kameran", "Sentrer kamera", "Keskit\xc3\xa4 kamera", "Vyst\xc5\x99""edit kameru", "Kamera k\xc3\xb6z\xc3\xa9pre"},
     {"Completed quests", "Erledigte Aufgaben", "Avklarade uppdrag", "Fullf\xc3\xb8rte oppgaver", "Suoritetut teht\xc3\xa4v\xc3\xa4t", "Spln\xc4\x9bn\xc3\xa9 \xc3\xbakoly", "Teljes\xc3\xadtett feladatok"},
     {"Current quests", "Aktuelle Aufgaben", "Aktuella uppdrag", "Aktuelle oppgaver", "Nykyiset teht\xc3\xa4v\xc3\xa4t", "Aktu\xc3\xa1ln\xc3\xad \xc3\xbakoly", "Aktu\xc3\xa1lis feladatok"},
+    {"How do you want to play?", "Wie m\xc3\xb6""chtest du spielen?", "Hur vill du spela?", "Hvordan vil du spille?", "Miten haluat pelata?", "Jak chce\xc5\xa1 hr\xc3\xa1t?", "Hogyan szeretn\xc3\xa9l j\xc3\xa1tszani?"},
+    {"Modern: sprint with a key", "Modern: Sprint per Taste", "Modern: spurta med en knapp", "Moderne: spurt med en tast", "Moderni: juokse n\xc3\xa4pp\xc3\xa4imell\xc3\xa4", "Modern\xc3\xad: b\xc4\x9bh kl\xc3\xa1vesou", "Modern: fut\xc3\xa1s gombbal"},
+    {"Original: as it used to be", "Original: so wie fr\xc3\xbcher", "Original: som f\xc3\xb6rr", "Original: som f\xc3\xb8r", "Alkuper\xc3\xa4inen: kuten ennen", "P\xc5\xafvodn\xc3\xad: jako d\xc5\x99\xc3\xadve", "Eredeti: mint r\xc3\xa9gen"},
     {"Back", "Zur\xc3\xbc""ck", "Tillbaka", "Tilbake", "Takaisin", "Zp\xc4\x9bt", "Vissza"},
 };
 static Uint8 *table;

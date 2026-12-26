@@ -19,6 +19,7 @@ typedef struct {
     bool original;
     bool verify;
     bool load;
+    bool first_start;
     bool ride;
     bool version;
 } options_t;

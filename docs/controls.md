@@ -72,6 +72,11 @@ Below the short text of a quest the quest window shows the whole dialogue again.
 button of a controller (X, Square or Y), changes between the current quests and the completed ones, which have their first
 and last dialogue.
 
+## First start
+
+The first start asks whether to play with modern or original controls. What that means stands
+[below](#different-from-the-original), and it can be changed in the settings at any time.
+
 ## Settings in the game
 
 "Options" in the main menu, also out of a running game:
@@ -118,7 +123,8 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - `swap_sticks = on` walks with the right stick and turns the camera with the left one.
 - `vibration = off` turns vibration off. The controller vibrates when the horse jumps, lands and brakes, and briefly when it
   changes its gait.
-- The part `[game]` holds the other settings: `controls` (`modern` or `original`), `camera_speed`, `invert_camera`,
+- The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
+  the next start), `camera_speed`, `invert_camera`,
   `fullscreen`, `music` and `effects`.
 
 The mouse buttons themselves cannot be changed yet.

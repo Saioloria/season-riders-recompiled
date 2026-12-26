@@ -28,10 +28,13 @@
 #define ROW_HEIGHT 46.0f
 #define CAPTURE_TIME 8000
 #define READY 400
+#define QUESTION_LINE 2
+#define QUESTION_WIDER 32.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_KEYBOARD, PAGE_CONTROLLER } page_t;
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION } page_t;
 typedef enum { ROW_CONTROLS, ROW_SPEED, ROW_INVERT, ROW_STICKS, ROW_VIBRATION, ROW_SCREEN, ROW_MUSIC, ROW_EFFECTS,
                ROW_KEYBOARD, ROW_CONTROLLER, ROW_BACK } main_row_t;
+typedef enum { ROW_HEADING, ROW_MODERN, ROW_ORIGINAL, QUESTION_ROWS } question_row_t;
 
 typedef struct {
     const char *function;
@@ -52,6 +55,7 @@ static const binding_t controller[] = {
 };
 
 static page_t page;
+static bool asked;
 static int waiting = -1;
 static bool released;
 static DWORD waiting_since;
@@ -85,6 +89,8 @@ static int bindings_of_page(const binding_t **bindings)
 static int row_count(void)
 {
     const binding_t *bindings;
+    if (page == PAGE_QUESTION)
+        return QUESTION_ROWS;
     return page == PAGE_MAIN ? ROW_BACK + 1 : bindings_of_page(&bindings) + 1;
 }
 
@@ -136,6 +142,10 @@ static void row_text(int row, char *text, size_t size)
 {
     const binding_t *bindings;
     int count = bindings_of_page(&bindings);
+    if (page == PAGE_QUESTION) {
+        SDL_strlcpy(text, word(WORD_QUESTION + row), size);
+        return;
+    }
     if (page == PAGE_MAIN) {
         main_text(row, text, size);
         return;
@@ -226,10 +236,15 @@ static void place(uint32_t part, float x, float y, float width, float height)
         view_place_if_needed(part, x, y, width, height);
 }
 
+static int line_of(int row)
+{
+    return page != PAGE_QUESTION ? row : row == ROW_HEADING ? QUESTION_LINE : QUESTION_LINE + 1 + row;
+}
+
 static void place_parts(uint32_t menu)
 {
     uint32_t above = child_of(menu, "LoadGame"), first = child_of(menu, "NewGame"), entry = child_of(menu, ENTRY);
-    float shift = view_menu_shift();
+    float shift = view_menu_shift(), wider = page == PAGE_QUESTION ? QUESTION_WIDER : 0.0f;
     if (above && first && entry) {
         rect_t load = view_local_rect(above), start = view_local_rect(first);
         place(entry, load.x, load.y + load.y - start.y, load.width, load.height);
@@ -237,9 +252,18 @@ static void place_parts(uint32_t menu)
     for (int i = 0; page != PAGE_CLOSED && i < ROWS; i++) {
         uint32_t row = row_object(menu, i);
         if (row)
-            place(row, ROW_LEFT + shift, ROW_TOP + (float)i * ROW_HEIGHT, ROW_WIDTH, ROW_HEIGHT);
+            place(row, ROW_LEFT + shift - wider, ROW_TOP + (float)line_of(i) * ROW_HEIGHT, ROW_WIDTH + wider * 2.0f,
+                  ROW_HEIGHT);
     }
     just_opened = false;
+}
+
+static void open_page(page_t wanted);
+
+static bool should_ask(void)
+{
+    bool player = !options.seconds || options.first_start;
+    return !asked && !settings.controls_chosen && player && !options.load && page == PAGE_CLOSED;
 }
 
 void settings_menu_update(void)
@@ -262,6 +286,11 @@ void settings_menu_update(void)
         return;
     if (!child_of(menu, ENTRY))
         build(menu);
+    if (should_ask()) {
+        asked = true;
+        open_page(PAGE_QUESTION);
+        focus_choose(ROW "01");
+    }
     place_parts(menu);
     if (waiting >= 0 && GetTickCount() - waiting_since > CAPTURE_TIME) {
         waiting = -1;
@@ -317,7 +346,9 @@ void settings_menu_back(void)
     page_t from = page;
     if (from == PAGE_CLOSED)
         return;
-    open_page(from == PAGE_MAIN ? PAGE_CLOSED : PAGE_MAIN);
+    open_page(from == PAGE_MAIN || from == PAGE_QUESTION ? PAGE_CLOSED : PAGE_MAIN);
+    if (from == PAGE_QUESTION)
+        return;
     focus_choose(from == PAGE_MAIN ? ENTRY : from == PAGE_KEYBOARD ? ROW "08" : ROW "09");
 }
 
@@ -368,8 +399,22 @@ static void change_main(int row, int step, bool around)
     show_rows(find_menu());
 }
 
+static void choose_controls(bool classic)
+{
+    settings.classic = classic;
+    settings.controls_chosen = true;
+    controls_save();
+    open_page(PAGE_CLOSED);
+    focus_choose("NewGame");
+}
+
 static void choose_row(int row)
 {
+    if (page == PAGE_QUESTION) {
+        if (row != ROW_HEADING)
+            choose_controls(row == ROW_ORIGINAL);
+        return;
+    }
     if (row == row_count() - 1)
         settings_menu_back();
     else if (page == PAGE_MAIN && row == ROW_KEYBOARD)
@@ -398,6 +443,11 @@ void settings_menu_command(const char *command)
 static int row_number(const char *name)
 {
     return strncmp(name, ROW, strlen(ROW)) ? -1 : SDL_atoi(name + strlen(ROW));
+}
+
+bool settings_menu_is_heading(const char *name)
+{
+    return page == PAGE_QUESTION && row_number(name) == ROW_HEADING;
 }
 
 bool settings_menu_has_value(const char *name)

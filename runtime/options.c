@@ -29,6 +29,7 @@ void options_usage(void)
           "  --windowed  start in a window instead of fullscreen, Alt and Enter change between them\n"
           "  --size      size of the window's inside, such as 1280x720\n"
           "  --load      load the first saved game by itself\n"
+          "  --first-start  ask how to play, also in a test run\n"
           "  --ride      F9 sits on the horse, to try riding. With --load it happens by itself\n"
           "  --original  use the game's own code instead of our faster versions\n"
           "  --log       write the log to a file\n"
@@ -72,6 +73,8 @@ bool options_parse(int argc, char **argv)
             options.original = true;
         } else if (!strcmp(name, "--load")) {
             options.load = true;
+        } else if (!strcmp(name, "--first-start")) {
+            options.first_start = true;
         } else if (!strcmp(name, "--ride")) {
             options.ride = true;
         } else if (!strcmp(name, "--verify")) {

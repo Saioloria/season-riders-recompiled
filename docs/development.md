@@ -141,6 +141,7 @@ saves.
 
 The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
 `--fullscreen`. `--language de` plays a copy of the game with the texts of another language.
+Test runs do not ask how to play unless they have `--first-start`.
 
 ### Our own versions of functions
 
