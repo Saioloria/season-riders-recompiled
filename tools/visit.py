@@ -42,7 +42,7 @@ def main():
     parser.add_argument("--saves", type=Path, help="folder with saved games to start with")
     arguments = parser.parse_args()
     FOLDER.mkdir(parents=True, exist_ok=True)
-    source = play.program(arguments.game, arguments.form, "Release")
+    source = play.program(arguments.game, arguments.form, "Release")[0]
     if not source.exists():
         sys.exit(f"{source} is missing, run make build RELEASE=1 first")
     program = shutil.copy2(source, FOLDER)

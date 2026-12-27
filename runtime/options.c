@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "engine_info.h"
 
 options_t options;
 
@@ -54,7 +53,7 @@ typedef struct {
 bool options_parse(int argc, char **argv)
 {
     const path_option_t paths[] = {
-        {"--game", options.game, false}, {"--user", options.user, false},     {"--log", options.log, false},
+        {"--game", options.game, false}, {"--code", options.code, false}, {"--user", options.user, false},     {"--log", options.log, false},
         {"--shots", options.shots, true}, {"--script", options.script, true}, {"--disc", options.disc, true},
         {"--sound", options.sound, true},
     };
@@ -124,7 +123,12 @@ bool options_parse(int argc, char **argv)
         fputs("--game is missing\n", stderr);
         return false;
     }
-    int length = snprintf(options.exe, sizeof options.exe, "%s\\%s", options.game, engine_info.exe_name);
+    return true;
+}
+
+bool options_find_executable(const char *name)
+{
+    int length = snprintf(options.exe, sizeof options.exe, "%s\\%s", options.game, name);
     if (length < 0 || length >= (int)sizeof options.exe) {
         fputs("the path of the game folder is too long\n", stderr);
         return false;

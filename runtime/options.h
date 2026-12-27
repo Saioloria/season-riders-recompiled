@@ -7,6 +7,7 @@
 typedef struct {
     char game[MAX_PATH];
     char exe[MAX_PATH];
+    char code[MAX_PATH];
     char user[MAX_PATH];
     char log[MAX_PATH];
     char shots[MAX_PATH];
@@ -28,6 +29,7 @@ typedef struct {
 extern options_t options;
 
 bool options_parse(int argc, char **argv);
+bool options_find_executable(const char *name);
 void options_usage(void);
 
 #endif

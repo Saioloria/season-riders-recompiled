@@ -115,6 +115,12 @@ owner says so.
 
 - [ ] One [launcher](launcher.md) holds all four games. It is there and starts Autumn, the other games follow with M6
 - [ ] The translation runs on the player's computer, from their own copy
+  - [x] One finished program for all four games, which loads the translated code
+  - [x] The code is compiled with Clang, without Visual Studio, and calculates like the original
+  - [ ] Python and the compiler are in the package
+  - [ ] The launcher uses them and needs no project folder
+  - [ ] Tried on a computer without any tools for developers
+- [x] The programs need no Visual C++ libraries
 - [ ] Packages and CI. The [setup](setup.md) for Windows is there, for macOS and Linux only its window
 
 ## M8: Better than before

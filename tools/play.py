@@ -18,8 +18,11 @@ ROOT = Path(__file__).resolve().parent.parent
 def program(game, form, configuration):
     _, games = unpack.load_config(ROOT / "config")
     engine = games[game]["engine"].removeprefix("engine-")
-    name = f"season-riders-{engine}" + ("-patched" if form == "patched" else "")
-    return ROOT / "build" / os.environ.get("SR_BUILD", "x86") / configuration / f"{name}.exe"
+    folder = ROOT / "build" / os.environ.get("SR_BUILD", "x86") / configuration
+    name = engine + ("-patched" if form == "patched" else "")
+    if os.environ.get("SR_PLAYER"):
+        return [folder / "season-riders-game.exe", "--code", ROOT / "gen" / name / "code.dll"]
+    return [folder / f"season-riders-{name}.exe"]
 
 
 def convert_picture(path):
@@ -84,7 +87,7 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         (folder / "user").mkdir(exist_ok=True)
         (folder / "user" / "controls.ini").write_text("[game]\n" + "\n".join(lines) + "\n")
     source = with_language(ROOT / "orig" / game, language)
-    command = [program(game, form, configuration), "--game", source, "--user", folder / "user",
+    command = [*program(game, form, configuration), "--game", source, "--user", folder / "user",
                *(() if fullscreen else ("--windowed",)), "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
     if script:
         command += ["--script", script]

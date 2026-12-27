@@ -1,0 +1,54 @@
+Let code link against a host at a fixed address
+
+The translated code is compiled on the computer of the player and linked against
+the addresses in our finished program. Its shared data must then only be declared,
+not defined once more in every file (RECOMP_FIXED_HOST), and the program has to
+find functions in a library that it loaded (native32_find_loaded).
+
+diff --git a/runtime/native32/native32.c b/runtime/native32/native32.c
+index c0b3907..f024433 100644
+--- a/runtime/native32/native32.c
++++ b/runtime/native32/native32.c
+@@ -979,8 +979,10 @@ static BOOL CALLBACK parts_load(PINIT_ONCE o, PVOID a, PVOID *c) {
+     return TRUE;
+ }
+ #endif
++recomp_func_t (*native32_find_loaded)(uint32_t va);
+ static recomp_func_t dispatch_find(uint32_t va) {
+     recomp_func_t f = table_find(recomp_dispatch_table, recomp_dispatch_count, va);
++    if (!f && native32_find_loaded) f = native32_find_loaded(va);
+ #ifdef RECOMP_PARTS
+     InitOnceExecuteOnce(&g_parts_once, parts_load, NULL, NULL);
+     for (int i = 0; !f && i < g_nparts; i++)
+diff --git a/runtime/native32/native32.h b/runtime/native32/native32.h
+index 97b009d..0d89041 100644
+--- a/runtime/native32/native32.h
++++ b/runtime/native32/native32.h
+@@ -197,6 +197,10 @@ extern void (*native32_on_enter)(void);
+  * Set recomp_is_import to the same function, so that they skip the search. */
+ extern int (*native32_is_quick)(uint32_t va);
+ 
++/* Translated functions that are not in recomp_dispatch_table, because the
++ * host loaded them from a library. */
++extern recomp_func_t (*native32_find_loaded)(uint32_t va);
++
+ /* Block a guest thread from inside a host answer (a VxD service, an
+  * import): its registers are kept, the machine lock is released however deep
+  * this thread holds it, h is waited on (WaitForSingleObject), and the lock
+diff --git a/runtime/recomp32/recomp_types.h b/runtime/recomp32/recomp_types.h
+index d0a8fa0..7c53102 100644
+--- a/runtime/recomp32/recomp_types.h
++++ b/runtime/recomp32/recomp_types.h
+@@ -74,7 +74,11 @@ extern RECOMP_HOSTDATA uint16_t g_fpu_cw;
+  * black). So every `ret` publishes the state and every call picks it back up;
+  * where the caller overwrites the flags first, the compiler drops the loads.
+  * Defined here, weakly, so no project's runtime has to. */
+-#if defined(_MSC_VER) && defined(RECOMP_PART)
++#ifdef RECOMP_FIXED_HOST
++/* Code linked against a host at a fixed address: the host has the data. */
++#define RECOMP_WEAK extern
++#define RECOMP_WEAK_INIT(v)
++#elif defined(_MSC_VER) && defined(RECOMP_PART)
+ /* A part DLL (pcrecomp_gen_parts): the host exe owns every global; the part
+  * imports them (the exe exports all its symbols). */
+ #define RECOMP_WEAK extern __declspec(dllimport)

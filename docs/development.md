@@ -86,6 +86,24 @@ Windows puts functions of its own (`apphelp.dll`) into Direct3D when a program s
 real ones by the address of Direct3D's function table. So `direct3d.c` replaces single entries in that table and never the
 table itself. After a state block Direct3D takes its entries back, and ours are put in again at once.
 
+## The program for players
+
+A download must not hold translated code, and players have no Visual Studio. So there is a second way to build, which will run on
+their computer:
+
+- `season-riders-game.exe` is finished and the same for all four games. It holds the runtime and no code of a game.
+- `tools/compile.py ENGINE` compiles the translated code with Clang into `gen/<engine>/code.dll`. Nothing else is needed, no Windows SDK and no C
+  library. The program is always at the same address, so the code is linked against the addresses in its `.map` file.
+- The program loads the code with `--code FILE`. `code_host.c` is its side, `code_part.c` the side of the code.
+
+```powershell
+.venv\Scripts\python tools\compile.py 2007-12 --compiler FOLDER_OF_LLVM_MINGW
+$env:SR_PLAYER = "1"      # tools/play.py then starts the game this way
+```
+
+On the development PC compiling takes 9 seconds. In the first village of Autumn this code reaches 381 FPS, that of Visual Studio 319. The physics and all
+matrices were compared with the original, without a difference. Still missing: the compiler and Python in the package, and the launcher using them.
+
 ## Libraries and patches
 
 CMake downloads SDL3 in a fixed version, checks its SHA-256 and links it statically (`cmake/Dependencies.cmake`). It stays
@@ -250,6 +268,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it. `--original` keeps DirectSound |
 | `sound.c` | volume of music and effects, watched in test runs |
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
+| `code_host.c`, `code_part.c`, `code_static.c`, `hook_list.h` | the [program for players](#the-program-for-players) and the code it loads |
 | `api.c` | chooses [DirectX 9, DirectX 12 or Vulkan](graphics.md) and falls back to DirectX 9 |
 | `hook_math.c` | matrices, distances and the list sorted by depth, calculated faster |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |

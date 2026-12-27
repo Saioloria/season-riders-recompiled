@@ -91,6 +91,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
   pictures of your own work too. F6 changes the pack in the game, F8 loads it again
 - About two and a half times as many FPS where the processor holds the game back, measured in the first village of Autumn: 319
   instead of 128. The picture and the physics are the same, down to the last bit
+- One finished program that loads the translated code of all four games, and `tools/compile.py`, which compiles that code with Clang instead of Visual Studio.
+  This is what players will use
+- The programs no longer need the Visual C++ libraries
 - Vulkan and DirectX 12 can be chosen next to DirectX 9 under "Graphics API" in the launcher. Automatic takes Vulkan if a test picture works, and
   DirectX 9 comes back by itself when Vulkan shows nothing. DXVK 3.2.1 comes with the launcher
 - Loading no longer stands still on a computer with a single processor core

@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "api.h"
+#include "code.h"
 #include "controls.h"
 #include "crash.h"
 #include "crash_report.h"
@@ -77,10 +78,16 @@ int main(int argc, char **argv)
         options_usage();
         return 2;
     }
+    if (options.code[0] && !code_load(options.code))
+        return fail("%s does not fit this program. Read the disc again in the launcher", options.code);
+    if (!engine_info.engine)
+        return fail("The launcher starts this program");
     if (options.version) {
         printf("Season Riders Recompiled " SR_VERSION " (%s, %s)\n", engine_info.engine, engine_info.form);
         return 0;
     }
+    if (!options_find_executable(engine_info.exe_name))
+        return 2;
     if (options.seconds) {
         int code = native32_headless();
         if (code != -1)
@@ -111,6 +118,7 @@ int main(int argc, char **argv)
     if (!SetCurrentDirectoryA(options.game))
         return fail("Cannot open %s", options.game);
     native32_init();
+    native32_find_loaded = code_find;
     native32_guest_seh = 1;
     find_exception_frame = recomp_eh_jump_hook;
     recomp_eh_jump_hook = stop_at_unknown_address;
