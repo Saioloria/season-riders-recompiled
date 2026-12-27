@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import box
 import player_tools
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +22,7 @@ def find_cmake():
                                 capture_output=True, text=True, check=True).stdout.splitlines()
         if output:
             return Path(output[0])
-    sys.exit("no CMake found, install the Visual Studio Build Tools with C++")
+    sys.exit("no CMake found, install the Visual Studio Build Tools with C++" if os.name == "nt" else "no CMake found, see docs/development.md")
 
 
 def find_ninja(cmake):
@@ -46,6 +47,8 @@ def main():
     parser.add_argument("--game", default="autumn")
     parser.add_argument("--engine", default="2007-12")
     parser.add_argument("--form", choices=("cd", "patched"), default="patched")
+    parser.add_argument("--jobs", type=int, help="how many files are compiled at once")
+    parser.add_argument("--box", action="store_true", help="on Linux, build in a container even if every tool is installed")
     parser.add_argument("-D", dest="define", action="append", default=[], metavar="NAME=VALUE", help="a setting for CMake")
     arguments = parser.parse_args()
     if arguments.action == "clean":
@@ -57,14 +60,16 @@ def main():
     kind = "release" if arguments.release else "debug"
     preset = f"{system}-{kind}"
     folder, ending = ROOT / "build" / "x64" / kind.capitalize(), ".exe" if os.name == "nt" else ""
-    cmake = find_cmake()
+    prefix = box.prefix() if box.is_wanted(arguments.box) else []
+    cmake = Path("cmake") if prefix else find_cmake()
     if os.name == "nt":
         player_tools.build_compiler()
         find_ninja(cmake)
     name = program_name(arguments.engine, arguments.form)
-    commands = [[cmake, "--preset", system, *(f"-D{setting}" for setting in arguments.define)], [cmake, "--build", "--preset", preset]]
+    jobs = ["--parallel", arguments.jobs] if arguments.jobs else []
+    commands = [[*prefix, cmake, "--preset", system, *(f"-D{setting}" for setting in arguments.define)], [*prefix, cmake, "--build", "--preset", preset, *jobs]]
     if arguments.action == "test":
-        commands.append([cmake.with_name("ctest" + cmake.suffix), "--preset", preset])
+        commands.append([*prefix, cmake.with_name("ctest" + cmake.suffix), "--preset", preset])
     if arguments.action == "run":
         commands.append([folder / f"{name}{ending}", "--game",
                          ROOT / "orig" / arguments.game, "--user", ROOT / "build" / "user", "--windowed"])

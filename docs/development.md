@@ -19,6 +19,21 @@ make setup
 
 `make setup` creates `.venv/` with the Python packages from `requirements.txt`. `make` alone lists all commands.
 
+### On Linux
+
+The same commands work. Examples on this page that start with `.venv\Scripts\python` are `.venv/bin/python` there, and programs have no `.exe`. Building needs Clang, CMake 3.28,
+Ninja and the packages in `tools/box/packages.txt` (names of Ubuntu), running needs a driver for Vulkan.
+
+**Bazzite, Silverblue, SteamOS and other systems that cannot be changed.** Nothing has to be installed there. If a build tool is missing and Podman or Docker is there, `make build` and
+`make test` compile in a container by themselves. `tools/box/Containerfile` describes it, an Ubuntu 24.04 with everything in it, and it is built once, on the first use. The project lies at the same path
+inside, so everything ends up in `build/` as usual. Only the compiler and `ctest` run in the container, the games run outside of it, with the real graphics card.
+
+```sh
+make build RELEASE=1 JOBS=4       # JOBS leaves the other cores free
+make build RELEASE=1 BOX=1        # take the container although the tools are there
+make box                          # a shell in it
+```
+
 ## Unpack the games
 
 Put your copies into `work/`, then:

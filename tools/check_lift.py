@@ -6,10 +6,12 @@ import os
 import random
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+import box
 import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +30,9 @@ def find_compiler():
     compiler = os.environ.get("RECOMP_CC") or shutil.which("gcc")
     if not compiler and MSYS2_GCC.exists():
         compiler = str(MSYS2_GCC)
+    if not compiler and sys.platform == "linux" and box.find_engine() and not os.environ.get(box.INSIDE):
+        print("no GCC found, comparing in a container", flush=True)
+        sys.exit(subprocess.run([*box.prefix(), "python3", *sys.argv]).returncode)
     if not compiler:
         sys.exit("no 64-bit GCC found, install MSYS2 with mingw-w64-ucrt-x86_64-gcc or set RECOMP_CC")
     os.environ["RECOMP_CC"] = compiler
