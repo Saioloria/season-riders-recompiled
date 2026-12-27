@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "api.h"
 #include "artwork.h"
 #include "controls.h"
 #include "gamepad.h"
@@ -52,6 +53,7 @@
 #define FIRST_BUTTON 130
 #define WAIT_TIME 8.0f
 #define ASK_TIME 6000
+#define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
 
 typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_SOUND, TAB_CONTROLS, TAB_MODS, TAB_EXTRAS, TAB_ABOUT, TABS } tab_t;
@@ -107,6 +109,7 @@ static const struct {
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
     {SAY_PACK, "KI AI upscaling HD Mods"},
     {SAY_MODEL, "KI AI upscaling HD"},
+    {SAY_GRAPHICS, "DirectX 9 12 DX9 DX12 D3D Vulkan DXVK renderer FPS"},
     {SAY_RESHADE, "Shader Filter Effekte effects"},
     {SAY_VIBRATION, "Rumble Controller"},
     {SAY_MUSIC, "Lautstärke volume Ton sound"},
@@ -393,13 +396,6 @@ static void draw_reshade(void)
         open_inside(games_settings_folder(), RESHADE_FOLDER);
 }
 
-static const char *of_level(phrase_t name)
-{
-    static char text[64];
-    SDL_snprintf(text, sizeof text, phrase(SAY_BY_ITSELF), phrase(name));
-    return text;
-}
-
 static bool setting(phrase_t name, int *value, int count, const char *text)
 {
     int step = choice(name, text);
@@ -408,6 +404,56 @@ static bool setting(phrase_t name, int *value, int count, const char *text)
     *value = (*value + step + count) % count;
     controls_save();
     return true;
+}
+
+static const char *by_itself(const char *what)
+{
+    static char text[64];
+    SDL_snprintf(text, sizeof text, phrase(SAY_BY_ITSELF), what);
+    return text;
+}
+
+typedef enum { VULKAN_UNKNOWN, VULKAN_ASKED, VULKAN_NOT_HERE, VULKAN_WORKS } vulkan_state_t;
+static SDL_AtomicInt vulkan;
+
+static int SDLCALL ask_for_vulkan(void *unused)
+{
+    (void)unused;
+    SDL_SetAtomicInt(&vulkan, api_can_vulkan() ? VULKAN_WORKS : VULKAN_NOT_HERE);
+    return 0;
+}
+
+static void draw_graphics(void)
+{
+    static const char *const names[SETTING_GRAPHICS] = {NULL, "DirectX 9", "DirectX 12", "Vulkan"};
+    if (SDL_CompareAndSwapAtomicInt(&vulkan, VULKAN_UNKNOWN, VULKAN_ASKED))
+        SDL_DetachThread(SDL_CreateThread(ask_for_vulkan, "vulkan", NULL));
+    int state = SDL_GetAtomicInt(&vulkan);
+    static bool failed;
+    static Uint64 next;
+    if (SDL_GetTicks() >= next)
+        failed = api_vulkan_failed();
+    next = SDL_GetTicks() >= next ? SDL_GetTicks() + LOOK_AGAIN : next;
+    bool works = state == VULKAN_WORKS && !failed;
+    if (setting(SAY_GRAPHICS, &settings.graphics, SETTING_GRAPHICS,
+                settings.graphics ? names[settings.graphics] : by_itself(names[works && !settings.reshade ? GRAPHICS_VULKAN : GRAPHICS_DIRECTX9])) &&
+        settings.graphics == GRAPHICS_VULKAN) {
+        api_forget_failure();
+        failed = false;
+    }
+    if (state == VULKAN_NOT_HERE)
+        paragraph(phrase(SAY_VULKAN_MISSING));
+    else if (failed)
+        paragraph(phrase(SAY_VULKAN_FAILED));
+    else if (settings.reshade && settings.graphics != GRAPHICS_DIRECTX9)
+        paragraph(phrase(SAY_RESHADE_ONLY_9));
+    else
+        paragraph(phrase(SAY_VULKAN_WHAT));
+}
+
+static const char *of_level(phrase_t name)
+{
+    return by_itself(phrase(name));
 }
 
 static void draw_quality(void)
@@ -460,6 +506,7 @@ static void draw_picture_page(void)
     if (settings.rate != RATE_MONITOR && toggle(SAY_VSYNC, &settings.vsync, SAY_ON, SAY_OFF))
         controls_save();
     draw_quality();
+    draw_graphics();
     draw_reshade();
 }
 

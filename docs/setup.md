@@ -7,7 +7,7 @@ one after the other, while the files are written. There is no release yet, so th
 python tools\package.py           # build/package/season-riders-setup.exe
 ```
 
-`tools/package.py` puts a ZIP behind the program. It holds the launcher, its pictures and fonts, and the licences. Programs with
+`tools/package.py` puts a ZIP behind the program. It holds the launcher, its pictures and fonts, the library of DXVK, and the licences. Programs with
 translated code never go in, `tests/test_setup.py` checks that.
 
 ## What it does

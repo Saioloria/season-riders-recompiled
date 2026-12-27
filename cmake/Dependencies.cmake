@@ -50,3 +50,16 @@ foreach(entry IN ITEMS
   file(DOWNLOAD "https://raw.githubusercontent.com/nothings/stb/${STB_COMMIT}/${file}" "${STB_DIR}/${file}"
     EXPECTED_HASH SHA256=${hash})
 endforeach()
+
+set(DXVK_FOLDER "${FETCHCONTENT_BASE_DIR}/dxvk")
+set(DXVK_LIBRARY "${DXVK_FOLDER}/dxvk-3.2.1/x32/d3d9.dll")
+if(NOT EXISTS "${DXVK_LIBRARY}")
+  message(STATUS "Downloading DXVK")
+  file(DOWNLOAD https://github.com/doitsujin/dxvk/releases/download/v3.2.1/dxvk-3.2.1.tar.gz "${DXVK_FOLDER}/dxvk-3.2.1.tar.gz"
+    EXPECTED_HASH SHA256=18798917339c189a6b310f7f72a52fb85bbffc3b2c947b7934b5d271e522405c)
+  file(ARCHIVE_EXTRACT INPUT "${DXVK_FOLDER}/dxvk-3.2.1.tar.gz" DESTINATION "${DXVK_FOLDER}" PATTERNS "*/x32/d3d9.dll")
+endif()
+file(SHA256 "${DXVK_LIBRARY}" dxvk_hash)
+if(NOT dxvk_hash STREQUAL "a55b3977be2d0772acdecab9c8dd77737ca796482cc9153ebd98e4a915bcfa99")
+  message(FATAL_ERROR "${DXVK_LIBRARY} is not the library of DXVK 3.2.1, delete ${DXVK_FOLDER} and configure again")
+endif()

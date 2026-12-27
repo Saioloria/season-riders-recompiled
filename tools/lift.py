@@ -21,7 +21,7 @@ ADDRESSES = ("fullscreen", "engine_object", "find_object", "copy_object", "run_s
 OFFSETS = ("buffer_vertices", "skin_source", "skin_vertices", "texture_image", "camera_follows", "missing_messages")
 HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
          "walk_input", "pointer_shown", "draw_picture", "find_object", "run_script", "draw_text", "measure_line",
-         "measure_text", "quest_message", "step_world", "collide_two", "collide_all")
+         "measure_text", "quest_message", "step_world", "collide_two", "collide_all", "multiply", "transform", "distance", "insert_sorted")
 
 sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 

@@ -15,7 +15,7 @@
 static struct {
     unsigned memory, vendor;
     bool known;
-    char name[128];
+    char name[128], driver[40];
 } card;
 
 static void look(void)
@@ -32,6 +32,9 @@ static void look(void)
         card.memory = (unsigned)(description.DedicatedVideoMemory / MEGABYTE);
         card.vendor = description.VendorId;
         card.known = true;
+        LARGE_INTEGER version = {0};
+        IDXGIAdapter_CheckInterfaceSupport(adapter, &IID_IDXGIDevice, &version);
+        snprintf(card.driver, sizeof card.driver, "%u.%u.%u.%u", HIWORD(version.HighPart), LOWORD(version.HighPart), HIWORD(version.LowPart), LOWORD(version.LowPart));
         snprintf(card.name, sizeof card.name, "%ls", description.Description);
         log_line("graphics card: %s, %u MB", card.name, card.memory);
         crash_note_card(card.name, card.memory);
@@ -46,6 +49,12 @@ const char *graphics_name(void)
 {
     look();
     return card.name;
+}
+
+const char *graphics_driver(void)
+{
+    look();
+    return card.driver;
 }
 
 unsigned graphics_memory(void)

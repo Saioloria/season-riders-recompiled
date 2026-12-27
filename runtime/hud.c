@@ -6,10 +6,12 @@
 #include <windows.h>
 #include <psapi.h>
 
+#include "api.h"
 #include "controls.h"
 #include "engine_info.h"
 #include "focus.h"
 #include "graphics.h"
+#include "log.h"
 #include "native32.h"
 #include "options.h"
 #include "pad_state.h"
@@ -19,6 +21,7 @@
 
 #define TIMES 1024
 #define INTERRUPTION 400.0f
+#define SLOW 25.0f
 #define HALF_SECOND 500u
 #define EDGE 0.012f
 #define LINE 0.03f
@@ -40,6 +43,8 @@ void hud_frame(void)
         QueryPerformanceFrequency(&frequency);
     QueryPerformanceCounter(&now);
     float took = last.QuadPart ? (float)((double)(now.QuadPart - last.QuadPart) * 1000.0 / (double)frequency.QuadPart) : INTERRUPTION;
+    if (options.speed && took > SLOW && last.QuadPart)
+        log_line("slow frame: %.0f ms", took);
     if (took < INTERRUPTION)
         times[written++ % TIMES] = took;
     last = now;
@@ -111,13 +116,36 @@ static double memory_used(void)
     return GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof counters) ? (double)counters.PagefileUsage / MEGABYTE : 0.0;
 }
 
+static double processor_time(void)
+{
+    FILETIME created, ended, kernel, user;
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &ended, &kernel, &user))
+        return 0.0;
+    return (double)(((ULONGLONG)kernel.dwHighDateTime << 32 | kernel.dwLowDateTime) + ((ULONGLONG)user.dwHighDateTime << 32 | user.dwLowDateTime)) / 10000.0;
+}
+
+void hud_report_speed(void)
+{
+    static double before;
+    float all = 0.0f;
+    int count = min(written, TIMES);
+    double used = processor_time();
+    if (!count)
+        return;
+    for (int i = 0; i < count; i++)
+        all += times[i];
+    log_line("speed: %s, %.1f FPS, slowest hundredth %.1f, processor %.2f ms a frame, memory %.0f MB", api_name(), 1000.0f * (float)count / all, slowest_hundredth(),
+             (used - before) / TIMES, memory_used());
+    before = used;
+}
+
 static void describe(char *text, size_t size, float width, float height)
 {
     float frame, rate = average(&frame);
     int at = snprintf(text, size, "%.0f FPS", rate);
     if (settings.hud != HUD_DETAILS)
         return;
-    at += snprintf(text + at, size - (size_t)at, "   %.1f ms   1 %%: %.0f\n%s\n%s\n%u x %u", frame, slowest_hundredth(), "DirectX 9", graphics_name(), picture_width,
+    at += snprintf(text + at, size - (size_t)at, "   %.1f ms   1 %%: %.0f\n%s\n%s\n%u x %u", frame, slowest_hundredth(), api_name(), graphics_name(), picture_width,
                    picture_height);
     if (picture_width != (unsigned)width || picture_height != (unsigned)height)
         at += snprintf(text + at, size - (size_t)at, "   (%.0f x %.0f)", width, height);

@@ -17,3 +17,7 @@ metadata:
   the distance to the real position instead and only holds the pointer while the camera turns.
 - On foot the camera is freed by clearing one field of the player instead of replacing the camera's code. The game then takes
   the way it has for the held right mouse button.
+- DXVK comes with the launcher, nothing has to be loaded for it. The owner decided this after asking what it is. They would like a renderer
+  of our own through SDL3, as ReSettlered4 has one.
+- The owner wants the graphics API to be a choice in the launcher: automatic, DirectX 9, DirectX 12 or Vulkan. Linux and macOS
+  will only get Vulkan, when they come.

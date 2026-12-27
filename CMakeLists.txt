@@ -27,6 +27,7 @@ add_library(native32 STATIC
   ${PCRECOMP_DIR}/runtime/recomp32/recomp_trace.c)
 target_include_directories(native32 PUBLIC ${PCRECOMP_DIR}/runtime/native32 ${PCRECOMP_DIR}/runtime/recomp32)
 target_compile_options(native32 PRIVATE /w)
+target_compile_definitions(native32 PUBLIC RECOMP_FLAT_MEMORY RECOMP_LOCAL_REGS RECOMP_X87_RING RECOMP_X87_LOCAL RECOMP_RESOLVE_CACHE=16384)
 
 file(GLOB prompt_pictures CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/prompts/*.png" "${PROJECT_SOURCE_DIR}/assets/wheel/*.png")
 add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
@@ -35,14 +36,14 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
   DEPENDS ${prompt_pictures} cmake/Embed.cmake)
 
 add_library(runtime STATIC
-  runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
+  runtime/api.c runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_math.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/menu_extras.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
   runtime/profile.c runtime/prompts.c runtime/quality.c runtime/quest_log.c runtime/reshade.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/hud.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
 target_include_directories(runtime PUBLIC runtime)
 target_include_directories(runtime SYSTEM PRIVATE ${STB_DIR})
 target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
-target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 dxgi dinput8 dsound shell32 user32 winmm)
+target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 dbghelp dxgi dinput8 dsound shell32 user32 winmm)
 
 enable_testing()
 include(${PCRECOMP_DIR}/cmake/pcrecomp_gen.cmake)
@@ -88,7 +89,8 @@ target_compile_definitions(season-riders-launcher PRIVATE SR_VERSION="${PROJECT_
 target_compile_options(season-riders-launcher PRIVATE $<$<COMPILE_LANGUAGE:C>:/W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime>)
 target_link_options(season-riders-launcher PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 add_custom_target(launcher-files COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/assets/launcher"
-  "$<TARGET_FILE_DIR:season-riders-launcher>/launcher")
+  "$<TARGET_FILE_DIR:season-riders-launcher>/launcher"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DXVK_LIBRARY}" "$<TARGET_FILE_DIR:season-riders-launcher>/launcher/dxvk/d3d9.dll")
 add_dependencies(season-riders-launcher launcher-files)
 
 add_library(setup STATIC setup/install.c setup/front.c setup/system_windows.c setup/words.c)

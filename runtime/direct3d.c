@@ -7,9 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "api.h"
 #include "engine_info.h"
 #include "graphics.h"
 #include "hud.h"
+#include "imports.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -17,12 +19,14 @@
 #include "settings.h"
 #include "shadow.h"
 #include "packs.h"
+#include "pad_state.h"
 #include "prompts.h"
 #include "quality.h"
 #include "reshade.h"
 #include "start.h"
 #include "vtable.h"
 
+#define OUTSIDE 500u
 #define TEST_FRAME_RATE 60
 #define REPORTS 5
 #define HOOKS_OF_ORIGINAL 3
@@ -159,22 +163,29 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     const char *path = picture_path;
     HRESULT result = D3D_OK;
     prompts_draw(device);
-    if (options.seconds && reshade_loaded())
+    if (options.seconds && !options.speed && reshade_loaded())
         result = real_present(device, source, target, window, region);
     if (path) {
         save_picture(device, path);
         picture_path = NULL;
     }
-    if (options.seconds) {
+    if (options.seconds && !options.speed) {
         pace_test_run();
     } else {
         result = real_present(device, source, target, window, region);
         pace_wait();
+        if (GetTickCount() - pad_state.world_seen > OUTSIDE)
+            Sleep(1);
+        else
+            SwitchToThread();
     }
     quality_watch();
     hud_frame();
+    if (options.speed && frames % 1024 == 1023)
+        hud_report_speed();
     if (InterlockedIncrement(&frames) == 1)
         log_line("first frame: %08lX", result);
+    api_frame(SUCCEEDED(result));
     start_skip_logos();
     return result;
 }
@@ -213,7 +224,7 @@ static HRESULT WINAPI create_vertices(IDirect3DDevice9 *device, UINT length, DWO
     HRESULT result = check("vertex buffer", real_create_vertices(device, length, usage, format, pool, buffer, shared),
                            pool, usage);
     if (SUCCEEDED(result) && managed)
-        shadow_attach(*buffer, length);
+        shadow_attach(*buffer, length, (usage & D3DUSAGE_DYNAMIC) != 0);
     return result;
 }
 
@@ -359,6 +370,44 @@ static int hook_count(void)
     return extended ? ARRAYSIZE(hooks) : HOOKS_OF_ORIGINAL;
 }
 
+static uint32_t library_start, library_size, own_start, own_size;
+
+int direct3d_is_quick(uint32_t address)
+{
+    if (address - library_start < library_size)
+        return 1;
+    if (address - own_start >= own_size)
+        return 0;
+    if (imports_are_quick(address))
+        return 1;
+    for (int i = 0; i < ARRAYSIZE(hooks); i++)
+        if (address == (uint32_t)(ULONG_PTR)hooks[i].function)
+            return hooks[i].function != (void *)(ULONG_PTR)present && hooks[i].function != (void *)(ULONG_PTR)reset;
+    return 0;
+}
+
+static uint32_t size_of(HMODULE module)
+{
+    return ((const IMAGE_NT_HEADERS *)((const char *)module + ((const IMAGE_DOS_HEADER *)module)->e_lfanew))->OptionalHeader.SizeOfImage;
+}
+
+void direct3d_find_itself(void)
+{
+    HMODULE own = GetModuleHandleW(NULL);
+    own_start = (uint32_t)(ULONG_PTR)own;
+    own_size = size_of(own);
+}
+
+static void find_library(IDirect3DDevice9 *device)
+{
+    HMODULE library = NULL;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            (const wchar_t *)(ULONG_PTR)device->lpVtbl->DrawIndexedPrimitive, &library))
+        return;
+    library_start = (uint32_t)(ULONG_PTR)library;
+    library_size = size_of(library);
+}
+
 static bool install(IDirect3DDevice9 *device, int count)
 {
     bool changed = false;
@@ -419,8 +468,11 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
     hud_picture(parameters->BackBufferWidth, parameters->BackBufferHeight, (int)samples);
     find_sharpest(direct3d, adapter, type);
     log_line("Direct3D device: %08lX", result);
+    if (FAILED(result))
+        api_no_device();
     if (SUCCEEDED(result)) {
         hooked = *device;
+        find_library(hooked);
         install(hooked, hook_count());
         if (engine_info.image_base && !(flags & D3DCREATE_FPU_PRESERVE))
             use_single_precision();
@@ -430,18 +482,16 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
 
 static IDirect3D9 *create_extended(UINT version)
 {
-    IDirect3D9Ex *created = NULL;
-    HRESULT result = Direct3DCreate9Ex(version, &created);
-    if (FAILED(result))
-        log_line("Direct3DCreate9Ex: %08lX", result);
-    extended = SUCCEEDED(result);
+    IDirect3D9Ex *created = api_create(version);
+    extended = created != NULL;
     return (IDirect3D9 *)created;
 }
 
 void *WINAPI direct3d_create(UINT version)
 {
     IDirect3D9 *direct3d = NULL;
-    reshade_load();
+    if (api_is_plain())
+        reshade_load();
     if (options.seconds || !options.original)
         direct3d = create_extended(version);
     if (!direct3d && !options.seconds)

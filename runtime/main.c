@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "api.h"
 #include "controls.h"
 #include "crash.h"
 #include "crash_report.h"
@@ -70,6 +71,8 @@ static DWORD WINAPI run_game(LPVOID unused)
 
 int main(int argc, char **argv)
 {
+    if (api_is_probe(argc, argv))
+        return api_probe();
     if (!options_parse(argc, argv)) {
         options_usage();
         return 2;

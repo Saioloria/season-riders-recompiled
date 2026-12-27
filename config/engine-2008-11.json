@@ -88,7 +88,11 @@
     "step_world": "0x00407F90",
     "collide_two": "0x004080C0",
     "collide_all": "0x004080D0",
-    "find_object": "0x00427100"
+    "find_object": "0x00427100",
+    "multiply": "0x00405EE0",
+    "transform": "0x00405C50",
+    "distance": "0x004059E0",
+    "insert_sorted": "0x00418C80"
   },
   "offsets": {
     "buffer_vertices": "0xC0",

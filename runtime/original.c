@@ -199,6 +199,8 @@ void original_compare(comparison_t *comparison, recomp_func_t lifted)
 
 void original_report(const comparison_t *comparison)
 {
+    if (options.verify && comparison->calls && !comparison->compared)
+        log_line("%s: NOTHING WAS COMPARED, there was no room for it", comparison->name);
     if (options.verify)
         log_line("%s: %u of %u calls compared with the original, %u numbers, %u different. %u more were disturbed by other threads",
                  comparison->name, comparison->compared, comparison->calls, comparison->values, comparison->different,

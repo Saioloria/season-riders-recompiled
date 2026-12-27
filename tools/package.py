@@ -2,7 +2,7 @@
 
 python tools/package.py [--build FOLDER]     writes build/package/season-riders-setup.exe
 
-The package holds only our own files. It never takes a program with translated code of a game.
+The package holds our own files and the library of DXVK. It never takes a program with translated code of a game.
 """
 import argparse
 import io
@@ -14,10 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = "season-riders-launcher.exe"
 SETUP = "season-riders-setup.exe"
 TEXTS = ("LICENSE", "LEGAL.md", "CREDITS.md")
+DXVK = "launcher/dxvk/d3d9.dll"
 
 
 def contents(folder, root=ROOT):
-    files = {PROGRAM: folder / PROGRAM}
+    files = {name: folder / name for name in (PROGRAM, DXVK)}
     files |= {name: root / name for name in TEXTS}
     pictures = root / "assets" / "launcher"
     files |= {f"launcher/{path.relative_to(pictures).as_posix()}": path for path in sorted(pictures.rglob("*")) if path.is_file()}

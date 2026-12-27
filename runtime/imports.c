@@ -6,6 +6,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 
+#include "api.h"
 #include "direct3d.h"
 #include "display.h"
 #include "engine.h"
@@ -118,7 +119,27 @@ static UINT WINAPI code_page(void)
 static VOID WINAPI exit_process(UINT code)
 {
     log_line("the game ended with code %u", code);
+    api_ended();
     ExitProcess(code);
+}
+
+static void WINAPI enter_section(CRITICAL_SECTION *section)
+{
+    if (TryEnterCriticalSection(section))
+        return;
+    int levels = mach_release();
+    EnterCriticalSection(section);
+    mach_reacquire(levels);
+}
+
+static void WINAPI leave_section(CRITICAL_SECTION *section)
+{
+    LeaveCriticalSection(section);
+}
+
+bool imports_are_quick(uint32_t address)
+{
+    return address == (uint32_t)(ULONG_PTR)enter_section || address == (uint32_t)(ULONG_PTR)leave_section;
 }
 
 static void redirect(const char *name, FARPROC function)
@@ -131,6 +152,10 @@ void imports_install(void)
     native32_set_command_line(engine_info.exe_name);
     if (options.verify)
         steady_heap_install();
+    direct3d_find_itself();
+    native32_is_quick = recomp_is_import = direct3d_is_quick;
+    redirect("EnterCriticalSection", (FARPROC)enter_section);
+    redirect("LeaveCriticalSection", (FARPROC)leave_section);
     redirect("CreateFileA", (FARPROC)create_file);
     redirect("GetLogicalDriveStringsA", (FARPROC)logical_drives);
     redirect("GetDriveTypeA", (FARPROC)drive_type);

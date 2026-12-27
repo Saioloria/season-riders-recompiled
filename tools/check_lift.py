@@ -41,7 +41,7 @@ def start_worker(executable, source, seed, cases, precision):
     global STATE, CODE, DEFINITIONS
     from tools.lift import difftest
     difftest.FPU_CONTROL_WORD = CONTROL_WORDS[precision]
-    DEFINITIONS = ["RECOMP_LOCAL_REGS", "RECOMP_X87_PC", f"RECOMP_FPU_CW={CONTROL_WORDS[precision]:#x}"]
+    DEFINITIONS = ["RECOMP_LOCAL_REGS", "RECOMP_X87_RING", "RECOMP_X87_LOCAL", "RECOMP_X87_PC", f"RECOMP_FPU_CW={CONTROL_WORDS[precision]:#x}"]
     from pe_analyze import analyze_pe
     info = analyze_pe(str(executable))
     CODE = info.code_start, info.code_end

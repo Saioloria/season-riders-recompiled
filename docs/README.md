@@ -6,6 +6,7 @@
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |
 | [Texture packs](textures.md) | larger textures, with an AI or your own |
+| [Graphics API and speed](graphics.md) | DirectX 9, DirectX 12 and Vulkan, and what makes the game fast |
 | [ReShade](reshade.md) | effects over the picture |
 | [Setup](setup.md) | the window that installs the launcher |
 | [Style](design/style.md) | shapes, colours and icons of everything we draw |

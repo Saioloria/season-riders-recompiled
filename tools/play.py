@@ -73,12 +73,16 @@ def with_language(source, language):
 
 
 def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
-         saves=None, fullscreen=False, language=None):
+         saves=None, fullscreen=False, language=None, settings=()):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
     if saves:
         shutil.copytree(saves, folder / "user", ignore=shutil.ignore_patterns("controls.ini"))
+    if settings:
+        lines = [line.replace("=", " = ", 1) for line in ("controls_chosen=yes", *settings)]
+        (folder / "user").mkdir(exist_ok=True)
+        (folder / "user" / "controls.ini").write_text("[game]\n" + "\n".join(lines) + "\n")
     source = with_language(ROOT / "orig" / game, language)
     command = [program(game, form, configuration), "--game", source, "--user", folder / "user",
                *(() if fullscreen else ("--windowed",)), "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
@@ -114,6 +118,8 @@ def main():
     parser.add_argument("--first-start", action="store_true", help="ask how to play, as in the very first start")
     parser.add_argument("--ride", action="store_true", help="F9 sits on the horse, with --load it happens by itself")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
+    parser.add_argument("--speed", action="store_true", help="show frames as fast as possible and log how many")
+    parser.add_argument("--setting", action="append", default=[], help="a setting such as graphics=vulkan, may be repeated")
     parser.add_argument("--language", help="texts in another language, such as de")
     parser.add_argument("--fullscreen", action="store_true", help="fill the hidden screen")
     parser.add_argument("--size", help="size of the window's inside, such as 1920x1080")
@@ -122,7 +128,7 @@ def main():
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
         parser.error("--saves and --keep-user exclude each other")
-    extra = [f"--{name}" for name in ("original", "verify", "load", "ride", "first-start")
+    extra = [f"--{name}" for name in ("original", "verify", "speed", "load", "ride", "first-start")
              if getattr(arguments, name.replace("-", "_"))]
     extra += ["--frame-rate", arguments.frame_rate]
     if arguments.row:
@@ -137,7 +143,7 @@ def main():
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
                                "Release" if arguments.release else "Debug", arguments.keep_user,
                                extra, arguments.saves, arguments.fullscreen,
-                               arguments.language)
+                               arguments.language, arguments.setting)
     if arguments.sound:
         convert_sound(folder / "sound.raw", log)
     print(log)

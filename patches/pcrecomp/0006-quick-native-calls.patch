@@ -1,0 +1,93 @@
+Call the methods of Direct3D without letting go of the machine
+
+For every native call native_bridge gives up the machine lock, saves all registers
+and takes both back. Before that recomp_resolve searches the table of functions,
+native32_name the names of all imports. A game that sets thousands of states a frame
+spent a fifth of its time on this. A host can now name functions that return soon and
+wait for nobody (native32_is_quick). They are found first and called with the lock held.
+
+diff --git a/runtime/native32/native32.c b/runtime/native32/native32.c
+index ca689b2..c0b3907 100644
+--- a/runtime/native32/native32.c
++++ b/runtime/native32/native32.c
+@@ -894,6 +894,54 @@ static void native_bridge(void) {
+     SetLastError(last_error);
+ }
+ 
++/* native_bridge for native32_is_quick: no other guest thread gets a turn, so
++ * no register is saved and the lock stays. A callback into the guest enters the
++ * lock once more. No float results, no std::function arguments. */
++#define QUICK_SLOTS 12
++int (*native32_is_quick)(uint32_t va);
++static void quick_bridge(void) {
++    uint32_t fn = g_native_target;
++    uint32_t* src = (uint32_t*)(uintptr_t)(g_esp + 4);
++    uint32_t this_ecx = g_ecx, r_eax, r_edx, purge;
++    uint16_t cw0;
++    const char* saved_import = g_cur_import;
++    g_cur_import = "(quick)";
++    __asm {
++        fnstcw cw0
++        mov  edx, src
++        mov  eax, fn
++        mov  edi, this_ecx
++        push ebp
++        push esi
++        push ebx
++        push dword ptr fs:[0x14]
++        mov  ecx, QUICK_SLOTS
++    copy_quick:
++        push dword ptr [edx + ecx * 4 - 4]
++        dec  ecx
++        jnz  copy_quick
++        mov  fs:[0x14], esp
++        mov  ecx, edi
++        call eax
++        mov  ecx, esp
++        mov  esp, fs:[0x14]
++        sub  ecx, esp
++        add  esp, QUICK_SLOTS * 4
++        pop  dword ptr fs:[0x14]
++        pop  ebx
++        pop  esi
++        pop  ebp
++        mov  r_eax, eax
++        mov  r_edx, edx
++        mov  purge, ecx
++        fldcw cw0
++    }
++    g_cur_import = saved_import;
++    g_eax = r_eax;
++    g_edx = r_edx;
++    g_esp += 4 + purge;
++}
++
+ static recomp_func_t table_find(const recomp_dispatch_entry_t *t, uint32_t n, uint32_t va) {
+     uint32_t lo = 0, hi = n;
+     while (lo < hi) {
+@@ -1201,6 +1249,10 @@ static void gen_bridge(void) {
+ /* Anything that is neither a shim nor inside a guest module is native: an
+  * import, a GetProcAddress result, a COM method. */
+ recomp_func_t recomp_lookup_import(uint32_t va) {
++    if (native32_is_quick && native32_is_quick(va)) {
++        g_native_target = va;
++        return quick_bridge;
++    }
+     if (IS_SHIM_VA(va)) {
+         for (int i = 0; i < g_nshims; i++)
+             if (g_shims[i].va == va) return g_shims[i].fn;
+diff --git a/runtime/native32/native32.h b/runtime/native32/native32.h
+index 37a80f4..97b009d 100644
+--- a/runtime/native32/native32.h
++++ b/runtime/native32/native32.h
+@@ -192,6 +192,10 @@ void mach_reacquire(int n);
+ /* Called when a thread takes the machine (outermost mach_enter), after its
+  * registers are back: vxd32 makes it VWIN32's current thread there too. */
+ extern void (*native32_on_enter)(void);
++/* Native functions that return soon and never wait for another guest thread,
++ * such as the methods of a Direct3D device: called with the machine lock held.
++ * Set recomp_is_import to the same function, so that they skip the search. */
++extern int (*native32_is_quick)(uint32_t va);
+ 
+ /* Block a guest thread from inside a host answer (a VxD service, an
+  * import): its registers are kept, the machine lock is released however deep

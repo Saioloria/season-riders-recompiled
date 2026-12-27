@@ -89,6 +89,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `tools/match.py` finds the addresses of one engine build in another, `tools/where.py` names the functions in a crash report
 - Texture packs. The launcher makes them on the graphics card from the player's disc, with one of four AI models. Own packs with
   pictures of your own work too. F6 changes the pack in the game, F8 loads it again
+- About two and a half times as many FPS where the processor holds the game back, measured in the first village of Autumn: 319
+  instead of 128. The picture and the physics are the same, down to the last bit
+- Vulkan and DirectX 12 can be chosen next to DirectX 9 under "Graphics API" in the launcher. Automatic takes Vulkan if a test picture works, and
+  DirectX 9 comes back by itself when Vulkan shows nothing. DXVK 3.2.1 comes with the launcher
+- Loading no longer stands still on a computer with a single processor core
 - FPS can be set, up to unlimited. F3 shows them in the top left corner, a second time with details about the picture and the computer
 - The settings of the launcher can be searched
 - ReShade: the launcher loads it, sets it up with three looks and switches it on and off

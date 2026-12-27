@@ -20,7 +20,7 @@ static bool follows_monitor(void)
 
 UINT pace_interval(void)
 {
-    return follows_monitor() || settings.vsync ? D3DPRESENT_INTERVAL_DEFAULT : D3DPRESENT_INTERVAL_IMMEDIATE;
+    return !options.speed && (follows_monitor() || settings.vsync) ? D3DPRESENT_INTERVAL_DEFAULT : D3DPRESENT_INTERVAL_IMMEDIATE;
 }
 
 static void sleep_for(LONGLONG ticks, LONGLONG frequency)
@@ -42,7 +42,7 @@ void pace_wait(void)
     static LARGE_INTEGER frequency;
     static LONGLONG next;
     LARGE_INTEGER now;
-    if (follows_monitor() || settings.rate == RATE_UNLIMITED)
+    if (options.speed || follows_monitor() || settings.rate == RATE_UNLIMITED)
         return;
     if (!frequency.QuadPart)
         QueryPerformanceFrequency(&frequency);

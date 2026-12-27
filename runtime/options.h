@@ -18,7 +18,7 @@ typedef struct {
     int width, height, row;
     bool windowed;
     bool original;
-    bool verify;
+    bool verify, speed;
     bool load;
     bool first_start;
     bool ride;

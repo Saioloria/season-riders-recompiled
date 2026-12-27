@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "api.h"
 #include "artwork.h"
 #include "controls.h"
 #include "draw.h"
@@ -306,6 +307,8 @@ static int run_plain(void)
 
 int main(int argc, char **argv)
 {
+    if (api_is_probe(argc, argv))
+        return api_probe();
     if (!take_options(argc, argv))
         return 2;
     if (options.version) {
