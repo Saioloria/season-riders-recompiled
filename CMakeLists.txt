@@ -35,7 +35,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
   DEPENDS ${prompt_pictures} cmake/Embed.cmake)
 
 add_library(runtime STATIC
-  runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
+  runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/menu_extras.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
   runtime/profile.c runtime/prompts.c runtime/quality.c runtime/quest_log.c runtime/reshade.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
 target_include_directories(runtime PUBLIC runtime)
@@ -117,6 +117,10 @@ add_test(NAME prompts-first-start COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_F
 add_executable(test-device tests/test_device.c runtime/device.c runtime/log.c)
 target_include_directories(test-device PRIVATE runtime)
 add_test(NAME device COMMAND test-device)
+
+add_executable(test-game-fixes tests/test_game_fixes.c runtime/game_fixes.c)
+target_include_directories(test-game-fixes PRIVATE $<TARGET_PROPERTY:runtime,INTERFACE_INCLUDE_DIRECTORIES>)
+add_test(NAME game-fixes COMMAND test-game-fixes)
 
 add_executable(test-mixer tests/test_mixer.c runtime/mixer.c)
 target_include_directories(test-mixer PRIVATE runtime)

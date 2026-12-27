@@ -11,6 +11,7 @@
 #include "direct3d.h"
 #include "display.h"
 #include "engine.h"
+#include "game_fixes.h"
 #include "engine_info.h"
 #include "focus.h"
 #include "font_pictures.h"
@@ -70,6 +71,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     }
     direct3d_keep_hooks();
     engine_run_queue();
+    game_fixes_update();
     pointer_check_buttons();
     read_keyboard(pressed);
     settings_menu_update();

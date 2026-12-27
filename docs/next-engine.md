@@ -86,7 +86,8 @@ game, such as `MainMenu` or `QuestWindow`.
 | `action_value`, `action_pressed`, `action_released`, `walk_input`, `horse_input` | controllers, sprinting, the camera, original or modern controls |
 | `pointer_shown` | no pointer while a controller is used |
 | `draw_picture` | the first call after `pointer_shown` draws the pointer, which has to grow with the picture |
-| `run_script` | buttons of our own with scripts that begin with `recomp` |
+| `run_script` | buttons of our own with scripts that begin with `recomp`, and [corrected scripts](game-notes/bugs.md) |
+| `find_object` | objects a script looks for in vain, in the log of a test run, and limits that races lack |
 | `draw_text`, `measure_line`, `measure_text` | pictures of keys and buttons in texts |
 | `quest_message` | dialogues and completed quests |
 

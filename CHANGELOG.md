@@ -78,6 +78,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - People call the rider by the right name again after an autosave was loaded, without "(auto)"
 - Continuing from the launcher waits for the end of the logos. In Winter the main menu otherwise lay over the game
 - A stick that is still held from walking no longer moves the choice in the bottom row
+- Mistakes of the original games are corrected: Steeplechase Training in Autumn can be ridden, medals and trainings in Autumn,
+  Spring and Summer give what was won, and three competitions in Summer no longer give gold for any number of points.
+  `--original` keeps the mistakes, `docs/game-notes/bugs.md` lists them
 - Winter, Spring and Summer start. A new game begins, the rider walks and rides, saving, settings and all improvements work as in
   Autumn. Nobody has played them through yet
 - `tools/match.py` finds the addresses of one engine build in another, `tools/where.py` names the functions in a crash report

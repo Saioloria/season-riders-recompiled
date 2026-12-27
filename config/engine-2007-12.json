@@ -60,7 +60,8 @@
     "quest_message": "0x00486E30",
     "step_world": "0x00407FA0",
     "collide_two": "0x004080D0",
-    "collide_all": "0x004080E0"
+    "collide_all": "0x004080E0",
+    "find_object": "0x00427000"
   },
   "offsets": {
     "buffer_vertices": "0xC8",

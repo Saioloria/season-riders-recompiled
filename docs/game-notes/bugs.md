@@ -1,0 +1,38 @@
+# Bugs of the original games
+
+Mistakes that were never corrected after the release, and what `runtime/game_fixes.c` does about them. `--original` turns
+all of it off. The game files stay as they are: a script is corrected on its way to the engine, a reward in memory.
+
+## Corrected
+
+| Game | What goes wrong | Cause | Seen in the game |
+|---|---|---|---|
+| Autumn | Steeplechase Training cannot be ridden | `E1_Quest_L00_024` starts `L00_GeneralRiding_2`, which does not exist, and sets up `L00_Event_Jumping_2b` | the course starts |
+| Autumn | Steeplechase: bronze gives no experience, and the training gives that of the gold medal | the points of `E1_Quest_L00_021` to `024` are one row too low | bronze and its level |
+| Autumn | Lighthouse Race: the same | `E1_Quest_L00_029` to `032` | points in memory |
+| Autumn | Firgrove Cross-Country does not set its number | a slash is missing in `E1_Quest_L09_004` | no missing object any more |
+| Spring | Beauvista Dressage: silver, gold and the training are never won | the race reports to `E3_Quest_L03_008` to `010` of the Beach Slalom | silver |
+| Spring | Beauvista Race Training gives nothing | `E3_Quest_L06_010` starts the race with the number of the gold medal | the training |
+| Spring | Rockville Dressage for silver carries the headline of bronze | `E3_Quest_L01_010` | the headline |
+| Summer | Cod Point Reining, Castle Bay Pole Bending and Lone Star Reining give every medal for any number of points above 0 | `E4_Race_05`, `06` and `09_B` have no `ScoreCondition` | 90 of 143 fails, 150 wins |
+| Summer | Snake Bite Show Jumping ignores the limit of faults | `E4_Race_03` has no `ErrorCondition` | 12 faults of 8 fail, 4 win |
+| Summer | Castle Bay Pole Bending Training trains nothing | the skill of `E4_Quest_L08_011` is empty | the correction is in the log |
+| Summer | the help of Snake Bite Show Jumping never opens | `E4_Quest_L04_006` opens `Tutorial_WesternPleasure`, the page is called `Tutorial_ShowJump` | the correction is in the log |
+
+The races without a limit use that of `E4_Race_XX`, a template which the game carries but never starts.
+
+A quest holds its experience at `+0xE0` in all three engine builds. Its skills lie at `+0xE4` to `+0xF4`; in `2008-11` the
+one for scores is at `+0xF4`.
+
+## Not a mistake
+
+- Autumn has six competitions without a course: the four races against Sabine, the marsh cross-country and the Firgrove
+  endurance ride. Nobody in the world offers them, and their medals are switched off. They were given up before the release.
+- Castle Pole Bending in Summer is called faulty by players. Its scripts are complete, and the training is won and paid.
+- Players report a crash when a dressage reaches exactly 0 points. Here it ends as a lost race, in Spring and in Summer.
+
+## How they were found
+
+In a test run the log names every object that a script looks for in vain: `script: there is no ...`. The rest came from
+comparing quests with each other: which race a quest starts, which quest the race reports to, and what the medals of one
+competition give.

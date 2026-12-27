@@ -242,6 +242,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `quest_log.c` | whole dialogues and completed quests in the quest window |
 | `texts.c`, `font_pictures.c` | pictures of keys and buttons inside the game's texts. `hook_text.c` calls them before text is measured or drawn |
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |
+| `game_fixes.c` | corrects [mistakes of the original games](game-notes/bugs.md). `hook_script.c` calls it for scripts and for objects that are missing |
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `imports.c` | Windows functions the game gets from us instead |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
