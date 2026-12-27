@@ -4,12 +4,13 @@
 
 python tools/small_clang.py OUTPUT [--work FOLDER] [--jobs N]
 
-Clang and LLD in one program without libraries, for x86 alone. Compiling LLVM takes an hour or more, so GitHub does it
+Clang and LLD in one program without libraries, for the processor it is built on alone. Compiling LLVM takes an hour or more, so GitHub does it
 (.github/workflows/compiler.yml) and keeps the result. Needs CMake, Ninja and a C++ compiler; on Windows run it in a developer prompt.
 """
 import argparse
 import hashlib
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -26,10 +27,15 @@ SETTINGS = {
     "CMAKE_BUILD_TYPE": "MinSizeRel",
     "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
     "LLVM_ENABLE_PROJECTS": "clang;lld",
-    "LLVM_TARGETS_TO_BUILD": "X86",
-    "LLVM_DEFAULT_TARGET_TRIPLE": "i686-w64-windows-gnu",
     "LLVM_TOOL_LLVM_DRIVER_BUILD": "ON",
     "LLVM_PARALLEL_LINK_JOBS": "1",
+}
+OLDEST_MACOS = "11.0"
+SYSTEMS = {
+    "win32": {"LLVM_TARGETS_TO_BUILD": "X86", "LLVM_DEFAULT_TARGET_TRIPLE": "x86_64-w64-windows-gnu"},
+    "linux": {"LLVM_TARGETS_TO_BUILD": "X86", "LLVM_DEFAULT_TARGET_TRIPLE": "x86_64-unknown-linux-gnu", "LLVM_STATIC_LINK_CXX_STDLIB": "ON"},
+    "darwin": {"LLVM_TARGETS_TO_BUILD": "AArch64" if platform.machine() == "arm64" else "X86", "CMAKE_OSX_DEPLOYMENT_TARGET": OLDEST_MACOS,
+               "LLVM_DEFAULT_TARGET_TRIPLE": f"{platform.machine()}-apple-macos{OLDEST_MACOS}"},
 }
 OFF = ("LLVM_ENABLE_ZLIB", "LLVM_ENABLE_ZSTD", "LLVM_ENABLE_LIBXML2", "LLVM_ENABLE_LIBEDIT", "LLVM_ENABLE_CURL", "LLVM_ENABLE_HTTPLIB", "LLVM_ENABLE_LIBPFM",
        "LLVM_ENABLE_PLUGINS", "LLVM_ENABLE_ASSERTIONS", "LLVM_ENABLE_BINDINGS", "LLVM_ENABLE_DIA_SDK", "LLVM_INCLUDE_TESTS", "LLVM_INCLUDE_EXAMPLES",
@@ -63,10 +69,18 @@ def fetch(work):
 
 def build(work, jobs):
     source, target = fetch(work), work / "build"
-    options = {**SETTINGS, **dict.fromkeys(OFF, "OFF"), **{f"LLVM_TOOL_{name}_BUILD": "OFF" for name in OTHER_TOOLS}}
+    options = {**SETTINGS, **SYSTEMS[sys.platform], **dict.fromkeys(OFF, "OFF"), **{f"LLVM_TOOL_{name}_BUILD": "OFF" for name in OTHER_TOOLS}}
     subprocess.run(["cmake", "-G", "Ninja", "-S", source / "llvm", "-B", target, *(f"-D{name}={value}" for name, value in options.items())], check=True)
     subprocess.run(["cmake", "--build", target, "--parallel", str(jobs), "--target", "llvm-driver", "clang-resource-headers"], check=True)
     return source, target
+
+
+def shrink(program):
+    if sys.platform == "win32":
+        return
+    subprocess.run(["strip", *(["-x"] if sys.platform == "darwin" else []), program], check=True)
+    if sys.platform == "darwin":
+        subprocess.run(["codesign", "--force", "--sign", "-", program], check=True)
 
 
 def main():
@@ -79,6 +93,9 @@ def main():
     ending = ".exe" if os.name == "nt" else ""
     (options.output / "bin").mkdir(parents=True, exist_ok=True)
     shutil.copy2(target / "bin" / f"llvm{ending}", options.output / "bin" / f"llvm{ending}")
+    shrink(options.output / "bin" / f"llvm{ending}")
+    headers = VERSION.split(".")[0]
+    shutil.copytree(target / "lib" / "clang" / headers / "include", options.output / "lib" / "clang" / headers / "include", dirs_exist_ok=True)
     shutil.copyfile(source / "llvm" / "LICENSE.TXT", options.output / "LICENSE.TXT")
     size = (options.output / "bin" / f"llvm{ending}").stat().st_size
     print(f"{options.output}: Clang and LLD {VERSION} in one program, {size / 1e6:.0f} MB")

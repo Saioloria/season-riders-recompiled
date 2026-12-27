@@ -14,9 +14,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 340
+  compiler:
+    name: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows-x86_64
+            runner: windows-latest
+          - system: linux-x86_64
+            runner: ubuntu-22.04
+          - system: macos-arm64
+            runner: macos-15
+          - system: macos-x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -26,29 +39,51 @@ jobs:
         id: kept
         with:
           path: build/small-clang/output
-          key: small-clang-windows-${{ hashFiles('tools/small_clang.py') }}
-      - name: Build
-        if: steps.kept.outputs.cache-hit != 'true'
+          key: small-clang-${{ matrix.system }}-${{ hashFiles('tools/small_clang.py') }}
+      - name: Build on Windows
+        if: runner.os == 'Windows' && steps.kept.outputs.cache-hit != 'true'
         shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           python tools\small_clang.py build\small-clang\output --work D:\llvm || exit /b 1
-      - name: Try
-        shell: bash
+      - name: Build
+        if: runner.os != 'Windows' && steps.kept.outputs.cache-hit != 'true'
         run: |
-          cd build/small-clang/output/bin
-          cp llvm.exe clang.exe && cp llvm.exe ld.lld.exe
-          printf 'double twice(double x) { return x * 2; }\n' > try.c
-          ./clang.exe --target=i686-w64-mingw32 -O2 -msse2 -mfpmath=sse -c try.c -o try.o
-          ./ld.lld.exe -m i386pe -shared --entry _twice -o try.dll try.o
-          ls -l try.dll llvm.exe && rm try.* clang.exe ld.lld.exe
+          if [[ $RUNNER_OS == Linux ]]; then sudo apt-get update -qq && sudo apt-get install -qq -y ninja-build; else brew install --quiet ninja; fi
+          python tools/small_clang.py build/small-clang/output --work "$RUNNER_TEMP/llvm"
       - uses: actions/cache/save@v6
         if: steps.kept.outputs.cache-hit != 'true'
         with:
           path: build/small-clang/output
-          key: small-clang-windows-${{ hashFiles('tools/small_clang.py') }}
+          key: small-clang-${{ matrix.system }}-${{ hashFiles('tools/small_clang.py') }}
       - uses: actions/upload-artifact@v7
         with:
-          name: small clang windows
+          name: small clang ${{ matrix.system }}
           path: build/small-clang/output
           if-no-files-found: error
+      - name: Try on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd build/small-clang/output/bin
+          printf 'double twice(double x) { return x * 2; }\n' > try.c
+          ./llvm.exe clang --target=x86_64-w64-mingw32 -O2 -c try.c -o try.o
+          ./llvm.exe ld.lld -m i386pep -shared --entry twice -o try.dll try.o
+          ls -l try.dll llvm.exe
+      - name: Try
+        if: runner.os != 'Windows'
+        run: |
+          cd "$RUNNER_TEMP"
+          llvm="$GITHUB_WORKSPACE/build/small-clang/output/bin/llvm"
+          printf '#include <stdint.h>\n#include <math.h>\ndouble twice(double x) { return floor(x) * (int32_t)2; }\n' > try.c
+          bare="$GITHUB_WORKSPACE/runtime/bare"
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64) target=x86_64-unknown-linux-gnu; link=(ld.lld -shared) ;;
+            macOS-ARM64) target=arm64-apple-macos11.0; link=(ld64.lld -bundle -arch arm64) ;;
+            macOS-X64) target=x86_64-apple-macos11.0; link=(ld64.lld -bundle -arch x86_64) ;;
+          esac
+          [[ $RUNNER_OS == Linux ]] || link+=(-platform_version macos 11.0 11.0 -undefined dynamic_lookup "$bare/libSystem.tbd")
+          env -i "$llvm" clang --target=$target -nostdlibinc -isystem "$bare" -fPIC -O2 -c try.c -o try.o
+          env -i "$llvm" "${link[@]}" -o try.so try.o
+          python -c "import ctypes; f = ctypes.CDLL('$RUNNER_TEMP/try.so').twice; f.restype = ctypes.c_double; f.argtypes = [ctypes.c_double]; assert f(21.5) == 42; print('it runs')"
+          ls -l "$llvm" try.so
