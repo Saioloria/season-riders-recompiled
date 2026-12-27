@@ -60,10 +60,18 @@ static bool run_tool(const char *option, const char *from, int game)
     arguments[count++] = "--gen";
     arguments[count++] = games_code();
     if (!games_is_packed() || PASSES_FOLDERS) {
-        static const char *const folders[][2] = {{"--config", "config"}, {"--runtime", "runtime"}, {"--toolkit", "build/pcrecomp"}, {"--compiler", "build/player/clang"}};
+        static const struct {
+            const char *option, *project, *package;
+            bool optional;
+        } folders[] = {{"--config", "config", "config", false}, {"--runtime", "runtime", "runtime", false}, {"--toolkit", "build/pcrecomp", "pcrecomp", false},
+                       {"--compiler", "build/player/clang", "clang", true}};
         for (size_t i = 0; i < SDL_arraysize(folders); i++) {
-            SDL_snprintf(places[i], sizeof places[i], "%s/%s", games_root(), folders[i][1]);
-            arguments[count++] = folders[i][0];
+            SDL_snprintf(places[i], sizeof places[i], "%s/%s", games_root(), games_is_packed() ? folders[i].package : folders[i].project);
+            if (games_is_packed() && !folders[i].optional && !SDL_GetPathInfo(places[i], NULL)) {
+                fail("tools", places[i]);
+                return false;
+            }
+            arguments[count++] = folders[i].option;
             arguments[count++] = places[i];
         }
     }

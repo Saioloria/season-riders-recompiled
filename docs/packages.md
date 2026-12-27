@@ -37,7 +37,8 @@ that of the system, `code_host.c` does not compile otherwise. `libSystem.tbd` on
 loads `code.so`. `runtime/code_names.def` lists the ones of ours, so that the linker keeps them in the program. Without a small Clang the recompiler takes an installed `clang` or `gcc` with the headers of the system.
 
 `tools/try_compiler.py` tries a package without a game: its compiler builds the made-up program of `tests/test_recomp.c`, with no other compiler in reach, and `season-riders-game --version` has to take
-the result. GitHub does this on every system.
+the result. GitHub does this on every system. On Linux and macOS the launcher of the package then opens a file that is no disc: it has to find all its
+folders and reject the file. To go the whole way with a real disc, start the package with `--seconds` and a [script](launcher.md) with `source FILE`, in a hidden display.
 
 ## On the player's computer
 
