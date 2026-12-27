@@ -61,6 +61,7 @@ static function_t functions[FUNCTIONS] = {
     {"quests", 0, "J", "", {0}, {0}},             {"medals", 0, "K", "", {0}, {0}},
     {"help", 0, "F1", "", {0}, {0}},              {"save", 0, "F5", "", {0}, {0}},
     {"textures", 0, "F6", "", {0}, {0}},          {"reload_textures", 0, "F8", "", {0}, {0}},
+    {"old_picture", 0, "F4", "", {0}, {0}},       {"show_frame_rate", 0, "F3", "", {0}, {0}},
 };
 
 static bool has_button(int function)
@@ -470,7 +471,8 @@ static const struct {
     {"horse", FIRST_SHORTCUT + 2, ON_FOOT | ON_HORSE},  {"quests", FIRST_SHORTCUT + 3, ON_FOOT | ON_HORSE},
     {"medals", FIRST_SHORTCUT + 4, ON_FOOT | ON_HORSE}, {"help", FIRST_SHORTCUT + 5, ON_FOOT | ON_HORSE},
     {"save", FIRST_SHORTCUT + 6, ON_FOOT | ON_HORSE},   {"textures", FIRST_SHORTCUT + 7, EVERYWHERE},
-    {"reload_textures", FIRST_SHORTCUT + 8, EVERYWHERE},
+    {"reload_textures", FIRST_SHORTCUT + 8, EVERYWHERE}, {"old_picture", FIRST_SHORTCUT + 9, EVERYWHERE},
+    {"show_frame_rate", FIRST_SHORTCUT + 10, EVERYWHERE},
 };
 
 static int find_changeable(const char *name)

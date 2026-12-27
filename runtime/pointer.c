@@ -117,7 +117,7 @@ static LONG away_from_edge(LONG position, LONG size)
 static POINT camera_move(LONG x, LONG y)
 {
     static float rest_x, rest_y;
-    float factor = settings_camera_factor() / display_scale();
+    float factor = settings_mouse_factor() / display_scale();
     rest_x += (float)x * factor;
     rest_y += (float)y * factor * (settings.invert_camera ? -1.0f : 1.0f);
     POINT move = {(LONG)rest_x, (LONG)rest_y};

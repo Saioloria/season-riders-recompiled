@@ -7,7 +7,7 @@
 
 typedef struct {
     bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, show_rate, reshade;
-    int camera_speed, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
+    int camera_speed, mouse_speed, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
     char pack[64];
 } settings_t;
 
@@ -34,5 +34,6 @@ extern const char *const settings_looks[LOOKS], *const settings_languages[SETTIN
 bool settings_read(const char *name, const char *value);
 void settings_write(void (*line)(void *file, const char *name, const char *value), void *file);
 float settings_camera_factor(void);
+float settings_mouse_factor(void);
 
 #endif

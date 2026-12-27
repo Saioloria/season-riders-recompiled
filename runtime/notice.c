@@ -7,6 +7,7 @@
 #include "options.h"
 #include "packs.h"
 #include "prompts.h"
+#include "quality.h"
 #include "settings.h"
 #include "words.h"
 
@@ -19,7 +20,7 @@
 #define RATE_WIDTH 0.11f
 #define RATE_HEIGHT 0.05f
 
-typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_TEXTURES, NOTICE_RELOAD } notice_t;
+typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE } notice_t;
 
 static notice_t shown;
 static DWORD since;
@@ -43,6 +44,11 @@ void notice_textures(void)
 void notice_reload(void)
 {
     say(NOTICE_RELOAD);
+}
+
+void notice_picture(void)
+{
+    say(NOTICE_PICTURE);
 }
 
 static void describe_textures(char *text, size_t size)
@@ -83,6 +89,8 @@ void notice_show(float width, float height)
         snprintf(text, sizeof text, "%s", word_of_game("SAVING_GAME", "Saving Game"));
     else if (shown == NOTICE_RELOAD)
         snprintf(text, sizeof text, packs_waiting() ? "%s: %s" : "%s", word(WORD_RELOAD), word(WORD_LOADING));
+    else if (shown == NOTICE_PICTURE)
+        snprintf(text, sizeof text, "%s: %s", word(WORD_PICTURE), word(quality_is_plain() ? WORD_ORIGINAL : WORD_MODERN));
     else
         describe_textures(text, sizeof text);
     prompts_add_caption(text, width / 2, height * AT, height * WIDTH, height * HEIGHT, true);

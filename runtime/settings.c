@@ -5,7 +5,7 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
 
 const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
@@ -29,6 +29,7 @@ static const entry_t entries[] = {
     {"controls", &settings.classic, NULL, "original", "modern"},
     {"controls_chosen", &settings.controls_chosen, NULL, "yes", "no"},
     {"camera_speed", NULL, &settings.camera_speed, NULL, NULL},
+    {"mouse_speed", NULL, &settings.mouse_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
     {"button_pictures", &settings.white_buttons, NULL, "white", "coloured"},
@@ -95,4 +96,9 @@ void settings_write(void (*line)(void *file, const char *name, const char *value
 float settings_camera_factor(void)
 {
     return (float)SDL_max(settings.camera_speed, 1) / USUAL_SPEED;
+}
+
+float settings_mouse_factor(void)
+{
+    return (float)SDL_max(settings.mouse_speed, 1) / USUAL_SPEED;
 }

@@ -10,6 +10,8 @@ int quality_edges(int width, int height);
 int quality_sharpness(void);
 float quality_scale(int width, int height);
 bool quality_wants_packs(void);
+bool quality_is_plain(void);
+void quality_turn_plain(void);
 void quality_watch(void);
 void quality_test_slow(int milliseconds);
 

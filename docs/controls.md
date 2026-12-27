@@ -23,6 +23,8 @@ plugged in while the game runs.
 | Quick save | `save` | F5 | |
 | Next [texture pack](textures.md) | `textures` | F6 | |
 | Load the texture pack again | `reload_textures` | F8 | |
+| Picture as in the original and back | `old_picture` | F4 | |
+| Show frame rate | `show_frame_rate` | F3 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -102,7 +104,7 @@ The first start asks whether to play with modern or original controls. What that
 | Page | Setting | Values |
 |---|---|---|
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
-| | Camera speed | 1 to 10, for the mouse and the stick |
+| | Camera speed, mouse speed | 1 to 10, for the stick and for the mouse |
 | | Invert camera, swap sticks, vibration | on or off |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
@@ -141,6 +143,9 @@ If the game still stays below 42 pictures a second for 16 seconds, "automatic" g
 because then the graphics card is not the reason. The result is kept until the computer changes or somebody chooses a quality.
 On low, texture packs stay off. `quality.c` holds the numbers. They are estimates: nobody has tried it on an old computer yet.
 
+F4 shows the picture of the original for comparison: no smooth edges, its own textures, the resolution of the window. It does not change
+the settings and does not reach ReShade.
+
 ## Saving
 
 - The menu of a running game has "Save". It writes the same saved game as a save point.
@@ -178,7 +183,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - `vibration = off` turns vibration off. The controller vibrates when the horse jumps, lands and brakes, and briefly when it
   changes its gait.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
-  the next start), `camera_speed`, `invert_camera`,
+  the next start), `camera_speed`, `mouse_speed`, `invert_camera`,
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`

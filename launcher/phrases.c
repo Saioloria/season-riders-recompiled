@@ -55,7 +55,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Laufen und Kamera", "Walking and camera"},
     {"modern", "modern"},
     {"wie im Original", "as in the original"},
-    {"Kameratempo", "Camera speed"},
+    {"Kameratempo Controller", "Camera speed, controller"},
     {"Kamera umkehren", "Invert camera"},
     {"Sticks tauschen", "Swap sticks"},
     {"Vibration", "Vibration"},
@@ -222,6 +222,8 @@ static const char *const phrases[PHRASES][SPEECHES] = {
      "The graphics card cannot show the launcher, but the game may still run. The settings are in the game under \"Options\"."},
     {"Die Grafikkarte kann den Launcher nicht zeigen, und es ist noch kein Spiel eingelesen. Ein neuer Grafiktreiber kann helfen.",
      "The graphics card cannot show the launcher, and no game has been read yet. A new graphics driver may help."},
+    {"Kameratempo Maus", "Camera speed, mouse"},
+    {"Altes und neues Bild", "Old and new picture"},
 };
 
 const char *phrase(phrase_t number)

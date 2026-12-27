@@ -78,6 +78,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"high", "hoch", "hög", "høy", "korkea", "vysoká", "magas"},
     {"very high", "sehr hoch", "mycket hög", "svært høy", "erittäin korkea", "velmi vysoká", "nagyon magas"},
     {"Resolution", "Auflösung", "Upplösning", "Oppløsning", "Tarkkuus", "Rozlišení", "Felbontás"},
+    {"Mouse speed", "Maustempo", "Mushastighet", "Musehastighet", "Hiiren nopeus", "Rychlost myši", "Egér sebessége"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

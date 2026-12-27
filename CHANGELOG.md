@@ -79,6 +79,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
   quality goes down by itself when the game is too slow
 - The resolution of the picture can be lower than the window, for old computers, or up to twice as high
 - The pointer grows with the picture
+- F4 changes between the picture of the original and ours, F3 shows the frame rate
+- Mouse and controller each have a camera speed of their own
 - The launcher also runs with OpenGL 3.0, and shows a plain window without it
 - A report when the game crashes, which the launcher offers to open. The log of the start before is kept
 - Keys for the bag, the rider, the horse, quests, medals, help, quick saving and the camera

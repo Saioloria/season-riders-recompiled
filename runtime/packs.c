@@ -442,7 +442,7 @@ IDirect3DBaseTexture9 *packs_instead_of(IDirect3DBaseTexture9 *texture)
 {
     mark_t *mark = NULL;
     DWORD size = sizeof mark;
-    if (!generation || !texture || !settings.pack[0] || FAILED(IDirect3DBaseTexture9_GetPrivateData(texture, &PACK_ID, &mark, &size)))
+    if (!generation || !texture || !settings.pack[0] || quality_is_plain() || FAILED(IDirect3DBaseTexture9_GetPrivateData(texture, &PACK_ID, &mark, &size)))
         return texture;
     if (mark->generation != generation)
         look_up(mark, (IDirect3DTexture9 *)texture);

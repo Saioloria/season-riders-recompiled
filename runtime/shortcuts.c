@@ -10,21 +10,29 @@
 #include "options.h"
 #include "saving.h"
 #include "packs.h"
+#include "quality.h"
+#include "settings.h"
 #include "view.h"
 
 static const char *const buttons[SHORTCUTS] = {"InventoryButton", "CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
 
-enum { SAVE = 6, TEXTURES, RELOAD };
+enum { SAVE = 6, TEXTURES, RELOAD, OLD_PICTURE, FRAME_RATE };
 
-static void change_textures(int what)
+static void change_picture(int what)
 {
     if (what == TEXTURES) {
         packs_turn(1);
         notice_textures();
         controls_save();
-    } else {
+    } else if (what == RELOAD) {
         packs_reload();
         notice_reload();
+    } else if (what == OLD_PICTURE) {
+        quality_turn_plain();
+        notice_picture();
+    } else {
+        settings.show_rate = !settings.show_rate;
+        controls_save();
     }
 }
 
@@ -36,7 +44,7 @@ void shortcuts_update(const bool pressed[SHORTCUTS], bool in_world)
         if (!pressed[i] || was[i] || options.original)
             continue;
         if (i >= TEXTURES)
-            change_textures(i);
+            change_picture(i);
         if (i >= TEXTURES || !possible)
             continue;
         uint32_t button = buttons[i] ? view_find(MEM32(engine_info.engine_object), buttons[i]) : 0;

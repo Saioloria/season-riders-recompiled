@@ -76,6 +76,8 @@ static const binding_t bindings[] = {
     {SAY_QUICK_SAVE, "save", "save", NULL, NULL},
     {SAY_PACK, "textures", "textures", NULL, NULL},
     {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
+    {SAY_OLD_PICTURE, "old_picture", "old_picture", NULL, NULL},
+    {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
 };
 
 static tab_t tab;
@@ -431,6 +433,7 @@ static void draw_controls(void)
         settings.controls_chosen = true;
     }
     change |= slider(SAY_CAMERA_SPEED, &settings.camera_speed, 1);
+    change |= slider(SAY_MOUSE_SPEED, &settings.mouse_speed, 1);
     change |= toggle(SAY_INVERT, &settings.invert_camera, SAY_ON, SAY_OFF);
     change |= toggle(SAY_SWAP, &settings.swap_sticks, SAY_ON, SAY_OFF);
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);

@@ -31,6 +31,7 @@
 #define USUAL_RATE 60.0
 
 static int slow_by;
+static bool plain;
 
 static level_t found_level(void)
 {
@@ -64,17 +65,29 @@ level_t quality_level(void)
     return (level_t)max((int)found_level() - settings.lowered, LEVEL_LOW);
 }
 
+bool quality_is_plain(void)
+{
+    return plain;
+}
+
+void quality_turn_plain(void)
+{
+    plain = !plain;
+    log_line("picture: %s", plain ? "as in the original" : "ours");
+    display_picture_changed();
+}
+
 int quality_sharpness(void)
 {
     static const int of_level[LEVELS] = {1, 4, 16, 16}, of_setting[SETTING_SHARPNESSES] = {0, 1, 4, 16};
-    return settings.sharpness ? of_setting[settings.sharpness] : of_level[quality_level()];
+    return plain ? 1 : settings.sharpness ? of_setting[settings.sharpness] : of_level[quality_level()];
 }
 
 float quality_scale(int width, int height)
 {
     static const float of_setting[SETTING_RESOLUTIONS] = {0.0f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
     float scale = of_setting[settings.resolution];
-    if (options.original || width <= 0 || height <= 0 || (options.seconds && !settings.resolution && !settings.quality))
+    if (options.original || plain || width <= 0 || height <= 0 || (options.seconds && !settings.resolution && !settings.quality))
         return 1.0f;
     if (!settings.resolution) {
         level_t level = quality_level();
@@ -87,7 +100,7 @@ float quality_scale(int width, int height)
 
 int quality_edges(int width, int height)
 {
-    int step = settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
+    int step = plain ? 0 : settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
     while (step > 0 && (double)width * height * (1 << step) > MOST_SAMPLES)
         step--;
     return step;
