@@ -12,10 +12,12 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "pace.h"
 #include "settings.h"
 #include "shadow.h"
-#include "sharp.h"
+#include "packs.h"
 #include "prompts.h"
+#include "reshade.h"
 #include "vtable.h"
 
 #define TEST_FRAME_RATE 60
@@ -154,14 +156,18 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     const char *path = picture_path;
     HRESULT result = D3D_OK;
     prompts_draw(device);
+    if (options.seconds && reshade_loaded())
+        result = real_present(device, source, target, window, region);
     if (path) {
         save_picture(device, path);
         picture_path = NULL;
     }
-    if (options.seconds)
+    if (options.seconds) {
         pace_test_run();
-    else
+    } else {
         result = real_present(device, source, target, window, region);
+        pace_wait();
+    }
     if (InterlockedIncrement(&frames) == 1)
         log_line("first frame: %08lX", result);
     return result;
@@ -189,7 +195,7 @@ static HRESULT WINAPI create_texture(IDirect3DDevice9 *device, UINT width, UINT 
     replace_managed(&usage, &pool);
     HRESULT result = check("texture", real_create_texture(device, width, height, levels, usage, format, pool, texture, shared), pool, usage);
     if (picture && SUCCEEDED(result))
-        sharp_watch(device, real_create_texture, *texture, width, height, format);
+        packs_watch(device, real_create_texture, *texture, width, height, format);
     return result;
 }
 
@@ -265,7 +271,7 @@ static void use_own_depth(IDirect3DDevice9 *device, const D3DSURFACE_DESC *targe
 
 static HRESULT WINAPI set_texture(IDirect3DDevice9 *device, DWORD stage, IDirect3DBaseTexture9 *texture)
 {
-    return real_set_texture(device, stage, sharp_instead_of(texture));
+    return real_set_texture(device, stage, packs_instead_of(texture));
 }
 
 static HRESULT WINAPI set_target(IDirect3DDevice9 *device, DWORD index, IDirect3DSurface9 *surface)
@@ -309,6 +315,8 @@ static HRESULT WINAPI reset(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS *par
         smooth_edges(direct3d, D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, parameters);
         IDirect3D9_Release(direct3d);
     }
+    if (!options.original)
+        parameters->PresentationInterval = pace_interval();
     HRESULT result = real_reset(device, parameters);
     for (DWORD stage = 0; chosen_filter && SUCCEEDED(result) && stage < STAGES; stage++) {
         set_sampler(device, stage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
@@ -392,6 +400,8 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
              parameters->Windowed ? "window" : "fullscreen", flags, parameters->PresentationInterval);
     if (extended)
         smooth_edges(direct3d, adapter, type, parameters);
+    if (!options.original)
+        parameters->PresentationInterval = pace_interval();
     HRESULT result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
     if (FAILED(result) && samples != D3DMULTISAMPLE_NONE) {
         log_line("no smooth edges: %08lX", result);
@@ -422,6 +432,7 @@ static IDirect3D9 *create_extended(UINT version)
 void *WINAPI direct3d_create(UINT version)
 {
     IDirect3D9 *direct3d = NULL;
+    reshade_load();
     if (options.seconds || !options.original)
         direct3d = create_extended(version);
     if (!direct3d && !options.seconds)

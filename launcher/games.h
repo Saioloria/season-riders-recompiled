@@ -35,6 +35,7 @@ void games_refresh(void);
 int games_by_id(const char *id);
 bool games_play(int number, int row);
 run_state_t games_running(void);
+SDL_Time games_started(void);
 bool games_back_up(int number, int save, char *name, size_t size);
 bool games_unload(int number);
 bool games_put_back(int number);

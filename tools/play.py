@@ -19,7 +19,7 @@ def program(game, form, configuration):
     _, games = unpack.load_config(ROOT / "config")
     engine = games[game]["engine"].removeprefix("engine-")
     name = f"season-riders-{engine}" + ("-patched" if form == "patched" else "")
-    return ROOT / "build" / "x86" / configuration / f"{name}.exe"
+    return ROOT / "build" / os.environ.get("SR_BUILD", "x86") / configuration / f"{name}.exe"
 
 
 def convert_picture(path):

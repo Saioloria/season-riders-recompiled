@@ -1,5 +1,5 @@
-#ifndef SR_SETUP_PACKAGE_H
-#define SR_SETUP_PACKAGE_H
+#ifndef SR_LAUNCHER_PACKAGE_H
+#define SR_LAUNCHER_PACKAGE_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -11,6 +11,7 @@ typedef struct {
 } entry_t;
 
 bool package_open(const char *path);
+void package_close(void);
 int package_count(void);
 entry_t package_entry(int number);
 uint64_t package_size(void);

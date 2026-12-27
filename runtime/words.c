@@ -63,8 +63,15 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Horse", "Pferd", "Häst", "Hest", "Hevonen", "Kůň", "Ló"},
     {"Help", "Hilfe", "Hjälp", "Hjelp", "Ohje", "Nápověda", "Súgó"},
     {"Smooth edges", "Kantenglättung", "Mjuka kanter", "Myke kanter", "Reunojen pehmennys", "Vyhlazení hran", "Élsimítás"},
-    {"Sharper textures", "Schärfere Texturen", "Skarpare texturer", "Skarpere teksturer", "Terävämmät tekstuurit", "Ostřejší textury", "Élesebb textúrák"},
+    {"Textures", "Texturen", "Texturer", "Teksturer", "Tekstuurit", "Textury", "Textúrák"},
     {"Hold for the wheel menu", "Halten für das Radmenü", "Håll in för hjulmenyn", "Hold inne for hjulmenyen", "Pidä pohjassa: pyörävalikko", "Podrž pro kruhové menu", "Tartsd nyomva a körmenühöz"},
+    {"loading", "lädt", "laddar", "laster", "ladataan", "načítá se", "betöltés"},
+    {"Load textures again", "Texturen neu laden", "Läs in texturerna igen", "Last teksturene på nytt", "Lataa tekstuurit uudelleen", "Načíst textury znovu", "Textúrák újratöltése"},
+    {"no packs yet", "noch keine", "inga ännu", "ingen ennå", "ei vielä", "zatím žádné", "még nincs"},
+    {"Frame rate", "Bildrate", "Bildfrekvens", "Bildefrekvens", "Kuvataajuus", "Snímková frekvence", "Képkockasebesség"},
+    {"Show frame rate", "Bildrate anzeigen", "Visa bildfrekvens", "Vis bildefrekvens", "Näytä kuvataajuus", "Zobrazit snímky", "Képkockák mutatása"},
+    {"monitor", "wie Monitor", "som skärmen", "som skjermen", "näytön mukaan", "podle monitoru", "monitor szerint"},
+    {"unlimited", "unbegrenzt", "obegränsad", "ubegrenset", "rajoittamaton", "bez omezení", "korlátlan"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

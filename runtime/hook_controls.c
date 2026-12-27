@@ -197,9 +197,15 @@ static void vibrate(uint32_t horse)
 static void report(uint32_t horse)
 {
     static DWORD last;
+    static float highest = -1e9f;
+    float place[3];
+    view_place(horse, place);
+    highest = max(highest, place[1]);
     if (GetTickCount() - last < 500)
         return;
     last = GetTickCount();
+    log_line("horse: at %.2f %.2f %.2f, highest %.2f", place[0], place[1], place[2], highest);
+    highest = place[1];
     log_line("horse: state %u, paused %u, target speed %.1f of %.1f, steering %.2f, stick %.2f %.2f",
              MEM32(horse + HORSE_STATE), MEM32(horse + HORSE_PAUSED), *field(horse, HORSE_TARGET_SPEED),
              *field(horse, HORSE_FASTEST), *field(horse, HORSE_STEERING), pad_state.move_x, pad_state.move_y);

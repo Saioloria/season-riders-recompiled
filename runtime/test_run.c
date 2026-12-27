@@ -36,7 +36,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "crash"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -176,6 +176,8 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_SCRIPT, step->text);
     } else if (!strcmp(command, "tree")) {
         engine_queue(REQUEST_TREE, "");
+    } else if (!strcmp(command, "crash")) {
+        *(volatile int *)(uintptr_t)0x10 = value;
     } else if (!strcmp(command, "mount")) {
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {

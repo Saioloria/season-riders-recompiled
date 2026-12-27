@@ -105,12 +105,18 @@ static bool find_list(void)
     return false;
 }
 
-bool package_open(const char *path)
+void package_close(void)
 {
-    count = 0;
-    reading = reading ? reading : SDL_CreateMutex();
     if (stream)
         SDL_CloseIO(stream);
+    stream = NULL;
+    count = 0;
+}
+
+bool package_open(const char *path)
+{
+    package_close();
+    reading = reading ? reading : SDL_CreateMutex();
     stream = SDL_IOFromFile(path, "rb");
     if (stream && find_list())
         return true;

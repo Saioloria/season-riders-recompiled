@@ -5,6 +5,8 @@
 | [Roadmap](roadmap.md) | milestones and when each one is done |
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |
+| [Texture packs](textures.md) | larger textures, with an AI or your own |
+| [ReShade](reshade.md) | effects over the picture |
 | [Setup](setup.md) | the window that installs the launcher |
 | [Style](design/style.md) | shapes, colours and icons of everything we draw |
 | [Development](development.md) | set up, unpack, build and test |

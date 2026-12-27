@@ -1,0 +1,9 @@
+#ifndef SR_NOTICE_H
+#define SR_NOTICE_H
+
+void notice_saved(void);
+void notice_textures(void);
+void notice_reload(void);
+void notice_show(float width, float height);
+
+#endif

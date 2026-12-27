@@ -71,7 +71,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The launcher can unload a game and put it back, to try the loading of a disc
 - "Save" in the menu of a running game, and an autosave every five minutes in a place of its own
 - The saved game before the last one is kept as a copy
-- Sharper textures: the launcher makes them on the graphics card from the player's disc, and the game swaps them in
+- Texture packs. The launcher makes them on the graphics card from the player's disc, with one of four AI models. Own packs with
+  pictures of your own work too. F6 changes the pack in the game, F8 loads it again
+- The frame rate can be set, up to unlimited, and shown
+- ReShade: the launcher loads it, sets it up with three looks and switches it on and off
+- A report when the game crashes, which the launcher offers to open. The log of the start before is kept
 - Keys for the bag, the rider, the horse, quests, medals, help, quick saving and the camera
 - Smooth edges, up to 8x, chosen by the graphics card, and a ground that stays clear in the distance
 - Textures no longer become grainy after changing between window and fullscreen

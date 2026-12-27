@@ -15,7 +15,7 @@
 
 typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT, CONTROL_WINDOWS, CONTROL_MENU, CONTROL_WHEEL } control_t;
 
-#define SHORTCUTS 7
+#define SHORTCUTS 9
 
 typedef struct {
     uint8_t keys[256];
@@ -28,6 +28,7 @@ typedef struct {
     bool shortcuts[SHORTCUTS];
 } controls_state_t;
 
+bool controls_folder(char *folder, size_t size);
 void controls_load(void);
 void controls_save(void);
 const char *controls_key_name(const char *name);

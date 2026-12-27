@@ -21,6 +21,8 @@ plugged in while the game runs.
 | Wheel menu | `wheel` | | hold the left shoulder button |
 | Bag, rider, horse, quests, medals, help | `bag`, `rider`, `horse`, `quests`, `medals`, `help` | I, R, H, J, K, F1 | |
 | Quick save | `save` | F5 | |
+| Next [texture pack](textures.md) | `textures` | F6 | |
+| Load the texture pack again | `reload_textures` | F8 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -107,7 +109,10 @@ The first start asks whether to play with modern or original controls. What that
 | | Keyboard, Controller | a page with every function that can be changed |
 | Picture | Fullscreen | borderless or off, the same as Alt and Enter |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can. Automatic is the standard: 4x with at least 1.8 GB of memory of its own, otherwise 2x |
-| | Sharper textures | on or off, once the launcher has made them |
+| | Frame rate | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
+| | Show frame rate | on or off, in the corner of the picture |
+| | Textures | those of the disc or a [texture pack](textures.md) |
+| | Load textures again | after changing a picture of a pack |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
@@ -159,7 +164,8 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   the next start), `camera_speed`, `invert_camera`,
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `smooth_edges`
-  (`automatic`, `off`, `2x`, `4x` or `8x`), `sharp_textures`, `music` and `effects`.
+  (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `show_frame_rate`, `texture_pack` (`original` or the
+  name of a folder), `reshade`, `music` and `effects`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

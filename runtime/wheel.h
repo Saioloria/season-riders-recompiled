@@ -12,6 +12,5 @@ int wheel_direction(float x, float y);
 bool wheel_open(void);
 void wheel_update(const wheel_input_t *input, bool in_world);
 void wheel_show(void);
-void wheel_say_saved(void);
 
 #endif

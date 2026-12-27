@@ -1,0 +1,21 @@
+#ifndef SR_PACKS_H
+#define SR_PACKS_H
+
+#include <d3d9.h>
+#include <stdbool.h>
+
+#define PACKS 32
+#define PACK_NAME 64
+
+typedef HRESULT(WINAPI *create_texture_t)(IDirect3DDevice9 *, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, IDirect3DTexture9 **, HANDLE *);
+
+int packs_find(const char *game, char names[PACKS][PACK_NAME]);
+void packs_reload(void);
+void packs_turn(int step);
+int packs_count(void);
+int packs_textures(void);
+unsigned packs_waiting(void);
+void packs_watch(IDirect3DDevice9 *device, create_texture_t create, IDirect3DTexture9 *texture, UINT width, UINT height, D3DFORMAT format);
+IDirect3DBaseTexture9 *packs_instead_of(IDirect3DBaseTexture9 *texture);
+
+#endif

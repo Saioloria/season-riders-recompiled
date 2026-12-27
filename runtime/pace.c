@@ -1,0 +1,52 @@
+#include "pace.h"
+
+#include <d3d9.h>
+#include <stdlib.h>
+
+#include "options.h"
+#include "settings.h"
+
+#define EARLY 2
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 2
+#endif
+
+static bool follows_monitor(void)
+{
+    return options.original || settings.rate == RATE_MONITOR;
+}
+
+UINT pace_interval(void)
+{
+    return follows_monitor() ? D3DPRESENT_INTERVAL_DEFAULT : D3DPRESENT_INTERVAL_IMMEDIATE;
+}
+
+static void sleep_for(LONGLONG ticks, LONGLONG frequency)
+{
+    static HANDLE timer;
+    if (!timer)
+        timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    LARGE_INTEGER due = {.QuadPart = -(ticks * 10000000 / frequency)};
+    if (timer && SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE))
+        WaitForSingleObject(timer, INFINITE);
+}
+
+void pace_wait(void)
+{
+    static LARGE_INTEGER frequency;
+    static LONGLONG next;
+    LARGE_INTEGER now;
+    if (follows_monitor() || settings.rate == RATE_UNLIMITED)
+        return;
+    if (!frequency.QuadPart)
+        QueryPerformanceFrequency(&frequency);
+    LONGLONG frame = frequency.QuadPart / max(atoi(settings_rates[settings.rate]), 1), early = frequency.QuadPart * EARLY / 1000;
+    QueryPerformanceCounter(&now);
+    if (next - now.QuadPart > early)
+        sleep_for(next - now.QuadPart - early, frequency.QuadPart);
+    while (now.QuadPart < next) {
+        YieldProcessor();
+        QueryPerformanceCounter(&now);
+    }
+    next = max(next + frame, now.QuadPart);
+}

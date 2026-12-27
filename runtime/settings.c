@@ -5,11 +5,12 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .sharp = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
 
 const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
 
+const char *const settings_rates[SETTING_RATES] = {"monitor", "30", "60", "90", "120", "144", "240", "unlimited"};
 const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x", "automatic"};
 
 typedef struct {
@@ -31,7 +32,9 @@ static const entry_t entries[] = {
     {"buttons", NULL, &settings.look, NULL, NULL, settings_looks, LOOKS},
     {"language", NULL, &settings.language, NULL, NULL, settings_languages, SETTING_LANGUAGES},
     {"autosave", &settings.autosave, NULL, "on", "off"},
-    {"sharp_textures", &settings.sharp, NULL, "on", "off"},
+    {"reshade", &settings.reshade, NULL, "on", "off"},
+    {"show_frame_rate", &settings.show_rate, NULL, "on", "off"},
+    {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},
     {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"music", NULL, &settings.music, NULL, NULL},
@@ -48,6 +51,10 @@ static int find_name(const entry_t *entry, const char *value)
 
 bool settings_read(const char *name, const char *value)
 {
+    if (!strcmp(name, "texture_pack")) {
+        SDL_strlcpy(settings.pack, strcmp(value, "original") ? value : "", sizeof settings.pack);
+        return true;
+    }
     for (size_t i = 0; i < SDL_arraysize(entries); i++) {
         const entry_t *entry = &entries[i];
         if (strcmp(entry->name, name))
@@ -65,6 +72,7 @@ bool settings_read(const char *name, const char *value)
 
 void settings_write(void (*line)(void *file, const char *name, const char *value), void *file)
 {
+    line(file, "texture_pack", settings.pack[0] ? settings.pack : "original");
     for (size_t i = 0; i < SDL_arraysize(entries); i++) {
         const entry_t *entry = &entries[i];
         char number[16];

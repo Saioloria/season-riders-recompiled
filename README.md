@@ -80,7 +80,7 @@ developer, see [development](docs/development.md).
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/picture.svg" width="56" height="56" alt=""></td>
-<td><b>Sharper textures and smooth edges</b><br>Your graphics card makes them from your own disc, in the background.</td>
+<td><b>Sharper textures and smooth edges</b><br>An AI on your graphics card makes a <a href="docs/textures.md">texture pack</a> from your own disc. Your own packs and <a href="docs/reshade.md">ReShade</a> work too.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/save.svg" width="56" height="56" alt=""></td>
@@ -125,7 +125,7 @@ most controller tests used a simulated one.
 ![A line moves across a landscape. On its left the picture is small and blurred, on its right it is sharp](docs/images/compare.svg)
 
 The pictures on the discs are small, the title only 512 pixels high. The launcher makes it four times as large on your computer, and
-the textures of the game two to four times. This is a picture of our own, once as small as on the disc and once sharpened.
+the textures of the game as well if you want. This is a picture of our own, once as small as on the disc and once sharpened.
 
 ## How it works
 

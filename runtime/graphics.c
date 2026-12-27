@@ -2,8 +2,10 @@
 #define INITGUID
 #include "graphics.h"
 
+#include <stdio.h>
 #include <dxgi.h>
 
+#include "crash.h"
 #include "log.h"
 
 #define MEGABYTE (1024u * 1024u)
@@ -30,7 +32,10 @@ static void look(void)
         card.memory = (unsigned)(description.DedicatedVideoMemory / MEGABYTE);
         card.vendor = description.VendorId;
         card.known = true;
-        log_line("graphics card: %ls, %u MB", description.Description, card.memory);
+        char name[128];
+        snprintf(name, sizeof name, "%ls", description.Description);
+        log_line("graphics card: %s, %u MB", name, card.memory);
+        crash_note_card(name, card.memory);
     }
     if (adapter)
         IDXGIAdapter_Release(adapter);

@@ -28,6 +28,7 @@ static const char *const language_files[] = {"Word.pxw", "Help.mht"};
 static char root[512], settings_folder[512];
 static SDL_Process *running;
 static Uint64 running_since;
+static SDL_Time started_at;
 static bool seen;
 
 static bool exists(const char *format, ...)
@@ -199,6 +200,7 @@ bool games_play(int number, int row)
     arguments[count] = NULL;
     running = SDL_CreateProcess(arguments, false);
     running_since = SDL_GetTicks();
+    SDL_GetCurrentTime(&started_at);
     seen = false;
     if (running)
         log_line("started %s, save %d", game->id, row);
@@ -215,6 +217,11 @@ static BOOL CALLBACK find_window(HWND window, LPARAM process)
         return TRUE;
     seen = true;
     return FALSE;
+}
+
+SDL_Time games_started(void)
+{
+    return started_at;
 }
 
 run_state_t games_running(void)

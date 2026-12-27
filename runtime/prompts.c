@@ -13,6 +13,7 @@
 #include "settings.h"
 
 #define SHOWN 32
+#define CAPTIONS 4
 #define TEXTURES 256
 #define SMALLEST 8
 #define FAINT 0x70FFFFFF
@@ -29,6 +30,7 @@ typedef struct {
     char input[24];
     float x, y, size, height;
     D3DCOLOR color;
+    int caption;
 } prompt_t;
 
 typedef struct {
@@ -48,12 +50,13 @@ static int count;
 static IDirect3DDevice9 *owner;
 static IDirect3DTexture9 *textures[TEXTURES];
 static bool forgotten;
-static caption_t wanted, drawn;
-static IDirect3DTexture9 *caption;
+static caption_t wanted[CAPTIONS], drawn[CAPTIONS];
+static IDirect3DTexture9 *captions[CAPTIONS];
+static int caption_count;
 
 void prompts_clear(void)
 {
-    count = 0;
+    count = caption_count = 0;
 }
 
 static void add(const char *input, float x, float y, float size, D3DCOLOR color)
@@ -89,16 +92,18 @@ void prompts_add_picture(const char *name, float x, float y, float size, float s
 
 void prompts_add_caption(const char *text, float x, float y, float width, float height, bool plate)
 {
-    if (count == SHOWN)
+    if (count == SHOWN || caption_count == CAPTIONS)
         return;
-    memset(&wanted, 0, sizeof wanted);
-    SDL_strlcpy(wanted.text, text, sizeof wanted.text);
-    wanted.width = (int)width;
-    wanted.height = (int)height;
-    wanted.plate = plate;
-    add("", x, y, (float)wanted.width, 0xFFFFFFFF);
+    caption_t *caption = &wanted[caption_count];
+    memset(caption, 0, sizeof *caption);
+    SDL_strlcpy(caption->text, text, sizeof caption->text);
+    caption->width = (int)width;
+    caption->height = (int)height;
+    caption->plate = plate;
+    add("", x, y, (float)caption->width, 0xFFFFFFFF);
     shown[count - 1].kind = KIND_CAPTION;
-    shown[count - 1].height = (float)wanted.height;
+    shown[count - 1].caption = caption_count++;
+    shown[count - 1].height = (float)caption->height;
 }
 
 static SDL_Surface *half(SDL_Surface *source)
@@ -240,15 +245,15 @@ void prompts_forget(void)
     forgotten = true;
 }
 
-static IDirect3DTexture9 *find_caption(IDirect3DDevice9 *device)
+static IDirect3DTexture9 *find_caption(IDirect3DDevice9 *device, int number)
 {
-    if (caption && !memcmp(&wanted, &drawn, sizeof wanted))
-        return caption;
-    if (caption)
-        IDirect3DTexture9_Release(caption);
-    drawn = wanted;
-    caption = upload(device, caption_draw(drawn.text, drawn.width, drawn.height, drawn.plate));
-    return caption;
+    if (captions[number] && !memcmp(&wanted[number], &drawn[number], sizeof wanted[number]))
+        return captions[number];
+    if (captions[number])
+        IDirect3DTexture9_Release(captions[number]);
+    drawn[number] = wanted[number];
+    captions[number] = upload(device, caption_draw(drawn[number].text, drawn[number].width, drawn[number].height, drawn[number].plate));
+    return captions[number];
 }
 
 static void forget_textures(void)
@@ -295,7 +300,7 @@ static void set_states(IDirect3DDevice9 *device)
 
 static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
 {
-    IDirect3DTexture9 *texture = prompt->kind == KIND_CAPTION ? find_caption(device) : find(device, prompt);
+    IDirect3DTexture9 *texture = prompt->kind == KIND_CAPTION ? find_caption(device, prompt->caption) : find(device, prompt);
     float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->height / 2) - 0.5f;
     vertex_t corners[4];
     if (!texture)
@@ -353,7 +358,7 @@ void prompts_draw(IDirect3DDevice9 *device)
     IDirect3DStateBlock9 *before;
     if (owner != device) {
         memset(textures, 0, sizeof textures);
-        caption = NULL;
+        memset(captions, 0, sizeof captions);
     }
     owner = device;
     if (forgotten)

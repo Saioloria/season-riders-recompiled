@@ -31,12 +31,12 @@ The strip of a game tells its state:
 | Page in the settings | Content |
 |---|---|
 | General | language of the games and of the launcher (German or English), our improvements on or off (`--original`) |
-| Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window, smooth edges, sharper textures |
+| Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window, smooth edges, frame rate, [effects with ReShade](reshade.md) |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
-| Mods | nothing yet, only says what will come |
+| Textures | [texture packs](textures.md): choose one, make one with an AI, open the folder for your own |
 | Extras | the map of Jorvik and the gold medals of the games that have been read |
-| About | folder with the settings, log, licence and thanks |
+| About | folder with the settings, crash reports, log, licence and thanks |
 
 ![The settings: pages with icons on the left, the page for the controls on the right](images/settings.jpg)
 
@@ -69,6 +69,18 @@ and the settings inside the game always agree. [Controls](controls.md) describes
 
 Inside the project folder both files and the saves are in `build/user/`, as with `make run`. Without a project folder they
 are where the games keep them. `--user FOLDER` takes another folder.
+
+## When the game crashes
+
+The launcher comes back and offers the report and another start. Reports lie in the folder `Crash reports` next to the settings,
+the newest six are kept. A report is a text file and stays on the computer until somebody passes it on. It holds:
+
+- version, engine build, form of the executable, what happened and at which address
+- the function of the game, its registers and the last calls
+- Windows, processor, memory and graphics card
+- the settings and the last 80 lines of the log, without folders and without the names of saved games
+
+The log of the last start is `<game>.log`, the one before `<game>-previous.log`.
 
 ## Reading a disc
 
@@ -103,24 +115,6 @@ A small neural network makes the title picture and one medal four times as large
 `orig/<game>/launcher.pictures`, so it moves and disappears together with the copy of the game. Never publish that file.
 The owner allowed one picture of the launcher that shows the games, `docs/images/launcher.jpg`. No other one is published.
 
-## Sharper textures for the game
-
-The same network also makes the textures of a game larger. For that it runs on the graphics card (`sharpen_gpu.c`, `layer.frag`,
-`last.frag`), with the same weights. On a test picture both ways differ by 0.04 of 255 on average, and the graphics card is about
-25 times as fast.
-
-The launcher starts itself a second time with `--textures GAME` in the background, after a disc has been read or from the page
-"Picture". It takes breaks as long as its work, so the computer stays usable. `textures.c` goes through the archive:
-
-- Only packed textures (DXT1 and DXT3) from 64 pixels on. Up to 256 pixels they become four times as large, above that twice.
-- Fonts, buttons and the masks that mix the ground are left out. Transparency goes through the network as a picture of its own.
-- The new sizes come on top of those from the disc, so everything far away looks as before.
-
-The result is `orig/<game>/textures.sharp`. Like every picture made from a game it must never be published.
-
-`runtime/sharp.c` recognises a texture by a fingerprint of its content (`texture_key.c`), so no address of the game is needed.
-It loads the larger one in the background, and until then the old one is drawn.
-
 ## How it is built
 
 | File in `launcher/` | Content |
@@ -133,7 +127,9 @@ It loads the larger one in the background, and until then the old one is drawn.
 | `parts.c`, `ui.c` | how an entry looks, what is chosen, soft scrolling |
 | `draw.c`, `gl.c`, `pictures.c` | text and shapes, OpenGL 3.3, reading pictures |
 | `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
-| `textures.c`, `sharpen_gpu.c`, `sharpening.c` | sharper textures for the game |
+| `textures.c`, `pack_maker.c`, `enlarge.c` | [texture packs](textures.md) with an AI |
+| `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
+| `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
 

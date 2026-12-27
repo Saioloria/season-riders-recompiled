@@ -3,12 +3,13 @@
 #include <string.h>
 
 #include "artwork.h"
+#include "crash.h"
 #include "games.h"
 #include "log.h"
 #include "parts.h"
 #include "phrases.h"
 #include "preferences.h"
-#include "sharpening.h"
+#include "pack_maker.h"
 #include "ui.h"
 #include "work.h"
 
@@ -248,7 +249,7 @@ static void draw_failed(void)
 
 static void unload(int number)
 {
-    sharpening_stop();
+    maker_stop();
     artwork_hold(number);
     bool ok = games_unload(number);
     artwork_release();
@@ -326,6 +327,40 @@ static menu_action_t draw_quit(void)
     return entry(ENTRY_OTHERS, &top, busy ? SAY_QUIT_ANYWAY : SAY_QUIT_YES) ? MENU_QUIT : MENU_NOTHING;
 }
 
+static SDL_EnumerationResult SDLCALL take_newest(void *newest, const char *folder, const char *name)
+{
+    char path[1024];
+    SDL_PathInfo info;
+    SDL_snprintf(path, sizeof path, "%s%s", folder, name);
+    if (SDL_strcasestr(name, ".txt") && SDL_GetPathInfo(path, &info) && info.modify_time >= games_started() && SDL_strcmp(path, newest) > 0)
+        SDL_strlcpy(newest, path, 1024);
+    return SDL_ENUM_CONTINUE;
+}
+
+static menu_action_t draw_crash(int *row)
+{
+    static char report[1024];
+    char folder[1024];
+    float top = paragraph(SAY_CRASHED_WHAT, "") + 6.0f;
+    title(phrase(SAY_CRASHED));
+    if (icon_entry(ENTRY_FIRST, &top, ICON_ABOUT, phrase(SAY_OPEN_REPORT), NULL)) {
+        SDL_snprintf(folder, sizeof folder, "%s\\" CRASH_FOLDER, games_settings_folder());
+        report[0] = 0;
+        SDL_EnumerateDirectory(folder, take_newest, report);
+        if (!report[0])
+            SDL_snprintf(report, sizeof report, "%s\\%s.log", games_settings_folder(), games[preferences.game].id);
+        open_folder(report);
+    }
+    if (icon_entry(ENTRY_SAVES, &top, ICON_PLAY, phrase(SAY_RIDE_AGAIN), NULL)) {
+        *row = games[preferences.game].save_count ? 0 : -1;
+        menu_open(PAGE_MAIN);
+        return MENU_PLAY;
+    }
+    if (back_entry(top, false))
+        menu_open(PAGE_MAIN);
+    return MENU_NOTHING;
+}
+
 menu_action_t column_draw(page_t page, int *row)
 {
     int number = preferences.game;
@@ -342,6 +377,8 @@ menu_action_t column_draw(page_t page, int *row)
         return draw_saves(game, number, row);
     if (page == PAGE_QUIT)
         return draw_quit();
+    if (page == PAGE_CRASH)
+        return draw_crash(row);
     if (page == PAGE_MAIN)
         return draw_main(game, number, row);
     if (reads(number))

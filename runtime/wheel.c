@@ -10,6 +10,7 @@
 #include "gamepad.h"
 #include "log.h"
 #include "native32.h"
+#include "notice.h"
 #include "options.h"
 #include "pad_state.h"
 #include "pages.h"
@@ -28,10 +29,6 @@
 #define NAME_WIDTH 0.215f
 #define NAME_HEIGHT 0.082f
 #define APPEARS 110.0f
-#define SAID 1600
-#define SAID_WIDTH 0.52f
-#define SAID_HEIGHT 0.075f
-#define SAID_AT 0.16f
 #define HINT_AFTER 3000
 #define HINT_TIME 15000
 #define HINT_WIDTH 0.52f
@@ -53,7 +50,7 @@ static const struct {
 
 static bool open, refused, in_reach;
 static int chosen = NONE;
-static DWORD opened, said;
+static DWORD opened;
 
 int wheel_direction(float x, float y)
 {
@@ -77,7 +74,7 @@ static void act(int number)
     else if (entries[number].action == DO_MENU)
         focus_open_menu();
     else if (saving_now())
-        said = GetTickCount();
+        notice_saved();
 }
 
 void wheel_update(const wheel_input_t *input, bool in_world)
@@ -133,19 +130,13 @@ static void show_hint(float width, float height)
     prompts_add(controls_input(CONTROL_WHEEL), width / 2 - wide / 2 - size * 0.7f, height * HINT_AT, size * 1.15f);
 }
 
-void wheel_say_saved(void)
-{
-    said = GetTickCount();
-}
-
 void wheel_show(void)
 {
     RECT area;
     char picture[16];
     GetClientRect(pointer_window(), &area);
     float width = (float)area.right, height = (float)area.bottom, now = (float)(GetTickCount() - opened);
-    if (said && GetTickCount() - said < SAID)
-        prompts_add_caption(word_of_game("SAVING_GAME", "Saving Game"), width / 2, height * SAID_AT, height * SAID_WIDTH, height * SAID_HEIGHT, true);
+    notice_show(width, height);
     if (!open) {
         show_hint(width, height);
         return;

@@ -7,7 +7,7 @@
 #include "phrases.h"
 #include "preferences.h"
 #include "scene.h"
-#include "sharpening.h"
+#include "pack_maker.h"
 #include "ui.h"
 #include "work.h"
 
@@ -86,7 +86,7 @@ void menu_say(const char *text, const char *name)
 
 void menu_take_source(const char *path)
 {
-    sharpening_stop();
+    maker_stop();
     if (work_start(path, preferences.game))
         menu_open(PAGE_MAIN);
     else if (work.state == WORK_FAILED)

@@ -6,19 +6,24 @@
 #define SETTING_STEPS 10
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, sharp, wheel_known;
-    int camera_speed, music, effects, look, language, edges;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, show_rate, reshade;
+    int camera_speed, music, effects, look, language, edges, rate;
+    char pack[64];
 } settings_t;
 
 typedef enum { LOOK_AUTOMATIC, LOOK_XBOX, LOOK_PLAYSTATION, LOOK_SWITCH, LOOKS } look_t;
 
 #define SETTING_LANGUAGES 8
 
+#define SETTING_RATES 8
+#define RATE_MONITOR 0
+#define RATE_UNLIMITED (SETTING_RATES - 1)
+
 #define SETTING_EDGES 5
 #define EDGES_AUTOMATIC 4
 
 extern settings_t settings;
-extern const char *const settings_edges[SETTING_EDGES];
+extern const char *const settings_edges[SETTING_EDGES], *const settings_rates[SETTING_RATES];
 extern const char *const settings_looks[LOOKS], *const settings_languages[SETTING_LANGUAGES];
 
 bool settings_read(const char *name, const char *value);

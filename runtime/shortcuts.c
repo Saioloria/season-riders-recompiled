@@ -6,25 +6,44 @@
 #include "engine_info.h"
 #include "focus.h"
 #include "native32.h"
+#include "notice.h"
 #include "options.h"
 #include "saving.h"
+#include "packs.h"
 #include "view.h"
-#include "wheel.h"
 
-static const char *const buttons[SHORTCUTS] = {"InventoryButton", "CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton", NULL};
+static const char *const buttons[SHORTCUTS] = {"InventoryButton", "CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
+
+enum { SAVE = 6, TEXTURES, RELOAD };
+
+static void change_textures(int what)
+{
+    if (what == TEXTURES) {
+        packs_turn(1);
+        notice_textures();
+        controls_save();
+    } else {
+        packs_reload();
+        notice_reload();
+    }
+}
 
 void shortcuts_update(const bool pressed[SHORTCUTS], bool in_world)
 {
     static bool was[SHORTCUTS];
     bool possible = in_world && !options.original && !MEM32(engine_info.modal_window) && !focus_fills_screen();
     for (int i = 0; i < SHORTCUTS; i++) {
-        if (!pressed[i] || was[i] || !possible)
+        if (!pressed[i] || was[i] || options.original)
+            continue;
+        if (i >= TEXTURES)
+            change_textures(i);
+        if (i >= TEXTURES || !possible)
             continue;
         uint32_t button = buttons[i] ? view_find(MEM32(engine_info.engine_object), buttons[i]) : 0;
         if (button)
             engine_click(button);
-        else if (!buttons[i] && saving_now())
-            wheel_say_saved();
+        else if (i == SAVE && saving_now())
+            notice_saved();
     }
     memcpy(was, pressed, sizeof was);
 }

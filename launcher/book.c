@@ -11,7 +11,13 @@
 #include "phrases.h"
 #include "preferences.h"
 #include "settings.h"
-#include "sharpening.h"
+#include "crash.h"
+#include "pack_maker.h"
+#include "reshade.h"
+#include "reshade_setup.h"
+#include "textures.h"
+#include "packs.h"
+#include "texture_key.h"
 #include "ui.h"
 
 #define TABS_LEFT 60.0f
@@ -67,11 +73,13 @@ static const binding_t bindings[] = {
     {SAY_MEDALS, "medals", "medals", NULL, NULL},
     {SAY_HELP, "help", "help", NULL, NULL},
     {SAY_QUICK_SAVE, "save", "save", NULL, NULL},
+    {SAY_PACK, "textures", "textures", NULL, NULL},
+    {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
 };
 
 static tab_t tab;
 static float top, waited;
-static int row_id, waiting, dragged;
+static int row_id, waiting, dragged, model;
 static bool released;
 static menu_action_t action;
 
@@ -143,6 +151,16 @@ static int choice(phrase_t name, const char *value)
     draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
     top += ROW;
     return step;
+}
+
+static bool act(phrase_t name, const char *value)
+{
+    int id = row_id++;
+    bool pressed = ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
+    name_row(id, phrase(name));
+    draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
+    top += ROW;
+    return pressed;
 }
 
 static bool toggle(phrase_t name, bool *flag, phrase_t on, phrase_t off)
@@ -231,24 +249,38 @@ static void draw_general(void)
         paragraph(phrase(SAY_LANGUAGE_LATER));
 }
 
-static void draw_sharper(void)
+static void open_inside(const char *folder, const char *name)
 {
-    char text[16];
-    int game = preferences.game;
-    bool busy = sharpening_game() >= 0, done = sharpening_done(game);
-    if (busy)
-        SDL_snprintf(text, sizeof text, "%d %%", (int)(sharpening_progress() * 100.0f));
-    else
-        SDL_strlcpy(text, phrase(!done ? SAY_MAKE : settings.sharp ? SAY_ON : SAY_OFF), sizeof text);
-    if (!choice(SAY_SHARPER_TEXTURES, text) || busy)
-        return;
-    if (!done) {
-        settings.sharp = true;
-        sharpening_start(game);
+    char path[700], url[720];
+    SDL_snprintf(path, sizeof path, "%s\\%s", folder, name);
+    SDL_CreateDirectory(path);
+    SDL_snprintf(url, sizeof url, "file:///%s", path);
+    if (!SDL_OpenURL(url))
+        log_line("%s does not open: %s", path, SDL_GetError());
+}
+
+static void draw_reshade(void)
+{
+    char text[64];
+    reshade_state_t state = reshade_setup_state();
+    if (state == RESHADE_THERE) {
+        SDL_strlcpy(text, phrase(settings.reshade ? SAY_ON : SAY_OFF), sizeof text);
+    } else if (state == RESHADE_LOADING) {
+        SDL_strlcpy(text, phrase(SAY_RESHADE_LOADING), sizeof text);
     } else {
-        settings.sharp = !settings.sharp;
+        SDL_snprintf(text, sizeof text, phrase(SAY_RESHADE_LOAD), RESHADE_MEGABYTES);
     }
-    controls_save();
+    if ((state == RESHADE_THERE ? choice(SAY_RESHADE, text) != 0 : act(SAY_RESHADE, text)) && state != RESHADE_LOADING) {
+        settings.reshade = state != RESHADE_THERE || !settings.reshade;
+        controls_save();
+        if (state != RESHADE_THERE)
+            reshade_setup_start();
+    }
+    if (state == RESHADE_FAILED)
+        paragraph(phrase(SAY_NO_NET));
+    paragraph(phrase(SAY_RESHADE_WHAT));
+    if (state == RESHADE_THERE && link(SAY_RESHADE_FOLDER))
+        open_inside(games_settings_folder(), RESHADE_FOLDER);
 }
 
 static void draw_picture_page(void)
@@ -272,9 +304,14 @@ static void draw_picture_page(void)
         settings.edges = (settings.edges + step + SETTING_EDGES) % SETTING_EDGES;
         controls_save();
     }
-    draw_sharper();
-    later(SAY_MORE_FRAMES);
-    paragraph(phrase(SAY_SHARPER_NOTE));
+    step = choice(SAY_FRAME_RATE, settings.rate == RATE_MONITOR ? phrase(SAY_LIKE_MONITOR) : settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate]);
+    if (step) {
+        settings.rate = (settings.rate + step + SETTING_RATES) % SETTING_RATES;
+        controls_save();
+    }
+    if (toggle(SAY_SHOW_RATE, &settings.show_rate, SAY_ON, SAY_OFF))
+        controls_save();
+    draw_reshade();
 }
 
 static void draw_sound(void)
@@ -418,6 +455,8 @@ static void draw_about(void)
     char text[64];
     if (link(SAY_SETTINGS_FOLDER))
         open_place(games_settings_folder());
+    if (link(SAY_CRASH_REPORTS))
+        open_inside(games_settings_folder(), CRASH_FOLDER);
     if (link(SAY_OPEN_LOG))
         open_place(options.log);
     for (size_t i = 0; i < SDL_arraysize(parts); i++)
@@ -426,15 +465,121 @@ static void draw_about(void)
     paragraph(text);
 }
 
-static void draw_mods(void)
+static void draw_pack_choice(const char *folder)
 {
-    paragraph(phrase(SAY_MODS_WHAT));
-    paragraph(phrase(SAY_MODS_WHEN));
+    static char names[PACKS][PACK_NAME];
+    int count = packs_find(folder, names), now = 0;
+    for (int i = 0; i < count; i++)
+        if (!SDL_strcasecmp(names[i], settings.pack))
+            now = i + 1;
+    int step = choice(SAY_PACK, now ? names[now - 1] : phrase(SAY_NO_PACK));
+    if (!step)
+        return;
+    now = (now + step + count + 1) % (count + 1);
+    SDL_strlcpy(settings.pack, now ? names[now - 1] : "", sizeof settings.pack);
+    controls_save();
+}
+
+static const char *time_left(int seconds)
+{
+    static char text[48];
+    if (seconds < 60)
+        return phrase(SAY_LESS_THAN_MINUTE);
+    SDL_snprintf(text, sizeof text, phrase(SAY_MINUTES), (seconds + 30) / 60);
+    return text;
+}
+
+static void draw_maker_step(const char *folder)
+{
+    static const phrase_t problems[] = {
+        [MAKER_NO_NET] = SAY_NO_NET, [MAKER_NO_CARD] = SAY_NO_CARD, [MAKER_WRONG_PICTURE] = SAY_WRONG_PICTURE, [MAKER_NO_SPACE] = SAY_NO_SPACE,
+        [MAKER_NOT_WRITTEN] = SAY_NOT_WRITTEN, [MAKER_NO_TEXTURES] = SAY_NO_TEXTURES, [MAKER_BROKE_OFF] = SAY_STOPPED_EARLY,
+    };
+    static int asked = -1, missing;
+    char text[96] = "";
+    maker_report_t report;
+    maker_state_t state = maker_state(&report);
+    bool rests = state == MAKER_IDLE || state >= MAKER_DONE, second = state == MAKER_READY || state == MAKER_WORKING;
+    if (rests && asked != model)
+        missing = maker_megabytes_missing(asked = model);
+    if (rests && missing)
+        SDL_snprintf(text, sizeof text, phrase(SAY_LOADS), missing);
+    else if (state == MAKER_LOADING)
+        SDL_snprintf(text, sizeof text, phrase(SAY_LOADING), SDL_min(report.done, report.all), report.all);
+    else if (state == MAKER_TESTING)
+        SDL_strlcpy(text, phrase(SAY_TESTING), sizeof text);
+    else if (state == MAKER_READY)
+        SDL_snprintf(text, sizeof text, phrase(SAY_AHEAD), report.all);
+    else if (state == MAKER_WORKING)
+        SDL_snprintf(text, sizeof text, phrase(SAY_WORKING), report.done, report.all);
+    bool pressed = act(second ? SAY_START : SAY_TEST, text);
+    if (pressed && rests) {
+        maker_test(model, folder);
+        asked = -1;
+    } else if (pressed && state == MAKER_READY) {
+        SDL_strlcpy(settings.pack, maker_models[model].name, sizeof settings.pack);
+        controls_save();
+        maker_start();
+    }
+    if (maker_is_busy() && link(SAY_CANCEL_WORK))
+        maker_stop();
+    if (state == MAKER_WORKING && report.done) {
+        SDL_snprintf(text, sizeof text, phrase(SAY_LEFT_TIME), time_left(report.seconds));
+        paragraph(text);
+    } else if (state >= MAKER_DONE) {
+        paragraph(phrase(state == MAKER_DONE ? SAY_PACK_READY : state == MAKER_STOPPED ? SAY_CANCELLED : problems[report.problem]));
+    }
+}
+
+static void draw_model(void)
+{
+    static const phrase_t about[MAKER_MODELS] = {SAY_ABOUT_ULTRASHARP, SAY_ABOUT_REMACRI, SAY_ABOUT_NOMOS, SAY_ABOUT_REALESRGAN};
+    char text[256], from[128];
+    int step = choice(SAY_MODEL, maker_models[model].name);
+    if (step && !maker_is_busy()) {
+        model = (model + step + MAKER_MODELS) % MAKER_MODELS;
+        maker_forget();
+    }
+    const maker_model_t *chosen = &maker_models[model];
+    SDL_snprintf(from, sizeof from, phrase(SAY_MODEL_FROM), chosen->name, chosen->author, chosen->licence);
+    SDL_snprintf(text, sizeof text, "%s %s %s", phrase(about[model]), from, chosen->for_everything ? "" : phrase(SAY_NOT_SOLD));
+    paragraph(text);
+    top += 8.0f;
+}
+
+static void draw_textures(void)
+{
+    const game_t *game = &games[preferences.game];
+    char text[64];
+    int whole, done;
+    if (game->state == GAME_MISSING) {
+        paragraph(phrase(SAY_NEEDS_DISC));
+        return;
+    }
+    draw_pack_choice(game->folder);
+    paragraph(phrase(SAY_PACK_WHAT));
+    top += 14.0f;
+    draw_model();
+    draw_maker_step(game->folder);
+    top += 20.0f;
+    if (link(SAY_OPEN_PACKS)) {
+        SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
+        open_inside(game->folder, text);
+    }
+    done = textures_saved(&whole);
+    if (!whole && link(SAY_SAVE_TEXTURES)) {
+        textures_save_all(game->folder);
+        open_inside(game->folder, TEXTURES_FOLDER);
+    } else if (whole) {
+        SDL_snprintf(text, sizeof text, phrase(SAY_SAVING), done, whole);
+        act(SAY_SAVE_TEXTURES, text);
+    }
+    paragraph(phrase(SAY_OWN_PACKS));
 }
 
 static void draw_tabs(void)
 {
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_MODS, SAY_EXTRAS, SAY_ABOUT};
+    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_TEXTURES, SAY_EXTRAS, SAY_ABOUT};
     const float text_left = TABS_LEFT + 42.0f, size = 26.0f, leave = TABS_TOP + TAB_STEP * TABS + 62.0f;
     draw_text(FONT_TITLE, TITLE_SIZE, TABS_LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(SAY_SETTINGS));
     ui_list(LIST_TABS, (SDL_FRect){0, 0, LEFT - 40.0f, STAGE_HEIGHT}, false);
@@ -455,8 +600,8 @@ static void draw_tabs(void)
 
 menu_action_t book_draw(float seconds)
 {
-    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_sound, draw_controls, draw_mods, draw_extras, draw_about};
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_MODS, SAY_EXTRAS, SAY_ABOUT};
+    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_sound, draw_controls, draw_textures, draw_extras, draw_about};
+    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_TEXTURES, SAY_EXTRAS, SAY_ABOUT};
     const SDL_FRect view = {LEFT - 20.0f, VIEW_TOP, WIDTH + 48.0f, VIEW_HEIGHT};
     float part;
     action = MENU_NOTHING;

@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "controls.h"
+#include "crash.h"
 #include "crash_report.h"
 #include "engine_info.h"
 #include "hash.h"
@@ -16,6 +17,7 @@
 #include "test_run.h"
 
 #define GUEST_STACK (64u << 20)
+#define CRASH_STACK (128u << 10)
 
 static int (*find_exception_frame)(uint32_t address);
 
@@ -31,19 +33,12 @@ static int stop_at_unknown_address(uint32_t address)
         return 1;
     if (address == RECOMP_RETADDR)
         return 0;
+    char what[96];
+    snprintf(what, sizeof what, "There is no function at 0x%08X, called from sub_%08X.", address, g_cur_func);
+    crash_report(what, NULL);
     recomp_report_state("call of an unknown address");
     log_fatal("no function at 0x%08X, called from sub_%08X. If it is one, add it to extra_entries of engine %s",
               address, g_cur_func, engine_info.engine);
-}
-
-static LONG WINAPI report_crash(EXCEPTION_POINTERS *exception)
-{
-    const EXCEPTION_RECORD *record = exception->ExceptionRecord;
-    log_line("crash %08lX at %p, address %08lX, in sub_%08X", record->ExceptionCode, record->ExceptionAddress,
-             record->NumberParameters > 1 ? (DWORD)record->ExceptionInformation[1] : 0, g_cur_func);
-    recomp_report_state("crash");
-    TerminateProcess(GetCurrentProcess(), 3);
-    return EXCEPTION_EXECUTE_HANDLER;
 }
 
 static int fail(const char *format, ...)
@@ -116,7 +111,9 @@ int main(int argc, char **argv)
     native32_guest_seh = 1;
     find_exception_frame = recomp_eh_jump_hook;
     recomp_eh_jump_hook = stop_at_unknown_address;
-    SetUnhandledExceptionFilter(report_crash);
+    ULONG spare = CRASH_STACK;
+    SetThreadStackGuarantee(&spare);
+    SetUnhandledExceptionFilter(crash_filter);
     imports_install();
     if (!native32_map(options.exe, engine_info.image_base))
         return fail("Cannot load %s", options.exe);

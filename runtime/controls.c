@@ -60,6 +60,7 @@ static function_t functions[FUNCTIONS] = {
     {"rider", 0, "R", "", {0}, {0}},              {"horse", 0, "H", "", {0}, {0}},
     {"quests", 0, "J", "", {0}, {0}},             {"medals", 0, "K", "", {0}, {0}},
     {"help", 0, "F1", "", {0}, {0}},              {"save", 0, "F5", "", {0}, {0}},
+    {"textures", 0, "F6", "", {0}, {0}},          {"reload_textures", 0, "F8", "", {0}, {0}},
 };
 
 static bool has_button(int function)
@@ -157,17 +158,28 @@ static bool bind(function_t *function, bool controller, const char *list)
     return ok;
 }
 
-static bool settings_path(char *path, size_t size)
+bool controls_folder(char *folder, size_t size)
 {
     if (options.user[0]) {
-        SDL_snprintf(path, size, "%s\\controls.ini", options.user);
+        SDL_strlcpy(folder, options.user, size);
         return true;
     }
-    char *folder = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
-    if (!folder)
+    char *own = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
+    if (!own)
         return false;
-    SDL_snprintf(path, size, "%scontrols.ini", folder);
-    SDL_free(folder);
+    SDL_strlcpy(folder, own, size);
+    SDL_free(own);
+    size_t length = strlen(folder);
+    if (length && folder[length - 1] == '\\')
+        folder[length - 1] = 0;
+    return true;
+}
+
+static bool settings_path(char *path, size_t size)
+{
+    if (!controls_folder(path, size))
+        return false;
+    SDL_strlcat(path, "\\controls.ini", size);
     return true;
 }
 
@@ -457,7 +469,8 @@ static const struct {
     {"bag", FIRST_SHORTCUT, ON_FOOT | ON_HORSE},        {"rider", FIRST_SHORTCUT + 1, ON_FOOT | ON_HORSE},
     {"horse", FIRST_SHORTCUT + 2, ON_FOOT | ON_HORSE},  {"quests", FIRST_SHORTCUT + 3, ON_FOOT | ON_HORSE},
     {"medals", FIRST_SHORTCUT + 4, ON_FOOT | ON_HORSE}, {"help", FIRST_SHORTCUT + 5, ON_FOOT | ON_HORSE},
-    {"save", FIRST_SHORTCUT + 6, ON_FOOT | ON_HORSE},
+    {"save", FIRST_SHORTCUT + 6, ON_FOOT | ON_HORSE},   {"textures", FIRST_SHORTCUT + 7, EVERYWHERE},
+    {"reload_textures", FIRST_SHORTCUT + 8, EVERYWHERE},
 };
 
 static int find_changeable(const char *name)
