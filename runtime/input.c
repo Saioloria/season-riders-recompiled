@@ -9,6 +9,7 @@
 #include "display.h"
 #include "engine.h"
 #include "game_fixes.h"
+#include "figure.h"
 #include "focus.h"
 #include "font_pictures.h"
 #include "gamepad.h"
@@ -75,6 +76,7 @@ void input_read(DWORD size, void *data)
     menu_extras_update(controls.in_world);
     saving_update(controls.in_world);
     start_update(controls.in_world);
+    figure_update();
     focus_menu_key(controls.menu, controls.in_world);
     wheel_update(&controls.wheel, controls.in_world);
     shortcuts_update(controls.shortcuts, controls.in_world);

@@ -265,7 +265,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |
 | `choose NAME` | moves the choice of the controller to an entry with this name |
 | `mount` | sits the rider on the horse |
-| `tree` | lists all visible windows and what is below the pointer |
+| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |

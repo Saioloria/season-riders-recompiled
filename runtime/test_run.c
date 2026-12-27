@@ -124,6 +124,8 @@ static void button(bool down, bool right)
     UINT message = right ? (down ? WM_RBUTTONDOWN : WM_RBUTTONUP) : (down ? WM_LBUTTONDOWN : WM_LBUTTONUP);
     WPARAM key = right ? MK_RBUTTON : MK_LBUTTON;
     held = down ? held | key : held & ~key;
+    if (right)
+        pointer_test_right(down);
     window_test_mouse(message, held);
     wait_frames(3);
 }
@@ -174,7 +176,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "script")) {
         engine_queue(REQUEST_SCRIPT, step->text);
     } else if (!strcmp(command, "tree")) {
-        engine_queue(REQUEST_TREE, "");
+        engine_queue(REQUEST_TREE, step->text);
     } else if (!strcmp(command, "crash")) {
         *(volatile int *)guest_pointer(0x10) = value;
     } else if (!strcmp(command, "slow")) {

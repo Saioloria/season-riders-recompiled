@@ -329,7 +329,7 @@ void engine_run_queue(void)
         return;
     }
     if (queued_request == REQUEST_TREE) {
-        view_log_tree();
+        view_log_tree(queued);
         return;
     }
     bool done = queued_request == REQUEST_MOUNT ? mount() : engine_event(queued, EVENT_BUTTON_CLICK);

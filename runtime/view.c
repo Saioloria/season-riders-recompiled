@@ -4,6 +4,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "engine.h"
 #include "engine_info.h"
 #include "guest.h"
 #include "log.h"
@@ -505,8 +506,21 @@ static void log_hovered(void)
     log_path("carried", engine_info.carried ? MEM32(engine_info.carried) : 0);
 }
 
-void view_log_tree(void)
+static void log_objects(uint32_t object, int depth)
 {
+    if (!object || depth > 24)
+        return;
+    log_line("tree: %*s%s, class %02X at %08X", depth * 2, "", view_name(object), view_class(object), object);
+    for (uint32_t i = 0; i < view_child_count(object); i++)
+        log_objects(view_child(object, i), depth + 1);
+}
+
+void view_log_tree(const char *path)
+{
+    if (*path) {
+        log_objects(engine_find(path), 0);
+        return;
+    }
     log_hovered();
     log_tree(MEM32(engine_info.engine_object), 0);
 }

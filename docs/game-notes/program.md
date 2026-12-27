@@ -195,6 +195,7 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | 0 and 1, 2 and 3 | walking sideways and forward, turning the camera sideways and up |
 | `0x80`, `0x81` | left and right mouse button |
 | `0x00480FA0` | reads the keys on foot. `+0xAC` and `+0xB0` hold the direction: 0.5 walks, more than 0.8 runs |
+| `+0xC0` of the player | the direction, as an angle. The body follows it in every frame, so the script command `SetRotationY` has no effect. The same in all three builds (`0x00480B08`, `0x00481033`, `0x00481023`). It is stored in a new saved game |
 | `+0xC8` of the player | time spent walking. After 0.8 seconds the check at `0x00484577` runs instead |
 | `+0x3E8` of the player | 1 while the camera swings behind the player (`0x00484138`) and A and D steer. 0 walks as seen from the camera |
 | `+0x114`, `+0x124` of the player | 1 while standing still, when the camera does not swing by itself; the camera |

@@ -53,6 +53,6 @@ float view_menu_shift(void);
 void view_place_if_needed(uint32_t part, float x, float y, float width, float height);
 void view_arrange(uint32_t object, float width, float height);
 void view_fit_windows(uint32_t object, float width, float height);
-void view_log_tree(void);
+void view_log_tree(const char *path);
 
 #endif

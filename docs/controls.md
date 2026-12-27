@@ -164,6 +164,9 @@ the settings and does not reach ReShade.
 | Walking | turns into running after 0.8 seconds | stays a walk, sprinting has its own key |
 | Camera on foot | swings behind the rider with every step | stays where the player turned it, and the rider walks as seen from it |
 | Camera on the horse | swings back at once after turning it | waits a second first, or four, or until a key asks for it |
+| Rider in a new game | stands still | turns with the mouse while the right button is held |
+
+The rider of a new game turns back while the page fades out, so the game still begins with the view it always had (`runtime/figure.c`).
 
 The original finds people and things with a narrow feeler in front of the rider. With a controller everything within one
 and a half metres counts too, because turning exactly is harder than with a mouse.

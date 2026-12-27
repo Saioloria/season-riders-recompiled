@@ -21,7 +21,7 @@ static DWORD camera_asked;
 static POINT aim;
 static bool aiming;
 static unsigned warps, background_warps;
-static volatile LONG test_x, test_y, test_focused = 1, test_trembles;
+static volatile LONG test_x, test_y, test_focused = 1, test_trembles, test_right;
 
 void pointer_use_window(HWND window)
 {
@@ -97,6 +97,11 @@ void pointer_check_buttons(void)
             mouse_press(buttons[i], false);
         down[i] = now;
     }
+}
+
+bool pointer_right_button(void)
+{
+    return options.seconds ? test_right != 0 : (mouse_buttons() & SDL_BUTTON_RMASK) != 0;
 }
 
 static POINT game_base(void)
@@ -182,6 +187,11 @@ BOOL WINAPI pointer_set(int x, int y)
     if (x == base.x && y == base.y)
         asked_alone = false;
     return TRUE;
+}
+
+void pointer_test_right(bool down)
+{
+    InterlockedExchange(&test_right, down);
 }
 
 void pointer_test_place(int x, int y)
