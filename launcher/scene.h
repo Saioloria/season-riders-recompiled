@@ -5,9 +5,9 @@
 #include <stdbool.h>
 
 bool scene_start(void);
-void scene_preview(const float *parts);
 void scene_update(float seconds, bool settings, bool calm);
 void scene_draw(int width, int height, SDL_FRect area);
+void scene_draw_torn(int width, int height, SDL_FRect area);
 void scene_draw_front(void);
 void scene_leave(void);
 void scene_come_back(void);

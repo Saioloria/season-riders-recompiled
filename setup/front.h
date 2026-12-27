@@ -5,7 +5,7 @@
 
 #include "install.h"
 
-typedef enum { LOOK_WINDOWS, LOOK_MACOS, LOOK_LINUX, LOOKS } look_t;
+typedef enum { LOOK_WINDOWS, LOOK_MACOS, LOOKS } look_t;
 
 typedef struct {
     look_t look;

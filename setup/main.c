@@ -21,11 +21,11 @@
 #include "ui.h"
 #include "window.h"
 
-#define SMALLEST 960
-#define LARGEST 1600
+#define SMALLEST 720
+#define LARGEST 1200
 #define FRAME_NS (1000000000 / 60)
 #define FILM_STEP (1.0f / 60.0f)
-#define BAR_HEIGHT 44.0f
+#define BAR_HEIGHT 60.0f
 
 static SDL_Window *window;
 static setup_t setup;
@@ -34,7 +34,7 @@ static target_t picture_target;
 
 static bool take_look(const char *name)
 {
-    static const char *const names[LOOKS] = {"windows", "macos", "linux"};
+    static const char *const names[LOOKS] = {"windows", "macos"};
     for (int i = 0; i < LOOKS; i++) {
         if (strcmp(name, names[i]))
             continue;
@@ -68,7 +68,7 @@ static bool take_options(int argc, char **argv)
             options.seconds = strtoul(argv[++i], NULL, 10);
         } else {
             fprintf(stderr, "unknown option or missing value: %s\n"
-                            "usage: season-riders-setup [--remove] [--look windows|macos|linux] [--package FILE] [--log FILE]\n"
+                            "usage: season-riders-setup [--remove] [--look windows|macos] [--package FILE] [--log FILE]\n"
                             "       [--seconds N --user FOLDER [--script FILE] [--shots FOLDER]]\n", argv[i]);
             return false;
         }
@@ -147,11 +147,9 @@ static void draw(int width, int height, SDL_FRect area, float seconds, bool calm
 {
     gl_window = path && gl_target(&picture_target, width, height) ? picture_target.buffer : 0;
     front_update(&setup, seconds, calm);
-    scene_update(seconds, false, calm);
-    scene_draw(width, height, area);
+    scene_draw_torn(width, height, area);
     draw_begin(width, height, area);
     ui_begin(seconds, calm);
-    scene_draw_front();
     front_draw(&setup);
     ui_end();
     draw_end();

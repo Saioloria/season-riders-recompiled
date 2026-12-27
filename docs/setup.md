@@ -1,14 +1,9 @@
 # Setup
 
-The window that installs the launcher. It looks like the launcher: the four seasons sleep and paint themselves in the colours of day,
-one after the other, while the files are written. There is no release yet, so this is only built by hand.
+The window that installs the launcher on Windows. It takes a few things from the launcher's settings: the black side with the torn edge, the rows with
+their arrows, the icons and the font. On the black side stands the horseshoe. It fills with silver from below while the files are written.
 
-```powershell
-python tools\package.py           # build/package/season-riders-setup.exe
-```
-
-`tools/package.py` puts a ZIP behind the program. It holds the launcher, its pictures and fonts, the library of DXVK, and the licences. Programs with
-translated code never go in, `tests/test_setup.py` checks that.
+`tools/package.py` puts a ZIP behind the program, see [packages](packages.md).
 
 ## What it does
 
@@ -26,13 +21,12 @@ translated code never go in, `tests/test_setup.py` checks that.
 - `installed.txt` in the folder lists the files. Removing deletes exactly these, so what the player put there stays.
 - Windows lists it under the installed apps. The way out from there is the setup program itself, which lies in the folder without its ZIP.
 
-The installed launcher shows everything, but reading a disc still needs the project folder. That changes with M7.
+Games that were read lie in `%LOCALAPPDATA%\Season Riders Recompiled` and stay when the launcher is removed, with saves and settings.
 
 ## macOS and Linux
 
-`--look macos` and `--look linux` show the window as it is meant for these systems: on macOS the horseshoe is dragged into the folder with
-the applications, on Linux it is an entry with the other programs. There is no program for them yet, so nothing is installed, and the
-window says so at the end.
+`--look macos` shows how it is meant for a Mac: the horseshoe is dragged from the black side into the folder with the applications. There is no
+program for macOS yet, so nothing is installed, and the window says so at the end. Linux gets an AppImage, which needs no setup.
 
 ## How it is built
 
