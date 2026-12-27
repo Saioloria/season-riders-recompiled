@@ -127,18 +127,21 @@ jobs:
           SEASON_RIDERS_HIDDEN: 1
         run: |
           mkdir -p build/look/user
-          printf '4 shot start\n4.2 key Down\n4.4 key Down\n4.6 key Down\n4.8 key Return\n6.5 shot settings\n7 source %s\n' "$PWD/README.md" > build/look/script.txt
+          printf '4 shot start\n4.2 key Down\n4.4 key Down\n4.6 key Down\n4.8 key Return\n6.5 shot settings\n' > build/look/script.txt
           start=(--seconds 10 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt)
           if [[ $RUNNER_OS == Linux ]]; then
+            echo "7 source $PWD/README.md" >> build/look/script.txt
             APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1280x800x24" build/package/*.AppImage "${start[@]}"
           else
             printf 'display = 1\ngame_window = 1\n' > build/look/user/launcher.ini
             start[1]=90
+            echo "0 source $PWD/README.md" > build/look/script.txt
             "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" "${start[@]}"
           fi
           cat build/look/log.txt
-          grep "reading a disc failed" build/look/log.txt
+          grep "\] reading $PWD/README.md" build/look/log.txt
           if grep "reading a disc failed: tools" build/look/log.txt; then exit 1; fi
+          if [[ $RUNNER_OS == Linux ]]; then grep "reading a disc failed: nothing" build/look/log.txt; fi
       - uses: actions/upload-artifact@v7
         if: always() && runner.os != 'Windows'
         with:

@@ -14,6 +14,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -23,6 +24,7 @@ import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER, RECOMP, GAME, NAME = "season-riders-launcher", "season-riders-recomp", "season-riders-game", "Season Riders Recompiled"
+PAUSES = (5, 15, 30)
 COMPILER = Path("clang") / "bin" / "llvm"
 IDENTIFIER = "io.github.saioloria.season-riders-recompiled"
 TOOL = "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage"
@@ -39,6 +41,16 @@ Terminal=false
 
 def run(*command, **more):
     subprocess.run([str(part) for part in command], check=True, **more)
+
+
+def run_patiently(*command):
+    for wait in PAUSES:
+        try:
+            return run(*command)
+        except subprocess.CalledProcessError as problem:
+            print(f"{command[0]} failed with {problem.returncode}, once more in {wait} seconds", flush=True)
+            time.sleep(wait)
+    return run(*command)
 
 
 def put(source, target, program=False):
@@ -127,7 +139,7 @@ def make_disk_image(build, work, output, name, version):
     run("codesign", "--verify", "--strict", app)
     (work / "image" / "Applications").symlink_to("/Applications")
     target = output / f"{name}-macos-{platform.machine()}.dmg"
-    run("hdiutil", "create", "-quiet", "-volname", NAME, "-srcfolder", work / "image", "-ov", "-format", "UDZO", target)
+    run_patiently("hdiutil", "create", "-volname", NAME, "-srcfolder", work / "image", "-ov", "-format", "UDZO", target)
     return target
 
 
