@@ -6,8 +6,8 @@
 
 #include "log.h"
 
-#define LAYERS 18
-#define CHANNELS 64
+#define LAYERS SHARPEN_LAYERS
+#define CHANNELS SHARPEN_CHANNELS
 #define COLORS 3
 #define NEAR 9
 #define BLOCK 16
@@ -19,11 +19,7 @@
 #define MOST_WORKERS 8
 #define ALIGNMENT 32
 
-typedef struct {
-    int inputs, outputs;
-    float *weights;
-    float bias[CHANNELS], slope[CHANNELS];
-} layer_t;
+typedef sharpen_layer_t layer_t;
 
 typedef void (*row_t)(const layer_t *layer, int block, const float *const rows[3], int width, float *line);
 
@@ -72,6 +68,16 @@ static bool read_layer(layer_t *layer, int number, const Uint8 **at, size_t *lef
     *at += size;
     *left -= size;
     return true;
+}
+
+const sharpen_layer_t *sharpen_layer(int number)
+{
+    return &layers[number];
+}
+
+float sharpen_weight(const sharpen_layer_t *layer, int output, int near, int input)
+{
+    return layer->weights[((output / BLOCK * NEAR + near) * layer->inputs + input) * BLOCK + output % BLOCK];
 }
 
 static void row_everywhere(const layer_t *layer, int block, const float *const rows[3], int width, float *line)

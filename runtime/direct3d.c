@@ -8,11 +8,13 @@
 #include <string.h>
 
 #include "engine_info.h"
+#include "graphics.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
 #include "settings.h"
 #include "shadow.h"
+#include "sharp.h"
 #include "prompts.h"
 #include "vtable.h"
 
@@ -49,6 +51,7 @@ static HRESULT(WINAPI *real_begin_block)(IDirect3DDevice9 *);
 static HRESULT(WINAPI *real_reset)(IDirect3DDevice9 *, D3DPRESENT_PARAMETERS *);
 static HRESULT(WINAPI *real_set_sampler)(IDirect3DDevice9 *, DWORD, D3DSAMPLERSTATETYPE, DWORD);
 static HRESULT(WINAPI *real_set_target)(IDirect3DDevice9 *, DWORD, IDirect3DSurface9 *);
+static HRESULT(WINAPI *real_set_texture)(IDirect3DDevice9 *, DWORD, IDirect3DBaseTexture9 *);
 static IDirect3DSurface9 *own_depth, *kept_depth;
 static D3DMULTISAMPLE_TYPE samples;
 static DWORD sharpest;
@@ -182,9 +185,12 @@ static HRESULT check(const char *what, HRESULT result, D3DPOOL pool, DWORD usage
 static HRESULT WINAPI create_texture(IDirect3DDevice9 *device, UINT width, UINT height, UINT levels, DWORD usage,
                                      D3DFORMAT format, D3DPOOL pool, IDirect3DTexture9 **texture, HANDLE *shared)
 {
+    bool picture = pool == D3DPOOL_MANAGED;
     replace_managed(&usage, &pool);
-    return check("texture", real_create_texture(device, width, height, levels, usage, format, pool, texture, shared),
-                 pool, usage);
+    HRESULT result = check("texture", real_create_texture(device, width, height, levels, usage, format, pool, texture, shared), pool, usage);
+    if (picture && SUCCEEDED(result))
+        sharp_watch(device, real_create_texture, *texture, width, height, format);
+    return result;
 }
 
 static HRESULT WINAPI create_vertices(IDirect3DDevice9 *device, UINT length, DWORD usage, DWORD format, D3DPOOL pool,
@@ -257,6 +263,11 @@ static void use_own_depth(IDirect3DDevice9 *device, const D3DSURFACE_DESC *targe
     IDirect3DDevice9_SetDepthStencilSurface(device, own_depth);
 }
 
+static HRESULT WINAPI set_texture(IDirect3DDevice9 *device, DWORD stage, IDirect3DBaseTexture9 *texture)
+{
+    return real_set_texture(device, stage, sharp_instead_of(texture));
+}
+
 static HRESULT WINAPI set_target(IDirect3DDevice9 *device, DWORD index, IDirect3DSurface9 *surface)
 {
     D3DSURFACE_DESC description = {0};
@@ -276,7 +287,7 @@ static HRESULT WINAPI set_target(IDirect3DDevice9 *device, DWORD index, IDirect3
 static void smooth_edges(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, D3DPRESENT_PARAMETERS *parameters)
 {
     static const D3DMULTISAMPLE_TYPE steps[] = {D3DMULTISAMPLE_NONE, D3DMULTISAMPLE_2_SAMPLES, D3DMULTISAMPLE_4_SAMPLES, D3DMULTISAMPLE_8_SAMPLES};
-    int step = options.original ? 0 : settings.edges;
+    int step = options.original ? 0 : settings.edges == EDGES_AUTOMATIC ? graphics_edges() : settings.edges;
     while (step > 0 && (FAILED(IDirect3D9_CheckDeviceMultiSampleType(direct3d, adapter, type, D3DFMT_X8R8G8B8, TRUE, steps[step], NULL)) ||
                         FAILED(IDirect3D9_CheckDeviceMultiSampleType(direct3d, adapter, type, D3DFMT_D24S8, TRUE, steps[step], NULL))))
         step--;
@@ -322,6 +333,7 @@ static const hook_t hooks[] = {
      (void **)&real_create_indices},
     {offsetof(IDirect3DDevice9Vtbl, Reset), (void *)(ULONG_PTR)reset, (void **)&real_reset},
     {offsetof(IDirect3DDevice9Vtbl, SetSamplerState), (void *)(ULONG_PTR)set_sampler, (void **)&real_set_sampler},
+    {offsetof(IDirect3DDevice9Vtbl, SetTexture), (void *)(ULONG_PTR)set_texture, (void **)&real_set_texture},
     {offsetof(IDirect3DDevice9Vtbl, SetRenderTarget), (void *)(ULONG_PTR)set_target, (void **)&real_set_target},
     {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
 };

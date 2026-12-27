@@ -5,12 +5,12 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .edges = 2, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .sharp = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
 
 const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
 
-const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x"};
+const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x", "automatic"};
 
 typedef struct {
     const char *name;
@@ -31,6 +31,8 @@ static const entry_t entries[] = {
     {"buttons", NULL, &settings.look, NULL, NULL, settings_looks, LOOKS},
     {"language", NULL, &settings.language, NULL, NULL, settings_languages, SETTING_LANGUAGES},
     {"autosave", &settings.autosave, NULL, "on", "off"},
+    {"sharp_textures", &settings.sharp, NULL, "on", "off"},
+    {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},

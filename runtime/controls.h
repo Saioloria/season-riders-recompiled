@@ -13,7 +13,9 @@
 #define FIRST_MOUSE_KEY 3
 #define LAST_MOUSE_KEY 5
 
-typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT, CONTROL_WINDOWS, CONTROL_MENU } control_t;
+typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT, CONTROL_WINDOWS, CONTROL_MENU, CONTROL_WHEEL } control_t;
+
+#define SHORTCUTS 7
 
 typedef struct {
     uint8_t keys[256];
@@ -23,6 +25,7 @@ typedef struct {
     navigation_t navigation;
     page_buttons_t pages;
     wheel_input_t wheel;
+    bool shortcuts[SHORTCUTS];
 } controls_state_t;
 
 void controls_load(void);

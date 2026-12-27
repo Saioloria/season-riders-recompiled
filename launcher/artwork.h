@@ -4,6 +4,7 @@
 #include "games.h"
 #include "gl.h"
 
+#define ARTWORK_NETWORK "realesr-animevideov3-x4.ncnn"
 #define MEDALS 12
 
 typedef struct {

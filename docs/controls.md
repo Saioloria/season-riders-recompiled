@@ -10,7 +10,7 @@ plugged in while the game runs.
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | right button: B, Circle or A |
 | Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
 | Turn the camera | `camera` | right mouse button and mouse | right stick |
-| Camera behind the rider or the horse | `behind` | | press the right stick |
+| Camera behind the rider or the horse | `behind` | C | press the right stick |
 | Menu, and back to the game | `menu` | Escape | Start, Options or + |
 | Fullscreen or window | | Alt and Enter | |
 | Choose in menus | | mouse | directional pad or left stick |
@@ -19,6 +19,8 @@ plugged in while the game runs.
 | Map | `map` | M | View, Create or - |
 | Windows: rider, horse, quests, medals, help | `windows` | | top button: Y, Triangle or X |
 | Wheel menu | `wheel` | | hold the left shoulder button |
+| Bag, rider, horse, quests, medals, help | `bag`, `rider`, `horse`, `quests`, `medals`, `help` | I, R, H, J, K, F1 | |
+| Quick save | `save` | F5 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -104,7 +106,8 @@ The first start asks whether to play with modern or original controls. What that
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
 | Picture | Fullscreen | on or off, the same as Alt and Enter |
-| | Smooth edges | off, 2x, 4x or 8x, as far as the graphics card can. 4x is the standard |
+| | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can. Automatic is the standard: 4x with at least 1.8 GB of memory of its own, otherwise 2x |
+| | Sharper textures | on or off, once the launcher has made them |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
@@ -155,7 +158,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   the next start), `camera_speed`, `invert_camera`,
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `smooth_edges`
-  (`off`, `2x`, `4x` or `8x`), `music` and `effects`.
+  (`automatic`, `off`, `2x`, `4x` or `8x`), `sharp_textures`, `music` and `effects`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

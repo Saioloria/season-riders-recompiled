@@ -62,6 +62,8 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Horse", "Pferd", "Häst", "Hest", "Hevonen", "Kůň", "Ló"},
     {"Help", "Hilfe", "Hjälp", "Hjelp", "Ohje", "Nápověda", "Súgó"},
     {"Smooth edges", "Kantenglättung", "Mjuka kanter", "Myke kanter", "Reunojen pehmennys", "Vyhlazení hran", "Élsimítás"},
+    {"Sharper textures", "Schärfere Texturen", "Skarpare texturer", "Skarpere teksturer", "Terävämmät tekstuurit", "Ostřejší textury", "Élesebb textúrák"},
+    {"Hold for the wheel menu", "Halten für das Radmenü", "Håll in för hjulmenyn", "Hold inne for hjulmenyen", "Pidä pohjassa: pyörävalikko", "Podrž pro kruhové menu", "Tartsd nyomva a körmenühöz"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

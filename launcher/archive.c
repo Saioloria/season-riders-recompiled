@@ -94,20 +94,29 @@ static SDL_Surface *decode(const char *data, size_t size)
     return picture;
 }
 
-SDL_Surface *archive_picture(const archive_t *archive, int number)
+void *archive_read(const archive_t *archive, int number, size_t *size)
 {
     if (number < 0 || number >= archive->count)
         return NULL;
     const char *entry = archive->table + (size_t)number * ENTRY;
-    Uint32 start = number_at(entry), size = number_at(entry + 4);
-    if (size < DDS_SIZE || (Sint64)start + size > archive->size)
+    Uint32 start = number_at(entry);
+    *size = number_at(entry + 4);
+    if (*size < DDS_SIZE || (Sint64)start + (Sint64)*size > archive->size)
         return NULL;
-    char *data = SDL_malloc(size);
-    SDL_Surface *picture = NULL;
-    if (data && SDL_SeekIO(archive->file, start, SDL_IO_SEEK_SET) == start && SDL_ReadIO(archive->file, data, size) == size)
-        picture = decode(data, size);
+    char *data = SDL_malloc(*size);
+    if (data && SDL_SeekIO(archive->file, start, SDL_IO_SEEK_SET) == start && SDL_ReadIO(archive->file, data, *size) == *size)
+        return data;
     SDL_free(data);
-    if (!picture)
+    return NULL;
+}
+
+SDL_Surface *archive_picture(const archive_t *archive, int number)
+{
+    size_t size;
+    char *data = archive_read(archive, number, &size);
+    SDL_Surface *picture = data ? decode(data, size) : NULL;
+    SDL_free(data);
+    if (!picture && number >= 0 && number < archive->count)
         log_line("the launcher cannot read %s", archive_name(archive, number));
     return picture;
 }

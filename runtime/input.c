@@ -21,6 +21,7 @@
 #include "pointer.h"
 #include "saving.h"
 #include "settings_menu.h"
+#include "shortcuts.h"
 #include "start.h"
 #include "vtable.h"
 
@@ -90,6 +91,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     start_update(controls.in_world);
     focus_menu_key(controls.menu, controls.in_world);
     wheel_update(&controls.wheel, controls.in_world);
+    shortcuts_update(controls.shortcuts, controls.in_world);
     pages_update(&controls.pages, controls.in_world);
     bool chosen = focus_update(&controls.navigation, controls.in_world);
     wheel_show();

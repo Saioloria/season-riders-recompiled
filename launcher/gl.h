@@ -7,6 +7,12 @@
 
 #define GL_FUNCTIONS(X)                                                                                                \
     X(PFNGLACTIVETEXTUREPROC, ActiveTexture)                                                                           \
+    X(PFNGLBINDBUFFERBASEPROC, BindBufferBase)                                                                         \
+    X(PFNGLDRAWBUFFERSPROC, DrawBuffers)                                                                               \
+    X(PFNGLFRAMEBUFFERTEXTURELAYERPROC, FramebufferTextureLayer)                                                       \
+    X(PFNGLGETUNIFORMBLOCKINDEXPROC, GetUniformBlockIndex)                                                             \
+    X(PFNGLTEXIMAGE3DPROC, TexImage3D)                                                                                 \
+    X(PFNGLUNIFORMBLOCKBINDINGPROC, UniformBlockBinding)                                                               \
     X(PFNGLATTACHSHADERPROC, AttachShader)                                                                             \
     X(PFNGLBINDBUFFERPROC, BindBuffer)                                                                                 \
     X(PFNGLBINDFRAMEBUFFERPROC, BindFramebuffer)                                                                       \

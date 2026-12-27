@@ -15,6 +15,7 @@ bool archive_open(archive_t *archive, const char *path);
 void archive_close(archive_t *archive);
 const char *archive_name(const archive_t *archive, int number);
 int archive_find(const archive_t *archive, const char *name);
+void *archive_read(const archive_t *archive, int number, size_t *size);
 SDL_Surface *archive_picture(const archive_t *archive, int number);
 
 #endif

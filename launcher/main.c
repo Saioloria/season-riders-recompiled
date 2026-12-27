@@ -21,6 +21,10 @@
 #include "preferences.h"
 #include "ribbon.h"
 #include "scene.h"
+#include "sharpen.h"
+#include "sharpen_gpu.h"
+#include "sharpening.h"
+#include "textures.h"
 #include "script.h"
 #include "ui.h"
 #include "work.h"
@@ -44,6 +48,7 @@ static SDL_Window *window;
 static stage_t stage;
 static char root[MAX_PATH];
 static int play_row;
+static const char *sharpen_game;
 static bool quit, asked_quit, picture_wanted, started;
 static float waited;
 static target_t picture_target;
@@ -66,6 +71,9 @@ static bool take_options(int argc, char **argv)
         }
         if (!known && !strcmp(argv[i], "--version")) {
             options.version = known = true;
+        } else if (!known && !strcmp(argv[i], "--textures") && i + 1 < argc) {
+            sharpen_game = argv[++i];
+            known = true;
         } else if (!known && !strcmp(argv[i], "--seconds") && i + 1 < argc) {
             options.seconds = strtoul(argv[++i], NULL, 10);
             known = options.seconds != 0;
@@ -353,6 +361,7 @@ static void follow_work(void)
         preferences_save();
         work_forget();
         menu_work_ended(true);
+        sharpening_start(preferences.game);
     } else if (last == WORK_RUNNING && work.state == WORK_FAILED) {
         menu_work_ended(false);
     }
@@ -456,6 +465,7 @@ static int run(void)
             script_update(window, passed, area);
         take_input(area);
         follow_work();
+        sharpening_update();
         follow_game();
         think_about_quitting();
         artwork_update();
@@ -483,6 +493,25 @@ static int run(void)
     }
     log_line("the launcher ends, OpenGL %s", glGetError() == GL_NO_ERROR ? "without errors" : "with errors");
     return 0;
+}
+
+static void tell_progress(int done, int whole)
+{
+    printf("part %.4f\n", (double)done / SDL_max(whole, 1));
+    fflush(stdout);
+}
+
+static int sharpen_textures(void)
+{
+    size_t size;
+    int number = games_by_id(sharpen_game);
+    void *network = pictures_read(ARTWORK_NETWORK, &size);
+    SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
+    bool ok = number >= 0 && games[number].state != GAME_MISSING && network && sharpen_start(network, size) && open_window() && sharpen_gpu_start() &&
+              textures_make(games[number].folder, tell_progress);
+    SDL_free(network);
+    printf(ok ? "done\n" : "failed\n");
+    return !ok;
 }
 
 int main(int argc, char **argv)
@@ -515,6 +544,8 @@ int main(int argc, char **argv)
     preferences_load();
     controls_load();
     games_refresh();
+    if (sharpen_game)
+        return sharpen_textures();
     gamepad_start();
     if (options.script[0] && !script_read(options.script))
         return 1;
@@ -530,6 +561,7 @@ int main(int argc, char **argv)
     SDL_ShowWindow(window);
     int code = run();
     artwork_stop();
+    sharpening_stop();
     work_stop();
     SDL_Quit();
     return code;

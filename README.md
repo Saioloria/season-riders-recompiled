@@ -78,6 +78,10 @@ developer, see [development](docs/development.md).
 <td><b>Modern picture</b><br>Fullscreen without a border, and widescreen formats.</td>
 </tr>
 <tr>
+<td width="76"><img src="docs/images/icons/picture.svg" width="56" height="56" alt=""></td>
+<td><b>Sharper textures and smooth edges</b><br>Your graphics card makes them from your own disc, in the background.</td>
+</tr>
+<tr>
 <td width="76"><img src="docs/images/icons/save.svg" width="56" height="56" alt=""></td>
 <td><b>Saves</b><br>Continue the newest one from the launcher, choose another or back one up.</td>
 </tr>
@@ -110,10 +114,6 @@ most controller tests used a simulated one.
 <td><b>Winter, Spring and Summer</b><br>Their discs can be read already. Playing them comes after Autumn.</td>
 </tr>
 <tr>
-<td width="76"><img src="docs/images/icons/picture-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Sharper pictures inside the games</b><br>Made on your computer from your own disc (<a href="https://github.com/Saioloria/season-riders-recompiled/issues/7">#7</a>).</td>
-</tr>
-<tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>
 <td><b>Linux and macOS</b><br>After the first version for Windows. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
 </tr>
@@ -123,8 +123,8 @@ most controller tests used a simulated one.
 
 ![A line moves across a landscape. On its left the picture is small and blurred, on its right it is sharp](docs/images/compare.svg)
 
-The title pictures on the discs are only 512 pixels high. The launcher makes them four times as large on your computer. This
-is a picture of our own, once as small as on the disc and once sharpened by the launcher.
+The pictures on the discs are small, the title only 512 pixels high. The launcher makes it four times as large on your computer, and
+the textures of the game two to four times. This is a picture of our own, once as small as on the disc and once sharpened.
 
 ## How it works
 

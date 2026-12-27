@@ -62,7 +62,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Button pictures in white or in colour, for the launcher and the game
 - The launcher can unload a game and put it back, to try the loading of a disc
 - "Save" in the menu of a running game, and an autosave every five minutes in a place of its own
-- Smooth edges, up to 8x, and a ground that stays clear in the distance
+- Sharper textures: the launcher makes them on the graphics card from the player's disc, and the game swaps them in
+- Keys for the bag, the rider, the horse, quests, medals, help, quick saving and the camera
+- Smooth edges, up to 8x, chosen by the graphics card, and a ground that stays clear in the distance
 - Textures no longer become grainy after changing between window and fullscreen
 - A wheel menu for controllers: map, quests, horse, medals, main menu, help, saving and the rider
 - The language can be changed inside the game, and the look of the button pictures chosen

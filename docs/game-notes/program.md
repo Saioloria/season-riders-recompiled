@@ -228,6 +228,7 @@ there while the game reads `Data\Word.pxw`, by handing it a changed copy that Wi
 - It asks for a back buffer that can be locked but never locks it. Smooth edges need one that cannot be locked.
 - Once a frame it draws into a texture of 512x512. With smooth edges the usual depth buffer does not fit that one, so it gets its
   own.
+- Alpha to coverage makes leaves softer, but the clouds get steps and the grass becomes transparent. So it is off.
 - Our program asks for the sharpest filter the graphics card has, up to 16 samples, which keeps the ground clear in the distance.
 - Vertex buffers are created in Direct3D's managed pool without flags, so reading them is fast. The game relies on that:
   `0x004E7850` animates the characters on the processor, directly in the locked buffer, and reads its own results back.

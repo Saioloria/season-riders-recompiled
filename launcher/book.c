@@ -11,6 +11,7 @@
 #include "phrases.h"
 #include "preferences.h"
 #include "settings.h"
+#include "sharpening.h"
 #include "ui.h"
 
 #define TABS_LEFT 60.0f
@@ -57,8 +58,15 @@ static const binding_t bindings[] = {
     {SAY_MAP, "map", "map", NULL, NULL},                   {SAY_USE, NULL, "click", "mouse_left", NULL},
     {SAY_CANCEL, NULL, "cancel", NULL, NULL},              {SAY_WINDOWS, NULL, "windows", NULL, NULL},
     {SAY_PREVIOUS, NULL, "previous", NULL, NULL},          {SAY_NEXT, NULL, "next", NULL, NULL},
-    {SAY_BEHIND, NULL, "behind", NULL, NULL},
+    {SAY_BEHIND, "behind", "behind", NULL, NULL},
     {SAY_WHEEL, NULL, "wheel", NULL, NULL},
+    {SAY_BAG, "bag", "bag", NULL, NULL},
+    {SAY_RIDER, "rider", "rider", NULL, NULL},
+    {SAY_HORSE, "horse", "horse", NULL, NULL},
+    {SAY_QUESTS, "quests", "quests", NULL, NULL},
+    {SAY_MEDALS, "medals", "medals", NULL, NULL},
+    {SAY_HELP, "help", "help", NULL, NULL},
+    {SAY_QUICK_SAVE, "save", "save", NULL, NULL},
 };
 
 static tab_t tab;
@@ -223,6 +231,26 @@ static void draw_general(void)
         paragraph(phrase(SAY_LANGUAGE_LATER));
 }
 
+static void draw_sharper(void)
+{
+    char text[16];
+    int game = preferences.game;
+    bool busy = sharpening_game() >= 0, done = sharpening_done(game);
+    if (busy)
+        SDL_snprintf(text, sizeof text, "%d %%", (int)(sharpening_progress() * 100.0f));
+    else
+        SDL_strlcpy(text, phrase(!done ? SAY_MAKE : settings.sharp ? SAY_ON : SAY_OFF), sizeof text);
+    if (!choice(SAY_SHARPER_TEXTURES, text) || busy)
+        return;
+    if (!done) {
+        settings.sharp = true;
+        sharpening_start(game);
+    } else {
+        settings.sharp = !settings.sharp;
+    }
+    controls_save();
+}
+
 static void draw_picture_page(void)
 {
     char size[32];
@@ -239,13 +267,14 @@ static void draw_picture_page(void)
         preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
         preferences_save();
     }
-    step = choice(SAY_SMOOTHER_EDGES, settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
+    step = choice(SAY_SMOOTHER_EDGES, settings.edges == EDGES_AUTOMATIC ? phrase(SAY_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
     if (step) {
         settings.edges = (settings.edges + step + SETTING_EDGES) % SETTING_EDGES;
         controls_save();
     }
-    later(SAY_SHARPER_TEXTURES);
+    draw_sharper();
     later(SAY_MORE_FRAMES);
+    paragraph(phrase(SAY_SHARPER_NOTE));
 }
 
 static void draw_sound(void)

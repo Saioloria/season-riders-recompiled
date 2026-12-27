@@ -10,7 +10,6 @@
 #include "preferences.h"
 #include "sharpen.h"
 
-#define NETWORK "realesr-animevideov3-x4.ncnn"
 #define MEDAL_NAME "_Medal_Gold.pte"
 #define KEPT "launcher.pictures"
 #define KEPT_KIND 0x31505253
@@ -68,7 +67,7 @@ static void free_drawn(drawn_t *drawn)
 bool artwork_start(void)
 {
     size_t size;
-    void *network = pictures_read(NETWORK, &size);
+    void *network = pictures_read(ARTWORK_NETWORK, &size);
     slots_lock = SDL_CreateMutex();
     files_lock = SDL_CreateMutex();
     bool ok = network && sharpen_start(network, size) && slots_lock && files_lock;

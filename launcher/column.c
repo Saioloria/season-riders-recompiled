@@ -8,6 +8,7 @@
 #include "parts.h"
 #include "phrases.h"
 #include "preferences.h"
+#include "sharpening.h"
 #include "ui.h"
 #include "work.h"
 
@@ -247,6 +248,7 @@ static void draw_failed(void)
 
 static void unload(int number)
 {
+    sharpening_stop();
     artwork_hold(number);
     bool ok = games_unload(number);
     artwork_release();

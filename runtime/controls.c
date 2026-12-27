@@ -40,7 +40,7 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FUNCTIONS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FIRST_SHORTCUT, FUNCTIONS = FIRST_SHORTCUT + SHORTCUTS };
 
 pad_state_t pad_state;
 
@@ -55,8 +55,11 @@ static function_t functions[FUNCTIONS] = {
     {"camera", 0, "", "", {0}, {0}},              {"sprint", 0x2A, "Left Shift", "right_trigger", {0}, {0}},
     {"cancel", 0, "", "east", {0}, {0}},          {"map", 0x32, "M", "back", {0}, {0}},
     {"windows", 0, "", "north", {0}, {0}},        {"previous", 0, "", "left_shoulder", {0}, {0}},
-    {"next", 0, "", "right_shoulder", {0}, {0}},  {"behind", 0, "", "right_stick", {0}, {0}},
-    {"wheel", 0, "", "left_shoulder", {0}, {0}},
+    {"next", 0, "", "right_shoulder", {0}, {0}},  {"behind", 0, "C", "right_stick", {0}, {0}},
+    {"wheel", 0, "", "left_shoulder", {0}, {0}},  {"bag", 0, "I", "", {0}, {0}},
+    {"rider", 0, "R", "", {0}, {0}},              {"horse", 0, "H", "", {0}, {0}},
+    {"quests", 0, "J", "", {0}, {0}},             {"medals", 0, "K", "", {0}, {0}},
+    {"help", 0, "F1", "", {0}, {0}},              {"save", 0, "F5", "", {0}, {0}},
 };
 
 static bool has_button(int function)
@@ -323,7 +326,7 @@ static unsigned held(unsigned frames, int function)
 
 const char *controls_input(control_t control)
 {
-    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU};
+    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU, WHEEL};
     return gamepad_input_name(functions[places[control]].inputs[0]);
 }
 
@@ -428,6 +431,10 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     state->click = any_key(&functions[CLICK], pressed);
     state->camera = any_key(&functions[CAMERA], pressed);
     pad_state.mount = pressed[SDL_SCANCODE_F9];
+    if (any_key(&functions[BEHIND], pressed))
+        pad_state.behind = 1;
+    for (int i = 0; i < SHORTCUTS; i++)
+        state->shortcuts[i] = any_key(&functions[FIRST_SHORTCUT + i], pressed) || any_input(&functions[FIRST_SHORTCUT + i]);
     state->menu = pad_state.menu || any_key(&functions[MENU], pressed);
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
@@ -447,6 +454,10 @@ static const struct {
     {"cancel", CANCEL, IN_MENUS},        {"windows", WINDOWS, EVERYWHERE},
     {"previous", PREVIOUS, IN_MENUS},    {"next", NEXT, IN_MENUS},
     {"behind", BEHIND, ON_FOOT | ON_HORSE}, {"wheel", WHEEL, ON_FOOT | ON_HORSE},
+    {"bag", FIRST_SHORTCUT, ON_FOOT | ON_HORSE},        {"rider", FIRST_SHORTCUT + 1, ON_FOOT | ON_HORSE},
+    {"horse", FIRST_SHORTCUT + 2, ON_FOOT | ON_HORSE},  {"quests", FIRST_SHORTCUT + 3, ON_FOOT | ON_HORSE},
+    {"medals", FIRST_SHORTCUT + 4, ON_FOOT | ON_HORSE}, {"help", FIRST_SHORTCUT + 5, ON_FOOT | ON_HORSE},
+    {"save", FIRST_SHORTCUT + 6, ON_FOOT | ON_HORSE},
 };
 
 static int find_changeable(const char *name)

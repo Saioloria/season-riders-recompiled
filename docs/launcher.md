@@ -31,7 +31,7 @@ The strip of a game tells its state:
 | Page in the settings | Content |
 |---|---|
 | General | language of the games and of the launcher (German or English), our improvements on or off (`--original`) |
-| Picture | launcher and game in fullscreen, size of the game's window |
+| Picture | launcher and game in fullscreen, size of the game's window, smooth edges, sharper textures |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
 | Mods | nothing yet, only says what will come |
@@ -97,6 +97,24 @@ A small neural network makes the title picture and one medal four times as large
 `orig/<game>/launcher.pictures`, so it moves and disappears together with the copy of the game. Never publish that file or a
 picture of the launcher that shows a game.
 
+## Sharper textures for the game
+
+The same network also makes the textures of a game larger. For that it runs on the graphics card (`sharpen_gpu.c`, `layer.frag`,
+`last.frag`), with the same weights. On a test picture both ways differ by 0.04 of 255 on average, and the graphics card is about
+25 times as fast.
+
+The launcher starts itself a second time with `--textures GAME` in the background, after a disc has been read or from the page
+"Picture". It takes breaks as long as its work, so the computer stays usable. `textures.c` goes through the archive:
+
+- Only packed textures (DXT1 and DXT3) from 64 pixels on. Up to 256 pixels they become four times as large, above that twice.
+- Fonts, buttons and the masks that mix the ground are left out. Transparency goes through the network as a picture of its own.
+- The new sizes come on top of those from the disc, so everything far away looks as before.
+
+The result is `orig/<game>/textures.sharp`. Like every picture made from a game it must never be published.
+
+`runtime/sharp.c` recognises a texture by a fingerprint of its content (`texture_key.c`), so no address of the game is needed.
+It loads the larger one in the background, and until then the old one is drawn.
+
 ## How it is built
 
 | File in `launcher/` | Content |
@@ -108,6 +126,7 @@ picture of the launcher that shows a game.
 | `parts.c`, `ui.c` | how an entry looks, what is chosen, soft scrolling |
 | `draw.c`, `gl.c`, `pictures.c` | text and shapes, OpenGL 3.3, reading pictures |
 | `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
+| `textures.c`, `sharpen_gpu.c`, `sharpening.c` | sharper textures for the game |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
 
