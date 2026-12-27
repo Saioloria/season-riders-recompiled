@@ -22,6 +22,9 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 | Settings | one set of pages for all games, see below |
 | Quit | asks once more, also while a disc is being read |
 
+Saved games lie in the folder the original uses, `%LOCALAPPDATA%\Star Stable 1\SaveGame` for Autumn, up to `Star Stable 4` for
+Summer. Whoever has played before finds the old saves in the list. This has not been tried with saves of an old installation yet.
+
 The strip of a game tells its state:
 
 - **No disc**: a landscape of our own at night. While the disc is read, it paints itself in the colours of day
