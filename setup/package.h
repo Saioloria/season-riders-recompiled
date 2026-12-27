@@ -1,0 +1,21 @@
+#ifndef SR_SETUP_PACKAGE_H
+#define SR_SETUP_PACKAGE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct {
+    char name[200];
+    uint32_t size;
+} entry_t;
+
+bool package_open(const char *path);
+int package_count(void);
+entry_t package_entry(int number);
+uint64_t package_size(void);
+int64_t package_start(void);
+void *package_read(int number);
+void *package_find(const char *name, size_t *size);
+
+#endif

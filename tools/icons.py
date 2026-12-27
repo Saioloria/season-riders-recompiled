@@ -463,6 +463,8 @@ def main():
         print(f"{len(ICONS)} icons: {', '.join(ICONS)}")
         return 0
     write_atlas(ATLAS, LAUNCHER, 256)
+    dot = alpha_of(Icon().draw(ring(18, 31)), 64)
+    write_png(ATLAS.with_name("dot.png"), [b"".join(bytes((255, 255, 255, round(part * 255))) for part in row) for row in dot])
     write_wheel()
     PLATES.mkdir(parents=True, exist_ok=True)
     for name in ICONS:

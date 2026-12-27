@@ -114,7 +114,7 @@ owner says so.
 
 - [ ] One [launcher](launcher.md) holds all four games. It is there and starts Autumn, the other games follow with M6
 - [ ] The translation runs on the player's computer, from their own copy
-- [ ] Packages and CI
+- [ ] Packages and CI. The [setup](setup.md) for Windows is there, for macOS and Linux only its window
 
 ## M8: Better than before
 

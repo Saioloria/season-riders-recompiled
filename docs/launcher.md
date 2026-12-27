@@ -88,6 +88,8 @@ Steps 2 and 3 happen only for engines whose config has `addresses`, so for Autum
 and then wait for their program. All of this needs the project folder after `make setup`. For players it will be done by
 our own recompiler (M1 and M7).
 
+The [setup](setup.md) installs the launcher.
+
 ## Pictures from the games
 
 The launcher ships none. After a disc has been read, it takes these from `orig/<game>/data.csa` on the same computer:

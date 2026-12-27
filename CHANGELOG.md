@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `tools/play.py` plays a script in a hidden test run and saves pictures
 - `--load` loads the first saved game by itself and `--ride` then sits on the horse, for trying something in the middle of
   the game
+- A window that installs, updates and removes the launcher, in the look of the launcher. For macOS and Linux only the look is there
 - The launcher can be borderless, in a window or in fullscreen. Borderless is new and the usual choice, because screenshots work
   with it
 - Button pictures no longer lie on each other or on a word, wait until a menu has faded in, and stand next to the chosen saved

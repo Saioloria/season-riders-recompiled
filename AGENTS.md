@@ -77,6 +77,7 @@ Planned. Create a folder when its first file exists.
 | `recomp/` | our recompiler in C | yes |
 | `runtime/` | our code around the game | yes |
 | `launcher/` | one launcher for all four games | yes |
+| `setup/` | installs the launcher | yes |
 | `tools/` | unpack, test, inspect | yes |
 | `patches/pcrecomp/`, `patches/sdl/` | our fixes to pcrecomp and SDL3 | yes |
 | `assets/` | pictures that go into the program | yes |

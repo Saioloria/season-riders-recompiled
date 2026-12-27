@@ -120,8 +120,8 @@ static void update_game(int game, float seconds, bool calm)
     float fast = calm ? 60.0f : 1.0f;
     opened[game] = nearer(opened[game], game == preferences.game ? 1.0f : 0.0f, 8.0f * fast, seconds);
     if (is_read(game)) {
-        painting[game] = SDL_max(painting[game], 0.0f);
-        painting[game] = nearer(painting[game], 0.02f + 0.96f * (preview ? preview[game] : work_progress()), 1.4f * fast, seconds);
+        painting[game] = painting[game] < 0.0f ? wake[game] : painting[game];
+        painting[game] = nearer(painting[game], 0.02f + 0.96f * (preview ? preview[game] : work_progress()), (preview ? 9.0f : 1.4f) * fast, seconds);
     } else if (painting[game] >= 0.0f) {
         painting[game] += seconds * fast * (here ? 0.7f : -1.3f);
         if (painting[game] >= 1.0f || painting[game] < 0.0f) {

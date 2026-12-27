@@ -91,6 +91,19 @@ add_custom_target(launcher-files COMMAND ${CMAKE_COMMAND} -E copy_directory_if_d
   "$<TARGET_FILE_DIR:season-riders-launcher>/launcher")
 add_dependencies(season-riders-launcher launcher-files)
 
+add_library(setup STATIC setup/install.c setup/package.c setup/front.c setup/system_windows.c setup/words.c)
+target_include_directories(setup PUBLIC setup)
+target_compile_definitions(setup PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_options(setup PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
+target_link_libraries(setup PUBLIC launcher ole32 uuid)
+
+add_executable(season-riders-setup setup/main.c launcher/season-riders.rc)
+target_link_libraries(season-riders-setup PRIVATE setup)
+target_compile_definitions(season-riders-setup PRIVATE WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_options(season-riders-setup PRIVATE $<$<COMPILE_LANGUAGE:C>:/W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime>)
+target_link_options(season-riders-setup PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+add_dependencies(season-riders-setup launcher-files)
+
 add_executable(test-prompts tests/test_prompts.c)
 target_link_libraries(test-prompts PRIVATE runtime)
 foreach(path IN ITEMS player original test-run)
