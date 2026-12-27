@@ -52,9 +52,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Fullscreen without a border in the size of the screen, also in wide formats. Alt and Enter change between it and a window
   while the game runs, and the window can have any size
 - Makefile for all common steps
-- A launcher for all four games: a tack room with the season behind its window. It reads discs, starts Autumn with the newest
-  or any other save, backs saves up and changes every setting, key and button, with mouse, keyboard or controller, in
-  German and English
+- A launcher for all four games: four landscapes side by side, of which the chosen one opens. It reads discs, starts Autumn with
+  the newest or any other save, backs saves up and changes every setting, key and button, with mouse, keyboard or
+  controller, in German and English
+- Landscapes of our own that paint themselves while a disc is read. Afterwards the launcher shows the title picture of the game
+  from the player's own disc, sharpened on the player's computer, with a medal that swings on its ribbon
+- The map of Jorvik and the gold medals of the games that have been read, on the page "Extras" of the launcher
+- A logo, icons and a pointer of our own
 - Button pictures in white or in colour, for the launcher and the game
 - The launcher can unload a game and put it back, to try the loading of a disc
 - `--row` loads another save of the list than the first one

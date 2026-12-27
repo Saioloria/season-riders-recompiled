@@ -76,7 +76,7 @@ bool pictures_load(picture_t *pictures, int count)
         SDL_Surface *surface = pictures[i].surface;
         if (!surface || !pictures[i].texture)
             continue;
-        gl_upload(pictures[i].texture, surface, pictures[i].mipmaps);
+        gl_upload(pictures[i].texture, surface, !pictures[i].solid);
         pictures_free(surface);
         pictures[i].surface = NULL;
     }

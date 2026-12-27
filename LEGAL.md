@@ -12,6 +12,9 @@ This repository contains no programs, data, pictures, sounds, texts or scripts f
 from them. Every player needs their own copy. The project does not hand out copies or patched programs, does not link to
 them and does not help to find them.
 
+The launcher shows title pictures, medals and a map of the games only after the player has read their own disc. It reads and
+sharpens them on the player's computer and never sends them anywhere. Before that it shows pictures of our own.
+
 Please do not attach game files, screenshots or translated code to issues.
 
 ## Licence

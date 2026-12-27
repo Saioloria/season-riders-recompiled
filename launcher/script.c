@@ -4,8 +4,8 @@
 
 #include "input.h"
 #include "log.h"
+#include "menu.h"
 #include "options.h"
-#include "panel.h"
 
 #define STEPS 256
 #define HOLD 0.08f
@@ -75,6 +75,11 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
     } else if (!strcmp(command, "click")) {
         push_pointer(window, x, y, stage, SDL_EVENT_MOUSE_BUTTON_DOWN);
         push_pointer(window, x, y, stage, SDL_EVENT_MOUSE_BUTTON_UP);
+    } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
+        push_pointer(window, x, y, stage, *command == 'p' ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP);
+    } else if (!strcmp(command, "wheel")) {
+        SDL_Event event = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .windowID = SDL_GetWindowID(window), .y = x}};
+        SDL_PushEvent(&event);
     } else if (!strcmp(command, "key")) {
         released_key = SDL_GetScancodeFromName(step->text);
         release_at = seconds + HOLD;
@@ -90,7 +95,7 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
     } else if (!strcmp(command, "size")) {
         SDL_SetWindowSize(window, (int)x, (int)y);
     } else if (!strcmp(command, "source")) {
-        panel_take_source(step->text);
+        menu_take_source(step->text);
     } else if (!strcmp(command, "speed")) {
         log_line("%d frames, %.2f ms each, at most %.2f ms", frames, frames ? (double)spent / frames / 1e6 : 0.0, (double)slowest / 1e6);
         spent = slowest = 0;

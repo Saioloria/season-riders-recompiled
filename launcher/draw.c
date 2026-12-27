@@ -16,11 +16,9 @@
 #define GLYPHS 4096
 #define VERTICES 6144
 #define PROMPTS 96
-#define CAPITAL 0.35f
-#define LINE 1.36f
 
 typedef struct {
-    float place[2], from[2], tint[4], box[4], style[2];
+    float place[2], from[2], tint[4], kind;
 } vertex_t;
 
 typedef struct {
@@ -33,11 +31,11 @@ typedef struct {
     texture_t texture;
 } prompt_picture_t;
 
-enum { KIND_BOX, KIND_TEXT, KIND_PICTURE };
+typedef enum { KIND_BOX, KIND_TEXT, KIND_PICTURE } kind_t;
 
-static const char *const font_files[FONTS] = {"Marcellus-Regular.ttf", "AlegreyaSans-Medium.ttf", "AlegreyaSans-Bold.ttf"};
+static const char *const font_files[FONTS] = {"Sansita-Regular.ttf", "Sansita-Bold.ttf", "Sansita-ExtraBold.ttf"};
 static stbtt_fontinfo fonts[FONTS];
-static texture_t atlas, white;
+static texture_t atlas;
 static glyph_t glyphs[GLYPHS];
 static int glyph_count, pen_x, pen_y, row_height;
 static vertex_t vertices[VERTICES];
@@ -45,7 +43,7 @@ static int vertex_count;
 static const texture_t *bound;
 static GLuint program, vertex_array, vertex_buffer;
 static SDL_FRect stage;
-static float scale, opacity = 1.0f, enlarge = 1.0f;
+static float scale, opacity = 1.0f, shift;
 static prompt_picture_t prompts[PROMPTS];
 
 static void clear_atlas(void)
@@ -59,7 +57,7 @@ static void clear_atlas(void)
 
 bool draw_start(void)
 {
-    static const int sizes[] = {2, 2, 4, 4, 2};
+    static const int sizes[] = {2, 2, 4, 1};
     size_t offset = 0;
     for (int i = 0; i < FONTS; i++) {
         size_t size;
@@ -91,11 +89,12 @@ bool draw_start(void)
 static void flush(void)
 {
     if (vertex_count) {
-        gl_bind("picture", 0, bound ? bound : &white);
+        gl_bind("picture", 0, bound ? bound : &atlas);
         gl.BufferData(GL_ARRAY_BUFFER, vertex_count * (GLsizeiptr)sizeof(vertex_t), vertices, GL_STREAM_DRAW);
         glDrawArrays(GL_TRIANGLES, 0, vertex_count);
     }
     vertex_count = 0;
+    bound = NULL;
 }
 
 void draw_begin(int width, int height, SDL_FRect place)
@@ -107,12 +106,14 @@ void draw_begin(int width, int height, SDL_FRect place)
     gl.BindFramebuffer(GL_FRAMEBUFFER, gl_window);
     glViewport(0, 0, width, height);
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     gl_use(program);
     gl_numbers("window", 2, 1, window);
     gl.BindVertexArray(vertex_array);
     gl.BindBuffer(GL_ARRAY_BUFFER, vertex_buffer);
-    draw_look(1.0f, 1.0f);
+    draw_move(0.0f);
+    draw_fade(1.0f);
+    draw_clip(0, 0, 0, 0);
 }
 
 void draw_end(void)
@@ -121,67 +122,89 @@ void draw_end(void)
     glDisable(GL_BLEND);
 }
 
-void draw_look(float new_opacity, float size)
+void draw_move(float x)
+{
+    shift = x;
+}
+
+void draw_fade(float new_opacity)
 {
     opacity = new_opacity;
-    enlarge = size;
 }
 
-SDL_FColor draw_faded(SDL_FColor color, float amount)
+void draw_clip(float top, float bottom, float soft_top, float soft_bottom)
 {
-    color.a *= amount;
-    return color;
+    const float clip[] = {stage.y + top * scale, stage.y + bottom * scale, SDL_max(soft_top * scale, 0.5f), SDL_max(soft_bottom * scale, 0.5f)}, none[4] = {0};
+    flush();
+    gl_numbers("clip", 4, 1, bottom > top ? clip : none);
 }
 
-static SDL_FRect to_window(SDL_FRect area)
+SDL_FColor draw_color(const char *hex, float a)
 {
-    const float x = STAGE_WIDTH / 2, y = STAGE_HEIGHT / 2;
-    return (SDL_FRect){stage.x + (x + (area.x - x) * enlarge) * scale, stage.y + (y + (area.y - y) * enlarge) * scale,
-                       area.w * scale * enlarge, area.h * scale * enlarge};
+    unsigned value = SDL_strtoul(hex + 1, NULL, 16);
+    return (SDL_FColor){(float)(value >> 16 & 255) / 255.0f, (float)(value >> 8 & 255) / 255.0f, (float)(value & 255) / 255.0f, a};
 }
 
-static void quad(const texture_t *texture, SDL_FRect area, SDL_FRect from, SDL_FColor color, const float box[4], int kind,
-                 float soft)
+SDL_FColor draw_mix(SDL_FColor from, SDL_FColor to, float amount)
 {
-    static const float corners[6][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 0}, {1, 1}, {0, 1}};
-    if ((texture && bound && texture != bound) || vertex_count + 6 > VERTICES) {
+    return (SDL_FColor){from.r + (to.r - from.r) * amount, from.g + (to.g - from.g) * amount, from.b + (to.b - from.b) * amount, from.a + (to.a - from.a) * amount};
+}
+
+static SDL_FPoint to_window(float x, float y)
+{
+    return (SDL_FPoint){stage.x + (x + shift) * scale, stage.y + y * scale};
+}
+
+static void quad(const texture_t *texture, const SDL_FPoint corners[4], SDL_FRect from, SDL_FColor color, kind_t kind)
+{
+    static const int order[6] = {0, 1, 2, 1, 3, 2};
+    if (opacity * color.a <= 0.002f)
+        return;
+    if ((texture && bound && texture != bound) || vertex_count + 6 > VERTICES)
         flush();
-        bound = NULL;
-    }
     if (texture)
         bound = texture;
     for (int i = 0; i < 6; i++) {
-        float x = corners[i][0], y = corners[i][1];
-        vertices[vertex_count++] = (vertex_t){
-            {area.x + area.w * x, area.y + area.h * y}, {from.x + from.w * x, from.y + from.h * y},
-            {color.r, color.g, color.b, color.a * opacity}, {box[0], box[1], box[2], box[3]}, {(float)kind, soft}};
+        int k = order[i];
+        vertices[vertex_count++] = (vertex_t){{corners[k].x, corners[k].y}, {from.x + from.w * (float)(k % 2), from.y + from.h * (float)(k / 2)},
+                                              {color.r, color.g, color.b, color.a * opacity}, (float)kind};
     }
 }
 
-static void box(SDL_FRect area, float radius, float border, float soft, SDL_FColor color)
+static void upright(const texture_t *texture, SDL_FRect area, SDL_FRect from, SDL_FColor color, kind_t kind)
 {
-    SDL_FRect place = to_window(area);
-    float margin = 1.0f + soft, half_width = place.w / 2, half_height = place.h / 2;
-    const float shape[] = {half_width, half_height, SDL_min(radius * scale * enlarge, half_height), border};
-    SDL_FRect outer = {place.x - margin, place.y - margin, place.w + margin * 2, place.h + margin * 2};
-    SDL_FRect from = {-half_width - margin, -half_height - margin, outer.w, outer.h};
-    quad(NULL, outer, from, color, shape, KIND_BOX, soft);
+    SDL_FPoint start = to_window(area.x, area.y), end = to_window(area.x + area.w, area.y + area.h);
+    const SDL_FPoint corners[4] = {start, {end.x, start.y}, {start.x, end.y}, end};
+    quad(texture, corners, from, color, kind);
 }
 
-void draw_box(SDL_FRect area, float radius, float border, SDL_FColor color)
+void draw_box(SDL_FRect area, SDL_FColor color)
 {
-    box(area, radius, border ? SDL_max(border * scale, 1.0f) : 0.0f, 0.0f, color);
+    upright(NULL, area, (SDL_FRect){0, 0, 1, 1}, color, KIND_BOX);
 }
 
-void draw_shadow(SDL_FRect area, float soft, SDL_FColor color)
+void draw_part(const texture_t *texture, SDL_FRect area, SDL_FRect part, SDL_FColor color)
 {
-    box(area, soft, 0.0f, soft * scale, color);
+    if (texture->id)
+        upright(texture, area, part, color, KIND_PICTURE);
 }
 
 void draw_picture(const texture_t *texture, SDL_FRect area, SDL_FColor color)
 {
-    static const float none[4] = {0};
-    quad(texture, to_window(area), (SDL_FRect){0, 0, 1, 1}, color, none, KIND_PICTURE, 0.0f);
+    draw_part(texture, area, (SDL_FRect){0, 0, 1, 1}, color);
+}
+
+void draw_turned(const texture_t *texture, SDL_FRect area, SDL_FPoint pivot, float angle, SDL_FColor color)
+{
+    float c = SDL_cosf(angle), s = SDL_sinf(angle);
+    SDL_FPoint corners[4];
+    if (!texture->id)
+        return;
+    for (int i = 0; i < 4; i++) {
+        float x = area.x + area.w * (float)(i % 2) - pivot.x, y = area.y + area.h * (float)(i / 2) - pivot.y;
+        corners[i] = to_window(pivot.x + x * c - y * s, pivot.y + x * s + y * c);
+    }
+    quad(texture, corners, (SDL_FRect){0, 0, 1, 1}, color, KIND_PICTURE);
 }
 
 static const texture_t *prompt_texture(const char *name)
@@ -204,6 +227,15 @@ static const texture_t *prompt_texture(const char *name)
     return prompts[i].texture.id ? &prompts[i].texture : NULL;
 }
 
+void draw_forget_prompts(void)
+{
+    flush();
+    for (int i = 0; i < PROMPTS; i++) {
+        gl_forget(&prompts[i].texture);
+        prompts[i].name[0] = 0;
+    }
+}
+
 void draw_prompt(const char *name, float x, float y, float size, float amount)
 {
     const texture_t *texture = prompt_texture(name);
@@ -217,7 +249,7 @@ static const glyph_t *find_glyph(font_t font, int size, int letter)
     for (int i = 0; i < glyph_count; i++)
         if (glyphs[i].key == key)
             return &glyphs[i];
-    float factor = stbtt_ScaleForPixelHeight(&fonts[font], (float)size);
+    float factor = stbtt_ScaleForMappingEmToPixels(&fonts[font], (float)size);
     int width, height, left, top;
     unsigned char *pixels = stbtt_GetCodepointBitmap(&fonts[font], factor, factor, letter, &width, &height, &left, &top);
     if (pen_x + width + 2 > ATLAS) {
@@ -236,6 +268,7 @@ static const glyph_t *find_glyph(font_t font, int size, int letter)
         glBindTexture(GL_TEXTURE_2D, atlas.id);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexSubImage2D(GL_TEXTURE_2D, 0, pen_x, pen_y, width, height, GL_RED, GL_UNSIGNED_BYTE, pixels);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         stbtt_FreeBitmap(pixels, NULL);
     }
     pen_x += width + 2;
@@ -249,7 +282,7 @@ static float advance(font_t font, float size, int letter, int next)
     stbtt_GetCodepointHMetrics(&fonts[font], letter, &width, &bearing);
     if (next)
         width += stbtt_GetCodepointKernAdvance(&fonts[font], letter, next);
-    return (float)width * stbtt_ScaleForPixelHeight(&fonts[font], size);
+    return (float)width * stbtt_ScaleForMappingEmToPixels(&fonts[font], size);
 }
 
 static float measure(font_t font, float size, const char *text, size_t length)
@@ -271,19 +304,19 @@ float draw_text_width(font_t font, float size, const char *text)
 
 static void write_line(font_t font, float size, float x, float baseline, SDL_FColor color, const char *text, size_t length)
 {
-    static const float none[4] = {0};
     int pixels = (int)(size * scale + 0.5f);
-    SDL_FRect start = to_window((SDL_FRect){x, baseline, 0, 0});
+    SDL_FPoint start = to_window(x, baseline);
     const char *end = text + length;
     float pen = start.x, line = SDL_roundf(start.y);
     while (text < end && *text) {
         int letter = (int)SDL_StepUTF8(&text, NULL);
         const char *peek = text;
         const glyph_t *glyph = find_glyph(font, pixels, letter);
-        SDL_FRect area = {SDL_roundf(pen) + glyph->left, line + glyph->top, glyph->width, glyph->height};
+        float left = SDL_roundf(pen) + glyph->left, top = line + glyph->top, right = left + glyph->width, bottom = top + glyph->height;
+        const SDL_FPoint corners[4] = {{left, top}, {right, top}, {left, bottom}, {right, bottom}};
         SDL_FRect from = {(float)glyph->x / ATLAS, (float)glyph->y / ATLAS, (float)glyph->width / ATLAS, (float)glyph->height / ATLAS};
         if (glyph->width)
-            quad(&atlas, area, from, color, none, KIND_TEXT, 0.0f);
+            quad(&atlas, corners, from, color, KIND_TEXT);
         pen += advance(font, (float)pixels, letter, text < end && *text ? (int)SDL_StepUTF8(&peek, NULL) : 0);
     }
 }
@@ -291,24 +324,18 @@ static void write_line(font_t font, float size, float x, float baseline, SDL_FCo
 float draw_text(font_t font, float size, float x, float baseline, align_t align, SDL_FColor color, const char *text)
 {
     float width = draw_text_width(font, size, text);
-    if (align == ALIGN_CENTER)
-        x -= width / 2;
-    else if (align == ALIGN_RIGHT)
-        x -= width;
+    x -= align == ALIGN_CENTER ? width / 2 : align == ALIGN_RIGHT ? width : 0.0f;
     write_line(font, size, x, baseline, color, text, strlen(text));
     return width;
 }
 
-void draw_label(font_t font, float size, SDL_FRect area, align_t align, SDL_FColor color, const char *text)
+float draw_fitting(font_t font, float size, float x, float baseline, float width, align_t align, SDL_FColor color, const char *text)
 {
-    float x = align == ALIGN_CENTER ? area.x + area.w / 2 : align == ALIGN_RIGHT ? area.x + area.w : area.x;
-    float width = draw_text_width(font, size, text);
-    if (width > area.w && area.w > 0.0f)
-        size *= area.w / width;
-    draw_text(font, size, x, area.y + area.h / 2 + size * CAPITAL * 0.86f, align, color, text);
+    float needed = draw_text_width(font, size, text);
+    return draw_text(font, needed > width ? size * width / needed : size, x, baseline, align, color, text);
 }
 
-float draw_paragraph(font_t font, float size, float x, float baseline, float width, SDL_FColor color, const char *text)
+float draw_paragraph(font_t font, float size, float x, float baseline, float width, float line, SDL_FColor color, const char *text)
 {
     float top = baseline;
     while (*text) {
@@ -323,7 +350,7 @@ float draw_paragraph(font_t font, float size, float x, float baseline, float wid
             length = word + 1;
         }
         write_line(font, size, x, baseline, color, text, fits);
-        baseline += size * LINE;
+        baseline += line;
         text += fits;
         if (*text == ' ' || *text == '\n')
             text++;

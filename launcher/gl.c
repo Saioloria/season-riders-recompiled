@@ -38,7 +38,7 @@ static const char *find_shader(const char *name)
 
 static GLuint compile(GLenum kind, const char *name)
 {
-    const char *parts[] = {HEADER, find_shader("common.glsl"), find_shader("medal.glsl"), find_shader(name)};
+    const char *parts[] = {HEADER, find_shader(name)};
     GLuint shader = gl.CreateShader(kind);
     GLint ok;
     char message[1024];
@@ -102,16 +102,18 @@ void gl_bind(const char *name, int unit, const texture_t *texture)
     gl.Uniform1i(gl.GetUniformLocation(current, name), unit);
 }
 
-static void filter(GLint small, GLint large)
+static void filter(GLint small)
 {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, small);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, large);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-void gl_upload(texture_t *texture, const SDL_Surface *surface, bool mipmaps)
+void gl_upload(texture_t *texture, SDL_Surface *surface, bool see_through)
 {
+    if (see_through)
+        SDL_PremultiplySurfaceAlpha(surface, false);
     if (!texture->id)
         glGenTextures(1, &texture->id);
     texture->width = surface->w;
@@ -120,12 +122,18 @@ void gl_upload(texture_t *texture, const SDL_Surface *surface, bool mipmaps)
     glPixelStorei(GL_UNPACK_ROW_LENGTH, surface->pitch / 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, surface->w, surface->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, surface->pixels);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    if (mipmaps)
-        gl.GenerateMipmap(GL_TEXTURE_2D);
-    filter(mipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR, GL_LINEAR);
+    gl.GenerateMipmap(GL_TEXTURE_2D);
+    filter(GL_LINEAR_MIPMAP_LINEAR);
 }
 
-bool gl_target(target_t *target, int width, int height, GLenum format)
+void gl_forget(texture_t *texture)
+{
+    if (texture->id)
+        glDeleteTextures(1, &texture->id);
+    *texture = (texture_t){0};
+}
+
+bool gl_target(target_t *target, int width, int height)
 {
     if (target->color.id && target->color.width == width && target->color.height == height)
         return true;
@@ -136,20 +144,14 @@ bool gl_target(target_t *target, int width, int height, GLenum format)
     target->color.width = width;
     target->color.height = height;
     glBindTexture(GL_TEXTURE_2D, target->color.id);
-    glTexImage2D(GL_TEXTURE_2D, 0, (GLint)format, width, height, 0, GL_RGBA, GL_FLOAT, NULL);
-    filter(GL_LINEAR, GL_LINEAR);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    filter(GL_LINEAR);
     gl.BindFramebuffer(GL_FRAMEBUFFER, target->buffer);
     gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target->color.id, 0);
     if (gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
         return true;
     log_line("OpenGL cannot draw into a picture of %d x %d", width, height);
     return false;
-}
-
-void gl_draw_to(const target_t *target)
-{
-    gl.BindFramebuffer(GL_FRAMEBUFFER, target->buffer);
-    glViewport(0, 0, target->color.width, target->color.height);
 }
 
 void gl_square(void)

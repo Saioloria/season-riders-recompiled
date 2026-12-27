@@ -5,31 +5,35 @@
 #include <stdbool.h>
 
 typedef enum { DEVICE_MOUSE, DEVICE_KEYBOARD, DEVICE_PAD } device_t;
-typedef enum { LAYER_ROOM, LAYER_PANEL, LAYERS } layer_t;
+typedef enum { LIST_COLUMN, LIST_TABS, LIST_ROWS, LISTS } list_t;
 
 typedef struct {
     SDL_FPoint pointer;
-    bool clicked, held, woken;
-    int x, y, turn, wheel;
+    bool moved, clicked, held;
+    int x, y;
+    float wheel;
     bool confirm, back, previous, next;
     SDL_Scancode key;
-    int pad;
     device_t device;
 } input_t;
 
 extern input_t input;
 
-void ui_begin(layer_t layer, float seconds);
+void ui_begin(float seconds, bool calm);
 void ui_end(void);
-bool ui_target(int id, SDL_FRect area, bool pointed);
-bool ui_button(int id, SDL_FRect area);
-bool ui_here(int id);
-int ui_focused(void);
-int ui_change(int id);
-float ui_warmth(int id);
-void ui_focus(layer_t layer, int id);
+float ui_list(list_t list, SDL_FRect view, bool points);
+void ui_list_end(float height);
+bool ui_item(int id, SDL_FRect area);
+bool ui_cell(int id, SDL_FRect area, int column);
 bool ui_over(SDL_FRect area);
-SDL_FRect ui_frame(float *strength);
-bool ui_shows_button(const char **picture);
+bool ui_chosen(int id);
+bool ui_pointed(int id);
+float ui_warmth(int id);
+int ui_change(int id);
+void ui_focus(list_t list, int id);
+int ui_focused(list_t list);
+void ui_activate(list_t list);
+list_t ui_active(void);
+float ui_scrolled(list_t list, float *part);
 
 #endif

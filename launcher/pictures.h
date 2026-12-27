@@ -6,7 +6,7 @@
 typedef struct {
     const char *file;
     texture_t *texture;
-    bool mipmaps;
+    bool solid;
     SDL_Surface *surface;
 } picture_t;
 

@@ -1,53 +1,47 @@
 #include "ui.h"
 
 #include <math.h>
-#include <string.h>
 
-#include "gamepad.h"
-#include "places.h"
-
-#define TARGETS 64
-#define IDS 256
-#define SIDEWAYS 2.4f
-#define SPEED 16.0f
+#define TARGETS 160
+#define IDS 512
+#define WARMING 18.0f
+#define SCROLLING 15.0f
+#define WHEEL 78.0f
+#define ROOM_ABOVE 10.0f
+#define ROOM_BELOW 16.0f
 
 typedef struct {
-    int id;
+    int id, row, column;
+    list_t list;
+    bool scrolls;
     SDL_FRect area;
 } target_t;
+
+typedef struct {
+    int focus;
+    float offset, goal, reach;
+    SDL_FRect view;
+    bool points;
+} state_t;
 
 input_t input;
 
 static target_t targets[TARGETS];
-static int target_count, focus[LAYERS] = {PLACE_SIGN + 1, 0};
-static layer_t layer;
-static bool pointed_at, was_pointed[LAYERS], changed;
-static float warmth[IDS], frame_strength;
-static SDL_FRect frame;
-static char picture_name[32];
+static int target_count;
+static state_t lists[LISTS];
+static list_t current, active;
+static float warmth[IDS], amount;
+static int pointed;
+static bool scrolling;
 
-void ui_begin(layer_t new_layer, float seconds)
+void ui_begin(float seconds, bool calm)
 {
-    float amount = 1.0f - expf(-SPEED * seconds);
-    if (layer != new_layer)
-        frame_strength = 0.0f;
-    layer = new_layer;
+    float warming = calm ? 1.0f : 1.0f - expf(-WARMING * seconds);
+    amount = calm ? 1.0f : 1.0f - expf(-SCROLLING * seconds);
     for (int i = 0; i < IDS; i++)
-        warmth[i] += ((ui_here(i) ? 1.0f : 0.0f) - warmth[i]) * amount;
-    for (int i = 0; i < target_count; i++) {
-        if (!ui_here(targets[i].id))
-            continue;
-        const SDL_FRect *goal = &targets[i].area;
-        if (frame_strength < 0.05f)
-            frame = *goal;
-        frame.x += (goal->x - frame.x) * amount;
-        frame.y += (goal->y - frame.y) * amount;
-        frame.w += (goal->w - frame.w) * amount;
-        frame.h += (goal->h - frame.h) * amount;
-    }
-    frame_strength += ((ui_here(focus[layer]) ? 1.0f : 0.0f) - frame_strength) * amount;
+        warmth[i] += ((ui_chosen(i) ? 1.0f : 0.0f) - warmth[i]) * warming;
     target_count = 0;
-    pointed_at = changed = false;
+    pointed = 0;
 }
 
 bool ui_over(SDL_FRect area)
@@ -55,40 +49,14 @@ bool ui_over(SDL_FRect area)
     return SDL_PointInRectFloat(&input.pointer, &area);
 }
 
-bool ui_here(int id)
+bool ui_chosen(int id)
 {
-    return id && focus[layer] == id && (input.device != DEVICE_MOUSE || was_pointed[layer]);
+    return id && lists[active].focus == id;
 }
 
-int ui_focused(void)
+bool ui_pointed(int id)
 {
-    return ui_here(focus[layer]) ? focus[layer] : 0;
-}
-
-bool ui_target(int id, SDL_FRect area, bool pointed)
-{
-    if (target_count < TARGETS)
-        targets[target_count++] = (target_t){id, area};
-    if (pointed && input.device == DEVICE_MOUSE) {
-        pointed_at = true;
-        focus[layer] = id;
-        if (input.clicked)
-            return true;
-    }
-    return input.confirm && !input.woken && focus[layer] == id;
-}
-
-bool ui_button(int id, SDL_FRect area)
-{
-    return ui_target(id, area, ui_over(area));
-}
-
-int ui_change(int id)
-{
-    if (focus[layer] != id || !input.x || input.woken || input.device == DEVICE_MOUSE)
-        return 0;
-    changed = true;
-    return input.x;
+    return id && pointed == id;
 }
 
 float ui_warmth(int id)
@@ -96,80 +64,160 @@ float ui_warmth(int id)
     return warmth[id];
 }
 
-void ui_focus(layer_t where, int id)
+float ui_list(list_t list, SDL_FRect view, bool points)
 {
-    focus[where] = id;
+    current = list;
+    lists[list].view = view;
+    lists[list].points = points;
+    scrolling = true;
+    return lists[list].offset;
 }
 
-SDL_FRect ui_frame(float *strength)
+void ui_list_end(float height)
 {
-    *strength = frame_strength;
-    return frame;
+    state_t *list = &lists[current];
+    list->reach = SDL_max(height - list->view.h, 0.0f);
+    if (input.wheel != 0.0f && ui_over(list->view)) {
+        list->goal -= input.wheel * WHEEL;
+        input.wheel = 0.0f;
+    }
+    list->goal = SDL_clamp(list->goal, 0.0f, list->reach);
+    list->offset += (list->goal - list->offset) * amount;
+    scrolling = false;
 }
 
-static int find(int id)
+float ui_scrolled(list_t list, float *part)
+{
+    *part = lists[list].view.h / (lists[list].view.h + lists[list].reach);
+    return lists[list].reach > 1.0f ? lists[list].offset / lists[list].reach : -1.0f;
+}
+
+static bool target(int id, SDL_FRect area, int column, bool same_row)
+{
+    const target_t *before = target_count ? &targets[target_count - 1] : NULL;
+    int row = before && before->list == current ? before->row + !same_row : 0;
+    state_t *list = &lists[current];
+    bool over = input.device == DEVICE_MOUSE && ui_over(area) && (!scrolling || ui_over(list->view)), pressed = false;
+    if (target_count < TARGETS)
+        targets[target_count++] = (target_t){id, row, column, current, scrolling, area};
+    if (over) {
+        pointed = id;
+        if (input.clicked || (input.moved && list->points)) {
+            list->focus = id;
+            active = current;
+        }
+        pressed = input.clicked;
+    }
+    if (!pressed && input.confirm && active == current && list->focus == id)
+        pressed = true;
+    if (pressed)
+        input.confirm = input.clicked = false;
+    return pressed;
+}
+
+bool ui_item(int id, SDL_FRect area)
+{
+    return target(id, area, 0, false);
+}
+
+bool ui_cell(int id, SDL_FRect area, int column)
+{
+    const target_t *before = target_count ? &targets[target_count - 1] : NULL;
+    return target(id, area, column, before && before->list == current && before->column < column && before->column > 0);
+}
+
+int ui_change(int id)
+{
+    int x = input.x;
+    if (!x || !ui_chosen(id))
+        return 0;
+    input.x = 0;
+    return x;
+}
+
+void ui_focus(list_t list, int id)
+{
+    lists[list].focus = id;
+    lists[list].goal = lists[list].offset = 0.0f;
+}
+
+int ui_focused(list_t list)
+{
+    return lists[list].focus;
+}
+
+void ui_activate(list_t list)
+{
+    active = list;
+}
+
+list_t ui_active(void)
+{
+    return active;
+}
+
+static const target_t *find(int id)
 {
     for (int i = 0; i < target_count; i++)
-        if (targets[i].id == id)
-            return i;
-    return -1;
+        if (targets[i].list == active && targets[i].id == id)
+            return &targets[i];
+    return NULL;
 }
 
-static float gap(float from, float from_size, float to, float to_size)
+static const target_t *in_row(int row, int column)
 {
-    return SDL_max(0.0f, SDL_max(to - (from + from_size), from - (to + to_size)));
+    const target_t *best = NULL;
+    for (int i = 0; i < target_count; i++)
+        if (targets[i].list == active && targets[i].row == row && (!best || targets[i].column == column))
+            best = &targets[i];
+    return best;
 }
 
-static float cost(const SDL_FRect *a, const SDL_FRect *b, int x, int y)
+static void show(const target_t *goal)
 {
-    float dx = b->x + b->w / 2 - a->x - a->w / 2, dy = b->y + b->h / 2 - a->y - a->h / 2;
-    float ahead = dx * (float)x + dy * (float)y;
-    float aside = x ? gap(a->y, a->h, b->y, b->h) * 2.0f + SDL_fabsf(dy) * 0.35f : gap(a->x, a->w, b->x, b->w) * 2.0f + SDL_fabsf(dx) * 0.35f;
-    if (ahead < 4.0f || aside > ahead * 4.0f + 60.0f)
-        return -1.0f;
-    return ahead + aside * SIDEWAYS;
+    state_t *list = &lists[active];
+    if (!goal->scrolls)
+        return;
+    float top = goal->area.y - list->view.y + list->offset, bottom = top + goal->area.h;
+    if (goal->row == 0)
+        list->goal = 0.0f;
+    else if (top - ROOM_ABOVE < list->goal)
+        list->goal = top - ROOM_ABOVE;
+    else if (bottom + ROOM_BELOW > list->goal + list->view.h)
+        list->goal = bottom + ROOM_BELOW - list->view.h;
 }
 
-static void walk(int x, int y)
+static void aside(const target_t *from)
 {
-    int from = find(focus[layer]), best = -1;
-    float lowest = 0.0f;
-    for (int i = 0; i < target_count && from >= 0; i++) {
-        float value = i == from ? -1.0f : cost(&targets[from].area, &targets[i].area, x, y);
-        if (value >= 0.0f && (best < 0 || value < lowest)) {
-            best = i;
-            lowest = value;
-        }
-    }
-    if (best >= 0)
-        focus[layer] = targets[best].id;
+    const target_t *goal = NULL;
+    for (int i = 0; i < target_count; i++)
+        if (targets[i].list == active && targets[i].row == from->row && (targets[i].column - from->column) * input.x > 0)
+            goal = &targets[i];
+    if (!goal)
+        return;
+    lists[active].focus = goal->id;
+    input.x = 0;
 }
 
 void ui_end(void)
 {
-    if (!target_count)
+    const target_t *from = find(lists[active].focus);
+    int rows = 0;
+    for (int i = 0; i < target_count; i++)
+        if (targets[i].list == active)
+            rows = targets[i].row + 1;
+    if (!rows)
         return;
-    if (input.device == DEVICE_MOUSE)
-        was_pointed[layer] = pointed_at;
-    int at = find(focus[layer]);
-    if (at < 0)
-        focus[layer] = targets[0].id;
-    else if (input.woken)
+    if (!from) {
+        lists[active].focus = in_row(0, 0)->id;
         return;
-    else if (input.turn)
-        focus[layer] = targets[(at + input.turn + target_count) % target_count].id;
-    else if (input.y || (input.x && !changed))
-        walk(input.y ? 0 : input.x, input.y);
-}
-
-bool ui_shows_button(const char **picture)
-{
-    if (input.device == DEVICE_MOUSE)
-        return false;
-    if (input.device == DEVICE_KEYBOARD)
-        SDL_strlcpy(picture_name, "key_enter", sizeof picture_name);
-    else
-        SDL_snprintf(picture_name, sizeof picture_name, "%s_south", gamepad_family());
-    *picture = picture_name;
-    return true;
+    }
+    if (input.x)
+        aside(from);
+    if (!input.y)
+        return;
+    const target_t *goal = in_row((from->row + input.y + rows) % rows, from->column);
+    lists[active].focus = goal->id;
+    show(goal);
+    input.y = 0;
 }

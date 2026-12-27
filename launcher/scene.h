@@ -4,22 +4,17 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
-#include "places.h"
-
-typedef struct {
-    int chosen;
-    float ready[4];
-    bool lamp, open, away, calm;
-    int hot;
-} scene_wish_t;
-
 bool scene_start(void);
-int scene_place_at(float x, float y);
-void scene_update(const scene_wish_t *wish, float seconds);
+void scene_update(float seconds, bool settings, bool calm);
+void scene_draw(int width, int height, SDL_FRect area);
+void scene_draw_front(void);
 void scene_leave(void);
 void scene_come_back(void);
-float scene_left(void);
-void scene_skip(float seconds);
-bool scene_draw(int width, int height, SDL_FRect stage);
+void scene_hurry(void);
+bool scene_gone(void);
+float scene_leaving(void);
+float scene_away(void);
+int scene_strip(SDL_FPoint pointer);
+SDL_FColor scene_color(int game);
 
 #endif

@@ -7,7 +7,7 @@
 
 typedef struct {
     int size, game;
-    bool original, lamp, fullscreen;
+    bool original, windowed;
 } preferences_t;
 
 extern preferences_t preferences;

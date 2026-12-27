@@ -2,11 +2,15 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "archive.h"
 #include "games.h"
+#include "grid.h"
+#include "medals.h"
 #include "options.h"
 #include "phrases.h"
-#include "places.h"
 #include "preferences.h"
+#include "settings.h"
+#include "sharpen.h"
 #include "ui.h"
 #include "work.h"
 
@@ -53,61 +57,196 @@ static void test_phrases(void)
     }
 }
 
-static void test_places(void)
-{
-    for (int i = 0; i < PLACES; i++)
-        for (int k = 0; k < i; k++)
-            expect("no two labels overlap", !SDL_HasRectIntersectionFloat(&places[i].plate, &places[k].plate));
-}
+static const SDL_FRect everything = {0, 0, 1280, 720};
 
-static int walk_from(int place, int x, int y)
+static void show_rows(int x, int y, bool confirm, int *pressed)
 {
-    input = (input_t){.device = DEVICE_KEYBOARD};
-    ui_focus(LAYER_ROOM, place + 1);
     for (int frame = 0; frame < 2; frame++) {
-        ui_begin(LAYER_ROOM, 0.016f);
-        input.x = frame ? 0 : x;
-        input.y = frame ? 0 : y;
-        for (int i = 0; i < PLACES; i++) {
-            SDL_FRect area;
-            SDL_GetRectUnionFloat(&places[i].thing, &places[i].plate, &area);
-            ui_button(i + 1, area);
+        input = (input_t){.device = DEVICE_KEYBOARD, .x = frame ? 0 : x, .y = frame ? 0 : y, .confirm = !frame && confirm};
+        ui_begin(0.016f, true);
+        float offset = ui_list(LIST_ROWS, (SDL_FRect){0, 0, 400, 100}, true);
+        for (int i = 0; i < 10; i++) {
+            SDL_FRect area = {0, (float)i * 40.0f - offset, 400, 40};
+            bool done = i == 4 ? ui_cell(20 + i, area, 1) : i == 5 ? ui_cell(20 + i, area, 2) : ui_item(20 + i, area);
+            if (done)
+                *pressed = 20 + i;
         }
+        ui_list_end(400.0f);
+        if (ui_item(40, (SDL_FRect){0, 200, 400, 40}))
+            *pressed = 40;
         ui_end();
     }
-    return ui_focused() - 1;
 }
 
-static void test_walking(void)
+static void test_lists(void)
 {
-    static const int ways[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
-    bool reached[PLACES] = {[PLACE_SIGN] = true};
-    char what[64];
-    for (int round = 0; round < PLACES; round++)
-        for (int i = 0; i < PLACES; i++)
-            for (int k = 0; k < 4 && reached[i]; k++)
-                reached[walk_from(i, ways[k][0], ways[k][1])] = true;
-    for (int i = 0; i < PLACES; i++) {
-        SDL_snprintf(what, sizeof what, "place %d is reached with the arrow keys", i);
-        expect(what, reached[i]);
+    int pressed = 0;
+    float part;
+    ui_activate(LIST_ROWS);
+    ui_focus(LIST_ROWS, 0);
+    show_rows(0, 0, false, &pressed);
+    expect("the first row is chosen at the start", ui_focused(LIST_ROWS) == 20);
+    show_rows(0, -1, false, &pressed);
+    expect("up from the first row leads to the last", ui_focused(LIST_ROWS) == 40);
+    show_rows(0, 1, false, &pressed);
+    expect("down from the last row leads to the first", ui_focused(LIST_ROWS) == 20);
+    for (int i = 0; i < 4; i++)
+        show_rows(0, 1, false, &pressed);
+    expect("a row with two cells counts once", ui_focused(LIST_ROWS) == 24);
+    expect("a chosen row scrolls into view", ui_scrolled(LIST_ROWS, &part) > 0.0f);
+    show_rows(1, 0, false, &pressed);
+    expect("right leads to the second cell", ui_focused(LIST_ROWS) == 25);
+    show_rows(0, 1, false, &pressed);
+    expect("down leaves both cells", ui_focused(LIST_ROWS) == 26);
+    show_rows(0, 0, true, &pressed);
+    expect("confirming presses the chosen row once", pressed == 26 && !input.confirm);
+    input = (input_t){.device = DEVICE_MOUSE, .pointer = {200, 150}, .clicked = true};
+    pressed = 0;
+    ui_begin(0.016f, true);
+    ui_list(LIST_ROWS, (SDL_FRect){0, 0, 400, 100}, true);
+    if (ui_item(23, (SDL_FRect){0, 120, 400, 40}))
+        pressed = 23;
+    ui_list_end(400.0f);
+    if (ui_item(40, (SDL_FRect){0, 130, 400, 40}))
+        pressed = 40;
+    ui_end();
+    expect("a row outside of the view cannot be clicked", pressed == 40);
+    ui_list(LIST_TABS, everything, false);
+    ui_list_end(0.0f);
+}
+
+static void put(Uint8 *at, Uint32 value)
+{
+    value = SDL_Swap32LE(value);
+    memcpy(at, &value, sizeof value);
+}
+
+static size_t make_archive(Uint8 *data, Uint32 width, Uint32 said_width)
+{
+    const Uint32 start = 20 + 0x88, front = 16, size = front + 128 + width * 2 * 4;
+    memset(data, 0, start + size);
+    memcpy(data, "GEEK", 4);
+    put(data + 16, 1);
+    put(data + 20, start);
+    put(data + 24, size);
+    memcpy(data + 28, "Data\\One.pte", 12);
+    Uint8 *picture = data + start + front;
+    memcpy(picture, "DDS ", 4);
+    put(picture + 12, 2);
+    put(picture + 16, said_width);
+    put(picture + 80, 65);
+    put(picture + 88, 32);
+    put(picture + 92, 0xFF0000);
+    for (Uint32 i = 0; i < width * 2; i++)
+        put(picture + 128 + i * 4, 0x80112233);
+    return start + size;
+}
+
+static bool archive_is_read(const char *path, const Uint8 *data, size_t size)
+{
+    archive_t archive;
+    SDL_SaveFile(path, data, size);
+    if (!archive_open(&archive, path))
+        return false;
+    int number = archive_find(&archive, "data\\one.PTE");
+    SDL_Surface *picture = archive_picture(&archive, number);
+    bool ok = number == 0 && archive_find(&archive, "Data\\Two.pte") < 0 && picture && picture->w == 4 && picture->h == 2;
+    if (ok) {
+        const Uint8 *pixel = grid_pixel(picture, 3, 1);
+        ok = pixel[0] == 0x11 && pixel[1] == 0x22 && pixel[2] == 0x33 && pixel[3] == 0x80;
     }
-    expect("right of the first game is the second", walk_from(PLACE_GAME, 1, 0) == PLACE_GAME + 1);
-    expect("left of the saves is the sound", walk_from(PLACE_SAVES, -1, 0) == PLACE_SOUND);
-    expect("below the sign is the disc", walk_from(PLACE_SIGN, 0, 1) == PLACE_DISC);
-    expect("above the controls is the way out", walk_from(PLACE_CONTROLS, 0, -1) == PLACE_QUIT);
+    SDL_DestroySurface(picture);
+    archive_close(&archive);
+    return ok;
+}
+
+static void test_archive(const char *root)
+{
+    static Uint8 data[1024];
+    char path[1024];
+    SDL_snprintf(path, sizeof path, "%s\\made-up.csa", root);
+    size_t size = make_archive(data, 4, 4);
+    expect("a picture comes out of an archive", archive_is_read(path, data, size));
+    expect("an archive that is cut off is refused", !archive_is_read(path, data, size - 20) && !archive_is_read(path, data, 100) && !archive_is_read(path, data, 7));
+    make_archive(data, 4, 4000);
+    expect("a picture larger than its file is refused", !archive_is_read(path, data, size));
+    make_archive(data, 4, 4);
+    put(data + 16, 0x7FFFFFFF);
+    expect("a senseless number of files is refused", !archive_is_read(path, data, size));
+    memcpy(data, "NOPE", 4);
+    expect("another kind of file is refused", !archive_is_read(path, data, size));
+}
+
+static SDL_Surface *make_medal(void)
+{
+    SDL_Surface *medal = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_ABGR8888);
+    for (int y = 0; y < 64; y++) {
+        for (int x = 0; x < 64; x++) {
+            int away = (x - 32) * (x - 32) + (y - 32) * (y - 32);
+            bool gold = away < 24 * 24, hole = away < 5 * 5, shadow = !gold && away < 28 * 28, crumb = x < 3 && y < 3;
+            SDL_WriteSurfacePixel(medal, x, y, gold || crumb ? 230 : 120, gold || crumb ? 160 : 120, gold || crumb ? 20 : 124, hole ? 0 : gold || shadow || crumb ? 255 : 0);
+        }
+    }
+    return medal;
+}
+
+static void test_medal(void)
+{
+    SDL_AtomicInt stop = {0};
+    SDL_Surface *original = make_medal(), *clean = medals_clean(original, false, false, &stop);
+    expect("a medal is cleaned", clean && clean->w == 80 && clean->h == 80);
+    if (clean) {
+        SDL_FPoint tip = medals_tip(clean);
+        expect("the medal stays", grid_pixel(clean, 40, 25)[3] == 255 && grid_pixel(clean, 40, 25)[0] > 200);
+        expect("its painted shadow is gone", grid_pixel(clean, 40, 40 + 27)[3] == 0);
+        expect("its hole is open", grid_pixel(clean, 40, 40)[3] == 0);
+        expect("crumbs beside it are gone", grid_pixel(clean, 9, 9)[3] == 0);
+        expect("the top of the medal is found", SDL_fabsf(tip.x - 0.5f) < 0.03f && tip.y > 0.13f && tip.y < 0.22f);
+    }
+    SDL_DestroySurface(original);
+    SDL_DestroySurface(clean);
+}
+
+static void test_sharpening(const char *network_path)
+{
+    size_t size;
+    SDL_AtomicInt stop = {0};
+    void *network = SDL_LoadFile(network_path, &size);
+    SDL_Surface *little = SDL_CreateSurface(24, 12, SDL_PIXELFORMAT_ABGR8888);
+    expect("a damaged network is refused", network && !sharpen_start(network, size - 4) && !sharpen(little, &stop));
+    expect("the network is read", network && sharpen_start(network, size));
+    for (int y = 0; y < 12; y++)
+        for (int x = 0; x < 24; x++)
+            SDL_WriteSurfacePixel(little, x, y, x < 12 ? 20 : 220, 100, 60, 255);
+    SDL_Surface *large = sharpen(little, &stop);
+    expect("a picture is four times as large", large && large->w == 96 && large->h == 48);
+    if (large) {
+        const Uint8 *dark = grid_pixel(large, 20, 24), *light = grid_pixel(large, 76, 24);
+        expect("its colours stay", SDL_abs(dark[0] - 20) < 12 && SDL_abs(light[0] - 220) < 12 && SDL_abs(light[1] - 100) < 12 && SDL_abs(light[2] - 60) < 12);
+        expect("its edge is sharp", grid_pixel(large, 44, 24)[0] < 60 && grid_pixel(large, 51, 24)[0] > 180);
+    }
+    SDL_SetAtomicInt(&stop, 1);
+    expect("sharpening can be stopped", !sharpen(little, &stop));
+    SDL_free(network);
+    SDL_DestroySurface(little);
+    SDL_DestroySurface(large);
 }
 
 static void test_preferences(void)
 {
-    preferences = (preferences_t){.size = 2, .game = 3, .original = true, .lamp = false, .fullscreen = true};
+    preferences = (preferences_t){.size = 2, .game = 3, .original = true, .windowed = true};
     phrases_speech = SPEECH_ENGLISH;
     preferences_save();
-    preferences = (preferences_t){.lamp = true};
+    preferences = (preferences_t){0};
     phrases_speech = SPEECH_GERMAN;
     preferences_load();
     expect("preferences come back from the file",
-           preferences.size == 2 && preferences.game == 3 && preferences.original && !preferences.lamp && preferences.fullscreen);
+           preferences.size == 2 && preferences.game == 3 && preferences.original && preferences.windowed);
     expect("the language comes back from the file", phrases_speech == SPEECH_ENGLISH);
+    preferences = (preferences_t){0};
+    write(games_settings_folder(), "launcher.ini", "lamp = on\nfullscreen = off\n");
+    preferences_load();
+    expect("the first launcher's settings do not open a window", !preferences.windowed);
     write(games_settings_folder(), "launcher.ini", "window_size = 99\ngame = 7\nnonsense\nlanguage = xx\n");
     preferences_load();
     expect("values out of range are limited", preferences.size == WINDOW_SIZES - 1 && preferences.game == GAMES - 1);
@@ -192,7 +331,7 @@ int main(int argc, char **argv)
                                "if kind == 'bad': print('error space too full')\n"
                                "if kind == 'slow': sys.stdin.readline()\n";
     char root[1024], text[128], name[64];
-    if (argc < 3)
+    if (argc < 4)
         return 2;
     SDL_snprintf(root, sizeof root, "%s\\project-%u", argv[1], (unsigned)SDL_GetPerformanceCounter());
     SDL_snprintf(options.user, sizeof options.user, "%s\\user", root);
@@ -204,8 +343,10 @@ int main(int argc, char **argv)
     write(root, "tools\\install.py", tool);
     expect("the project folder is found", games_find_root(root));
     test_phrases();
-    test_places();
-    test_walking();
+    test_lists();
+    test_archive(root);
+    test_medal();
+    test_sharpening(argv[3]);
     test_preferences();
     test_games(root);
     SDL_strlcpy(work_python, argv[2], sizeof work_python);

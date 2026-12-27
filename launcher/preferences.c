@@ -7,7 +7,7 @@
 #include "log.h"
 #include "phrases.h"
 
-preferences_t preferences = {.lamp = true};
+preferences_t preferences;
 const int window_sizes[WINDOW_SIZES][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
 
 static const char *const speeches[SPEECHES] = {"de", "en"};
@@ -17,9 +17,8 @@ static const struct {
     bool *flag;
     int *number, limit;
 } entries[] = {
-    {"lamp", &preferences.lamp, NULL, 0},
     {"original", &preferences.original, NULL, 0},
-    {"fullscreen", &preferences.fullscreen, NULL, 0},
+    {"windowed", &preferences.windowed, NULL, 0},
     {"window_size", NULL, &preferences.size, WINDOW_SIZES - 1},
     {"game", NULL, &preferences.game, GAMES - 1},
 };

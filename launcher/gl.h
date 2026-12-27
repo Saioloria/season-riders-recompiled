@@ -16,9 +16,7 @@
     X(PFNGLCOMPILESHADERPROC, CompileShader)                                                                           \
     X(PFNGLCREATEPROGRAMPROC, CreateProgram)                                                                           \
     X(PFNGLCREATESHADERPROC, CreateShader)                                                                             \
-    X(PFNGLDELETEFRAMEBUFFERSPROC, DeleteFramebuffers)                                                                 \
     X(PFNGLDELETESHADERPROC, DeleteShader)                                                                             \
-    X(PFNGLDRAWARRAYSINSTANCEDPROC, DrawArraysInstanced)                                                               \
     X(PFNGLENABLEVERTEXATTRIBARRAYPROC, EnableVertexAttribArray)                                                       \
     X(PFNGLFRAMEBUFFERTEXTURE2DPROC, FramebufferTexture2D)                                                             \
     X(PFNGLGENBUFFERSPROC, GenBuffers)                                                                                 \
@@ -65,9 +63,9 @@ void gl_use(GLuint program);
 void gl_number(const char *name, float value);
 void gl_numbers(const char *name, int size, int count, const float *values);
 void gl_bind(const char *name, int unit, const texture_t *texture);
-void gl_upload(texture_t *texture, const SDL_Surface *surface, bool mipmaps);
-bool gl_target(target_t *target, int width, int height, GLenum format);
-void gl_draw_to(const target_t *target);
+void gl_upload(texture_t *texture, SDL_Surface *surface, bool see_through);
+void gl_forget(texture_t *texture);
+bool gl_target(target_t *target, int width, int height);
 void gl_square(void);
 
 #endif

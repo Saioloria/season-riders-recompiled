@@ -1,5 +1,0 @@
-Pictures: rendered for Season Riders Recompiled, GPL-3.0-or-later like the project. They show our own models and free
-material, which is listed in CREDITS.md. Nothing in them comes from the games.
-
-Marcellus-Regular.ttf: SIL Open Font License 1.1, see Marcellus-OFL.txt
-AlegreyaSans-Medium.ttf, AlegreyaSans-Bold.ttf: SIL Open Font License 1.1, see AlegreyaSans-OFL.txt

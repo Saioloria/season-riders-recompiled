@@ -1,40 +1,59 @@
 # Launcher
 
-One program for all four games: a tack room at night, with the season of the chosen game behind the window.
+One program for all four games: four landscapes side by side, one for each season. The chosen one opens, the menu stands
+to the right of them.
+
+![The launcher without discs: autumn is open, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
 
 ```powershell
 make launcher                     # build and open it
 ```
 
 The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to it in the folder `launcher/`, copied from
-`assets/launcher/` by the build.
+`assets/launcher/` by the build. It starts in fullscreen.
 
 ## What it does
 
-| Thing in the room | What it is for |
+| Entry | What it is for |
 |---|---|
-| Four medals | choose a game. Only a game that can be started has its colours, the others hang there in grey. While a disc is read the colour rises from the bottom |
-| Sign below the window | ride: continue the newest save. Without a disc it loads one |
-| Leather book | saves: continue any of them, back one up, open the folder, or go to the game's main menu |
-| Disc | load a disc, read one again, or unload one |
-| Binoculars | picture: fullscreen, size of the window, the game's own behaviour (`--original`) |
-| Cassette player | volume of music and effects |
-| Bridle | controls: walking and camera, sticks, vibration, every key and button |
-| Postcards | language of the games and of the launcher (German or English) |
-| Lantern | light on or off |
-| Horse head | about |
+| Ride | continue the newest save or start a new game. The picture unfolds over the whole screen, then the game takes over |
+| Saves | continue any of them, back up the newest, open the folder, or go to the game's main menu |
+| Disc | load a disc from a drive, an ISO, a ZIP or a folder, read it again, or unload it |
+| Settings | one set of pages for all games, see below |
+| Quit | asks once more, also while a disc is being read |
 
-A mouse, the keyboard and a controller all reach everything. The button to press stands next to the chosen thing, in the
-look of the controller that was touched last, and only there. The first press shows where the choice is. As in the game, keys
-and mouse movements that arrive together with the controller are ignored, because programs such as Steam double it.
+The strip of a game tells its state:
 
-| | Keyboard | Controller |
-|---|---|---|
-| Walk | arrow keys or W, A, S, D, Tab | directional pad or left stick |
-| Choose | Enter or Space | bottom button |
-| Back | Escape | right button |
-| Previous and next page of the menu | Q and E, Page Up and Page Down | shoulder buttons |
-| Fullscreen | F11, Alt and Enter | |
+- **No disc**: a landscape of our own at night. While the disc is read, it paints itself in the colours of day
+- **Read**: the title picture of the game, from the player's disc. It is grey until the game can be played or its strip is open
+- **Playable**: the title picture in colour, with a medal of the game on a ribbon
+
+| Page in the settings | Content |
+|---|---|
+| General | language of the games and of the launcher (German or English), our improvements on or off (`--original`) |
+| Picture | launcher and game in fullscreen, size of the game's window |
+| Sound | music and effects |
+| Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
+| Mods | nothing yet, only says what will come |
+| Extras | the map of Jorvik and the gold medals of the games that have been read |
+| About | folder with the settings, log, licence and thanks |
+
+![The settings: pages with icons on the left, the page for the controls on the right](images/settings.jpg)
+
+Entries that say "coming" do nothing yet.
+
+A mouse, the keyboard and a controller all reach everything, and the line at the bottom shows what to press, in the look of the
+controller that was touched last. As in the game, keys and mouse movements that arrive together with the controller are
+ignored, because programs such as Steam double it.
+
+| | Mouse | Keyboard | Controller |
+|---|---|---|---|
+| Choose an entry | point at it, click | arrow keys or W, A, S, D, then Enter or Space | directional pad or left stick, then the bottom button |
+| Change the game | click its strip | left and right, Q and E | left and right, shoulder buttons |
+| Change a value | arrows, or drag the bar | left and right | left and right |
+| Change the page of the settings | click it | up and down, Q and E | up and down, shoulder buttons |
+| Back | "Back" or the right button | Escape or Backspace | right button |
+| Fullscreen | | F11, Alt and Enter | |
 
 If Windows is set to show no animations, the launcher does not move either.
 
@@ -57,7 +76,7 @@ The launcher starts `tools/install.py` in the background, which prints one line 
 3. Build the program of that engine.
 
 **Unload** takes a game out of the launcher, to try how loading looks. It moves `orig/<game>/` to `orig/.unloaded/<game>/`
-and touches nothing else: saves, the translation and the program stay. Until the game is loaded again, "Put the unloaded copy
+and touches nothing else: saves, the translation and the program stay. Until the game is loaded again, "Put the unloaded one
 back" brings it back at once. After loading, the old copy is deleted. While a game is unloaded, the other tools do not find it
 either.
 
@@ -65,32 +84,41 @@ Steps 2 and 3 happen only for engines whose config has `addresses`, so for Autum
 and then wait for their program. All of this needs the project folder after `make setup`. For players it will be done by
 our own recompiler (M1 and M7).
 
+## Pictures from the games
+
+The launcher ships none. After a disc has been read, it takes these from `orig/<game>/data.csa` on the same computer:
+
+- the title picture, 512 x 512 pixels, stored narrower than it is shown
+- the gold medals, 128 x 128 pixels. A flood from the outside removes the shadow that is painted around them
+- the map of Jorvik with the region of the game in gold
+
+A small neural network makes the title picture and one medal four times as large (`sharpen.c`). It is Real-ESRGAN's
+`realesr-animevideov3`, 18 layers, and runs on the processor. The launcher keeps the result in
+`orig/<game>/launcher.pictures`, so it moves and disappears together with the copy of the game. Never publish that file or a
+picture of the launcher that shows a game.
+
 ## How it is built
 
 | File in `launcher/` | Content |
 |---|---|
-| `main.c` | window, input, the way to the game and back |
-| `scene.c`, `shaders/` | the room, the window, the landscapes and the rider |
-| `flight.c` | the ride of the camera through the window when a game starts |
-| `room.c`, `panel.c`, `ui.c` | labels in the room, the board with the menu, focus and walking |
+| `main.c` | window, pointer, input, the way to the game and back |
+| `scene.c`, `shaders/sky.frag` | the four strips, our landscapes, painting while a disc is read, unfolding |
+| `ribbon.c` | the medal that falls in and swings |
+| `menu.c`, `column.c`, `book.c` | the way through the pages, the menu, the settings |
+| `parts.c`, `ui.c` | how an entry looks, what is chosen, soft scrolling |
 | `draw.c`, `gl.c`, `pictures.c` | text and shapes, OpenGL 3.3, reading pictures |
+| `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
-| `phrases.c`, `places.c` | texts in both languages, where things are |
-| `script.c` | test runs |
+| `phrases.c`, `script.c` | texts in both languages, test runs |
 
-The room is a rendered picture for each source of light: sky, sun, lantern and a soft fill. The shader mixes them live, so
-a season, the flickering lantern and the light of the chosen thing need no new pictures. `room-mask.png` says which pixel
-belongs to which thing. Pictures of light are stored as `(x / (1 + x)) ^ (1 / 2.2)`, which `decode` in `common.glsl` undoes.
+Our landscapes are painted live by one shader. The files `autumn.png` to `summer.png` only hold black and white shapes: what
+stands in front, leaves and snow, and the line of hills. They were drawn from free models, see [credits](../CREDITS.md).
+Nothing in them comes from the games.
 
-The camera stands still until a game starts. Then it really moves: `assets/launcher/flight/` holds 54 rendered pictures, 30 for
-each second, in which the window opens and the camera goes through it. `room-NN.jpg` is the light of the room, `day-NN.jpg`
-has the light of sky and sun in red and green and what covers the window in blue, so season, lantern and grey medals work here
-too. Between two pictures the shader moves both onto the present place of the camera, which keeps the ride smooth on fast
-monitors, and blurs them along the way. The pictures themselves are sharp: rendered blur made the denoiser smear the medals.
-They are read while they are needed. The landscape behind them is drawn live.
+In a closed strip every rider has the same size and height. `arts` in `scene.c` holds where the rider sits in each picture. An
+open strip shows the whole picture as in the game's own menu.
 
-The pictures were made with Blender from our own models and free material, see [credits](../CREDITS.md). Nothing in them
-comes from the games. The Blender scripts are not in the repository yet.
+Logo, icons and pointer are ours too. [Design](design/launcher.md) shows them.
 
 ## Test runs
 
@@ -102,11 +130,11 @@ season-riders-launcher.exe --seconds 10 --script FILE --shots FOLDER --user FOLD
 ```
 
 Each line of a script has the time in seconds, a command and its values. X and Y count from 0 to 1280 and 720, whatever the
-size of the window is.
+size of the window is. `size` needs `windowed = on` in `launcher.ini`.
 
 | Command | Effect |
 |---|---|
-| `move X Y`, `click X Y` | the pointer |
+| `move X Y`, `click X Y`, `press X Y`, `release X Y`, `wheel N` | the pointer |
 | `key NAME` | presses a key, with SDL's name |
 | `pad NAME`, `controller NAME` | presses a button of a simulated controller, changes its kind to `xbox`, `playstation` or `switch` |
 | `size W H` | size of the window |
@@ -115,4 +143,8 @@ size of the window is.
 | `shot NAME` | saves a picture |
 
 `--root FOLDER` takes another project folder. It needs `config/`, `tools/install.py` and `.venv/`, so a made-up one can stand
-in for discs and games. `tests/test_launcher.c` does this for the logic, `tests/test_install.py` checks the tool.
+in for discs and games. If its `data.csa` files hold nothing, the launcher shows only our landscapes. The pictures in
+`docs/images/` were made that way.
+
+`tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
+`tests/test_install.py` checks the tool.
