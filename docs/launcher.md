@@ -3,7 +3,7 @@
 One program for all four games: four landscapes side by side, one for each season. The chosen one opens, the menu stands
 to the right of them.
 
-![The launcher without discs: autumn is open, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
+![Autumn is open in colour, the other three are grey, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
 
 ```powershell
 make launcher                     # build and open it

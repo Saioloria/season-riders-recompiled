@@ -6,7 +6,7 @@ What the launcher looks like and where it comes from. [Launcher](../launcher.md)
 
 ![Horseshoe with the title, twelve icons and the pointer](launcher-set.png)
 
-All of them are cut from straight edges, tilt to the left by the same angle and share one silver gradient. The letters of the
+All of them follow our [style](style.md). `tools/icons.py` draws the icons. The letters of the
 title are cut out of the font Sansita. The owner chose the horseshoe on 2026-12-27. Two other logos were kept:
 
 | File | Content |

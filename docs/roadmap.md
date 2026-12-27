@@ -87,8 +87,21 @@ In this order, set by the owner on 2026-12-26:
 - [ ] A comparison with the original shows no difference in the physics
 - [x] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
 
-The launcher came early, because the owner asked for it. After M5 the other three games follow, then sharper pictures. Each
-of them begins when the owner says so.
+Added by the owner on 2026-12-27, in this order:
+
+- [ ] Jump to different points of the story for testing ([#34](https://github.com/Saioloria/season-riders-recompiled/issues/34))
+- [ ] A wheel menu for the controller ([#28](https://github.com/Saioloria/season-riders-recompiled/issues/28))
+- [ ] Save from the menu while playing ([#29](https://github.com/Saioloria/season-riders-recompiled/issues/29))
+- [ ] Autosave ([#30](https://github.com/Saioloria/season-riders-recompiled/issues/30))
+- [ ] Change the language inside the game ([#31](https://github.com/Saioloria/season-riders-recompiled/issues/31))
+- [ ] Choose the look of the button pictures ([#32](https://github.com/Saioloria/season-riders-recompiled/issues/32))
+- [ ] Sharper textures, made on the player's computer ([#7](https://github.com/Saioloria/season-riders-recompiled/issues/7))
+- [ ] Smooth edges and longer view distance ([#8](https://github.com/Saioloria/season-riders-recompiled/issues/8))
+- [ ] Good settings for the computer at the first start ([#33](https://github.com/Saioloria/season-riders-recompiled/issues/33))
+- [ ] What else a player would miss, from the [collected ideas](https://github.com/Saioloria/season-riders-recompiled/issues/25)
+
+The launcher came early, because the owner asked for it. After M5 the other three games follow, when the
+owner says so.
 
 ## M6: All four games
 

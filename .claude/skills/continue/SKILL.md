@@ -1,6 +1,6 @@
 ---
 name: continue
-description: Picks up the work where the last session ended and works through the open list on its own, without asking the owner for directions. Use when the owner comes back or wants the work to go on, in English or German, such as "hi, bin wieder da", "bin wieder da", "guten Morgen", "es ist der nächste Morgen", "mach weiter", "weiter geht's", "leg los", "I'm back", "continue".
+description: Picks up the work where the last session ended and works through the open list on its own, without asking the owner for directions. Use when the owner comes back or wants the work to go on, in English or German, such as "hi, bin wieder da", "bin wieder da", "guten Morgen", "es ist der nächste Morgen", "mach weiter", "weiter geht's", "leg los", "los", "I'm back", "continue".
 ---
 
 # Continue
@@ -32,8 +32,9 @@ sentences, in German, what comes first. Then begin, without waiting for an answe
   next item meanwhile.
 - When an item takes too long, write down in its issue what is known, take the next one and come back at the end.
 - No window on the owner's screen unless they ask for it. They have to find their computer as they left it.
-- Not in this list: the other three games, upscaling. They follow in this order, each only when the owner
-  says so.
+- Not in this list: a release and the other three games. They begin only when the owner says so. Sharper textures for Autumn
+  belong to the list since 2026-12-27.
+- Keep the computer quiet while the owner sleeps, see `.claude/memory/feedback-working-alone.md`.
 
 ## 3. When the list is done
 

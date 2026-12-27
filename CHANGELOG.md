@@ -58,7 +58,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Landscapes of our own that paint themselves while a disc is read. Afterwards the launcher shows the title picture of the game
   from the player's own disc, sharpened on the player's computer, with a medal that swings on its ribbon
 - The map of Jorvik and the gold medals of the games that have been read, on the page "Extras" of the launcher
-- A logo, icons and a pointer of our own
+- A logo, icons and a pointer of our own. `tools/icons.py` draws the icons
 - Button pictures in white or in colour, for the launcher and the game
 - The launcher can unload a game and put it back, to try the loading of a disc
 - `--row` loads another save of the list than the first one

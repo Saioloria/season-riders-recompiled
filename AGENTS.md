@@ -80,7 +80,7 @@ Planned. Create a folder when its first file exists.
 | `patches/pcrecomp/`, `patches/sdl/` | our fixes to pcrecomp and SDL3 | yes |
 | `assets/` | pictures that go into the program | yes |
 | `cmake/` | downloads of libraries and patches | yes |
-| `docs/` | architecture, development, game notes, roadmap | yes |
+| `docs/` | architecture, development, game notes, roadmap, [style](docs/design/style.md) of what we draw | yes |
 | `.claude/memory/`, `.claude/skills/` | decisions of the owner and our own skills for Claude Code | yes |
 | `pcrecomp/` | submodule, pinned to `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | submodule |
 

@@ -28,6 +28,7 @@ Load a skill only when the task needs it, once per session:
 | The owner wants to see or play the game | `visit` |
 | The game stutters or should be faster | `measure` |
 | A change to the runtime is ready | `verify` |
+| Draw an icon, a button, a menu or a picture | `style` |
 | Before saying "done" | `superpowers:verification-before-completion` |
 | README and docs | `writing-guidelines` |
 | This file or `AGENTS.md` | `claude-md-improver` |

@@ -51,7 +51,8 @@ metadata:
   - A chosen entry has a brush stroke below it in the colour of the game, all text has one colour. Pointing at a tab does not open it.
   - Everything works with mouse, keys and controller. Going back has a button to click, and its key stands next to it.
   - Few pages in the settings, one set for all games, without a picture of a game. Lists scroll softly, only a little.
-  - Riding out unfolds the picture from the far left to the far right, then zooms in.
+  - Riding out unfolds the picture from the far left to the far right and comes closer, in one single movement. The first version
+    unfolded, stopped and zoomed, which the owner called jerky.
   - Once a disc is read, nothing flies through the picture. No rider in our own pictures, mist only in autumn.
   - Launcher and game start in fullscreen. The only font is Sansita.
 - Logo, icons and pointer: straight cut edges, one silver gradient, all tilted to the left by the same angle, the title itself is
@@ -63,6 +64,7 @@ metadata:
 **Why:** on 2026-12-26 two rounds were turned down, the first because it was drawn and looked childish. The owner then
 showed the launcher of The Found Expedition.
 **How to apply:** `docs/launcher.md` describes the launcher, `docs/design/launcher.md` shows logo and icons. The tack room, the
-first launcher, is in Git before the commit that added the four strips. The scripts for landscapes, logo and icons are in
-`build/handover/launcher-own/skies/`, outside Git. Proposals with pictures of the games are in `build/handover/launcher-v*/` and
+first launcher, is in Git before the commit that added the four strips. Icons come from `tools/icons.py`, see
+the skill `style`. The scripts for landscapes and logo are in `build/handover/launcher-own/skies/`, outside Git, and both
+launchers as a page for the browser in `build/handover/launcher-web/` and `launcher-vergleich/`. Proposals with pictures of the games are in `build/handover/launcher-v*/` and
 must never be published.
