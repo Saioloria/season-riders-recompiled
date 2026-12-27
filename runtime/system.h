@@ -4,6 +4,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #define FOLDER_MARK "\\"
+#elif defined(SR_GAME_ELSEWHERE)
+#include <windows.h>
+#define FOLDER_MARK "/"
 #else
 #include <SDL3/SDL.h>
 #include <errno.h>

@@ -6,7 +6,7 @@
 #define PACKS 32
 #define PACK_NAME 64
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
 #include <d3d9.h>
 
 typedef HRESULT(WINAPI *create_texture_t)(IDirect3DDevice9 *, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, IDirect3DTexture9 **, HANDLE *);

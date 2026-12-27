@@ -17,7 +17,7 @@ The repository is public, and the nightly for Windows must never wait for the ot
 |---|---|---|
 | Recompiler `recomp/` | runs | compiles as 64-bit, reads and translates a disc. `code.dll` is not built there |
 | Launcher | runs | compiles. It reads discs and then says that the game cannot be played yet |
-| Game | runs | not begun, see below |
+| Game | runs | begun: 72 of 75 files in `runtime/` compile as a 32-bit Linux program. Nothing links or starts yet, see [the plan](#the-plan-for-the-32-bit-game) |
 | Package | setup and ZIP | AppImage and disk image, made by `tools/package_elsewhere.py`. The app is not signed by Apple, so a Mac asks before it opens it |
 
 `cmake/Elsewhere.cmake` builds what works off Windows. `.github/workflows/build.yml` has the jobs `linux` and `macos`, and `nightly-more` adds their packages to the nightly when they succeed. Both jobs
@@ -64,16 +64,13 @@ those of `win32hle`.
 
 [It is there](graphics.md#our-own-renderer) and draws all four games on Windows. What it still takes from Windows:
 
-- the interfaces come from `d3d9.h`. Another system needs a small header of our own with the same structures and numbers
-- the game calls them as `stdcall` through tables of functions. A 64-bit host needs a layer that turns the guest's arguments into calls of these functions
+- the interfaces come from `d3d9.h`. The one of mingw-w64 works on Linux
+- the game calls them as `stdcall` through tables of functions. A 32-bit program can do that too, a 64-bit one needs a layer that turns the guest's arguments into calls of these functions
 - `CRITICAL_SECTION`, `Interlocked...`, `HWND` and the modes of the screen, all of which SDL has too
 - the 15 functions of D3DX from the list above, which come from Microsoft's library on Windows
 
 ### Our own code that still needs Windows
 
-- `runtime/`: these include Windows headers directly: `api`, `code_host`, `controls`, `direct3d`, `display`, `engine`, `focus`, `font_pictures`, `game_fixes`, `graphics`, `hash`,
-  `hook_animate`, `hook_controls`, `hud`, `imports`, `input`, `interact`, `letters`, `log`, `main`, `menu_extras`, `notice`, `original`, `pace`, `pages`, `pointer`, `profile`, `quality`, `reshade`, `saving`,
-  `settings_menu`, `sound`, `sound_device`, `start`, `steady_heap`, `test_run`, `view`, `vtable`, `wheel`. Many only want `GetTickCount`, `min` or `MAX_PATH`, others get them through our headers
 - Not needed off Windows: `api`, `reshade`, `steady_heap`, `original` (`--verify` runs the machine code of the original), `trace9`, and `profile` in its present form
 - `setup/`: `main`, `system_windows`. Only Windows needs it
 - `recomp/` and `launcher/` are portable. Taking `d3dx9_28.dll` from the disc is only for Windows
@@ -81,16 +78,54 @@ those of `win32hle`.
   run on Linux
 - `CMakeLists.txt` is for Windows, `cmake/Elsewhere.cmake` for the others. It has no target for the game yet
 
-## Suggested order
+## The plan for the 32-bit game
 
-1. Read a disc with the launcher and look at its log. Then compile the generated C with Clang or GCC
-2. A **32-bit** program first (`-m32`, `RECOMP_FLAT_MEMORY`). There an address of the game is an address of the program, as on Windows, so the pointers in `runtime/` stay
-   right. Get to the first log lines, then to a window
-3. The renderer on Linux, until the main menu is there, then the first village
-4. Sound, controllers, saving, all four games
-5. A **64-bit** program with the game's memory as one block (`RECOMP_MEM_BASE`). Every `(uintptr_t)MEM32(...)` in `runtime/` has to go through `ADDR` for that. macOS runs only 64-bit
-   programs and ARM needs it too, so this step is the Mac port, made and tested on Linux
-6. A compiler for the package, as [on Windows](packages.md#the-small-clang), and the game in both packages
+Worked out on Windows, where only compiling could be checked. Nothing of it has run.
+
+**What is there.** `runtime/elsewhere/` lets our files include the open Windows headers of mingw-w64 on Linux, so Direct3D, DirectSound and DirectInput keep their structures and numbers and our
+own `d3d9.h` is not needed. The define `SR_GAME_ELSEWHERE` switches it on. This checks one file:
+
+```sh
+gcc -m32 -std=gnu17 -fsyntax-only -fshort-wchar -fms-extensions -msse2 -mfpmath=sse -DSR_GAME_ELSEWHERE -DRECOMP_FLAT_MEMORY -DRECOMP_LOCAL_REGS \
+  -DRECOMP_X87_RING -DRECOMP_X87_LOCAL -DRECOMP_RESOLVE_CACHE=16384 -DSR_VERSION='"test"' -Iruntime/elsewhere -Iruntime -Irecomp \
+  -isystem build/pcrecomp/runtime/recomp32 -isystem build/pcrecomp/runtime/native32 -isystem build/deps/sdl3-src/include -isystem build/deps/stb \
+  -idirafter /usr/i686-w64-mingw32/include runtime/view.c
+```
+
+The folder after `-idirafter` belongs to the headers of mingw-w64 (`mingw-w64-i686-dev` on Debian and Ubuntu). Checked with Clang 32-bit for Linux, not with GCC. Three files are left:
+
+- `code_host.c` wants `__acrt_iob_func` and the stamp of a Windows program
+- `render9.c` wants `_controlfp_s`, which can be left out
+- `trace9.c` is not needed
+
+`fopen`, `remove` and `rename` become `file_open_here`, `file_remove_here` and `file_rename_here`. They are declared and not written yet: they turn a path of the game into one of Linux, best with
+`hle_host_path`.
+
+**What to write**, in this order:
+
+1. **Calls from the game to our code.** On 32-bit x86 our functions stay real `stdcall` functions. The game calls them through a small piece of assembly, as `native_bridge` does in
+   `native32.c`: copy 24 words of the game's stack, call, and see how many the function took away. The objects of the renderer, the sound and the input then work as they are
+2. **`host_lite.c` of `win32hle`** needs a patch in `patches/pcrecomp/`: `recomp_lookup` asks `code_find`, `recomp_lookup_manual` is ours, `recomp_lookup_import` takes the way above for every address outside the
+   game, and `mach_release` and `mach_reacquire` exist. Inside `hle_block_begin` a nested `mach_enter` does not take the lock, so these two have to put the depth to 0 and back
+3. **The names of `native32`** that `main.c` and `imports.c` use: `native32_init`, `map`, `bind`, `redirect`, `call_guest`, `hold_image`, `headless`, `set_command_line`. Loading and binding are in
+   `pe_loader.c` and `host.c`
+4. **Windows functions for our own code.** Where `win32hle` has one, a wrapper of one line does it: `hle_call_guest(hle_resolve("CreateFileA"), 7, arguments)`. So a file handle is the same for the game and for us.
+   The rest is small: locks, clocks, threads, `GetTickCount`
+5. **The window.** The games use 25 functions of `user32` and one window. A file of our own on SDL is simpler than `user32.c` of `win32hle`, which also wants fonts. The game can run on the main thread there, which
+   macOS needs anyway. `window_of`, `mouse.c` and `display.c` hold the parts that touch the real window. Without DirectInput, `input.c` needs a keyboard and a mouse that answer with nothing, because SDL reads both
+6. **D3DX.** The matrices, `ComputeBoundingBox`, `IntersectTri` and `CreateTexture` are plain. Loading and saving pictures can use `stb` and `texture_file.c`. `CreateEffect` can fail, no run has needed it.
+   `AssembleShader` is the odd one: `shader_create` in `render9_resource.c` knows the four ground shaders by the sum of their assembled code, so either assemble the few instructions or
+   recognise them by their text. All of it can be tried on Windows against the real library
+7. **`code.so`.** Link the program with `-rdynamic`, compile the game's code without `-fPIC` and link it with `-shared -z notext`. It then finds our names by itself, so the map file of Windows is not
+   needed. The headers it includes are few: `stdio`, `stdlib`, `string`, `math`, `setjmp`. `compile.c` names `i686-w64-mingw32`, `code.dll` and `.exe`
+8. **Discs.** The form from the CD asks for the disc: `logical_drives` and `drive_type` in `imports.c` have to name a drive that stands for the folder where Linux has it
+
+`RaiseException` ends the program in `win32hle`, except for C++ exceptions with `eh32.c`. Whether the games throw one in normal play is not known.
+
+After that: the first log lines, a window, the main menu, the first village, then sound, controllers, saving and all four games.
+
+**Then 64 bits**, with the game's memory as one block (`RECOMP_MEM_BASE`). Every `(uintptr_t)MEM32(...)` in `runtime/` has to go through `ADDR` for that. macOS runs only 64-bit programs and ARM needs it too, so this
+step is the Mac port, made and tested on Linux. Last comes a compiler for the package, as [on Windows](packages.md#the-small-clang), and the game in both packages.
 
 ## Set up the computer
 
@@ -106,8 +141,8 @@ python3 -m venv .venv
 .venv/bin/python tools/lift.py 2007-12
 ```
 
-Needed besides Python 3.11 or newer: Git, Clang or GCC with 32-bit support, CMake 3.28, Ninja, the development packages that SDL3 asks for, 32-bit Vulkan drivers for
-step 2, and `glslc` and `spirv-cross` to change a shader. `tools/shaders.py` also wants `fxc` of the Windows SDK. Without it leave the Direct3D 12 part as it is and make it again
+Needed besides Python 3.11 or newer: Git, Clang or GCC with 32-bit support, CMake 3.28, Ninja, the headers of mingw-w64 for 32 bits, the development packages that SDL3 asks for, also in 32 bits, 32-bit Vulkan drivers for
+the 32-bit program, and `glslc` and `spirv-cross` to change a shader. `tools/shaders.py` also wants `fxc` of the Windows SDK. Without it leave the Direct3D 12 part as it is and make it again
 on Windows. Say what is missing before installing it.
 
 ## Rules that look different on Linux

@@ -3,7 +3,7 @@
 
 #define CRASH_FOLDER "Crash reports"
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
 #include <windows.h>
 
 LONG WINAPI crash_filter(EXCEPTION_POINTERS *exception);

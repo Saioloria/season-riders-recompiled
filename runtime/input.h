@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
 #include <windows.h>
 
 HRESULT WINAPI input_create(HINSTANCE instance, DWORD version, const GUID *interface_id, void **input, void *outer);

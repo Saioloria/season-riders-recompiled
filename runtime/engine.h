@@ -2,6 +2,7 @@
 #define SR_ENGINE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef enum { REQUEST_CLICK, REQUEST_MOUNT, REQUEST_TREE, REQUEST_SCRIPT } request_t;
