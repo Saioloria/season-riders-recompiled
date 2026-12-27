@@ -51,16 +51,33 @@ jobs:
           path: dist/*.tar.xz
           if-no-files-found: error
 
-  windows:
+  build:
+    name: ${{ matrix.system }}
     needs: version
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows x86_64
+            runner: windows-latest
+            video: dummy
+          - system: linux x86_64
+            runner: ubuntu-22.04
+            video: x11
+          - system: macos arm64
+            runner: macos-15
+            video: cocoa
+          - system: macos x86_64
+            runner: macos-15-intel
+            video: cocoa
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
       run:
         shell: bash
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      SDL_VIDEO_DRIVER: dummy
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
       SDL_AUDIO_DRIVER: dummy
     steps:
       - uses: actions/checkout@v7
@@ -70,115 +87,68 @@ jobs:
         with:
           python-version: '3.13'
       - uses: actions/cache@v6
+        if: runner.os == 'Windows'
         with:
-          path: |
-            build/deps/player/*.zip
+          path: build/deps/player/*.zip
           key: player-${{ hashFiles('tools/player_tools.py') }}
       - uses: actions/cache/restore@v6
+        if: runner.os == 'Windows'
         with:
           path: build/small-clang/output
           key: small-clang-windows-${{ hashFiles('tools/small_clang.py') }}
       - name: Packages
-        run: python -m pip install --quiet --disable-pip-version-check -r requirements.txt
-      - name: Build
         run: |
-          python tools/toolkit.py
-          cmake --preset x86 -D "SR_VERSION=$VERSION"
-          cmake --build --preset release --parallel
+          python -m pip install --quiet --disable-pip-version-check -r requirements.txt
+          if [[ $RUNNER_OS == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -qq -y --no-install-recommends ninja-build mingw-w64-x86-64-dev xvfb desktop-file-utils file libgl1-mesa-dri libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+              libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+          elif [[ $RUNNER_OS == macOS ]]; then
+            brew install --quiet ninja mingw-w64
+          fi
+      - name: Build
+        run: python tools/build.py build --release -D "SR_VERSION=$VERSION"
+      - name: Test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+        run: python tools/build.py test --release -D "SR_VERSION=$VERSION"
       - name: Package
         run: python tools/package.py --version "$VERSION"
-      - name: Test
-        run: ctest --preset release
+      - name: Start
+        if: runner.os != 'Windows'
+        env:
+          SDL_VIDEO_DRIVER: ${{ matrix.video }}
+          SEASON_RIDERS_HIDDEN: 1
+        run: |
+          mkdir -p build/look/user
+          printf '4 shot start\n4.2 key Down\n4.4 key Down\n4.6 key Down\n4.8 key Return\n6.5 shot settings\n' > build/look/script.txt
+          start=(--seconds 8 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt)
+          if [[ $RUNNER_OS == Linux ]]; then
+            APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1280x800x24" build/package/*.AppImage "${start[@]}"
+          else
+            printf 'display = 1\ngame_window = 1\n' > build/look/user/launcher.ini
+            start[1]=90
+            "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" "${start[@]}"
+          fi
+          cat build/look/log.txt
+      - uses: actions/upload-artifact@v7
+        if: always() && runner.os != 'Windows'
+        with:
+          name: look ${{ matrix.system }}
+          path: build/look
       - uses: actions/upload-artifact@v7
         with:
-          name: packages windows
+          name: packages ${{ matrix.system }}
           path: |
             build/package/*.exe
             build/package/*.zip
-          if-no-files-found: error
-
-  linux:
-    needs: version
-    runs-on: ubuntu-22.04
-    timeout-minutes: 30
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      SDL_AUDIO_DRIVER: dummy
-    steps:
-      - uses: actions/checkout@v7
-      - name: Packages
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -qq -y --no-install-recommends ninja-build xvfb desktop-file-utils file libgl1-mesa-dri libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev \
-            libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
-      - name: Build
-        run: |
-          cmake -S . -B build/linux -G Ninja -D CMAKE_BUILD_TYPE=Release -D "SR_VERSION=$VERSION"
-          cmake --build build/linux
-      - name: Test
-        run: ctest --test-dir build/linux --output-on-failure
-      - name: Package
-        run: python3 tools/package_elsewhere.py --build build/linux/Release --version "$VERSION"
-      - name: Start
-        run: |
-          mkdir -p build/look && printf '4 shot start\n4.2 key Down\n4.4 key Down\n4.6 key Down\n4.8 key Return\n6.5 shot settings\n' > build/look/script.txt
-          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1280x800x24" build/package/*.AppImage --seconds 8 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt
-          cat build/look/log.txt
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: look linux
-          path: build/look
-      - uses: actions/upload-artifact@v7
-        with:
-          name: more linux
-          path: build/package/*.AppImage
-          if-no-files-found: error
-
-  macos:
-    needs: version
-    runs-on: macos-15
-    timeout-minutes: 30
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      SDL_AUDIO_DRIVER: dummy
-      SDL_VIDEO_DRIVER: cocoa
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build
-        run: |
-          brew install --quiet ninja
-          cmake -S . -B build/macos -G Ninja -D CMAKE_BUILD_TYPE=Release -D "SR_VERSION=$VERSION" -D "CMAKE_OSX_ARCHITECTURES=arm64;x86_64" -D CMAKE_OSX_DEPLOYMENT_TARGET=11.0
-          cmake --build build/macos
-      - name: Test
-        run: ctest --test-dir build/macos --output-on-failure
-      - name: Package
-        run: python3 tools/package_elsewhere.py --build build/macos/Release --version "$VERSION"
-      - name: Start
-        run: |
-          mkdir -p build/look && printf '4 shot start\n4.2 key Down\n4.4 key Down\n4.6 key Down\n4.8 key Return\n6.5 shot settings\n' > build/look/script.txt
-          mkdir -p build/look/user && printf 'display = 1\ngame_window = 1\n' > build/look/user/launcher.ini
-          "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" --seconds 90 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt
-          cat build/look/log.txt
-      - name: Where it stopped
-        if: failure()
-        run: |
-          sleep 5; cp ~/Library/Logs/DiagnosticReports/*.ips build/look/ || true
-          lldb --batch -o run -k "bt all" -k quit -- "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" --seconds 60 --user "$PWD/build/look/user" --log "$PWD/build/look/again.txt" > build/look/lldb.txt 2>&1 || true
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: look macos
-          path: build/look
-      - uses: actions/upload-artifact@v7
-        with:
-          name: more macos
-          path: build/package/*.dmg
+            build/package/*.AppImage
+            build/package/*.dmg
           if-no-files-found: error
 
   nightly:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, windows]
+    needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -203,34 +173,12 @@ jobs:
           if gh release view nightly > /dev/null 2>&1; then
             gh release delete nightly --yes --cleanup-tag
           fi
-          gh release create nightly dist/*.{exe,zip,tar.xz} --prerelease --latest=false --target "$GITHUB_SHA" \
+          gh release create nightly dist/*.{exe,zip,AppImage,dmg,tar.xz} --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Season Riders Recompiled nightly" --notes-file notes.md
-
-  nightly-more:
-    if: always() && needs.nightly.result == 'success'
-    needs: [nightly, linux, macos]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: more *
-          path: dist
-          merge-multiple: true
-      - name: Add what was built
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          shopt -s nullglob
-          files=(dist/*)
-          if [[ ${#files[@]} -gt 0 ]]; then gh release upload nightly "${files[@]}" --clobber; fi
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [version, windows]
+    needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -252,4 +200,4 @@ jobs:
           { python3 tools/release_notes.py "$VERSION"
             echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
-          gh release create "$VERSION" dist/*.{exe,zip,tar.xz} --title "Season Riders Recompiled $VERSION" --notes-file notes.md "${pre[@]}"
+          gh release create "$VERSION" dist/*.{exe,zip,AppImage,dmg,tar.xz} --title "Season Riders Recompiled $VERSION" --notes-file notes.md "${pre[@]}"
