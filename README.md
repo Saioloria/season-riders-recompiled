@@ -99,6 +99,10 @@ work for Windows 10 and 11. It is replaced with every change and may break thing
 <td><b>Wheel menu</b><br>Map, quests, clothes and saving under one stick, while you ride on.</td>
 </tr>
 <tr>
+<td width="76"><img src="docs/images/icons/menu.svg" width="56" height="56" alt=""></td>
+<td><b>Modern bar</b><br>A slim one in the style of the launcher, with menus that fold out. The <a href="docs/controls.md#the-modern-bar">original</a> stays the default.</td>
+</tr>
+<tr>
 <td width="76"><img src="docs/images/icons/key.svg" width="56" height="56" alt=""></td>
 <td><b>Your own controls</b><br>Every key and every button can be changed, in the launcher and in the game.</td>
 </tr>

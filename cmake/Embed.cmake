@@ -1,4 +1,4 @@
-file(GLOB pictures "${FOLDER}/prompts/*.png" "${FOLDER}/wheel/*.png")
+file(GLOB pictures "${FOLDER}/prompts/*.png" "${FOLDER}/wheel/*.png" "${FOLDER}/bar/*.png")
 list(SORT pictures)
 list(APPEND pictures "${FOLDER}/launcher/Sansita-Bold.ttf")
 set(arrays "")

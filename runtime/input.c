@@ -7,6 +7,7 @@
 #include <dinput.h>
 #include <string.h>
 
+#include "bar.h"
 #include "controls.h"
 #include "direct3d.h"
 #include "display.h"
@@ -98,6 +99,7 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     pages_update(&controls.pages, controls.in_world);
     bool chosen = focus_update(&controls.navigation, controls.in_world);
     wheel_show();
+    bar_update(controls.in_world);
     chosen |= controls.pad_click && !controls.in_world && !focus_active();
     press_button(controls.click || chosen, &clicking, SDL_BUTTON_LEFT);
     press_button(controls.camera, &turning, SDL_BUTTON_RIGHT);

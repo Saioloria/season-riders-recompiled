@@ -201,9 +201,13 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `0x00424DE0`, `0x004070E0`, `0x0043C1D0` | direction an object faces, angle of a direction, angle of a camera. The camera is behind an object when its angle is that of the opposite direction |
 | `0x00450500` | reads the keys on the horse, `0x00450A50` updates it |
 | `+0xD8` of the horse | 0 stands, 1 to 5 the gaits, 6 goes backwards, 7 jumps, 10 and 11 brake |
+| `+0xE8`, `+0xF4`, `+0xFC` of the horse | the speed asked for, the speed now, the fastest |
+| `+0x26C`, `+0x270`, `+0x274` of a bar (class `0x2D`) | least, most and present value, the same in all three builds. The message `0x2BFA` sets it |
+| `global/PlayerLevel` | the level. The message `0x58F2` reads such a value |
 | `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`) |
 | `0x00410B50` | asked before the pointer is drawn |
-| `0x004196D0` | draws a picture into a rectangle in pixels, the pointer among them, which is always 32 pixels wide |
+| `0x00415940` | draws one entry of the list of a frame. The entry begins with its kind, followed by a matrix. From kind 5 on it is flat |
+| `0x004196D0` | puts into that list a picture into a rectangle in pixels, the pointer among them, which is always 32 pixels wide |
 | `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 
 ### Fonts

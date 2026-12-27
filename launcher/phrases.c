@@ -248,6 +248,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Wirklich löschen?", "Really delete it?"},
     {"Das Paket liegt jetzt im Papierkorb.", "The pack is in the recycle bin now."},
     {"Das Paket ließ sich nicht löschen. Vielleicht ist es gerade geöffnet.", "The pack could not be deleted. It may be open somewhere."},
+    {"Leiste im Spiel", "Bar in the game"},
 };
 
 const char *phrase(phrase_t number)

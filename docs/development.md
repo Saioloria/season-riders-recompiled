@@ -157,7 +157,7 @@ make smoke                        # GAME=autumn
 `--seconds N` turns a start into a test run. It uses a hidden desktop, simulated input and no sound, answers message boxes
 with Cancel and stops after N seconds. Without a hidden desktop it does not start. If a picture is missing because the game shows no frames, the log
 says which function it is in. `make smoke` runs the CD form without
-and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
+and with a disc and the patched form this way and checks the logs, also whether a mouse click arrives in the game. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
 Every test run checks the pictures of buttons while they are drawn. The log says when one leaves the picture or lies on another
@@ -270,6 +270,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
+| `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |
 | `settings.c`, `settings_menu.c` | the settings, and their pages in the main menu, made of copies of the entry "Credits" |

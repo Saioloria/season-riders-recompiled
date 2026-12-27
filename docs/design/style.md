@@ -25,6 +25,9 @@ game's own menus keeps the game's look.
 An upper edge has a thin white shine of 1.4 units. Colour belongs to the seasons, never to logo, icons or pointer. What is not
 there yet is grey or faded to 38 %.
 
+The modern bar is the exception: its five meters keep the colours of the game's own bar, because players know them. The line for experience
+has the colour of the season.
+
 ## Type and movement
 
 - The only font is Sansita, bold for entries and extra bold for titles.
@@ -41,7 +44,7 @@ py tools\icons.py --sheet build\icons.png     # all icons in one picture, to loo
 py tools\icons.py                             # write them for the launcher and the docs
 ```
 
-It writes `assets/launcher/icons.png` for the launcher, the wheel menu of the game into `assets/wheel/`, and `docs/images/icons/` for the docs, there on a black plate, and with
+It writes `assets/launcher/icons.png` for the launcher, the wheel menu of the game into `assets/wheel/`, the icons of the modern bar into `assets/bar/`, and `docs/images/icons/` for the docs, there on a black plate, and with
 `-soon` in the name faded.
 
 For a new icon add a function that draws and cuts shapes, put it into `ICONS`, and look at it large and at 28 pixels next to

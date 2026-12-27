@@ -12,7 +12,8 @@ NAME = "season-riders-recomp"
 
 
 def find_program():
-    found = [path for ending in ("", ".exe") for path in ROOT.glob(f"build/*/recomp/**/{NAME}{ending}") if path.is_file()]
+    places = [f"build/*/{folder}{NAME}{ending}" for folder in ("Release/", "Debug/", "recomp/**/") for ending in ("", ".exe")]
+    found = [path for place in places for path in ROOT.glob(place) if path.is_file()]
     if not found:
         sys.exit(f"no {NAME} in build/, build it first or name it with --program")
     return max(found, key=lambda path: path.stat().st_mtime)

@@ -22,7 +22,6 @@
 #define DARK 24
 #define UNUSED 110
 #define LARGEST 128
-#define OWN_PICTURE "wheel_"
 
 typedef enum { KIND_BUTTON, KIND_PICTURE, KIND_CAPTION } kind_t;
 
@@ -203,7 +202,8 @@ static SDL_Surface *read_picture(const prompt_file_t *file)
     SDL_Surface *loaded = SDL_LoadPNG_IO(SDL_IOFromConstMem(file->data, file->size), true);
     SDL_Surface *surface = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888) : NULL;
     SDL_DestroySurface(loaded);
-    if (surface && strncmp(file->name, OWN_PICTURE, strlen(OWN_PICTURE)))
+    bool ours = !strncmp(file->name, "wheel_", 6) || !strncmp(file->name, "bar_", 4);
+    if (surface && !ours)
         make_solid(surface, settings.white_buttons, strstr(file->name, "dpad") != NULL);
     else if (!surface)
         log_line("picture %s: %s", file->name, SDL_GetError());
@@ -219,7 +219,7 @@ SDL_Surface *prompts_picture(const char *name)
     return NULL;
 }
 
-static IDirect3DTexture9 *upload(IDirect3DDevice9 *device, SDL_Surface *surface)
+IDirect3DTexture9 *prompts_upload(IDirect3DDevice9 *device, SDL_Surface *surface)
 {
     IDirect3DTexture9 *texture = NULL;
     UINT levels = 1;
@@ -239,6 +239,18 @@ static IDirect3DTexture9 *upload(IDirect3DDevice9 *device, SDL_Surface *surface)
     return texture;
 }
 
+IDirect3DTexture9 *prompts_texture(IDirect3DDevice9 *device, const char *name)
+{
+    for (int i = 0; i < TEXTURES && prompt_files[i].name; i++) {
+        if (strcmp(prompt_files[i].name, name))
+            continue;
+        if (!textures[i])
+            textures[i] = prompts_upload(device, read_picture(&prompt_files[i]));
+        return textures[i];
+    }
+    return NULL;
+}
+
 static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const prompt_t *prompt)
 {
     char name[48];
@@ -246,14 +258,12 @@ static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const prompt_t *prompt)
         SDL_strlcpy(name, prompt->input, sizeof name);
     else
         snprintf(name, sizeof name, "%s_%s", gamepad_family(), prompt->input);
-    for (int i = 0; i < TEXTURES && prompt_files[i].name; i++) {
-        if (strcmp(prompt_files[i].name, name))
-            continue;
-        if (!textures[i])
-            textures[i] = upload(device, read_picture(&prompt_files[i]));
-        return textures[i];
-    }
-    return NULL;
+    return prompts_texture(device, name);
+}
+
+IDirect3DDevice9 *prompts_device(void)
+{
+    return owner;
 }
 
 void prompts_forget(void)
@@ -268,7 +278,7 @@ static IDirect3DTexture9 *find_caption(IDirect3DDevice9 *device, int number)
     if (captions[number])
         IDirect3DTexture9_Release(captions[number]);
     drawn[number] = wanted[number];
-    captions[number] = upload(device, caption_draw(drawn[number].text, drawn[number].width, drawn[number].height, drawn[number].plate));
+    captions[number] = prompts_upload(device, caption_draw(drawn[number].text, drawn[number].width, drawn[number].height, drawn[number].plate));
     return captions[number];
 }
 
@@ -281,7 +291,7 @@ static void forget_textures(void)
     forgotten = false;
 }
 
-static void set_states(IDirect3DDevice9 *device)
+void prompts_set_states(IDirect3DDevice9 *device)
 {
     static const DWORD states[][2] = {
         {D3DRS_ZENABLE, FALSE}, {D3DRS_ZWRITEENABLE, FALSE}, {D3DRS_ALPHATESTENABLE, FALSE},
@@ -341,7 +351,7 @@ static void draw_lines(IDirect3DDevice9 *device)
             IDirect3DTexture9_Release(lines.texture);
         SDL_strlcpy(lines.drawn, lines.text, sizeof lines.drawn);
         lines.line_drawn = lines.line;
-        lines.texture = upload(device, caption_draw_lines(lines.text, lines.line));
+        lines.texture = prompts_upload(device, caption_draw_lines(lines.text, lines.line));
     }
     if (!lines.texture || FAILED(IDirect3DTexture9_GetLevelDesc(lines.texture, 0, &size)))
         return;
@@ -402,7 +412,7 @@ void prompts_draw(IDirect3DDevice9 *device)
     if ((!count && !lines.text[0]) || FAILED(IDirect3DDevice9_CreateStateBlock(device, D3DSBT_ALL, &before)))
         return;
     if (SUCCEEDED(IDirect3DDevice9_BeginScene(device))) {
-        set_states(device);
+        prompts_set_states(device);
         if (options.seconds)
             check_places(device);
         for (int i = 0; i < count; i++)

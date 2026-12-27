@@ -8,6 +8,7 @@
 
 #include "api.h"
 #include "controls.h"
+#include "bar.h"
 #include "engine_info.h"
 #include "focus.h"
 #include "graphics.h"
@@ -179,7 +180,7 @@ static float below_level(float edge)
 {
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0, level = root && !focus_fills_screen() ? find_level(root) : 0;
     if (!level)
-        return edge;
+        return bar_level_bottom() + edge;
     rect_t place = view_rect(level);
     return place.y < place.height * 2.0f ? place.y + place.height + edge : edge;
 }

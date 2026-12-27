@@ -83,6 +83,7 @@
     "walk_input": "0x00481500",
     "pointer_shown": "0x00410B70",
     "draw_picture": "0x00419810",
+    "draw_entry": "0x00415B50",
     "run_script": "0x00428670",
     "draw_text": "0x004E0040",
     "measure_line": "0x004DF4F0",

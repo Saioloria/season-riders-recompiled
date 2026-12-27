@@ -15,7 +15,7 @@ static const char *const places[] = {
 };
 
 static const char *const hooks[] = {
-    "animate", "action_value", "action_pressed", "action_released", "horse_input", "walk_input", "pointer_shown", "draw_picture", "find_object", "run_script",
+    "animate", "action_value", "action_pressed", "action_released", "horse_input", "walk_input", "pointer_shown", "draw_picture", "draw_entry", "find_object", "run_script",
     "draw_text", "measure_line", "measure_text", "quest_message", "step_world", "collide_two", "collide_all", "multiply", "transform", "distance", "insert_sorted",
     NULL,
 };

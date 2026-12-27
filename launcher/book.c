@@ -99,6 +99,7 @@ static const struct {
 } also[] = {
     {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
+    {SAY_BAR, "Oberfläche interface HUD Level Anzeige display"},
     {SAY_VSYNC, "FPS tearing sync"},
     {SAY_QUALITY, "Grafik graphics FPS"},
     {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
@@ -489,6 +490,8 @@ static void draw_picture_page(void)
         action = MENU_WINDOW;
     }
     if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
+        controls_save();
+    if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
         controls_save();
     int width, height;
     preferences_window_size(&width, &height);

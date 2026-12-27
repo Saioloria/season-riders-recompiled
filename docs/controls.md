@@ -192,3 +192,19 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.
+
+## The modern bar
+
+The setting "Bar" in the game's menu under "Picture", and "Bar in the game" in the launcher, choose between the game's own bar and one in the style of the launcher. The original is the default,
+and `--original` never shows the modern one.
+
+| Place | What it shows |
+|---|---|
+| Bottom left | well-being, and below it rest, cleanliness, food and water |
+| Middle, only on the horse | the speed, and with a small mark the speed that was asked for |
+| Bottom right | the four quick slots and a button that folds out help, bag, medals, quests, rider, horse and main menu |
+| Along the bottom | experience |
+| Top left, only in Autumn | the level. The other three games show it themselves |
+
+`runtime/bar.c` moves the game's own bar out of the picture and only its buttons and quick slots to their new places. They stay the buttons of the game, so pointer, sound and items work as before. The game collects everything flat in a list and draws it later, sorted. The hook `draw_entry` leaves out the pictures of the old buttons and draws the bar before the first of them, so windows
+and the pointer lie above it. The places are not written into saved games.

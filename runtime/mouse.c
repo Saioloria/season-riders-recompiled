@@ -17,6 +17,11 @@ static bool is_from_windows(UINT message)
 
 static LRESULT CALLBACK filter(HWND window, UINT message, WPARAM wide, LPARAM value)
 {
+    static bool told;
+    if (options.seconds && !told && message == OUR_MESSAGE && value == WM_LBUTTONDOWN) {
+        told = true;
+        log_line("the game gets the left mouse button");
+    }
     if (message == OUR_MESSAGE)
         return CallWindowProcA(game_procedure, window, (UINT)value, wide, 0);
     if (sdl_window && is_from_windows(message))

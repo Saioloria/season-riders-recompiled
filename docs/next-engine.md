@@ -86,6 +86,7 @@ game, such as `MainMenu` or `QuestWindow`.
 | `action_value`, `action_pressed`, `action_released`, `walk_input`, `horse_input` | controllers, sprinting, the camera, original or modern controls |
 | `pointer_shown` | no pointer while a controller is used |
 | `draw_picture` | the first call after `pointer_shown` draws the pointer, which has to grow with the picture |
+| `draw_entry` | draws one entry of the list that `draw_picture` fills. The modern bar goes in before the first quick slot |
 | `run_script` | buttons of our own with scripts that begin with `recomp`, and [corrected scripts](game-notes/bugs.md) |
 | `multiply`, `transform`, `distance`, `insert_sorted` | faster versions of our own, see [graphics](graphics.md#speed) |
 | `find_object` | objects a script looks for in vain, in the log of a test run, and limits that races lack |

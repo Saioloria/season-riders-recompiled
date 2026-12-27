@@ -83,6 +83,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"In the menu", "Im Menü", "I menyn", "I menyen", "Valikossa", "V nabídce", "A menüben"},
     {"On the horse", "Auf dem Pferd", "Till häst", "Til hest", "Ratsailla", "V sedle", "Lóháton"},
     {"On foot", "Zu Fuß", "Till fots", "Til fots", "Jalan", "Pěšky", "Gyalog"},
+    {"Bar", "Leiste", "Fält", "Linje", "Palkki", "Lišta", "Sáv"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

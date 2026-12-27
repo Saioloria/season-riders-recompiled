@@ -1,6 +1,7 @@
 #include <math.h>
 #include <windows.h>
 
+#include "bar.h"
 #include "display.h"
 #include "engine_info.h"
 #include "view.h"
@@ -315,6 +316,14 @@ void hook_draw_picture(void)
         pointer_comes = false;
     }
     lifted_draw_picture();
+}
+
+void hook_draw_entry(void)
+{
+    if (bar_replaces(MEM32(g_esp + 4)))
+        g_esp += 8;
+    else
+        lifted_draw_entry();
 }
 
 static void hold_camera(float *rest, float seconds)

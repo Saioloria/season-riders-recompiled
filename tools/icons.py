@@ -23,6 +23,10 @@ WHEELS = ROOT / "assets" / "wheel"
 WHEEL_ORDER = ("map", "book", "shoe", "rosette", "menu", "question", "save", "helmet")
 WHEEL, WHEEL_INNER, WHEEL_OUTER, WHEEL_CHOSEN, WHEEL_GAP, WHEEL_ICON = 512, 98, 206, 224, 3.5, 66
 
+BARS = ROOT / "assets" / "bar"
+BAR = ("heart", "moon", "brush", "apple", "drop", "question", "bag", "rosette", "book", "helmet", "shoe", "menu", "unfold")
+BAR_SIZE = 96
+
 PLATE = 96
 PLATE_SHAPE = ((9, 0), (96, 0), (96, 87), (87, 96), (0, 96), (0, 9))
 PLATE_COLOR = "05070d"
@@ -293,8 +297,39 @@ def menu():
     return Icon().draw([(5, 9), (59, 9), (59, 20), (5, 20)], [(5, 27), (59, 27), (59, 38), (5, 38)], [(5, 45), (59, 45), (59, 56), (5, 56)])
 
 
+def heart():
+    return Icon().draw([(32, 16), (39, 6), (50, 4), (60, 12), (62, 25), (56, 38), (32, 61), (8, 38), (2, 25), (4, 12), (14, 4), (25, 6)]).cut_line(
+        [(47, 13), (53, 19), (53, 27)], 3.4)
+
+
+def drop():
+    return Icon().draw([(32, 1), (44, 19), (53, 34), (54, 46), (46, 57), (32, 62), (18, 57), (10, 46), (11, 34), (20, 19)]).cut_line(
+        [(19, 41), (22, 49), (30, 54)], 3.4)
+
+
+def apple():
+    icon = Icon().draw([(32, 20), (42, 15), (54, 18), (61, 29), (59, 44), (50, 57), (40, 62), (32, 59), (24, 62), (14, 57), (5, 44), (3, 29), (10, 18), (22, 15)])
+    icon.draw([(34, 13), (37, 4), (48, 0), (47, 9)])
+    return icon.cut_line([(32, 21), (30, 12), (25, 4)], 7).draw_line([(32, 21), (30, 12), (26, 5)], 3.4).cut_line([(11, 33), (13, 43)], 3.4)
+
+
+def moon():
+    return Icon().draw([(36, 2), (24, 5), (11, 15), (5, 30), (9, 46), (20, 57), (35, 62), (50, 57), (60, 45), (47, 47), (34, 41), (27, 29), (28, 14)])
+
+
+def bag():
+    icon = Icon().draw([(21, 14), (21, 5), (27, 1), (37, 1), (43, 5), (43, 14), (52, 20), (58, 34), (58, 60), (6, 60), (6, 34), (12, 20)])
+    icon.cut([(26, 12), (26, 7), (29, 5.5), (35, 5.5), (38, 7), (38, 12)])
+    return icon.cut_line([(7, 34), (25, 36)], 2.8).cut_line([(39, 36), (57, 34)], 2.8).cut([(24, 31), (40, 31), (40, 44), (24, 44)]).draw([(27, 34), (37, 34), (37, 41), (27, 41)])
+
+
+def unfold():
+    return Icon().draw([(32, 12), (60, 40), (51, 49), (32, 30), (13, 49), (4, 40)])
+
+
 ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, download, folder,
-                                 pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu)}
+                                 pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu,
+                                 heart, drop, apple, moon, bag, unfold)}
 
 
 def coverage(points, size, scale):
@@ -423,6 +458,15 @@ def write_wheel():
     write_png(WHEELS / "wheel_base.png", base)
 
 
+def write_bar():
+    BARS.mkdir(parents=True, exist_ok=True)
+    for name in BAR:
+        for ending, color in (("", ()), ("_dark", ((11, 14, 24), 1.0))):
+            rows = [bytearray(BAR_SIZE * 4) for _ in range(BAR_SIZE)]
+            stamp(rows, ICONS[name](), 0, 0, BAR_SIZE, *color)
+            write_png(BARS / f"bar_{name}{ending}.png", rows)
+
+
 def outline(points):
     return "M" + "L".join(f"{x:.2f} {y:.2f}".replace(".00", "") for x, y in points) + "z"
 
@@ -466,6 +510,7 @@ def main():
     dot = alpha_of(Icon().draw(ring(18, 31)), 64)
     write_png(ATLAS.with_name("dot.png"), [b"".join(bytes((255, 255, 255, round(part * 255))) for part in row) for row in dot])
     write_wheel()
+    write_bar()
     PLATES.mkdir(parents=True, exist_ok=True)
     for name in ICONS:
         write_plate(PLATES / f"{name}.svg", name, False)

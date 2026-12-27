@@ -14,5 +14,9 @@ SDL_Surface *prompts_picture(const char *name);
 void prompts_forget(void);
 void prompts_draw(IDirect3DDevice9 *device);
 void prompts_report(void);
+IDirect3DDevice9 *prompts_device(void);
+void prompts_set_states(IDirect3DDevice9 *device);
+IDirect3DTexture9 *prompts_texture(IDirect3DDevice9 *device, const char *name);
+IDirect3DTexture9 *prompts_upload(IDirect3DDevice9 *device, SDL_Surface *surface);
 
 #endif

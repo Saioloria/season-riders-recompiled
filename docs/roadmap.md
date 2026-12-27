@@ -98,6 +98,7 @@ Added by the owner on 2026-12-27, in this order:
 - [x] Sharper textures, made on the player's computer ([#7](https://github.com/Saioloria/season-riders-recompiled/issues/7))
 - [x] Smooth edges and a ground that stays clear in the distance. The view distance is as in the original ([#8](https://github.com/Saioloria/season-riders-recompiled/issues/8))
 - [x] Good settings for the computer at the first start ([#33](https://github.com/Saioloria/season-riders-recompiled/issues/33))
+- [x] A modern bar as a choice, and the level also in Autumn ([#39](https://github.com/Saioloria/season-riders-recompiled/issues/39))
 - [ ] What else a player would miss, from the [collected ideas](https://github.com/Saioloria/season-riders-recompiled/issues/25)
 
 The launcher came early, because the owner asked for it. After M5 the other three games follow, when the

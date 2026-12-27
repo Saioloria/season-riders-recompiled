@@ -8,7 +8,7 @@ from play import play
 
 ROOT = Path(__file__).resolve().parent.parent
 STARTED = [r"file read init\.txt: ok", r"file read data\.csa: ok", r"Direct3D device: 00000000", r"first frame:",
-           r'window "Star Stable \d"', r"test run over, [1-9]\d* frames"]
+           r"the game gets the left mouse button", r'window "Star Stable \d"', r"test run over, [1-9]\d* frames"]
 CASES = {
     "cd without disc": ("cd", False, [r"file read init\.txt: ok", r'message box "Insert .* CD"', r"ended with code 0"]),
     "cd with disc": ("cd", True, [r"file read R:\\.*\.ico: ok", *STARTED]),
@@ -20,7 +20,10 @@ CASES = {
 def run(game, case, seconds, configuration):
     form, disc, expected = CASES[case]
     folder = ROOT / "build" / "smoke" / game / case.replace(" ", "-")
-    code, log, _ = play(game, form, folder, seconds, disc=disc, configuration=configuration,
+    folder.mkdir(parents=True, exist_ok=True)
+    script = folder / "script.txt"
+    script.write_text("4 click\n", encoding="utf-8")
+    code, log, _ = play(game, form, folder, seconds, script=script, disc=disc, configuration=configuration,
                         fullscreen="fullscreen" in case)
     problems = [f"not in the log: {pattern}" for pattern in expected if not re.search(pattern, log)]
     if code:
