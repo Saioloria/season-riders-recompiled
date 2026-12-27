@@ -39,8 +39,8 @@ macOS draws with Metal (`runtime/api.c`). `runtime/four.h` replaces the instruct
 
 1. Build it, start the launcher, read a disc and look at its log
 2. Start one game from `gen/` with a script (`tools/play.py`) and get to the first picture
-3. The first village, then sound, controllers, saving, all four games and both forms. The form from the CD wants a disc: `--disc FOLDER` shows a folder as one. The launcher does not pass it yet, and
-   `paths.c` knows only that option
+3. The first village, then sound, controllers, saving, all four games and both forms. The form from the CD wants a disc: `--disc FOLDER` shows a folder as one, and
+   `paths.c` finds discs that the system has mounted
 4. Wayland, high resolution screens, fullscreen
 5. A small compiler for the package, as [on Windows](packages.md#the-small-clang)
 6. macOS

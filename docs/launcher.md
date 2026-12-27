@@ -18,13 +18,22 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 |---|---|
 | Ride | continue the newest save or start a new game. The picture unfolds over the whole screen, then the game takes over |
 | New game | goes straight to the choice of a rider, past the logos and the main menu. It is there as soon as a game has a save. The program starts with `--new` |
-| Saves | continue any of them, back up the newest, open the folder, or go to the game's main menu |
+| Saves | continue any of them, import and export them, back up the newest, open the folder, or go to the game's main menu |
 | Disc | load a disc from a drive, an ISO, a ZIP or a folder, read it again, or unload it |
 | Settings | one set of pages for all games, see below |
 | Quit | asks once more, also while a disc is being read |
 
 Saved games lie in the folder the original uses, `%LOCALAPPDATA%\Star Stable 1\SaveGame` for Autumn, up to `Star Stable 4` for
 Summer. Whoever has played before finds the old saves in the list. This has not been tried with saves of an old installation yet.
+
+**Another computer.** Export writes the saves of all four games into one ZIP file, without the backups. Import takes such a file on Windows, Linux or
+macOS, and single `.sav` files too, such as those of an old installation. A saved game holds no folders and nothing about
+the computer, and the game writes it the same way on every system. So far only Windows has been tried.
+
+- The launcher sees from the content which game a file belongs to, see [files](game-notes/files.md#saved-games-sav). The disc of that
+  game has to be read first, because the name of its folder comes from there.
+- Nothing is overwritten. The same save is not taken twice, and another one of the same name becomes "NAME 2".
+- The date stays, so "Ride" still continues with the newest one.
 
 The strip of a game tells its state:
 
@@ -138,6 +147,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
+| `saves.c` | importing and exporting saves |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
 | `platform_windows.c`, `platform_posix.c` | what differs between Windows and the others: folders, drives, downloads, other programs |
 
@@ -168,7 +178,7 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 | `key NAME` | presses a key, with SDL's name |
 | `pad NAME`, `controller NAME` | presses a button of a simulated controller, changes its kind to `xbox`, `playstation` or `switch` |
 | `size W H` | size of the window |
-| `source PATH` | reads a disc, without the window that asks for the file |
+| `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |
 | `speed` | writes the time for a frame to the log |
 | `shot NAME` | saves a picture |
 | `film SECONDS` | saves every picture for this long, as `film-0000.bmp` and so on. Between two of them always lies a sixtieth of a second, however long saving takes |

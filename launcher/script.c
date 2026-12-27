@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "column.h"
 #include "input.h"
 #include "log.h"
 #include "menu.h"
@@ -103,6 +104,10 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         SDL_SetWindowSize(window, (int)x, (int)y);
     } else if (!strcmp(command, "source")) {
         menu_take_source(step->text);
+    } else if (!strcmp(command, "import")) {
+        column_import((const char *[]){step->text}, 1);
+    } else if (!strcmp(command, "export")) {
+        column_export(step->text);
     } else if (!strcmp(command, "speed")) {
         log_line("%d frames, %.2f ms each, at most %.2f ms", frames, frames ? (double)spent / frames / 1e6 : 0.0, (double)slowest / 1e6);
         spent = slowest = 0;

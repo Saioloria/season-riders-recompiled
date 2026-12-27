@@ -1,9 +1,11 @@
 #include "platform.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 
 #include "log.h"
@@ -57,6 +59,12 @@ void platform_step_back(SDL_Process *process)
     Sint64 number = SDL_GetNumberProperty(SDL_GetProcessProperties(process), SDL_PROP_PROCESS_PID_NUMBER, 0);
     if (number)
         setpriority(PRIO_PROCESS, (id_t)number, 19);
+}
+
+bool platform_set_time(const char *path, SDL_Time time)
+{
+    struct timespec times[2] = {{.tv_sec = SDL_NS_TO_SECONDS(time)}, {.tv_sec = SDL_NS_TO_SECONDS(time)}};
+    return !utimensat(AT_FDCWD, path, times, 0);
 }
 
 bool platform_is_written(const char *path)

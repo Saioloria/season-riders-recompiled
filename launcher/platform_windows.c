@@ -72,6 +72,18 @@ void platform_step_back(SDL_Process *process)
     }
 }
 
+bool platform_set_time(const char *path, SDL_Time time)
+{
+    Uint32 low, high;
+    SDL_TimeToWindows(time, &low, &high);
+    FILETIME stamp = {low, high};
+    HANDLE file = CreateFileA(path, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    bool ok = file != INVALID_HANDLE_VALUE && SetFileTime(file, NULL, NULL, &stamp);
+    if (file != INVALID_HANDLE_VALUE)
+        CloseHandle(file);
+    return ok;
+}
+
 bool platform_is_written(const char *path)
 {
     HANDLE alone = CreateFileA(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);

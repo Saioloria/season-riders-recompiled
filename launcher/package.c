@@ -56,6 +56,18 @@ static bool is_safe(const char *name)
     return true;
 }
 
+static int64_t time_of(uint32_t date)
+{
+    SDL_DateTime at = {.year = (int)(date >> 25) + 1980, .month = (int)(date >> 21 & 15), .day = (int)(date >> 16 & 31),
+                       .hour = (int)(date >> 11 & 31), .minute = (int)(date >> 5 & 63), .second = (int)(date & 31) * 2};
+    SDL_Time utc, back;
+    SDL_DateTime local;
+    if (!SDL_DateTimeToTime(&at, &utc) || !SDL_TimeToDateTime(utc, &local, true))
+        return 0;
+    at.utc_offset = local.utc_offset;
+    return SDL_DateTimeToTime(&at, &back) ? back : 0;
+}
+
 static bool read_list(const uint8_t *list, uint32_t size, int entries)
 {
     uint32_t at = 0;
@@ -75,6 +87,7 @@ static bool read_list(const uint8_t *list, uint32_t size, int entries)
         memcpy(file->entry.name, entry + ENTRY_SIZE, length);
         file->entry.name[length] = 0;
         file->method = (int)number(entry + 10, 2);
+        file->entry.time = time_of(number(entry + 12, 4));
         file->sum = number(entry + 16, 4);
         file->packed = number(entry + 20, 4);
         file->entry.size = number(entry + 24, 4);

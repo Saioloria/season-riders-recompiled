@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "assets" / "launcher" / "icons.png"
 PLATES = ROOT / "docs" / "images" / "icons"
-LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "shoe")
+LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "plus")
 
 GRID = 64
 TURN = math.radians(-7)
@@ -169,6 +169,11 @@ def cross():
                         (13.5, 57), (7, 50.5), (23.5, 32)])
 
 
+def plus():
+    return Icon().draw([(24, 5), (40, 5), (40, 23.5), (59, 23.5), (59, 40.5), (40, 40.5), (40, 59), (24, 59), (24, 40.5), (5, 40.5),
+                        (5, 23.5), (24, 23.5)])
+
+
 def disc():
     icon = Icon().draw(ring(18, 29, 32, 32, 0.2, 0.018)).cut(ring(9, 11.5, 32, 32, 0.4)).draw(ring(9, 8.8, 32, 32, 0.4))
     icon.cut(ring(6, 3.8))
@@ -327,7 +332,7 @@ def unfold():
     return Icon().draw([(32, 12), (60, 40), (51, 49), (32, 30), (13, 49), (4, 40)])
 
 
-ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, download, folder,
+ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, plus, download, folder,
                                  pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu,
                                  heart, drop, apple, moon, bag, unfold)}
 

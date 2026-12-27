@@ -116,7 +116,7 @@ work for Windows 10 and 11, with packages for Linux and macOS that nobody has pl
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/save.svg" width="56" height="56" alt=""></td>
-<td><b>Saves</b><br>Continue the newest one from the launcher, choose another or back one up.</td>
+<td><b>Saves</b><br>Continue the newest one from the launcher, choose another, back one up, or take them all to another computer.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/clock.svg" width="56" height="56" alt=""></td>

@@ -8,6 +8,7 @@
 typedef struct {
     char name[200];
     uint32_t size;
+    int64_t time;
 } entry_t;
 
 bool package_open(const char *path);

@@ -9,6 +9,8 @@
 typedef enum { ENTRY_FIRST = 1, ENTRY_SAVES, ENTRY_DISC, ENTRY_SETTINGS, ENTRY_QUIT, ENTRY_BACK, ENTRY_UPDATE, ENTRY_NEW, ENTRY_OTHERS } entry_t;
 
 void column_look_for_drives(void);
+void column_import(const char *const *files, int count);
+void column_export(const char *wanted);
 menu_action_t column_draw(page_t page, int *row);
 
 #endif

@@ -11,7 +11,9 @@
 #include "options.h"
 #include "pack_files.h"
 #include "phrases.h"
+#include "platform.h"
 #include "preferences.h"
+#include "saves.h"
 #include "settings.h"
 #include "sharpen.h"
 #include "ui.h"
@@ -310,6 +312,99 @@ static void test_games(const char *root)
     expect("the unloaded copy can be thrown away", !games_was_unloaded(1) && winter->state == GAME_READ);
 }
 
+static size_t make_save(Uint8 *data, int game, int marks, Uint8 mark)
+{
+    const size_t size = 4096;
+    memset(data, 0, size);
+    data[0] = 102;
+    memset(data + 8, 0xFF, 4);
+    for (int i = 0; i < marks; i++) {
+        char text[4] = {'E', (char)('1' + game), '_', 0};
+        memcpy(data + 64 + i * 8, text, 3);
+    }
+    data[size - 1] = mark;
+    return size;
+}
+
+static void put_save(const char *root, const char *name, int game, Uint8 mark)
+{
+    static Uint8 data[4096];
+    char path[1024];
+    put_file(root, name, "x");
+    SDL_snprintf(path, sizeof path, "%s\\%s", root, name);
+    SDL_SaveFile(path, data, make_save(data, game, 100, mark));
+}
+
+static void test_saves(const char *root)
+{
+    static Uint8 data[4096];
+    char paths[5][1024], packed[1024];
+    const char *one[1], *names[] = {"in\\Anna.sav", "in\\other\\Anna.sav", "in\\Wild.sav", "in\\Berta.SAV", "in\\text.sav"};
+    game_t *winter = &games[1], *autumn = &games[0];
+    size_t size = make_save(data, 2, 100, 0);
+    expect("a save tells its game", saves_game_of(data, size) == 2);
+    memcpy(data + 2048, "E1_E1_E1_", 9);
+    expect("a few names of another game do not matter", saves_game_of(data, size) == 2);
+    expect("something else is no save", saves_game_of("hello", 5) == -1 && saves_game_of(data, 100) == -1);
+    make_save(data, 1, 10, 0);
+    expect("a file with few names is no save", saves_game_of(data, size) == -1);
+    put_file(root, "orig\\winter\\init.txt", "\r\n\r\nSome Title 2\r\nicon.ico\r\n");
+    put_save(root, names[0], 1, 1);
+    put_save(root, names[1], 1, 2);
+    put_save(root, names[2], 0, 1);
+    put_save(root, names[3], 1, 3);
+    put_file(root, names[4], "this is not a saved game");
+    for (int i = 0; i < 5; i++)
+        SDL_snprintf(paths[i], sizeof paths[i], "%s\\%s", root, names[i]);
+    games_refresh();
+    int before = winter->save_count;
+    SDL_PathInfo info, again;
+    one[0] = paths[0];
+    platform_set_time(paths[0], SDL_SECONDS_TO_NS(1200000000LL));
+    import_t result = saves_import(one, 1);
+    games_refresh();
+    expect("a save is imported into its game", result.taken == 1 && result.game == 1 && winter->save_count == before + 1);
+    SDL_snprintf(packed, sizeof packed, "%s/Anna.sav", winter->saves_folder);
+    expect("its date stays", SDL_GetPathInfo(packed, &info) && info.modify_time == SDL_SECONDS_TO_NS(1200000000LL));
+    result = saves_import(one, 1);
+    expect("the same save is not imported twice", !result.taken && result.known == 1);
+    one[0] = paths[1];
+    result = saves_import(one, 1);
+    expect("another save of that name gets its own", result.taken == 1 && !strcmp(result.name, "Anna 2"));
+    expect("the first one stays as it was", saves_import((const char *[]){paths[0]}, 1).known == 1);
+    one[0] = paths[2];
+    result = saves_import(one, 1);
+    expect("a save of a game that is not read is refused", !result.taken && !result.foreign && result.missing_game == 0 && !autumn->save_count);
+    one[0] = paths[4];
+    result = saves_import(one, 1);
+    expect("another file is refused", !result.taken && result.foreign == 1);
+    one[0] = paths[3];
+    expect("a save with a large ending is imported", saves_import(one, 1).taken == 1);
+    games_refresh();
+    int all = winter->save_count;
+    SDL_snprintf(packed, sizeof packed, "%s\\in\\all", root);
+    expect("all saves are exported", saves_export(packed, sizeof packed) == all);
+    expect("the export has its ending", strstr(packed, ".zip") && SDL_GetPathInfo(packed, NULL));
+    for (int i = 0; i < all; i++) {
+        char path[1024];
+        SDL_snprintf(path, sizeof path, "%s/%s.sav", winter->saves_folder, winter->saves[i].name);
+        if (strncmp(winter->saves[i].name, "First", 5) && strncmp(winter->saves[i].name, "Second", 6))
+            SDL_RemovePath(path);
+    }
+    one[0] = packed;
+    result = saves_import(one, 1);
+    games_refresh();
+    expect("an export is imported again", result.taken == 3 && result.foreign == all - 3 && winter->save_count == all);
+    SDL_snprintf(packed, sizeof packed, "%s/Anna.sav", winter->saves_folder);
+    expect("the date survives the way", SDL_GetPathInfo(packed, &again) && SDL_abs((int)SDL_NS_TO_SECONDS(again.modify_time - info.modify_time)) <= 2);
+    one[0] = paths[4];
+    SDL_snprintf(paths[0], sizeof paths[0], "%s\\in\\broken.zip", root);
+    put_file(root, "in\\broken.zip", "PK nothing");
+    one[0] = paths[0];
+    result = saves_import(one, 1);
+    expect("a broken archive is refused", !result.taken && result.foreign == 1);
+}
+
 static void wait_for_work(void)
 {
     for (int i = 0; i < 600 && work.state == WORK_RUNNING; i++) {
@@ -447,6 +542,7 @@ int main(int argc, char **argv)
     test_sharpening(argv[2]);
     test_preferences();
     test_games(root);
+    test_saves(root);
     GetModuleFileNameA(NULL, work_program, sizeof work_program);
     test_work();
     test_package(root);

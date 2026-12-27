@@ -42,4 +42,17 @@ A model has several parts. Each one has a name, the name of its material, and th
 The Y axis points up. Between the parts lie fields that are not known. In some horses the saddle and the bridle are stored
 in other units than the body, so they are moved by their bones.
 
+## Saved games, `.sav`
+
+They lie outside the archive, in the folder `SaveGame`. What is known comes from 33 saves of all four games:
+
+| Place | Content |
+|---|---|
+| first number | 99 in Autumn, 102 in the others |
+| second number | 701, 707, 739 and 783 from Autumn to Summer |
+| third number | `0xFFFFFFFF` |
+
+Then follow objects with their names. Most names of quests begin with the number of their game, `E1_` to `E4_`. A save has at least
+329 of its own and at most 12 of any other game, so the launcher takes the most frequent one. There are no paths in it.
+
 The other kinds of files have not been looked at yet.

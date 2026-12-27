@@ -30,6 +30,7 @@ bool platform_wants_calm(void);
 bool platform_has_window(SDL_Process *process);
 void platform_step_back(SDL_Process *process);
 bool platform_is_written(const char *path);
+bool platform_set_time(const char *path, SDL_Time time);
 bool platform_has_space(const char *folder, Uint64 bytes);
 bool platform_delete_folder(const char *folder, bool for_good);
 int platform_drives(drive_t *drives, int most);

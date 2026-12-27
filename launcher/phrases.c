@@ -95,7 +95,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Medaillen", "Medals"},
     {"Noch keiner. Der erste entsteht, sobald du in %s speicherst.",
      "None yet. The first one appears as soon as you save in %s."},
-    {"Neuesten sichern", "Back up the newest"},
+    {"Sichern", "Back up"},
     {"Gesichert als %s", "Backed up as %s"},
     {"Das Sichern hat nicht geklappt.", "The backup did not work."},
     {"Ordner öffnen", "Open folder"},
@@ -261,6 +261,17 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Der Launcher arbeitet gerade. Bitte warte, bis er fertig ist.", "The launcher is busy. Please wait until it is done."},
     {"Winterstimmung", "Winter mood"},
     {"Nur in Winter Riders: Spuren im Schnee, leichter Dunst und einheitliche Farben. Braucht Vulkan oder DirectX 12.", "Only in Winter Riders: tracks in the snow, a light haze and colours that fit together. Needs Vulkan or DirectX 12."},
+    {"Importieren", "Import"},
+    {"Exportieren", "Export"},
+    {"Importiert: %s", "Imported: %s"},
+    {"%s Spielstände importiert", "%s saved games imported"},
+    {"Das hast du schon.", "You already have that."},
+    {"Das ist kein Spielstand dieser vier Spiele.", "That is not a saved game of these four games."},
+    {"Das Importieren hat nicht geklappt.", "The import did not work."},
+    {"Lies zuerst die Disc von %s ein.", "Read the disc of %s first."},
+    {"Alle Spielstände sind in %s.", "All saved games are in %s."},
+    {"Das Exportieren hat nicht geklappt.", "The export did not work."},
+    {"Spielstände", "Saved games"},
 };
 
 const char *phrase(phrase_t number)
