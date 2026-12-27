@@ -26,10 +26,31 @@ static void forget_keys(void)
     device_keys((uint32_t)SDL_GetTicks(), nothing);
 }
 
+static void take_typing(const SDL_KeyboardEvent *key)
+{
+    input.device = DEVICE_KEYBOARD;
+    switch (key->scancode) {
+    case SDL_SCANCODE_UP: input.y = -1; break;
+    case SDL_SCANCODE_DOWN: case SDL_SCANCODE_TAB: input.y = 1; break;
+    case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: input.confirm = !key->repeat; break;
+    case SDL_SCANCODE_ESCAPE: input.back = !key->repeat; break;
+    case SDL_SCANCODE_BACKSPACE: input.erase = true; break;
+    default: break;
+    }
+}
+
 static void take_key(const SDL_KeyboardEvent *key, asked_t *asked)
 {
     if (!key_counts(key->scancode))
         return;
+    if (key->scancode == SDL_SCANCODE_F && key->mod & SDL_KMOD_CTRL) {
+        input.search = !key->repeat;
+        return;
+    }
+    if (ui_typing) {
+        take_typing(key);
+        return;
+    }
     bool enter = key->scancode == SDL_SCANCODE_RETURN || key->scancode == SDL_SCANCODE_KP_ENTER;
     if ((enter && key->mod & SDL_KMOD_ALT) || key->scancode == SDL_SCANCODE_F11) {
         asked->window |= !key->repeat;
@@ -123,12 +144,16 @@ void events_take(SDL_Window *window, SDL_FRect area, asked_t *asked)
 {
     const input_t before = input;
     SDL_Event event;
+    if (ui_typing != SDL_TextInputActive(window))
+        ui_typing ? SDL_StartTextInput(window) : SDL_StopTextInput(window);
     input = (input_t){.pointer = before.pointer, .held = before.held, .device = before.device};
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
             asked->quit = true;
         else if (event.type == SDL_EVENT_KEY_DOWN)
             take_key(&event.key, asked);
+        else if (event.type == SDL_EVENT_TEXT_INPUT && ui_typing)
+            SDL_strlcat(input.text, event.text.text, sizeof input.text);
         else if (event.type == SDL_EVENT_KEY_UP)
             forget_keys();
         else if (event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_WHEEL ||

@@ -24,7 +24,7 @@ plugged in while the game runs.
 | Next [texture pack](textures.md) | `textures` | F6 | |
 | Load the texture pack again | `reload_textures` | F8 | |
 | Picture as in the original and back | `old_picture` | F4 | |
-| Show frame rate | `show_frame_rate` | F3 | |
+| FPS display: off, FPS, details | `show_frame_rate` | F3 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -113,8 +113,8 @@ The first start asks whether to play with modern or original controls. What that
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
-| | Frame rate | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
-| | Show frame rate | on or off, in the corner of the picture |
+| | FPS | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
+| | FPS display | off, only the FPS, or details, in the top left corner of the picture. Details adds the time for a frame, the FPS of the slowest hundredth of the last frames, how the picture is drawn, graphics card, size, edges, processor, memory and the place in the world |
 | | Textures | those of the disc or a [texture pack](textures.md) |
 | | Load textures again | after changing a picture of a pack |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
@@ -187,7 +187,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
-  (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`shown` or `skipped`), `show_frame_rate`, `texture_pack` (`original` or the
+  (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`shown` or `skipped`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the
   name of a folder), `reshade`, `music` and `effects`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always

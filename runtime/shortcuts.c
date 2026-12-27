@@ -4,6 +4,7 @@
 
 #include "engine.h"
 #include "engine_info.h"
+#include "hud.h"
 #include "focus.h"
 #include "native32.h"
 #include "notice.h"
@@ -31,8 +32,7 @@ static void change_picture(int what)
         quality_turn_plain();
         notice_picture();
     } else {
-        settings.show_rate = !settings.show_rate;
-        controls_save();
+        hud_next();
     }
 }
 

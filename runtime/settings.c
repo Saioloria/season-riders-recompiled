@@ -15,6 +15,7 @@ const char *const settings_qualities[SETTING_QUALITIES] = {"automatic", "low", "
 const char *const settings_resolutions[SETTING_RESOLUTIONS] = {"automatic", "50", "75", "100", "125", "150", "200"};
 const char *const settings_sharpnesses[SETTING_SHARPNESSES] = {"automatic", "off", "4x", "16x"};
 const char *const settings_returns[SETTING_RETURNS] = {"soon", "later", "never"};
+const char *const settings_huds[SETTING_HUDS] = {"off", "fps", "details"};
 const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x", "automatic"};
 
 typedef struct {
@@ -40,7 +41,7 @@ static const entry_t entries[] = {
     {"logos", &settings.skip_logos, NULL, "skipped", "shown"},
     {"vsync", &settings.vsync, NULL, "on", "off"},
     {"reshade", &settings.reshade, NULL, "on", "off"},
-    {"show_frame_rate", &settings.show_rate, NULL, "on", "off"},
+    {"hud", NULL, &settings.hud, NULL, NULL, settings_huds, SETTING_HUDS},
     {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},
     {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
     {"quality", NULL, &settings.quality, NULL, NULL, settings_qualities, SETTING_QUALITIES},
@@ -66,6 +67,10 @@ bool settings_read(const char *name, const char *value)
 {
     if (!strcmp(name, "texture_pack")) {
         SDL_strlcpy(settings.pack, strcmp(value, "original") ? value : "", sizeof settings.pack);
+        return true;
+    }
+    if (!strcmp(name, "show_frame_rate")) {
+        settings.hud = strcmp(value, "on") ? HUD_OFF : HUD_FPS;
         return true;
     }
     for (size_t i = 0; i < SDL_arraysize(entries); i++) {

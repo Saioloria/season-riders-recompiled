@@ -3,8 +3,7 @@
 #include <stdio.h>
 #include <windows.h>
 
-#include "direct3d.h"
-#include "options.h"
+#include "hud.h"
 #include "packs.h"
 #include "prompts.h"
 #include "quality.h"
@@ -16,9 +15,6 @@
 #define WIDTH 0.62f
 #define HEIGHT 0.075f
 #define AT 0.16f
-#define HALF_SECOND 500u
-#define RATE_WIDTH 0.11f
-#define RATE_HEIGHT 0.05f
 
 typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE } notice_t;
 
@@ -61,26 +57,10 @@ static void describe_textures(char *text, size_t size)
         snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL));
 }
 
-static void show_rate(float width, float height)
-{
-    static char text[16];
-    static unsigned last_frames;
-    static DWORD last;
-    DWORD now = GetTickCount();
-    if (now - last >= HALF_SECOND) {
-        unsigned frames = direct3d_frames();
-        snprintf(text, sizeof text, "%u", (unsigned)((frames - last_frames) * 1000u / (now - last)));
-        last_frames = frames;
-        last = now;
-    }
-    prompts_add_caption(text, width / 2.0f, height * RATE_HEIGHT * 0.7f, height * RATE_WIDTH, height * RATE_HEIGHT, true);
-}
-
 void notice_show(float width, float height)
 {
     char text[96];
-    if (settings.show_rate && !options.original)
-        show_rate(width, height);
+    hud_show(width, height);
     if (shown == NOTICE_NONE || GetTickCount() - since > (shown == NOTICE_SAVED ? SHORT : LONG)) {
         shown = NOTICE_NONE;
         return;

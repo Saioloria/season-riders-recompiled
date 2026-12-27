@@ -25,6 +25,7 @@ typedef struct {
 } state_t;
 
 input_t input;
+bool ui_typing;
 
 static target_t targets[TARGETS];
 static int target_count;

@@ -15,6 +15,7 @@
 static struct {
     unsigned memory, vendor;
     bool known;
+    char name[128];
 } card;
 
 static void look(void)
@@ -31,15 +32,20 @@ static void look(void)
         card.memory = (unsigned)(description.DedicatedVideoMemory / MEGABYTE);
         card.vendor = description.VendorId;
         card.known = true;
-        char name[128];
-        snprintf(name, sizeof name, "%ls", description.Description);
-        log_line("graphics card: %s, %u MB", name, card.memory);
-        crash_note_card(name, card.memory);
+        snprintf(card.name, sizeof card.name, "%ls", description.Description);
+        log_line("graphics card: %s, %u MB", card.name, card.memory);
+        crash_note_card(card.name, card.memory);
     }
     if (adapter)
         IDXGIAdapter_Release(adapter);
     if (factory)
         IDXGIFactory_Release(factory);
+}
+
+const char *graphics_name(void)
+{
+    look();
+    return card.name;
 }
 
 unsigned graphics_memory(void)

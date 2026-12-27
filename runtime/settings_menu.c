@@ -54,7 +54,7 @@ typedef struct {
 static const item_t rows[PAGES][ROWS] = {
     [PAGE_MAIN] = {ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_LANGUAGE, ITEM_AUTOSAVE},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_KEYBOARD, ITEM_CONTROLLER},
-    [PAGE_PICTURE] = {ITEM_SCREEN, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_TEXTURES, ITEM_RELOAD},
+    [PAGE_PICTURE] = {ITEM_SCREEN, ITEM_RATE, ITEM_SHOW_RATE, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_TEXTURES, ITEM_RELOAD},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
 };
 static const struct {
@@ -187,7 +187,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_QUALITY: quality_text(text, size); break;
     case ITEM_RESOLUTION: SDL_snprintf(text, size, settings.resolution ? "%s: %s %%" : "%s: %s", word(WORD_RESOLUTION), settings.resolution ? settings_resolutions[settings.resolution] : word(WORD_AUTOMATIC)); break;
     case ITEM_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_RATE), rate_name()); break;
-    case ITEM_SHOW_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_SHOW_RATE), on_off(settings.show_rate)); break;
+    case ITEM_SHOW_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_SHOW_RATE), settings.hud == HUD_FPS ? "FPS" : word(settings.hud ? WORD_DETAILS : WORD_OFF)); break;
     case ITEM_RELOAD: SDL_strlcpy(text, word(WORD_RELOAD), size); break;
     case ITEM_MUSIC: SDL_snprintf(text, size, "%s: %d", word_of_game("MUSIC_VOLUME", "Music Volume"), settings.music); break;
     case ITEM_EFFECTS: SDL_snprintf(text, size, "%s: %d", word_of_game("EFFECT_VOLUME", "Effects Volume"), settings.effects); break;
@@ -519,7 +519,7 @@ static void change_item(item_t item, int step, bool around)
         display_picture_changed();
         break;
     case ITEM_SHOW_RATE:
-        settings.show_rate = !settings.show_rate;
+        settings.hud = (settings.hud + step + SETTING_HUDS) % SETTING_HUDS;
         break;
     case ITEM_TEXTURES:
         packs_turn(step);

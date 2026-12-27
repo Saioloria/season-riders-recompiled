@@ -68,8 +68,8 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"loading", "lädt", "laddar", "laster", "ladataan", "načítá se", "betöltés"},
     {"Load textures again", "Texturen neu laden", "Läs in texturerna igen", "Last teksturene på nytt", "Lataa tekstuurit uudelleen", "Načíst textury znovu", "Textúrák újratöltése"},
     {"no packs yet", "noch keine", "inga ännu", "ingen ennå", "ei vielä", "zatím žádné", "még nincs"},
-    {"Frame rate", "Bildrate", "Bildfrekvens", "Bildefrekvens", "Kuvataajuus", "Snímková frekvence", "Képkockasebesség"},
-    {"Show frame rate", "Bildrate anzeigen", "Visa bildfrekvens", "Vis bildefrekvens", "Näytä kuvataajuus", "Zobrazit snímky", "Képkockák mutatása"},
+    {"FPS", "FPS", "FPS", "FPS", "FPS", "FPS", "FPS"},
+    {"FPS display", "FPS-Anzeige", "FPS-visning", "FPS-visning", "FPS-näyttö", "Zobrazení FPS", "FPS-kijelző"},
     {"monitor", "wie Monitor", "som skärmen", "som skjermen", "näytön mukaan", "podle monitoru", "monitor szerint"},
     {"unlimited", "unbegrenzt", "obegränsad", "ubegrenset", "rajoittamaton", "bez omezení", "korlátlan"},
     {"Quality", "Qualität", "Kvalitet", "Kvalitet", "Laatu", "Kvalita", "Minőség"},
@@ -79,6 +79,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"very high", "sehr hoch", "mycket hög", "svært høy", "erittäin korkea", "velmi vysoká", "nagyon magas"},
     {"Resolution", "Auflösung", "Upplösning", "Oppløsning", "Tarkkuus", "Rozlišení", "Felbontás"},
     {"Mouse speed", "Maustempo", "Mushastighet", "Musehastighet", "Hiiren nopeus", "Rychlost myši", "Egér sebessége"},
+    {"details", "Details", "detaljer", "detaljer", "tiedot", "podrobnosti", "részletek"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

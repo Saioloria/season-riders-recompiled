@@ -14,10 +14,13 @@ typedef struct {
     float wheel;
     bool confirm, back, previous, next;
     SDL_Scancode key;
+    char text[32];
+    bool erase, search;
     device_t device;
 } input_t;
 
 extern input_t input;
+extern bool ui_typing;
 
 void ui_begin(float seconds, bool calm);
 void ui_end(void);

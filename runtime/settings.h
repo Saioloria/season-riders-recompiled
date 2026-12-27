@@ -6,11 +6,12 @@
 #define SETTING_STEPS 10
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, show_rate, reshade;
-    int camera_speed, mouse_speed, camera_return, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade;
+    int camera_speed, mouse_speed, camera_return, hud, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
     char pack[64];
 } settings_t;
 
+typedef enum { HUD_OFF, HUD_FPS, HUD_DETAILS } hud_t;
 typedef enum { RETURN_SOON, RETURN_LATER, RETURN_NEVER } camera_return_t;
 typedef enum { LOOK_AUTOMATIC, LOOK_XBOX, LOOK_PLAYSTATION, LOOK_SWITCH, LOOKS } look_t;
 
@@ -26,11 +27,12 @@ typedef enum { LOOK_AUTOMATIC, LOOK_XBOX, LOOK_PLAYSTATION, LOOK_SWITCH, LOOKS }
 
 #define SETTING_EDGES 5
 #define SETTING_RETURNS 3
+#define SETTING_HUDS 3
 #define EDGES_AUTOMATIC 4
 
 extern settings_t settings;
 extern const char *const settings_qualities[SETTING_QUALITIES], *const settings_resolutions[SETTING_RESOLUTIONS], *const settings_sharpnesses[SETTING_SHARPNESSES];
-extern const char *const settings_returns[SETTING_RETURNS];
+extern const char *const settings_returns[SETTING_RETURNS], *const settings_huds[SETTING_HUDS];
 extern const char *const settings_edges[SETTING_EDGES], *const settings_rates[SETTING_RATES];
 extern const char *const settings_looks[LOOKS], *const settings_languages[SETTING_LANGUAGES];
 

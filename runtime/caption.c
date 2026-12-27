@@ -15,6 +15,8 @@
 #define LETTER_SHARE 0.62f
 #define LETTERS 96
 #define PLATE_ALPHA 224
+#define LINE_SHARE 0.86f
+#define LINES_PLATE 0xA00A0D18
 
 static stbtt_fontinfo font;
 
@@ -66,28 +68,21 @@ static void put(SDL_Surface *surface, const Uint8 *mask, int width, int height, 
         }
 }
 
-SDL_Surface *caption_draw(const char *text, int width, int height, bool plate)
+static int take_line(const char **text, Uint32 *letters)
 {
-    Uint32 letters[LETTERS];
-    int count = 0, ascent, descent, gap;
-    if (!load() || width < 1 || height < 1)
-        return NULL;
-    for (Uint32 letter; count < LETTERS && (letter = SDL_StepUTF8(&text, NULL)) != 0;)
-        letters[count++] = letter;
-    float scale = stbtt_ScaleForPixelHeight(&font, (float)height * LETTER_SHARE), room = (float)width - (float)height * 0.4f;
-    float wide = measure(letters, count, scale);
-    if (wide > room) {
-        scale *= room / wide;
-        wide = room;
+    int count = 0;
+    for (Uint32 letter; **text && **text != '\n';) {
+        letter = SDL_StepUTF8(text, NULL);
+        if (count < LETTERS)
+            letters[count++] = letter;
     }
-    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ARGB8888);
-    if (!surface)
-        return NULL;
-    memset(surface->pixels, 0, (size_t)surface->pitch * (size_t)height);
-    if (plate)
-        fill_plate(surface);
-    stbtt_GetFontVMetrics(&font, &ascent, &descent, &gap);
-    float x = ((float)width - wide) / 2.0f, baseline = ((float)height + (float)(ascent + descent) * scale) / 2.0f;
+    if (**text == '\n')
+        ++*text;
+    return count;
+}
+
+static void put_line(SDL_Surface *surface, const Uint32 *letters, int count, float scale, float x, float baseline)
+{
     for (int i = 0; i < count; i++) {
         int w, h, left, top, advance, bearing;
         float part = x - floorf(x);
@@ -98,5 +93,59 @@ SDL_Surface *caption_draw(const char *text, int width, int height, bool plate)
         stbtt_GetCodepointHMetrics(&font, (int)letters[i], &advance, &bearing);
         x += (float)(advance + (i + 1 < count ? stbtt_GetCodepointKernAdvance(&font, (int)letters[i], (int)letters[i + 1]) : 0)) * scale;
     }
+}
+
+static SDL_Surface *empty(int width, int height)
+{
+    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ARGB8888);
+    if (surface)
+        memset(surface->pixels, 0, (size_t)surface->pitch * (size_t)height);
+    return surface;
+}
+
+SDL_Surface *caption_draw_lines(const char *text, int line)
+{
+    Uint32 letters[LETTERS];
+    int ascent, descent, gap, lines = 0;
+    float wide = 0.0f, border = (float)line * 0.35f;
+    if (!load() || line < 1)
+        return NULL;
+    float scale = stbtt_ScaleForPixelHeight(&font, (float)line * LINE_SHARE);
+    for (const char *at = text; *at; lines++) {
+        int count = take_line(&at, letters);
+        wide = SDL_max(wide, measure(letters, count, scale));
+    }
+    SDL_Surface *surface = lines ? empty((int)(wide + border * 2.0f + 1.0f), lines * line + (int)border) : NULL;
+    if (!surface)
+        return NULL;
+    SDL_FillSurfaceRect(surface, NULL, LINES_PLATE);
+    stbtt_GetFontVMetrics(&font, &ascent, &descent, &gap);
+    for (int i = 0; *text; i++) {
+        int count = take_line(&text, letters);
+        put_line(surface, letters, count, scale, border, border / 2.0f + (float)(i * line) + ((float)line + (float)(ascent + descent) * scale) / 2.0f);
+    }
+    return surface;
+}
+
+SDL_Surface *caption_draw(const char *text, int width, int height, bool plate)
+{
+    Uint32 letters[LETTERS];
+    int ascent, descent, gap;
+    if (!load() || width < 1 || height < 1)
+        return NULL;
+    int count = take_line(&text, letters);
+    float scale = stbtt_ScaleForPixelHeight(&font, (float)height * LETTER_SHARE), room = (float)width - (float)height * 0.4f;
+    float wide = measure(letters, count, scale);
+    if (wide > room) {
+        scale *= room / wide;
+        wide = room;
+    }
+    SDL_Surface *surface = empty(width, height);
+    if (!surface)
+        return NULL;
+    if (plate)
+        fill_plate(surface);
+    stbtt_GetFontVMetrics(&font, &ascent, &descent, &gap);
+    put_line(surface, letters, count, scale, ((float)width - wide) / 2.0f, ((float)height + (float)(ascent + descent) * scale) / 2.0f);
     return surface;
 }

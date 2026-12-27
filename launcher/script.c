@@ -85,6 +85,12 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         released_key = SDL_GetScancodeFromName(step->text);
         release_at = seconds + HOLD;
         push_key(window, released_key, true);
+    } else if (!strcmp(command, "type")) {
+        SDL_Event event = {.text = {.type = SDL_EVENT_TEXT_INPUT, .windowID = SDL_GetWindowID(window), .text = step->text}};
+        SDL_PushEvent(&event);
+    } else if (!strcmp(command, "search")) {
+        SDL_Event event = {.key = {.type = SDL_EVENT_KEY_DOWN, .windowID = SDL_GetWindowID(window), .scancode = SDL_SCANCODE_F, .mod = SDL_KMOD_LCTRL, .down = true}};
+        SDL_PushEvent(&event);
     } else if (!strcmp(command, "pad")) {
         SDL_strlcpy(released_pad, step->text, sizeof released_pad);
         release_at = seconds + HOLD;

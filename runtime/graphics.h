@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 unsigned graphics_memory(void);
+const char *graphics_name(void);
 bool graphics_has_room(void);
 
 #endif

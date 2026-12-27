@@ -9,7 +9,8 @@ typedef struct {
     float camera_x, camera_y;
     unsigned jump, brake, menu, behind;
     bool sprint, mount, in_use, standing, jumping;
-    uint32_t world_seen, ridden_seen;
+    uint32_t world_seen, ridden_seen, place_seen;
+    float place[3];
 } pad_state_t;
 
 extern pad_state_t pad_state;

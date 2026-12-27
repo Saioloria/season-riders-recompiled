@@ -14,6 +14,7 @@
 
 #define SHOWN 32
 #define CAPTIONS 4
+#define LINES 480
 #define TEXTURES 256
 #define SMALLEST 8
 #define FAINT 0x70FFFFFF
@@ -53,10 +54,17 @@ static bool forgotten;
 static caption_t wanted[CAPTIONS], drawn[CAPTIONS];
 static IDirect3DTexture9 *captions[CAPTIONS];
 static int caption_count;
+static struct {
+    char text[LINES], drawn[LINES];
+    float left, top;
+    int line, line_drawn;
+    IDirect3DTexture9 *texture;
+} lines;
 
 void prompts_clear(void)
 {
     count = caption_count = 0;
+    lines.text[0] = 0;
 }
 
 static void add(const char *input, float x, float y, float size, D3DCOLOR color)
@@ -104,6 +112,14 @@ void prompts_add_caption(const char *text, float x, float y, float width, float 
     shown[count - 1].kind = KIND_CAPTION;
     shown[count - 1].caption = caption_count++;
     shown[count - 1].height = (float)caption->height;
+}
+
+void prompts_add_lines(const char *text, float left, float top, float line)
+{
+    SDL_strlcpy(lines.text, text, sizeof lines.text);
+    lines.left = left;
+    lines.top = top;
+    lines.line = (int)line;
 }
 
 static SDL_Surface *half(SDL_Surface *source)
@@ -298,19 +314,38 @@ static void set_states(IDirect3DDevice9 *device)
     IDirect3DDevice9_SetFVF(device, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
 }
 
-static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
+static void draw_corners(IDirect3DDevice9 *device, IDirect3DTexture9 *texture, float left, float top, float width, float height, D3DCOLOR color)
 {
-    IDirect3DTexture9 *texture = prompt->kind == KIND_CAPTION ? find_caption(device, prompt->caption) : find(device, prompt);
-    float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->height / 2) - 0.5f;
     vertex_t corners[4];
-    if (!texture)
-        return;
     for (int i = 0; i < 4; i++) {
         float u = (float)(i % 2), v = (float)(i / 2);
-        corners[i] = (vertex_t){left + u * prompt->size, top + v * prompt->height, 0, 1, prompt->color, u, v};
+        corners[i] = (vertex_t){left + u * width, top + v * height, 0, 1, color, u, v};
     }
     IDirect3DDevice9_SetTexture(device, 0, (IDirect3DBaseTexture9 *)texture);
     IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLESTRIP, 2, corners, sizeof corners[0]);
+}
+
+static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
+{
+    IDirect3DTexture9 *texture = prompt->kind == KIND_CAPTION ? find_caption(device, prompt->caption) : find(device, prompt);
+    if (texture)
+        draw_corners(device, texture, SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, SDL_roundf(prompt->y - prompt->height / 2) - 0.5f, prompt->size, prompt->height,
+                     prompt->color);
+}
+
+static void draw_lines(IDirect3DDevice9 *device)
+{
+    D3DSURFACE_DESC size;
+    if (!lines.texture || lines.line != lines.line_drawn || strcmp(lines.text, lines.drawn)) {
+        if (lines.texture)
+            IDirect3DTexture9_Release(lines.texture);
+        SDL_strlcpy(lines.drawn, lines.text, sizeof lines.drawn);
+        lines.line_drawn = lines.line;
+        lines.texture = upload(device, caption_draw_lines(lines.text, lines.line));
+    }
+    if (!lines.texture || FAILED(IDirect3DTexture9_GetLevelDesc(lines.texture, 0, &size)))
+        return;
+    draw_corners(device, lines.texture, SDL_roundf(lines.left) - 0.5f, SDL_roundf(lines.top) - 0.5f, (float)size.Width, (float)size.Height, 0xFFFFFFFF);
 }
 
 static bool overlap(const prompt_t *a, const prompt_t *b)
@@ -359,11 +394,12 @@ void prompts_draw(IDirect3DDevice9 *device)
     if (owner != device) {
         memset(textures, 0, sizeof textures);
         memset(captions, 0, sizeof captions);
+        lines.texture = NULL;
     }
     owner = device;
     if (forgotten)
         forget_textures();
-    if (!count || FAILED(IDirect3DDevice9_CreateStateBlock(device, D3DSBT_ALL, &before)))
+    if ((!count && !lines.text[0]) || FAILED(IDirect3DDevice9_CreateStateBlock(device, D3DSBT_ALL, &before)))
         return;
     if (SUCCEEDED(IDirect3DDevice9_BeginScene(device))) {
         set_states(device);
@@ -371,6 +407,8 @@ void prompts_draw(IDirect3DDevice9 *device)
             check_places(device);
         for (int i = 0; i < count; i++)
             draw(device, &shown[i]);
+        if (lines.text[0])
+            draw_lines(device);
         IDirect3DDevice9_EndScene(device);
     }
     IDirect3DStateBlock9_Apply(before);

@@ -229,7 +229,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
 | `graphics.c`, `quality.c` | what the computer can do, and the [quality](controls.md#quality) that fits |
 | `packs.c`, `texture_file.c`, `texture_key.c`, `images.c` | [texture packs](textures.md) in place of the game's textures |
-| `pace.c`, `notice.c` | the frame rate, and short messages on the picture |
+| `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |

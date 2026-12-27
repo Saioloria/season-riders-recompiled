@@ -9,6 +9,7 @@
 
 #include "engine_info.h"
 #include "graphics.h"
+#include "hud.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -171,6 +172,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         pace_wait();
     }
     quality_watch();
+    hud_frame();
     if (InterlockedIncrement(&frames) == 1)
         log_line("first frame: %08lX", result);
     start_skip_logos();
@@ -328,6 +330,7 @@ static HRESULT WINAPI reset(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS *par
         set_sampler(device, stage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
         set_sampler(device, stage, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
     }
+    hud_picture(parameters->BackBufferWidth, parameters->BackBufferHeight, (int)samples);
     log_line("Direct3D reset to %ux%u: %08lX", parameters->BackBufferWidth, parameters->BackBufferHeight, result);
     return result;
 }
@@ -413,6 +416,7 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
         samples = parameters->MultiSampleType = D3DMULTISAMPLE_NONE;
         result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
     }
+    hud_picture(parameters->BackBufferWidth, parameters->BackBufferHeight, (int)samples);
     find_sharpest(direct3d, adapter, type);
     log_line("Direct3D device: %08lX", result);
     if (SUCCEEDED(result)) {

@@ -31,6 +31,8 @@ The strip of a game tells its state:
 - **Read**: the title picture of the game, from the player's disc. It is grey until the game can be played or its strip is open
 - **Playable**: the title picture in colour, with a medal of the game on a ribbon
 
+Ctrl+F or the field above the pages searches all settings, also by words such as "fullscreen" or "upscaling".
+
 | Page in the settings | Content |
 |---|---|
 | General | language of the games and of the launcher (German or English), autosave, the logos at the start, our improvements on or off (`--original`) |

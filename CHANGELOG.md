@@ -89,13 +89,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `tools/match.py` finds the addresses of one engine build in another, `tools/where.py` names the functions in a crash report
 - Texture packs. The launcher makes them on the graphics card from the player's disc, with one of four AI models. Own packs with
   pictures of your own work too. F6 changes the pack in the game, F8 loads it again
-- The frame rate can be set, up to unlimited, and shown
+- FPS can be set, up to unlimited. F3 shows them in the top left corner, a second time with details about the picture and the computer
+- The settings of the launcher can be searched
 - ReShade: the launcher loads it, sets it up with three looks and switches it on and off
 - Settings that fit the computer: graphics card, processor, memory and screen choose the quality and the size of the window, and the
   quality goes down by itself when the game is too slow
 - The resolution of the picture can be lower than the window, for old computers, or up to twice as high
 - The pointer grows with the picture and hits the right place at every resolution, also when the resolution was chosen by itself
-- F4 changes between the picture of the original and ours, F3 shows the frame rate
+- F4 changes between the picture of the original and ours
 - Mouse and controller each have a camera speed of their own
 - The launcher also runs with OpenGL 3.0, and shows a plain window without it
 - A report when the game crashes, which the launcher offers to open. The log of the start before is kept

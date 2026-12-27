@@ -265,9 +265,20 @@ static void turn_camera_behind(void)
     turning = max(-1.0f, min(-angle * TURN_RATE, 1.0f));
 }
 
+static void note_place(uint32_t object)
+{
+    if (settings.hud != HUD_DETAILS || options.original)
+        return;
+    uint32_t kept = g_ecx;
+    view_place(object, pad_state.place);
+    g_ecx = kept;
+    pad_state.place_seen = GetTickCount();
+}
+
 void hook_walk_input(void)
 {
     walker = g_ecx;
+    note_place(walker);
     if (options.original) {
         lifted_walk_input();
         return;
@@ -332,6 +343,7 @@ void hook_horse_input(void)
     LARGE_INTEGER now;
     uint32_t horse = g_ecx;
     turning = 0.0f;
+    note_place(horse);
     pad_state.ridden_seen = GetTickCount();
     pad_state.standing = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
     pad_state.jumping = MEM32(horse + HORSE_STATE) == HORSE_JUMPS;

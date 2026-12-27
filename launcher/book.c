@@ -27,7 +27,8 @@
 #define TITLE_TOP 48.0f
 #define TITLE_SIZE 36.0f
 #define TITLE_LINE 44.0f
-#define TABS_TOP 110.0f
+#define SEARCH_TOP 108.0f
+#define TABS_TOP 168.0f
 #define TAB_STEP 50.0f
 #define LEFT 432.0f
 #define WIDTH 784.0f
@@ -43,6 +44,7 @@
 #define KEY_MIDDLE (LEFT + WIDTH - 255.0f)
 #define BUTTON_MIDDLE (LEFT + WIDTH - 85.0f)
 #define CELL 150.0f
+#define SEARCH 19
 #define FIRST_TAB 20
 #define LEAVE 30
 #define FIRST_ROW 40
@@ -83,10 +85,59 @@ static const binding_t bindings[] = {
 };
 
 static tab_t tab;
+static char query[32];
 static float top, waited;
 static int row_id, waiting, dragged, model;
 static bool released;
 static menu_action_t action;
+
+static const struct {
+    phrase_t name;
+    const char *words;
+} also[] = {
+    {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
+    {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
+    {SAY_VSYNC, "FPS tearing sync"},
+    {SAY_QUALITY, "Grafik graphics FPS"},
+    {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
+    {SAY_SMOOTHER_EDGES, "Kantenglättung antialiasing MSAA AA FPS"},
+    {SAY_DISTANT_TEXTURES, "anisotrop anisotropic filter"},
+    {SAY_GAME_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
+    {SAY_LAUNCHER_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
+    {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
+    {SAY_PACK, "KI AI upscaling HD Mods"},
+    {SAY_MODEL, "KI AI upscaling HD"},
+    {SAY_RESHADE, "Shader Filter Effekte effects"},
+    {SAY_VIBRATION, "Rumble Controller"},
+    {SAY_MUSIC, "Lautstärke volume Ton sound"},
+    {SAY_EFFECTS, "Lautstärke volume Ton sound"},
+};
+
+static bool speaks_of(phrase_t name, const char *word)
+{
+    if (SDL_strcasestr(phrase(name), word))
+        return true;
+    for (size_t i = 0; i < SDL_arraysize(also); i++)
+        if (also[i].name == name && SDL_strcasestr(also[i].words, word))
+            return true;
+    return false;
+}
+
+static bool wanted(phrase_t name)
+{
+    char words[sizeof query], *rest = NULL;
+    SDL_strlcpy(words, query, sizeof words);
+    for (char *word = SDL_strtok_r(words, " ", &rest); word; word = SDL_strtok_r(NULL, " ", &rest))
+        if (!speaks_of(name, word))
+            return false;
+    return true;
+}
+
+static void gap(float height)
+{
+    if (!*query)
+        top += height;
+}
 
 static void show_tab(tab_t wanted)
 {
@@ -98,6 +149,8 @@ static void show_tab(tab_t wanted)
 
 void book_open(void)
 {
+    *query = 0;
+    ui_typing = false;
     show_tab(TAB_GENERAL);
     ui_activate(LIST_TABS);
 }
@@ -107,8 +160,47 @@ bool book_waits(void)
     return waiting != 0;
 }
 
+static void end_search(void)
+{
+    *query = 0;
+    ui_typing = false;
+    show_tab(tab);
+}
+
+static void take_search(void)
+{
+    if (input.search) {
+        ui_typing = true;
+        ui_focus(LIST_TABS, SEARCH);
+        ui_activate(LIST_TABS);
+    }
+    if (!ui_typing)
+        return;
+    size_t length = strlen(query);
+    if (input.erase && length) {
+        const char *end = query + length;
+        SDL_StepBackUTF8(query, &end);
+        query[end - query] = 0;
+    }
+    SDL_strlcat(query, input.text, sizeof query);
+    if (input.erase || *input.text)
+        ui_focus(LIST_ROWS, 0);
+    if (input.confirm || input.y > 0) {
+        ui_typing = false;
+        if (*query)
+            ui_activate(LIST_ROWS);
+        input.confirm = false;
+        input.y = 0;
+    }
+}
+
 bool book_back(void)
 {
+    if (ui_typing || *query) {
+        end_search();
+        ui_activate(LIST_TABS);
+        return true;
+    }
     if (ui_active() != LIST_ROWS)
         return false;
     ui_activate(LIST_TABS);
@@ -117,6 +209,7 @@ bool book_back(void)
 
 void book_turn(int by)
 {
+    end_search();
     ui_activate(LIST_TABS);
     show_tab((tab_t)((tab + by + TABS) % TABS));
 }
@@ -151,6 +244,8 @@ static int row_step(int id, bool whole_row)
 
 static int choice(phrase_t name, const char *value)
 {
+    if (!wanted(name))
+        return 0;
     int id = row_id++, step = row_step(id, true);
     name_row(id, phrase(name));
     draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
@@ -160,6 +255,8 @@ static int choice(phrase_t name, const char *value)
 
 static bool act(phrase_t name, const char *value)
 {
+    if (!wanted(name))
+        return false;
     int id = row_id++;
     bool pressed = ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
     name_row(id, phrase(name));
@@ -178,6 +275,8 @@ static bool toggle(phrase_t name, bool *flag, phrase_t on, phrase_t off)
 
 static bool slider(phrase_t name, int *value, int least)
 {
+    if (!wanted(name))
+        return false;
     int id = row_id++, before = *value;
     float left = LEFT + WIDTH - VALUE_WIDTH + ARROW + 6.0f, middle = top + ROW / 2.0f;
     char percent[16];
@@ -210,6 +309,8 @@ static void later(phrase_t name)
 
 static bool link(phrase_t name)
 {
+    if (!wanted(name))
+        return false;
     int id = row_id++;
     bool pressed = ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
     name_row(id, phrase(name));
@@ -219,6 +320,8 @@ static bool link(phrase_t name)
 
 static void paragraph(const char *text)
 {
+    if (*query)
+        return;
     top += 12.0f;
     top += draw_paragraph(FONT_TEXT, 21.0f, LEFT, parts_baseline(top, 30.0f, 21.0f), 620.0f, 30.0f, draw_color("#d5dbe8", 1.0f), text);
 }
@@ -350,13 +453,13 @@ static void draw_picture_page(void)
         while (!preferences_size_fits(preferences.size));
         preferences_save();
     }
-    draw_quality();
+    static const phrase_t huds[SETTING_HUDS] = {SAY_OFF, SAY_HUD_FPS, SAY_HUD_DETAILS};
     setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES,
             settings.rate == RATE_MONITOR ? phrase(SAY_LIKE_MONITOR) : settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate]);
+    setting(SAY_SHOW_RATE, &settings.hud, SETTING_HUDS, phrase(huds[settings.hud]));
     if (settings.rate != RATE_MONITOR && toggle(SAY_VSYNC, &settings.vsync, SAY_ON, SAY_OFF))
         controls_save();
-    if (toggle(SAY_SHOW_RATE, &settings.show_rate, SAY_ON, SAY_OFF))
-        controls_save();
+    draw_quality();
     draw_reshade();
 }
 
@@ -391,6 +494,8 @@ static void draw_binding(int number)
 {
     const binding_t *binding = &bindings[number];
     char picture[40];
+    if (!wanted(binding->name))
+        return;
     const SDL_FRect keys = {KEY_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f}, buttons = {BUTTON_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f};
     draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, parts_text, phrase(binding->name));
     if (binding->key) {
@@ -461,10 +566,12 @@ static void draw_controls(void)
     }
     if (change)
         controls_save();
-    top += 22.0f;
-    draw_text(FONT_BOLD, 19.0f, KEY_MIDDLE, top + 18.0f, ALIGN_CENTER, parts_quiet, phrase(SAY_KEY));
-    draw_text(FONT_BOLD, 19.0f, BUTTON_MIDDLE, top + 18.0f, ALIGN_CENTER, parts_quiet, phrase(SAY_CONTROLLER));
-    top += 30.0f;
+    gap(22.0f);
+    if (!*query) {
+        draw_text(FONT_BOLD, 19.0f, KEY_MIDDLE, top + 18.0f, ALIGN_CENTER, parts_quiet, phrase(SAY_KEY));
+        draw_text(FONT_BOLD, 19.0f, BUTTON_MIDDLE, top + 18.0f, ALIGN_CENTER, parts_quiet, phrase(SAY_CONTROLLER));
+    }
+    gap(30.0f);
     for (int i = 0; i < (int)SDL_arraysize(bindings); i++)
         draw_binding(i);
 }
@@ -597,7 +704,7 @@ static void draw_model(void)
     SDL_snprintf(from, sizeof from, phrase(SAY_MODEL_FROM), chosen->name, chosen->author, chosen->licence);
     SDL_snprintf(text, sizeof text, "%s %s %s", phrase(about[model]), from, chosen->for_everything ? "" : phrase(SAY_NOT_SOLD));
     paragraph(text);
-    top += 8.0f;
+    gap(8.0f);
 }
 
 static void draw_pack_files(const char *folder)
@@ -652,10 +759,10 @@ static void draw_textures(void)
     }
     draw_pack_choice(game->folder);
     paragraph(phrase(SAY_PACK_WHAT));
-    top += 14.0f;
+    gap(14.0f);
     draw_model();
     draw_maker_step(game->folder);
-    top += 20.0f;
+    gap(20.0f);
     if (link(SAY_OPEN_PACKS)) {
         SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
         open_inside(game->folder, text);
@@ -672,6 +779,25 @@ static void draw_textures(void)
     paragraph(phrase(SAY_OWN_PACKS));
 }
 
+static void draw_search(void)
+{
+    const SDL_FRect area = {TABS_LEFT, SEARCH_TOP, TABS_WIDTH, 44.0f};
+    const float x = area.x + 14.0f, baseline = area.y + 29.6f;
+    float warm = ui_warmth(SEARCH), wide = 0.0f;
+    if (ui_item(SEARCH, area))
+        ui_typing = true;
+    else if (ui_typing && !ui_chosen(SEARCH))
+        ui_typing = false;
+    draw_box(area, draw_color("#54678f", ui_typing ? 1.0f : 0.45f + 0.4f * warm));
+    draw_box((SDL_FRect){area.x + 2.0f, area.y + 2.0f, area.w - 4.0f, area.h - 4.0f}, draw_color("#0a0d18", 1.0f));
+    if (*query)
+        wide = draw_text(FONT_TEXT, TEXT_SIZE, x, baseline, ALIGN_LEFT, parts_white, query);
+    else if (!ui_typing)
+        draw_text(FONT_TEXT, TEXT_SIZE, x, baseline, ALIGN_LEFT, draw_color("#a3aec7", 1.0f), phrase(SAY_SEARCH_HINT));
+    if (ui_typing && SDL_GetTicks() % 1000 < 600)
+        draw_box((SDL_FRect){x + wide + 2.0f, area.y + 10.0f, 2.0f, 24.0f}, parts_white);
+}
+
 static void draw_tabs(void)
 {
     static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_TEXTURES, SAY_EXTRAS, SAY_ABOUT};
@@ -679,11 +805,14 @@ static void draw_tabs(void)
     draw_text(FONT_TITLE, TITLE_SIZE, TABS_LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(SAY_SETTINGS));
     ui_list(LIST_TABS, (SDL_FRect){0, 0, LEFT - 40.0f, STAGE_HEIGHT}, false);
     ui_list_end(0.0f);
+    draw_search();
     for (int i = 0; i < TABS; i++) {
         float y = TABS_TOP + TAB_STEP * (float)i, width = draw_text_width(FONT_BOLD, size, phrase(names[i]));
-        bool open = i == (int)tab;
-        if (ui_item(FIRST_TAB + i, (SDL_FRect){TABS_LEFT - 8.0f, y, TABS_WIDTH, TAB_STEP}))
+        bool open = i == (int)tab && !*query;
+        if (ui_item(FIRST_TAB + i, (SDL_FRect){TABS_LEFT - 8.0f, y, TABS_WIDTH, TAB_STEP})) {
+            end_search();
             show_tab((tab_t)i);
+        }
         if (open)
             parts_mark(text_left - 6.0f, y + 37.0f, width + 32.0f, 11.0f, 1.0f, 0.5f + 0.5f * ui_warmth(FIRST_TAB + i));
         parts_icon((icon_t)i, TABS_LEFT - 1.0f, y + 9.0f, 31.0f, open || ui_pointed(FIRST_TAB + i) ? 1.0f : 0.72f);
@@ -700,14 +829,24 @@ menu_action_t book_draw(float seconds)
     const SDL_FRect view = {LEFT - 20.0f, VIEW_TOP, WIDTH + 48.0f, VIEW_HEIGHT};
     float part;
     action = MENU_NOTHING;
+    if (!waiting)
+        take_search();
     take_binding(seconds);
     draw_tabs();
-    draw_text(FONT_TITLE, TITLE_SIZE, LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(names[tab]));
+    draw_text(FONT_TITLE, TITLE_SIZE, LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(*query ? SAY_SEARCH : names[tab]));
     float offset = ui_list(LIST_ROWS, view, true);
     draw_clip(VIEW_TOP, VIEW_TOP + VIEW_HEIGHT, 16.0f, 18.0f);
     row_id = FIRST_ROW;
     top = VIEW_TOP + START - offset;
-    pages[tab]();
+    if (*query) {
+        for (int i = 0; i < TABS; i++)
+            if (i != TAB_EXTRAS)
+                pages[i]();
+        if (row_id == FIRST_ROW && top == VIEW_TOP + START - offset)
+            draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + 28.0f, ALIGN_LEFT, parts_text, phrase(SAY_NOTHING_FOUND));
+    } else {
+        pages[tab]();
+    }
     float height = top + offset - VIEW_TOP + START;
     draw_clip(0, 0, 0, 0);
     ui_list_end(height);
@@ -724,8 +863,10 @@ menu_action_t book_draw(float seconds)
 void book_follow(void)
 {
     int focused = ui_focused(LIST_TABS) - FIRST_TAB;
-    if (ui_active() == LIST_TABS && focused >= 0 && focused < TABS && focused != (int)tab)
+    if (ui_active() == LIST_TABS && focused >= 0 && focused < TABS && (focused != (int)tab || *query)) {
+        end_search();
         show_tab((tab_t)focused);
+    }
     if (ui_active() == LIST_ROWS && input.x < 0) {
         ui_activate(LIST_TABS);
         input.x = 0;
