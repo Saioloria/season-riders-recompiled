@@ -119,7 +119,7 @@ jobs:
         run: python tools/package.py --version "$VERSION"
       - name: Try the compiler of the package
         run: |
-          if [[ $RUNNER_OS == Windows ]]; then unzip -q build/package/*.zip -d build/package-work; fi
+          if [[ $RUNNER_OS == Windows ]]; then python -m zipfile -e build/package/*.zip build/package-work; fi
           python tools/try_compiler.py build/package-work
       - name: Start
         if: runner.os != 'Windows'

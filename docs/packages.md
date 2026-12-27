@@ -33,7 +33,7 @@ installed to read a disc. Whether the game runs there is not known, see [the han
 
 A fresh Linux or macOS has no headers of C, and those of Apple may not be passed on. `runtime/bare/` holds our own, with just what the translated code uses. The size of `jmp_buf` in there has to be
 that of the system, `code_host.c` does not compile otherwise. `libSystem.tbd` only tells the linker the name of the library of macOS. The functions themselves come from `season-riders-game` when it
-loads `code.so`. Without a small Clang the recompiler takes an installed `clang` or `gcc` with the headers of the system.
+loads `code.so`. `runtime/code_names.def` lists the ones of ours, so that the linker keeps them in the program. Without a small Clang the recompiler takes an installed `clang` or `gcc` with the headers of the system.
 
 `tools/try_compiler.py` tries a package without a game: its compiler builds the made-up program of `tests/test_recomp.c`, with no other compiler in reach, and `season-riders-game --version` has to take
 the result. GitHub does this on every system.

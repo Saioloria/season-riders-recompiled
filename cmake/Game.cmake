@@ -98,6 +98,13 @@ set_target_properties(season-riders-game PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${
 if(WIN32)
   target_sources(season-riders-game PRIVATE runtime/code_names.def)
   target_link_options(season-riders-game PRIVATE -static "-Wl,-Map,$<TARGET_FILE_DIR:season-riders-game>/season-riders-game.map" -Wl,--stack,67108864 -Wl,--image-base,0x70000000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va)
+else()
+  file(STRINGS runtime/code_names.def code_names REGEX "^  (g|hook|recomp)_")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS runtime/code_names.def)
+  foreach(name IN LISTS code_names)
+    string(STRIP "${name}" name)
+    target_link_options(season-riders-game PRIVATE "LINKER:-u,$<$<BOOL:${APPLE}>:_>${name}")
+  endforeach()
 endif()
 
 file(GLOB launcher_sources CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/launcher/*.c")

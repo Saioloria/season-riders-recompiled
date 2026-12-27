@@ -29,7 +29,7 @@ def main():
     alone = {name: value for name, value in os.environ.items() if name.upper() in ("SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "HOME")}
     subprocess.run([str(recomp), "compile", str(work), "--host", str(game)], env=alone, check=True, timeout=300)
     code = work / ("code.dll" if os.name == "nt" else "code.so")
-    answer = subprocess.run([str(game), "--code", str(code), "--version"], env=alone, capture_output=True, text=True, timeout=60)
+    answer = subprocess.run([str(game), "--code", str(code), "--version", "--seconds", "1"], env=alone, capture_output=True, text=True, timeout=60)
     print(answer.stdout + answer.stderr, end="")
     if answer.returncode or "(test, cd)" not in answer.stdout:
         sys.exit(f"the program does not take {code}: {answer.returncode}")
