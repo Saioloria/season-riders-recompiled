@@ -94,6 +94,7 @@ def main():
     parser.add_argument("--saves", type=Path, help="folder with saved games to start with, it is copied")
     parser.add_argument("--original", action="store_true", help="the game's own code instead of our faster versions")
     parser.add_argument("--load", action="store_true", help="load the first saved game by itself")
+    parser.add_argument("--row", type=int, help="which saved game of the list --load takes, 2 is the second")
     parser.add_argument("--first-start", action="store_true", help="ask how to play, as in the very first start")
     parser.add_argument("--ride", action="store_true", help="F9 sits on the horse, with --load it happens by itself")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
@@ -107,6 +108,8 @@ def main():
     extra = [f"--{name}" for name in ("original", "verify", "load", "ride", "first-start")
              if getattr(arguments, name.replace("-", "_"))]
     extra += ["--frame-rate", arguments.frame_rate]
+    if arguments.row:
+        extra += ["--row", arguments.row]
     if arguments.size:
         extra += ["--size", arguments.size]
     name = arguments.script.stem if arguments.script else "plain"
