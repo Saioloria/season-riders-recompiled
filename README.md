@@ -123,10 +123,21 @@ most controller tests used a simulated one.
 
 ## Old and new
 
-![A line moves across a landscape. On its left the picture is small and blurred, on its right it is sharp](docs/images/compare.svg)
+Winter Riders at the same place. On the left as in 2008, with `--original` in a window of 800 x 600. On the right in widescreen, with smooth edges and
+a ground that stays clear.
 
-The pictures on the discs are small, the title only 512 pixels high. The launcher makes it four times as large on your computer, and
-the textures of the game as well if you want. This is a picture of our own, once as small as on the disc and once sharpened.
+![The rider in front of the red barn in the snow, twice. The left picture is 4:3 with steps on its edges, the right one is wider and smooth, and shows more of the barn](docs/images/then-now.jpg)
+
+Very wide screens work too. This is Spring Riders in 21:9.
+
+![The rider in front of the barn of Spring Riders in a very wide picture](docs/images/ultrawide.jpg)
+
+The title pictures on the discs have only 512 x 512 pixels. The launcher makes them four times as large on your computer. Above as on
+the disc, below as the launcher shows them.
+
+![Details from the title pictures of all four games in two rows. The upper row is blurred, the lower one is sharp](docs/images/covers.jpg)
+
+An AI can do the same for the [textures of the games](docs/textures.md) if you want.
 
 ## How it works
 

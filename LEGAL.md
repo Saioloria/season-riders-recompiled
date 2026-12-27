@@ -9,8 +9,8 @@ project works with.
 ## No game files
 
 This repository contains no programs, data, sounds, texts or scripts from the games and no code translated
-from them. The one exception is a screenshot of the launcher in the docs, which shows the games' title pictures. They belong
-to their owners and are not under the licence of this project. Every player needs their own copy. The project does not hand out copies or patched programs, does not link to
+from them. The exceptions are four pictures in the docs, which show the launcher with the games' title pictures and what the
+games look like. What they show belongs to its owners and is not under the licence of this project. Every player needs their own copy. The project does not hand out copies or patched programs, does not link to
 them and does not help to find them.
 
 The launcher shows title pictures, medals and a map of the games only after the player has read their own disc. It reads and
