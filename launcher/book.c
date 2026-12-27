@@ -239,8 +239,12 @@ static void draw_picture_page(void)
         preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
         preferences_save();
     }
+    step = choice(SAY_SMOOTHER_EDGES, settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
+    if (step) {
+        settings.edges = (settings.edges + step + SETTING_EDGES) % SETTING_EDGES;
+        controls_save();
+    }
     later(SAY_SHARPER_TEXTURES);
-    later(SAY_SMOOTHER_EDGES);
     later(SAY_MORE_FRAMES);
 }
 

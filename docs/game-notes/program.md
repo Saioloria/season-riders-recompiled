@@ -223,6 +223,12 @@ there while the game reads `Data\Word.pxw`, by handing it a changed copy that Wi
 
 ## Graphics and sound
 
+- The game sets its texture filters once at the start, for eight stages, and never again. A reset of Direct3D forgets them, so our
+  `reset` in `runtime/direct3d.c` sets them again. `0x0040FFE0` resets, called for `WM_SIZE`, with the parameters at `0x005B496C`.
+- It asks for a back buffer that can be locked but never locks it. Smooth edges need one that cannot be locked.
+- Once a frame it draws into a texture of 512x512. With smooth edges the usual depth buffer does not fit that one, so it gets its
+  own.
+- Our program asks for the sharpest filter the graphics card has, up to 16 samples, which keeps the ground clear in the distance.
 - Vertex buffers are created in Direct3D's managed pool without flags, so reading them is fast. The game relies on that:
   `0x004E7850` animates the characters on the processor, directly in the locked buffer, and reads its own results back.
 - In the game's own code that function and the vector functions `0x00405BB0`, `0x00405C60` and `0x00405CE0` take about

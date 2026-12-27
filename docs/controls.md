@@ -104,6 +104,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
 | Picture | Fullscreen | on or off, the same as Alt and Enter |
+| | Smooth edges | off, 2x, 4x or 8x, as far as the graphics card can. 4x is the standard |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
@@ -153,7 +154,8 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `invert_camera`,
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
-  (`installed` or a code such as `de`), `autosave`, `music` and `effects`.
+  (`installed` or a code such as `de`), `autosave`, `smooth_edges`
+  (`off`, `2x`, `4x` or `8x`), `music` and `effects`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

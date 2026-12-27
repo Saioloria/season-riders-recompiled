@@ -96,7 +96,7 @@ Added by the owner on 2026-12-27, in this order:
 - [x] Change the language inside the game ([#31](https://github.com/Saioloria/season-riders-recompiled/issues/31))
 - [x] Choose the look of the button pictures ([#32](https://github.com/Saioloria/season-riders-recompiled/issues/32))
 - [ ] Sharper textures, made on the player's computer ([#7](https://github.com/Saioloria/season-riders-recompiled/issues/7))
-- [ ] Smooth edges and longer view distance ([#8](https://github.com/Saioloria/season-riders-recompiled/issues/8))
+- [x] Smooth edges and a ground that stays clear in the distance. The view distance is as in the original ([#8](https://github.com/Saioloria/season-riders-recompiled/issues/8))
 - [ ] Good settings for the computer at the first start ([#33](https://github.com/Saioloria/season-riders-recompiled/issues/33))
 - [ ] What else a player would miss, from the [collected ideas](https://github.com/Saioloria/season-riders-recompiled/issues/25)
 

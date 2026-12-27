@@ -105,6 +105,16 @@ static void change_mode(HWND window, bool wanted)
     place_window(window, wanted ? WS_POPUP : WS_OVERLAPPEDWINDOW, wanted ? monitor_area(window) : window_place);
 }
 
+void display_picture_changed(void)
+{
+    RECT area;
+    HWND window = pointer_window();
+    if (!window || !direct3d_can_resize())
+        return;
+    GetClientRect(window, &area);
+    PostMessageA(window, WM_SIZE, SIZE_RESTORED, MAKELPARAM(area.right, area.bottom));
+}
+
 void display_change(bool wanted)
 {
     HWND window = pointer_window();

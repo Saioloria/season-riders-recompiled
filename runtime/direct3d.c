@@ -11,6 +11,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "settings.h"
 #include "shadow.h"
 #include "prompts.h"
 #include "vtable.h"
@@ -20,6 +21,8 @@
 #define HOOKS_OF_ORIGINAL 3
 #define PRECISION 0x0300
 #define NEAREST 0.2f
+#define STAGES 8
+#define SHARPEST 16
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
                                            IDirect3DDevice9 **);
@@ -43,6 +46,13 @@ static HRESULT(WINAPI *real_set_transform)(IDirect3DDevice9 *, D3DTRANSFORMSTATE
 static D3DMATRIX view, projection;
 static IDirect3DDevice9 *hooked;
 static HRESULT(WINAPI *real_begin_block)(IDirect3DDevice9 *);
+static HRESULT(WINAPI *real_reset)(IDirect3DDevice9 *, D3DPRESENT_PARAMETERS *);
+static HRESULT(WINAPI *real_set_sampler)(IDirect3DDevice9 *, DWORD, D3DSAMPLERSTATETYPE, DWORD);
+static HRESULT(WINAPI *real_set_target)(IDirect3DDevice9 *, DWORD, IDirect3DSurface9 *);
+static IDirect3DSurface9 *own_depth, *kept_depth;
+static D3DMULTISAMPLE_TYPE samples;
+static DWORD sharpest;
+static bool chosen_filter;
 static HRESULT(WINAPI *real_end_block)(IDirect3DDevice9 *, IDirect3DStateBlock9 **);
 static bool extended;
 
@@ -77,6 +87,15 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
     HRESULT result = IDirect3DDevice9_GetBackBuffer(device, 0, 0, D3DBACKBUFFER_TYPE_MONO, &target);
     if (SUCCEEDED(result))
         result = IDirect3DSurface9_GetDesc(target, &description);
+    if (SUCCEEDED(result) && description.MultiSampleType != D3DMULTISAMPLE_NONE) {
+        IDirect3DSurface9 *smooth = target;
+        target = NULL;
+        result = IDirect3DDevice9_CreateRenderTarget(device, description.Width, description.Height, description.Format, D3DMULTISAMPLE_NONE, 0,
+                                                     FALSE, &target, NULL);
+        if (SUCCEEDED(result))
+            result = IDirect3DDevice9_StretchRect(device, smooth, NULL, target, NULL, D3DTEXF_NONE);
+        IDirect3DSurface9_Release(smooth);
+    }
     if (SUCCEEDED(result))
         result = IDirect3DDevice9_CreateOffscreenPlainSurface(device, description.Width, description.Height,
                                                               description.Format, D3DPOOL_SYSTEMMEM, &copy, NULL);
@@ -200,6 +219,95 @@ static HRESULT WINAPI set_transform(IDirect3DDevice9 *device, D3DTRANSFORMSTATET
     return real_set_transform(device, state, matrix);
 }
 
+static HRESULT WINAPI set_sampler(IDirect3DDevice9 *device, DWORD stage, D3DSAMPLERSTATETYPE state, DWORD value)
+{
+    if (state == D3DSAMP_MINFILTER && value == D3DTEXF_LINEAR && sharpest > 1) {
+        chosen_filter = true;
+        real_set_sampler(device, stage, D3DSAMP_MAXANISOTROPY, sharpest);
+        value = D3DTEXF_ANISOTROPIC;
+    }
+    return real_set_sampler(device, stage, state, value);
+}
+
+static void forget_depth(void)
+{
+    if (own_depth)
+        IDirect3DSurface9_Release(own_depth);
+    if (kept_depth)
+        IDirect3DSurface9_Release(kept_depth);
+    own_depth = kept_depth = NULL;
+}
+
+static void use_own_depth(IDirect3DDevice9 *device, const D3DSURFACE_DESC *target)
+{
+    D3DSURFACE_DESC description = {0};
+    if (own_depth)
+        IDirect3DSurface9_GetDesc(own_depth, &description);
+    if (own_depth && (description.Width != target->Width || description.Height != target->Height)) {
+        IDirect3DSurface9_Release(own_depth);
+        own_depth = NULL;
+    }
+    if (!own_depth)
+        check("depth buffer", IDirect3DDevice9_CreateDepthStencilSurface(device, target->Width, target->Height, D3DFMT_D24S8, D3DMULTISAMPLE_NONE,
+                                                                         0, TRUE, &own_depth, NULL), D3DPOOL_DEFAULT, 0);
+    if (!own_depth)
+        return;
+    if (!kept_depth)
+        IDirect3DDevice9_GetDepthStencilSurface(device, &kept_depth);
+    IDirect3DDevice9_SetDepthStencilSurface(device, own_depth);
+}
+
+static HRESULT WINAPI set_target(IDirect3DDevice9 *device, DWORD index, IDirect3DSurface9 *surface)
+{
+    D3DSURFACE_DESC description = {0};
+    HRESULT result = real_set_target(device, index, surface);
+    if (index || !surface || samples == D3DMULTISAMPLE_NONE || FAILED(result) || FAILED(IDirect3DSurface9_GetDesc(surface, &description)))
+        return result;
+    if (description.MultiSampleType == D3DMULTISAMPLE_NONE) {
+        use_own_depth(device, &description);
+    } else if (kept_depth) {
+        IDirect3DDevice9_SetDepthStencilSurface(device, kept_depth);
+        IDirect3DSurface9_Release(kept_depth);
+        kept_depth = NULL;
+    }
+    return result;
+}
+
+static void smooth_edges(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, D3DPRESENT_PARAMETERS *parameters)
+{
+    static const D3DMULTISAMPLE_TYPE steps[] = {D3DMULTISAMPLE_NONE, D3DMULTISAMPLE_2_SAMPLES, D3DMULTISAMPLE_4_SAMPLES, D3DMULTISAMPLE_8_SAMPLES};
+    int step = options.original ? 0 : settings.edges;
+    while (step > 0 && (FAILED(IDirect3D9_CheckDeviceMultiSampleType(direct3d, adapter, type, D3DFMT_X8R8G8B8, TRUE, steps[step], NULL)) ||
+                        FAILED(IDirect3D9_CheckDeviceMultiSampleType(direct3d, adapter, type, D3DFMT_D24S8, TRUE, steps[step], NULL))))
+        step--;
+    samples = steps[step];
+    if (options.original)
+        return;
+    parameters->MultiSampleType = samples;
+    parameters->MultiSampleQuality = 0;
+    if (samples != D3DMULTISAMPLE_NONE)
+        parameters->Flags &= ~(DWORD)D3DPRESENTFLAG_LOCKABLE_BACKBUFFER;
+    log_line("smooth edges: %d samples, flags %08lX", (int)samples, parameters->Flags);
+}
+
+static HRESULT WINAPI reset(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS *parameters)
+{
+    IDirect3D9 *direct3d = NULL;
+    forget_depth();
+    if (SUCCEEDED(IDirect3DDevice9_GetDirect3D(device, &direct3d))) {
+        smooth_edges(direct3d, D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, parameters);
+        IDirect3D9_Release(direct3d);
+    }
+    HRESULT result = real_reset(device, parameters);
+    for (DWORD stage = 0; chosen_filter && SUCCEEDED(result) && stage < STAGES; stage++) {
+        set_sampler(device, stage, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        set_sampler(device, stage, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        set_sampler(device, stage, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+    }
+    log_line("Direct3D reset to %ux%u: %08lX", parameters->BackBufferWidth, parameters->BackBufferHeight, result);
+    return result;
+}
+
 static HRESULT WINAPI begin_block(IDirect3DDevice9 *device);
 static HRESULT WINAPI end_block(IDirect3DDevice9 *device, IDirect3DStateBlock9 **block);
 
@@ -212,6 +320,9 @@ static const hook_t hooks[] = {
      (void **)&real_create_vertices},
     {offsetof(IDirect3DDevice9Vtbl, CreateIndexBuffer), (void *)(ULONG_PTR)create_indices,
      (void **)&real_create_indices},
+    {offsetof(IDirect3DDevice9Vtbl, Reset), (void *)(ULONG_PTR)reset, (void **)&real_reset},
+    {offsetof(IDirect3DDevice9Vtbl, SetSamplerState), (void *)(ULONG_PTR)set_sampler, (void **)&real_set_sampler},
+    {offsetof(IDirect3DDevice9Vtbl, SetRenderTarget), (void *)(ULONG_PTR)set_target, (void **)&real_set_target},
     {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
 };
 
@@ -254,13 +365,28 @@ static void use_single_precision(void)
     mach_leave();
 }
 
+static void find_sharpest(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type)
+{
+    D3DCAPS9 abilities;
+    if (!options.original && extended && SUCCEEDED(IDirect3D9_GetDeviceCaps(direct3d, adapter, type, &abilities)))
+        sharpest = min(abilities.MaxAnisotropy, SHARPEST);
+}
+
 static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags,
                                     D3DPRESENT_PARAMETERS *parameters, IDirect3DDevice9 **device)
 {
     log_line("Direct3D device: %ux%u, format %u, %s, flags %08lX, interval %08X", parameters->BackBufferWidth,
              parameters->BackBufferHeight, parameters->BackBufferFormat,
              parameters->Windowed ? "window" : "fullscreen", flags, parameters->PresentationInterval);
+    if (extended)
+        smooth_edges(direct3d, adapter, type, parameters);
     HRESULT result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
+    if (FAILED(result) && samples != D3DMULTISAMPLE_NONE) {
+        log_line("no smooth edges: %08lX", result);
+        samples = parameters->MultiSampleType = D3DMULTISAMPLE_NONE;
+        result = real_create_device(direct3d, adapter, type, window, flags, parameters, device);
+    }
+    find_sharpest(direct3d, adapter, type);
     log_line("Direct3D device: %08lX", result);
     if (SUCCEEDED(result)) {
         hooked = *device;

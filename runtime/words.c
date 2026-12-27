@@ -61,6 +61,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Rider", "Reiterin", "Ryttare", "Rytter", "Ratsastaja", "Jezdkyně", "Lovas"},
     {"Horse", "Pferd", "Häst", "Hest", "Hevonen", "Kůň", "Ló"},
     {"Help", "Hilfe", "Hjälp", "Hjelp", "Ohje", "Nápověda", "Súgó"},
+    {"Smooth edges", "Kantenglättung", "Mjuka kanter", "Myke kanter", "Reunojen pehmennys", "Vyhlazení hran", "Élsimítás"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;
