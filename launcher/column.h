@@ -6,7 +6,7 @@
 #define COLUMN_LEFT 912.0f
 #define COLUMN_WIDTH 336.0f
 
-typedef enum { ENTRY_FIRST = 1, ENTRY_SAVES, ENTRY_DISC, ENTRY_SETTINGS, ENTRY_QUIT, ENTRY_BACK, ENTRY_OTHERS } entry_t;
+typedef enum { ENTRY_FIRST = 1, ENTRY_SAVES, ENTRY_DISC, ENTRY_SETTINGS, ENTRY_QUIT, ENTRY_BACK, ENTRY_UPDATE, ENTRY_OTHERS } entry_t;
 
 void column_look_for_drives(void);
 menu_action_t column_draw(page_t page, int *row);

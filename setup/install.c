@@ -12,6 +12,7 @@
 #define PATH 1400
 #define FILES 2048
 #define TRIES 40
+#define WAITS 200
 #define SPARE (20u << 20)
 
 static plan_t plan;
@@ -164,6 +165,8 @@ static bool put_in(void)
 {
     if (!package_count())
         return say_failed(TELL_NOTHING_INSIDE);
+    for (int i = 0; plan.waits && i < WAITS && system_running(plan.folder); i++)
+        SDL_Delay(100);
     if (system_running(plan.folder))
         return say_failed(TELL_OPEN_LAUNCHER);
     if (!SDL_CreateDirectory(plan.folder))

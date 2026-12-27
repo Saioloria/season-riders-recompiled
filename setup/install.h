@@ -9,7 +9,7 @@ typedef enum { INSTALL_IDLE, INSTALL_RUNNING, INSTALL_DONE, INSTALL_FAILED } ins
 
 typedef struct {
     char folder[1024];
-    bool desktop, menu;
+    bool desktop, menu, waits;
 } plan_t;
 
 bool install_start(const plan_t *plan);

@@ -28,6 +28,7 @@
 #include "textures.h"
 #include "script.h"
 #include "ui.h"
+#include "updates.h"
 #include "window.h"
 #include "work.h"
 
@@ -202,6 +203,8 @@ static void act(menu_action_t action)
         leave(menu_row());
     else if (action == MENU_WINDOW)
         set_window(preferences.display);
+    else if (action == MENU_UPDATE && work.state != WORK_RUNNING)
+        quit = updates_install();
     else if (action == MENU_QUIT)
         quit = true;
 }
@@ -359,11 +362,13 @@ int main(int argc, char **argv)
         return run_plain();
     if (!scene_start() || !ribbon_start() || !draw_start() || !menu_start() || !artwork_start())
         return fail("Files of the launcher are missing. They are in the folder launcher next to the program");
+    updates_look();
     window_set_icon(window);
     window_prepare_pointer();
     window_show_as(window, preferences.display);
     SDL_ShowWindow(window);
     int code = run();
+    updates_close();
     artwork_stop();
     maker_close();
     reshade_setup_close();

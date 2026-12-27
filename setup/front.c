@@ -94,6 +94,8 @@ static void follow_work(setup_t *setup, float seconds, bool calm)
     if (!pretends)
         install_forget();
     open_page(setup->removes ? PAGE_REMOVED : PAGE_DONE);
+    if (setup->updates_now)
+        setup->quits = system_open(setup->plan.folder);
 }
 
 void front_update(setup_t *setup, float seconds, bool calm)
@@ -101,7 +103,7 @@ void front_update(setup_t *setup, float seconds, bool calm)
     if (!started) {
         shown = setup->removes || setup->updates ? 1.0f : 0.0f;
         open_page(setup->removes ? PAGE_REMOVE : PAGE_ASK);
-        if (setup->removes_now)
+        if (setup->removes_now || setup->updates_now)
             begin(setup);
         started = true;
     }

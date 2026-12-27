@@ -12,6 +12,7 @@
 | [Graphics API and speed](graphics.md) | DirectX 9, DirectX 12 and Vulkan, and what makes the game fast |
 | [ReShade](reshade.md) | effects over the picture |
 | [Setup](setup.md) | the window that installs the launcher |
+| [Updates](updates.md) | how the launcher finds and installs a newer version |
 | [Style](design/style.md) | shapes, colours and icons of everything we draw |
 | [Development](development.md) | set up, unpack, build and test |
 | [Next engine](next-engine.md) | how Autumn was solved, as a path for the other games |

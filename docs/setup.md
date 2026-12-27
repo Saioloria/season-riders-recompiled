@@ -14,6 +14,8 @@ their arrows, the icons and the font. On the black side stands the horseshoe. It
 | Ready | open the launcher or close |
 | Remove | asks first. Saves and settings stay |
 
+With `--update FOLDER` it begins at once and opens the launcher at the end. That is how the launcher [updates](updates.md) itself.
+
 - It installs for one user, into `%LOCALAPPDATA%\Programs\Season Riders Recompiled`, so Windows asks for no permission. Any other
   folder can be chosen.
 - Every file is unpacked and its checksum compared before one of them replaces an old one. After stopping, a damaged download or a full

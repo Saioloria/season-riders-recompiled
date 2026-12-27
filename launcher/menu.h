@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 typedef enum { PAGE_MAIN, PAGE_SAVES, PAGE_DISC, PAGE_SOURCE, PAGE_QUIT, PAGE_CRASH, PAGE_SETTINGS } page_t;
-typedef enum { MENU_NOTHING, MENU_PLAY, MENU_WINDOW, MENU_QUIT } menu_action_t;
+typedef enum { MENU_NOTHING, MENU_PLAY, MENU_WINDOW, MENU_UPDATE, MENU_QUIT } menu_action_t;
 
 bool menu_start(void);
 page_t menu_page(void);

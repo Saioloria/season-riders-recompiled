@@ -65,6 +65,11 @@ static bool has_hash(const char *path, const char *wanted)
     return !SDL_strcasecmp(text, wanted);
 }
 
+bool download_is_right(const download_t *what, const char *path)
+{
+    return !what->sha256 || has_hash(path, what->sha256);
+}
+
 bool download_is_there(const download_t *what, const char *path)
 {
     SDL_PathInfo info;
@@ -85,7 +90,7 @@ bool download(const download_t *what, const char *path, transfer_t *transfer)
     if (session)
         WinHttpCloseHandle(session);
     CloseHandle(file);
-    if (ok && !has_hash(part, what->sha256)) {
+    if (ok && !download_is_right(what, part)) {
         log_line("download: %s is not the file we know", what->url);
         ok = false;
     }

@@ -11,6 +11,7 @@
 #include "preferences.h"
 #include "pack_maker.h"
 #include "ui.h"
+#include "updates.h"
 #include "work.h"
 
 #define TITLE_TOP 212.0f
@@ -129,11 +130,42 @@ static menu_action_t first_entry(const game_t *game, int number, float *top, int
     return MENU_NOTHING;
 }
 
+static menu_action_t draw_update(float *top)
+{
+    const offer_t *offer = updates_offer();
+    update_state_t state = updates_state();
+    char text[64], note[160];
+    if (state < UPDATE_OFFERED)
+        return MENU_NOTHING;
+    if (state == UPDATE_READY)
+        return MENU_UPDATE;
+    SDL_strlcpy(text, phrase(SAY_UPDATE_NOW), sizeof text);
+    if (state == UPDATE_LOADING) {
+        SDL_snprintf(text, sizeof text, "%d %%", (int)(updates_part() * 100.0f));
+        SDL_strlcpy(note, phrase(SAY_UPDATE_LOADS), sizeof note);
+    } else if (state == UPDATE_FAILED) {
+        SDL_strlcpy(note, phrase(SAY_UPDATE_FAILED), sizeof note);
+    } else if (!strncmp(offer->version, "nightly", 7)) {
+        SDL_snprintf(note, sizeof note, phrase(SAY_UPDATE_NIGHTLY), phrases_date(offer->time * SDL_NS_PER_SECOND));
+    } else {
+        SDL_snprintf(note, sizeof note, phrase(SAY_UPDATE_STABLE), offer->version);
+    }
+    if (!icon_entry(ENTRY_UPDATE, top, ICON_DOWNLOAD, text, note))
+        return MENU_NOTHING;
+    if (state == UPDATE_LOADING)
+        updates_cancel();
+    else if (work.state == WORK_RUNNING || maker_state(NULL) == MAKER_WORKING)
+        menu_say(phrase(SAY_UPDATE_BUSY), "");
+    else
+        updates_start();
+    return MENU_NOTHING;
+}
+
 static menu_action_t draw_main(const game_t *game, int number, int *row)
 {
     float top = LIST_TOP;
     title(game->name);
-    menu_action_t action = first_entry(game, number, &top, row);
+    menu_action_t action = first_entry(game, number, &top, row), update = draw_update(&top);
     if (icon_entry(ENTRY_SAVES, &top, ICON_SAVES, phrase(SAY_SAVES), NULL))
         menu_open(PAGE_SAVES);
     if (game->state != GAME_MISSING && icon_entry(ENTRY_DISC, &top, ICON_DISC, phrase(SAY_DISC), NULL))
@@ -142,7 +174,7 @@ static menu_action_t draw_main(const game_t *game, int number, int *row)
         menu_open(PAGE_SETTINGS);
     if (icon_entry(ENTRY_QUIT, &top, ICON_QUIT, phrase(SAY_QUIT), NULL))
         menu_open(PAGE_QUIT);
-    return action;
+    return action ? action : update;
 }
 
 static void draw_bar(list_t list, float x, float top, float height)

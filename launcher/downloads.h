@@ -19,6 +19,7 @@ typedef struct {
 typedef bool (*unpack_t)(void *data, const entry_t *entry, const void *bytes);
 
 bool download(const download_t *what, const char *path, transfer_t *transfer);
+bool download_is_right(const download_t *what, const char *path);
 bool download_is_there(const download_t *what, const char *path);
 bool download_unpack(const char *path, unpack_t each, void *data);
 bool download_write(const char *path, const void *bytes, size_t size);

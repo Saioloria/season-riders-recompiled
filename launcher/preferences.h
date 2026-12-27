@@ -8,7 +8,7 @@
 typedef enum { DISPLAY_BORDERLESS, DISPLAY_WINDOW, DISPLAY_FULLSCREEN, DISPLAYS } display_t;
 
 typedef struct {
-    int size, game, display;
+    int size, game, display, updates;
     bool original, hurry;
 } preferences_t;
 

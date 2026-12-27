@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "sharpen.h"
 #include "ui.h"
+#include "updates.h"
 #include "work.h"
 
 static int failures;
@@ -396,6 +397,26 @@ static int play_tool(const char *kind)
     return strcmp(kind, "good") != 0;
 }
 
+#define PLACE "https://github.com/Saioloria/season-riders-recompiled/"
+#define FILE_AT(where, name, sum) "{\"name\":\"" name "\",\"size\":52,\"digest\":\"sha256:" sum "\",\"browser_download_url\":\"" where name "\"}"
+#define ANSWER(files, notes) "{\"html_url\":\"" PLACE "releases/tag/nightly\",\"author\":{\"name\":\"a \\\" }\"},\"assets\":[" files "],\"body\":\"" notes "\"}"
+#define SUM "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+#define MARK "text\\n<!-- build sha=abc1234 time=1766248061 version=nightly-20261227-abc1234 -->"
+#define SETUP_FILE "season-riders-nightly-20261227-abc1234-windows-setup.exe"
+
+static void test_updates(void)
+{
+    offer_t offer;
+    expect("update: the setup is found behind other files", updates_read(ANSWER(FILE_AT(PLACE, "a-windows.zip", SUM) "," FILE_AT(PLACE, SETUP_FILE, SUM), MARK), &offer));
+    expect("update: version, time, size and checksum", !strcmp(offer.version, "nightly-20261227-abc1234") && offer.time == 1766248061 && offer.size == 52 && !strcmp(offer.sha256, SUM) && !strcmp(offer.name, SETUP_FILE));
+    expect("update: a file from another place is refused", !updates_read(ANSWER(FILE_AT("https://github.com/someone/else/", SETUP_FILE, SUM), MARK), &offer));
+    expect("update: a file without a checksum is refused", !updates_read(ANSWER(FILE_AT(PLACE, SETUP_FILE, "12"), MARK), &offer));
+    expect("update: a name with a folder is refused", !updates_read(ANSWER(FILE_AT(PLACE, "../x-windows-setup.exe", SUM), MARK), &offer));
+    expect("update: a release without its build is refused", !updates_read(ANSWER(FILE_AT(PLACE, SETUP_FILE, SUM), "text"), &offer));
+    expect("update: half an answer is refused", !updates_read("{\"body\":\"build sha=a time=1 version=b", &offer) && !updates_read("", &offer) && !updates_read("[]", &offer));
+    expect("update: a program built at home never looks", !updates_packaged() && updates_channel() == CHANNEL_OFF);
+}
+
 int main(int argc, char **argv)
 {
     static const char *const configs[] = {"autumn", "winter", "spring", "summer"};
@@ -425,6 +446,7 @@ int main(int argc, char **argv)
     GetModuleFileNameA(NULL, work_program, sizeof work_program);
     test_work();
     test_package(root);
+    test_updates();
     printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }

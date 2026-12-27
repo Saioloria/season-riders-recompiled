@@ -22,6 +22,7 @@
 #include "packs.h"
 #include "texture_key.h"
 #include "ui.h"
+#include "updates.h"
 
 #define TABS_LEFT 60.0f
 #define TABS_WIDTH 280.0f
@@ -100,6 +101,7 @@ static const struct {
     {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
     {SAY_BAR, "Oberfläche interface HUD Level Anzeige display"},
+    {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_VSYNC, "FPS tearing sync"},
     {SAY_QUALITY, "Grafik graphics FPS"},
     {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
@@ -354,6 +356,16 @@ static void draw_general(void)
         controls_save();
     if (toggle(SAY_DISCORD, &settings.discord, SAY_ON, SAY_OFF))
         controls_save();
+    if (updates_packaged()) {
+        static const phrase_t channels[] = {[CHANNEL_OFF] = SAY_OFF, [CHANNEL_STABLE] = SAY_CHANNEL_STABLE, [CHANNEL_NIGHTLY] = SAY_CHANNEL_NIGHTLY};
+        channel_t channel = updates_channel();
+        int by = choice(SAY_UPDATES, phrase(channels[channel]));
+        if (by) {
+            preferences.updates = CHANNEL_OFF + ((int)channel - CHANNEL_OFF + by + 3) % 3;
+            preferences_save();
+            updates_look();
+        }
+    }
     if (toggle(SAY_SKIP_LOGOS, &settings.skip_logos, SAY_ON, SAY_OFF))
         controls_save();
     if (toggle(SAY_IMPROVEMENTS, &better, SAY_ON, SAY_OFF)) {

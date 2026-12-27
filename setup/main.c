@@ -62,13 +62,16 @@ static bool take_options(int argc, char **argv)
         } else if (value && !strcmp(argv[i], "--remove-now")) {
             setup.removes = setup.removes_now = true;
             SDL_strlcpy(setup.plan.folder, argv[++i], sizeof setup.plan.folder);
+        } else if (value && !strcmp(argv[i], "--update")) {
+            setup.updates_now = setup.plan.waits = true;
+            SDL_strlcpy(setup.plan.folder, argv[++i], sizeof setup.plan.folder);
         } else if (value && !strcmp(argv[i], "--look") && take_look(value)) {
             i++;
         } else if (value && !strcmp(argv[i], "--seconds")) {
             options.seconds = strtoul(argv[++i], NULL, 10);
         } else {
             fprintf(stderr, "unknown option or missing value: %s\n"
-                            "usage: season-riders-setup [--remove] [--look windows|macos] [--package FILE] [--log FILE]\n"
+                            "usage: season-riders-setup [--remove] [--update FOLDER] [--look windows|macos] [--package FILE] [--log FILE]\n"
                             "       [--seconds N --user FOLDER [--script FILE] [--shots FOLDER]]\n", argv[i]);
             return false;
         }
@@ -120,6 +123,8 @@ static void prepare(void)
     setup.removes |= !package_count() && install_is_here(here);
     if (setup.removes && !setup.removes_now)
         SDL_strlcpy(setup.plan.folder, here, sizeof setup.plan.folder);
+    else if (setup.updates_now)
+        setup.updates = true;
     else if (!setup.removes_now && !(setup.updates = system_installed(setup.plan.folder, sizeof setup.plan.folder) && install_is_here(setup.plan.folder)))
         system_folder(setup.plan.folder, sizeof setup.plan.folder);
     setup.plan.menu = !setup.updates || system_has_shortcut(false);

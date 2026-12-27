@@ -27,7 +27,7 @@ bool log_open(const char *path)
 {
     FILE *file = NULL;
     keep_last_log(path);
-    if (freopen_s(&file, path, "w", stderr)) {
+    if (freopen_s(&file, path, "wN", stderr)) {
         fprintf(stdout, "cannot write the log %s\n", path);
         return false;
     }

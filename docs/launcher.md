@@ -106,7 +106,7 @@ either.
 Spring and Summer share an engine, so the second of them needs only the first step. Inside the project folder the
 code goes to `build/code/`, and the compiler comes from `tools/player_tools.py`.
 
-The [setup](setup.md) installs the launcher.
+The [setup](setup.md) installs the launcher, and it [updates](updates.md) itself.
 
 ## Pictures from the games
 

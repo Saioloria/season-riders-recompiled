@@ -10,7 +10,7 @@ typedef enum { LOOK_WINDOWS, LOOK_MACOS, LOOKS } look_t;
 typedef struct {
     look_t look;
     plan_t plan;
-    bool removes, removes_now, updates, quits, wants_smaller;
+    bool removes, removes_now, updates, updates_now, quits, wants_smaller;
 } setup_t;
 
 bool front_start(void);

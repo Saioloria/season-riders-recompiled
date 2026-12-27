@@ -6,6 +6,7 @@
 #include "games.h"
 #include "log.h"
 #include "phrases.h"
+#include "updates.h"
 
 preferences_t preferences;
 const int window_sizes[WINDOW_SIZES][2] = {{0, 0}, {1024, 576}, {1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3200, 1800}, {3840, 2160}};
@@ -21,6 +22,7 @@ static const struct {
     {"ai_hurry", &preferences.hurry, NULL, 0},
     {"display", NULL, &preferences.display, DISPLAYS - 1},
     {"game_window", NULL, &preferences.size, WINDOW_SIZES - 1},
+    {"updates", NULL, &preferences.updates, CHANNELS - 1},
     {"game", NULL, &preferences.game, GAMES - 1},
 };
 

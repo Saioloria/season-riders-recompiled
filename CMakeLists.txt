@@ -6,6 +6,12 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 endif()
 
 set(SR_VERSION "${PROJECT_VERSION}" CACHE STRING "Version as the programs show it")
+if(NOT DEFINED SR_COMMITTED)
+  execute_process(COMMAND git log -1 --format=%ct WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" OUTPUT_VARIABLE SR_COMMITTED OUTPUT_STRIP_TRAILING_WHITESPACE)
+endif()
+if(NOT SR_COMMITTED MATCHES "^[0-9]+$")
+  set(SR_COMMITTED 0)
+endif()
 
 set(SR_DISCORD_APPLICATION "1586786951799902260" CACHE STRING "Number of our application at Discord, empty for none")
 
@@ -87,10 +93,10 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/shader_files.c"
 add_library(launcher STATIC
   launcher/archive.c launcher/artwork.c launcher/book.c launcher/column.c launcher/downloads.c launcher/draw.c launcher/engine_none.c launcher/enlarge.c launcher/events.c launcher/games.c launcher/gl.c
   launcher/grid.c launcher/medals.c launcher/menu.c launcher/pack_files.c launcher/pack_maker.c launcher/package.c launcher/parts.c launcher/phrases.c launcher/pictures.c launcher/preferences.c
-  launcher/reshade_setup.c launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/textures.c launcher/ui.c launcher/window.c launcher/work.c
+  launcher/reshade_setup.c launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/textures.c launcher/ui.c launcher/updates.c launcher/window.c launcher/work.c
   "${PROJECT_BINARY_DIR}/shader_files.c")
 target_include_directories(launcher PUBLIC launcher)
-target_compile_definitions(launcher PRIVATE SR_VERSION="${SR_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(launcher PRIVATE SR_VERSION="${SR_VERSION}" SR_COMMITTED=${SR_COMMITTED}LL WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(launcher PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
 target_include_directories(launcher SYSTEM PRIVATE ${STB_DIR})
 target_link_libraries(launcher PUBLIC runtime opengl32 winhttp)

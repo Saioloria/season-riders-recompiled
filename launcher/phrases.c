@@ -249,6 +249,15 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Das Paket liegt jetzt im Papierkorb.", "The pack is in the recycle bin now."},
     {"Das Paket ließ sich nicht löschen. Vielleicht ist es gerade geöffnet.", "The pack could not be deleted. It may be open somewhere."},
     {"Leiste im Spiel", "Bar in the game"},
+    {"Updates", "Updates"},
+    {"Nightly", "nightly"},
+    {"stabil", "stable"},
+    {"Update laden", "Update"},
+    {"Nightly vom %s", "Nightly of %s"},
+    {"Version %s", "Version %s"},
+    {"Update wird geladen", "Loading the update"},
+    {"Das hat nicht geklappt. Nochmal?", "That did not work. Again?"},
+    {"Der Launcher arbeitet gerade. Bitte warte, bis er fertig ist.", "The launcher is busy. Please wait until it is done."},
 };
 
 const char *phrase(phrase_t number)
