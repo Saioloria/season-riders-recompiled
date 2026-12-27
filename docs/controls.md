@@ -132,7 +132,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   changes its gait.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `invert_camera`,
-  `fullscreen`, `music` and `effects`.
+  `fullscreen`, `button_pictures` (`white` or `coloured`, chosen in the launcher), `music` and `effects`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

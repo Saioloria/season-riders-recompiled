@@ -5,7 +5,7 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+settings_t settings = {.fullscreen = true, .white_buttons = true, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
 
 typedef struct {
     const char *name;
@@ -20,6 +20,7 @@ static const entry_t entries[] = {
     {"camera_speed", NULL, &settings.camera_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
+    {"button_pictures", &settings.white_buttons, NULL, "white", "coloured"},
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},
 };

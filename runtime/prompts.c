@@ -8,6 +8,7 @@
 #include "gamepad.h"
 #include "log.h"
 #include "prompt_files.h"
+#include "settings.h"
 
 #define SHOWN 32
 #define TEXTURES 256
@@ -106,7 +107,7 @@ static void mark_outside(const SDL_Surface *surface, bool *outside)
     }
 }
 
-static void make_white(SDL_Surface *surface, bool has_unused_parts)
+static void make_solid(SDL_Surface *surface, bool white, bool has_unused_parts)
 {
     static bool outside[LARGEST * LARGEST];
     if (surface->w > LARGEST || surface->h > LARGEST)
@@ -117,12 +118,13 @@ static void make_white(SDL_Surface *surface, bool has_unused_parts)
         for (int x = 0; x < surface->w; x++) {
             Uint8 *pixel = pixel_at(surface, x, y);
             bool colored = SDL_max(pixel[0], SDL_max(pixel[1], pixel[2])) - SDL_min(pixel[0], SDL_min(pixel[1], pixel[2])) > DARK;
-            Uint8 shade = has_unused_parts && !colored ? UNUSED : 255;
-            if (!outside[y * surface->w + x]) {
-                shade = (Uint8)(DARK + (shade - DARK) * pixel[3] / 255);
-                pixel[3] = 255;
-            }
-            pixel[0] = pixel[1] = pixel[2] = shade;
+            for (int c = 0; c < 3 && white; c++)
+                pixel[c] = has_unused_parts && !colored ? UNUSED : 255;
+            if (outside[y * surface->w + x])
+                continue;
+            for (int c = 0; c < 3; c++)
+                pixel[c] = (Uint8)(DARK + (pixel[c] - DARK) * pixel[3] / 255);
+            pixel[3] = 255;
         }
 }
 
@@ -143,7 +145,7 @@ static SDL_Surface *read_picture(const prompt_file_t *file)
     SDL_Surface *surface = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888) : NULL;
     SDL_DestroySurface(loaded);
     if (surface)
-        make_white(surface, strstr(file->name, "dpad") != NULL);
+        make_solid(surface, settings.white_buttons, strstr(file->name, "dpad") != NULL);
     else
         log_line("picture %s: %s", file->name, SDL_GetError());
     return surface;
