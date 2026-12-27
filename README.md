@@ -159,6 +159,12 @@ Most controller tests used a simulated controller, so please [tell us](https://g
 
 The translated code comes from the game, so it stays on your computer and is never part of this repository.
 
+## Made with AI
+
+The code of this project was written with Claude, an AI, but not blindly. The owner, a graphic designer by profession, decides what is built and how it looks, and somebody trained in IT helps. The result is compared with the original games, and what nobody has tried yet is
+said openly. No image generator was used for its pictures, and there are no new voices and no new music.
+The modern bar, the winter mood and the texture packs are off until you choose them, and one switch gives you the original back. [Every part by name](docs/ai.md).
+
 ## Take part
 
 Report a [bug](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Abug) or look through the

@@ -5,6 +5,7 @@ The one list of this project: what is next, what has to be tried, what is wished
 
 - A wish is not an order. It is built after the owner has planned it.
 - Whatever changes a game can be switched off, and the old look and mood stay. A sharper picture is fine, another style is not.
+- What was made with AI is [named](ai.md).
 - What is done moves to [What is there](#what-is-there) or is deleted here.
 
 ## Next

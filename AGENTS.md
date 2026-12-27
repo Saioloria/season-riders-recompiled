@@ -194,6 +194,8 @@ Every item lives in one place:
   copy of the game, a status table per game, how to build, links to `docs/`, licence. Details go into `docs/`.
 - No game logos or images except the pictures named above, no invented numbers, no claims about things that were not tested, no em dashes.
 - A page describes how things are now. The history is in Git.
+- `docs/ai.md` says openly what was made with AI. Whatever players see or hear gets its line there in the same commit. New pictures, voices or music made
+  by a generator need the owner's yes first.
 
 ## Third-party code
 

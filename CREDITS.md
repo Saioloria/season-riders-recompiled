@@ -46,4 +46,4 @@ The shapes of the landscapes in `assets/launcher/` were drawn from models of [Po
 [Blender](https://www.blender.org/): `jacaranda_tree`, `island_tree_01`, `island_tree_02`, `tree_small_02`,
 `fir_sapling_medium`, `grass_medium_01`, `grass_medium_02`, `shrub_03`, `boulder_01` and `namaqualand_boulder_02`.
 
-Everything else in them, the logo, the icons, the ribbon and the pointer were drawn for this project.
+Everything else in them, the logo, the icons, the ribbon and the pointer were drawn for this project with scripts, see [Made with AI](docs/ai.md).

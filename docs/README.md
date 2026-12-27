@@ -2,6 +2,7 @@
 
 | Page | Content |
 |---|---|
+| [Made with AI](ai.md) | what an AI made, what a person decided, and how to switch it off |
 | [Packages](packages.md) | what players get, the nightly and releases |
 | [Discord](discord.md) | the game on the player's profile |
 | [Handoff to Linux](handoff-linux.md) | where the port to Linux and macOS stands, and how to go on there |
