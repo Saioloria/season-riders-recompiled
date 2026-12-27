@@ -222,7 +222,7 @@ static bool take_out(void)
 static int SDLCALL work(void *removing)
 {
     bool ok = removing ? take_out() : put_in();
-    log_line("%s %s: %s", removing ? "removing" : "installing into", plan.folder, ok ? "ok" : tell(error));
+    log_line("%s %s: %s", removing ? "removing" : "installing into", plan.folder, ok ? "ok" : said(error));
     SDL_SetAtomicInt(&thousandth, ok ? 1000 : 0);
     SDL_SetAtomicInt(&state, ok ? INSTALL_DONE : INSTALL_FAILED);
     return 0;

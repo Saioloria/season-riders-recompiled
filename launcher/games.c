@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "controls.h"
+#include "files.h"
 #include "log.h"
 #include "options.h"
 #include "platform.h"
@@ -175,14 +176,20 @@ static void read_saves(game_t *game)
     SDL_qsort(game->saves, (size_t)game->save_count, sizeof game->saves[0], compare_saves);
 }
 
-static uint32_t program_stamp(const char *path)
+static uint32_t stamp_of(const char *path)
 {
-    uint8_t start[4096];
-    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
-    size_t size = file ? SDL_ReadIO(file, start, sizeof start) : 0;
-    SDL_CloseIO(file);
-    uint32_t at = size > 64 ? SDL_Swap32LE(*(const uint32_t *)(start + 60)) : 0;
-    return at && at + 12 <= size ? SDL_Swap32LE(*(const uint32_t *)(start + at + 8)) : 0;
+    static struct {
+        SDL_PathInfo info;
+        uint32_t stamp;
+    } known;
+    SDL_PathInfo now;
+    if (!SDL_GetPathInfo(path, &now))
+        return 0;
+    if (!known.stamp || now.modify_time != known.info.modify_time || now.size != known.info.size) {
+        known.info = now;
+        known.stamp = files_stamp(path);
+    }
+    return known.stamp;
 }
 
 static bool find_code(game_t *game, const char *exe, const char *suffix)
@@ -200,7 +207,7 @@ static bool find_code(game_t *game, const char *exe, const char *suffix)
     SDL_free(text);
     if (!exists("%s", game->program))
         return false;
-    game->outdated = !exists("%s", game->code) || !made_for || made_for != program_stamp(game->program);
+    game->outdated = !exists("%s", game->code) || !made_for || made_for != stamp_of(game->program);
     return true;
 }
 

@@ -1,4 +1,4 @@
-"""Put everything a player needs into the setup program and into a ZIP.
+"""Put everything a player needs into the setup program and into a ZIP, or on Linux and macOS into what tools/package_elsewhere.py makes.
 
 python tools/package.py [--build FOLDER] [--version NAME]     writes to build/package
 
@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = "season-riders-launcher.exe"
 GAME = "season-riders-game.exe"
 RECOMP = "season-riders-recomp.exe"
-ADDRESSES = "season-riders-game.map"
 SETUP = "season-riders-setup.exe"
 TEXTS = ("LICENSE", "LEGAL.md", "CREDITS.md")
 PLAYER = ROOT / "build" / "player"
@@ -26,7 +25,7 @@ NEVER = ("season-riders-20*", "code.dll", "*.pxo", "*.csa", "*.pxw", "*.sav", "P
 
 
 def contents(folder, root=ROOT, player=PLAYER):
-    files = {name: folder / name for name in (PROGRAM, GAME, RECOMP, ADDRESSES)}
+    files = {name: folder / name for name in (PROGRAM, GAME, RECOMP)}
     files |= {path.relative_to(player).as_posix(): path for path in sorted(player.rglob("*")) if path.is_file()}
     files |= {name: root / name for name in TEXTS}
     pictures = root / "assets" / "launcher"
@@ -49,8 +48,11 @@ def pack(files):
 
 
 def main():
+    if sys.platform != "win32":
+        import package_elsewhere
+        return package_elsewhere.main()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--build", type=Path, default=ROOT / "build" / "x86" / "Release")
+    parser.add_argument("--build", type=Path, default=ROOT / "build" / "x64" / "Release")
     parser.add_argument("--output", type=Path, default=ROOT / "build" / "package")
     parser.add_argument("--version", default="", help="part of the names of the files")
     options = parser.parse_args()
@@ -64,7 +66,7 @@ def main():
         print(f"missing: {', '.join(missing)}", file=sys.stderr)
         return 1
     options.output.mkdir(parents=True, exist_ok=True)
-    data, name = pack(files), "-".join(filter(None, ("season-riders", options.version, "windows")))
+    data, name = pack(files), "-".join(filter(None, ("season-riders", options.version, "windows-x86_64")))
     for path, start in ((options.output / f"{name}-setup.exe", (options.build / SETUP).read_bytes()), (options.output / f"{name}.zip", b"")):
         path.write_bytes(start + data)
         print(f"{path}: {len(files)} files, {path.stat().st_size / 1e6:.1f} MB")

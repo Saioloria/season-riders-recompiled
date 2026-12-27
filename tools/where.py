@@ -7,9 +7,9 @@ from pathlib import Path
 def read_map(path):
     places = {}
     for line in path.read_text(errors="replace").splitlines():
-        found = re.match(r"\s*[0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})\s", line)
+        found = re.match(r"([0-9a-f]{8}) [0-9a-f]{8} +0 {17}(\S+)$", line)
         if found:
-            places[int(found[2], 16)] = found[1].lstrip("_")
+            places[int(found[1], 16)] = found[2]
     return places
 
 
@@ -20,11 +20,10 @@ def main():
     options = parser.parse_args()
     places = read_map(options.map)
     order = sorted(places)
-    base = 0x20000000
     for line in options.report.read_text(errors="replace").splitlines():
-        found = re.match(r"([0-9A-F]{8})  season-riders-\S+\+([0-9A-F]+)$", line)
+        found = re.match(r"[0-9A-F]{8,}  season-riders-\S+\+([0-9A-F]+)$", line)
         if found:
-            address = base + int(found[2], 16)
+            address = int(found[1], 16)
             start = order[bisect.bisect_right(order, address) - 1]
             line += f"  {places[start]}+{address - start:X}"
         print(line)

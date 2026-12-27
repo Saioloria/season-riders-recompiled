@@ -9,6 +9,7 @@
 #include "controls.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "guest.h"
 #include "interact.h"
 #include "letters.h"
 #include "log.h"
@@ -111,7 +112,7 @@ static void add_item(uint32_t object, uint32_t window, kind_t kind, rect_t area)
 
 static rect_t inner_area(uint32_t object, uint32_t offset)
 {
-    const float *edge = (const float *)(uintptr_t)(object + offset);
+    const float *edge = (const float *)guest_pointer(object + offset);
     rect_t outer = view_rect(object);
     return (rect_t){outer.x + edge[0] * scale, outer.y + edge[1] * scale, (edge[2] - edge[0]) * scale,
                     (edge[3] - edge[1]) * scale};
@@ -373,7 +374,7 @@ static const item_t *way_on(const item_t *list)
 
 static float *number(uint32_t object, uint32_t offset)
 {
-    return (float *)(uintptr_t)(object + offset);
+    return (float *)guest_pointer(object + offset);
 }
 
 static float row_place(const item_t *list)

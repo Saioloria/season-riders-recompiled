@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "guest.h"
 #include "log.h"
 #include "scene_shaders.h"
 #include "snow.h"
@@ -911,7 +912,7 @@ bool render9_read(picture_t *from, picture_t *to)
     level_t *level = &to->levels[0];
     uint32_t size = level->pitch * level->rows;
     if (!level->data)
-        level->data = calloc(level->rows, level->pitch);
+        level->data = guest_memory((size_t)level->rows * level->pitch);
     SDL_GPUTransferBuffer *buffer = SDL_CreateGPUTransferBuffer(render9_gpu, &(SDL_GPUTransferBufferCreateInfo){.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, .size = size});
     if (!buffer || !level->data)
         return false;

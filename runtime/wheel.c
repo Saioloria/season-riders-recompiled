@@ -49,7 +49,7 @@ static const struct {
     {"SAVE", "Save", WORDS, DO_SAVE, 0},        {NULL, NULL, WORD_RIDER, DO_PAGE, 0},
 };
 
-static bool open, refused, in_reach;
+static bool is_open, refused, in_reach;
 static int chosen = NONE;
 static DWORD opened;
 
@@ -63,7 +63,7 @@ int wheel_direction(float x, float y)
 
 bool wheel_open(void)
 {
-    return open;
+    return is_open;
 }
 
 static void act(int number)
@@ -85,10 +85,10 @@ void wheel_update(const wheel_input_t *input, bool in_world)
                     !MEM32(engine_info.modal_window);
     if (!input->held)
         refused = false;
-    if (!open) {
+    if (!is_open) {
         if (!input->held || refused || !possible)
             return;
-        open = true;
+        is_open = true;
         opened = GetTickCount();
         chosen = NONE;
         if (!settings.wheel_known) {
@@ -97,7 +97,7 @@ void wheel_update(const wheel_input_t *input, bool in_world)
         }
     }
     if (!possible || input->cancel) {
-        open = false;
+        is_open = false;
         refused = true;
         return;
     }
@@ -109,7 +109,7 @@ void wheel_update(const wheel_input_t *input, bool in_world)
         }
         return;
     }
-    open = false;
+    is_open = false;
     if (chosen != NONE)
         act(chosen);
 }
@@ -138,7 +138,7 @@ void wheel_show(void)
     display_area(&area);
     float width = (float)area.right, height = (float)area.bottom, now = (float)(GetTickCount() - opened);
     notice_show(width, height);
-    if (!open) {
+    if (!is_open) {
         show_hint(width, height);
         return;
     }

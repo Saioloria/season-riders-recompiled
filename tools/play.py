@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def program(game, form, configuration):
     _, games = unpack.load_config(ROOT / "config")
     engine = games[game]["engine"].removeprefix("engine-")
-    folder = ROOT / "build" / os.environ.get("SR_BUILD", "x86") / configuration
+    folder = ROOT / "build" / os.environ.get("SR_BUILD", "x64") / configuration
     name = engine + ("-patched" if form == "patched" else "")
     if os.environ.get("SR_PLAYER"):
         return [folder / "season-riders-game.exe", "--code", ROOT / "gen" / name / "code.dll"]

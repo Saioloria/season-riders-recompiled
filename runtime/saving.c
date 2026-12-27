@@ -1,8 +1,10 @@
 #include "saving.h"
 
+#include <SDL3/SDL.h>
 #include <stdio.h>
 #include <string.h>
-#include <windows.h>
+
+#include "system.h"
 
 #include "engine.h"
 #include "engine_info.h"
@@ -17,7 +19,7 @@
 
 #define SCRIPT "/Mission.SaveHack();"
 #define NAME_SCRIPT "sys.ClearReplacementStrings(); sys.AddPlayerReplacementString(\"%s\");"
-#define FOLDER "\\SaveGame\\"
+#define FOLDER FOLDER_MARK "SaveGame" FOLDER_MARK
 #define ENDING ".sav"
 #define OWN_PLACE " (auto)"
 #define KEPT_IN "Backup"
@@ -85,9 +87,9 @@ void saving_keep_before(const char *path)
     int folder = (int)(name - path + strlen(FOLDER));
     if (snprintf(kept, sizeof kept, "%.*s" KEPT_IN, folder, path) >= (int)sizeof kept)
         return;
-    CreateDirectoryA(kept, NULL);
-    if (snprintf(kept, sizeof kept, "%.*s" KEPT_IN "\\%.*s" KEPT_NAME, folder, path, (int)(ending - path) - folder, path + folder) < (int)sizeof kept)
-        CopyFileA(path, kept, FALSE);
+    SDL_CreateDirectory(kept);
+    if (snprintf(kept, sizeof kept, "%.*s" KEPT_IN FOLDER_MARK "%.*s" KEPT_NAME, folder, path, (int)(ending - path) - folder, path + folder) < (int)sizeof kept)
+        SDL_CopyFile(path, kept);
 }
 
 void saving_was_read(const char *path)

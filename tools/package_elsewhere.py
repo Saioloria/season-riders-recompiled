@@ -1,12 +1,13 @@
-"""Put the launcher into an AppImage on Linux, or into an app and a disk image on macOS.
+"""Put everything a player needs into an AppImage on Linux, or into an app and a disk image on macOS.
 
 python tools/package_elsewhere.py --build FOLDER [--version NAME]     writes to build/package
 
-The game itself does not run there yet, so the package holds the launcher and the recompiler. It never holds a file of a game.
+The package holds the launcher, the recompiler, the program that runs the games and the headers for the translated code. It never holds a file of a game.
 """
 import argparse
 import hashlib
 import os
+import platform
 import plistlib
 import shutil
 import stat
@@ -16,9 +17,10 @@ import urllib.request
 from pathlib import Path
 
 import package
+import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
-LAUNCHER, RECOMP, NAME = "season-riders-launcher", "season-riders-recomp", "Season Riders Recompiled"
+LAUNCHER, RECOMP, GAME, NAME = "season-riders-launcher", "season-riders-recomp", "season-riders-game", "Season Riders Recompiled"
 IDENTIFIER = "io.github.saioloria.season-riders-recompiled"
 TOOL = "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage"
 TOOL_SUM = "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1"
@@ -46,6 +48,10 @@ def put_data(folder):
     files = {name: ROOT / name for name in package.TEXTS}
     files |= {f"config/{path.name}": path for path in sorted((ROOT / "config").glob("*.json"))}
     files |= {"runtime/code_part.c": ROOT / "runtime" / "code_part.c"}
+    files |= {f"runtime/{path.name}": path for path in sorted((ROOT / "runtime").glob("*.h"))}
+    recomp = toolkit.folder()
+    files |= {f"pcrecomp/{path.relative_to(recomp).as_posix()}": path for part in ("recomp32", "native32") for path in sorted((recomp / "runtime" / part).glob("*.h"))}
+    files |= {"pcrecomp/LICENSE": recomp / "LICENSE"}
     pictures = ROOT / "assets" / "launcher"
     files |= {f"launcher/{path.relative_to(pictures).as_posix()}": path for path in sorted(pictures.rglob("*")) if path.is_file()}
     wrong = package.forbidden(files)
@@ -70,7 +76,7 @@ def make_appimage(build, work, output, name):
     app = work / "AppDir"
     programs = app / "usr" / "bin"
     put_data(programs)
-    for program in (LAUNCHER, RECOMP):
+    for program in (LAUNCHER, RECOMP, GAME):
         put(build / program, programs / program, True)
     (app / "season-riders.desktop").write_text(DESKTOP, encoding="utf-8")
     put(ROOT / "assets" / "launcher" / "window.png", app / "season-riders.png")
@@ -85,7 +91,8 @@ def make_disk_image(build, work, output, name, version):
     programs, data = app / "Contents" / "MacOS", app / "Contents" / "Resources"
     put_data(data)
     put(build / LAUNCHER, programs / LAUNCHER, True)
-    put(build / RECOMP, data / RECOMP, True)
+    for program in (RECOMP, GAME):
+        put(build / program, data / program, True)
     icons = work / "season-riders.iconset"
     icons.mkdir()
     for size in (16, 32, 128, 256, 512):
@@ -94,18 +101,19 @@ def make_disk_image(build, work, output, name, version):
     with open(app / "Contents" / "Info.plist", "wb") as file:
         plistlib.dump({"CFBundleName": NAME, "CFBundleDisplayName": NAME, "CFBundleIdentifier": IDENTIFIER, "CFBundleExecutable": LAUNCHER, "CFBundleIconFile": "season-riders",
                        "CFBundlePackageType": "APPL", "CFBundleShortVersionString": version, "CFBundleVersion": version, "LSMinimumSystemVersion": "11.0", "NSHighResolutionCapable": True}, file)
-    run("codesign", "--force", "--sign", "-", data / RECOMP)
+    for program in (RECOMP, GAME):
+        run("codesign", "--force", "--sign", "-", data / program)
     run("codesign", "--force", "--sign", "-", app)
     run("codesign", "--verify", "--strict", app)
     (work / "image" / "Applications").symlink_to("/Applications")
-    target = output / f"{name}-macos.dmg"
+    target = output / f"{name}-macos-{platform.machine()}.dmg"
     run("hdiutil", "create", "-quiet", "-volname", NAME, "-srcfolder", work / "image", "-ov", "-format", "UDZO", target)
     return target
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--build", type=Path, required=True)
+    parser.add_argument("--build", type=Path, default=ROOT / "build" / "x64" / "Release")
     parser.add_argument("--output", type=Path, default=ROOT / "build" / "package")
     parser.add_argument("--version", default="", help="part of the names of the files")
     options = parser.parse_args()

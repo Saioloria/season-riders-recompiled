@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 
-#ifdef _WIN32
+#ifdef _MSC_VER
 #include <windows.h>
 #include <bcrypt.h>
 
@@ -28,6 +28,7 @@ bool hash_file(const char *path, uint8_t digest[32])
 #include <string.h>
 
 #include "digest.h"
+#include "system.h"
 
 bool hash_file(const char *path, uint8_t digest[32])
 {

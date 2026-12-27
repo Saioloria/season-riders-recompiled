@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include "engine_info.h"
+#include "guest.h"
 #include "log.h"
 #include "native32.h"
 
@@ -71,7 +72,7 @@ bool view_is_view(uint32_t object)
 const char *view_name(uint32_t object)
 {
     uint32_t text = object + OBJECT_NAME + 4;
-    return (const char *)(uintptr_t)(MEM32(text + 0x14) < SHORT_TEXT ? text : MEM32(text));
+    return (const char *)guest_pointer(MEM32(text + 0x14) < SHORT_TEXT ? text : MEM32(text));
 }
 
 uint32_t view_parent(uint32_t object)
@@ -102,10 +103,12 @@ bool view_visible(uint32_t object)
 
 static bool ask(uint32_t object, uint32_t message)
 {
-    uint32_t answer = 0, arguments[3] = {message, (uint32_t)(uintptr_t)&answer, 0};
+    uint32_t answer = 0;
     mach_enter();
+    uint32_t arguments[3] = {message, guest_push(&answer, sizeof answer), 0};
     g_ecx = object;
     native32_call_guest(MEM32(MEM32(object) + METHOD_MESSAGE), 3, arguments);
+    guest_pop(&answer, sizeof answer);
     mach_leave();
     return answer != 0;
 }
@@ -132,7 +135,7 @@ static float call_float(uint32_t object, uint32_t method)
 static float place_of(uint32_t object, int axis)
 {
     uint32_t place = MEM32(object + OBJECT_PLACE);
-    return place ? ((const float *)(uintptr_t)place)[axis] : 0.0f;
+    return place ? ((const float *)guest_pointer(place))[axis] : 0.0f;
 }
 
 rect_t view_rect(uint32_t object)
@@ -140,7 +143,7 @@ rect_t view_rect(uint32_t object)
     rect_t rect;
     mach_enter();
     call(object, METHOD_MATRIX);
-    const float *position = (const float *)(uintptr_t)(g_eax + MATRIX_POSITION);
+    const float *position = (const float *)guest_pointer(g_eax + MATRIX_POSITION);
     rect.x = position[0];
     rect.y = position[1];
     rect.width = call_float(object, METHOD_WIDTH);
@@ -153,7 +156,7 @@ void view_place(uint32_t object, float *place)
 {
     mach_enter();
     call(object, METHOD_MATRIX);
-    memcpy(place, (const void *)(uintptr_t)(g_eax + MATRIX_POSITION), 3 * sizeof *place);
+    memcpy(place, (const void *)guest_pointer(g_eax + MATRIX_POSITION), 3 * sizeof *place);
     mach_leave();
 }
 
@@ -186,7 +189,7 @@ static void set_scale(uint32_t object, float scale)
     uint32_t place = MEM32(object + OBJECT_PLACE);
     if (!place)
         return;
-    float *axis = (float *)(uintptr_t)(place + PLACE_SCALE);
+    float *axis = (float *)guest_pointer(place + PLACE_SCALE);
     axis[0] = axis[1] = axis[2] = scale;
     MEM32(object + OBJECT_FLAGS) = (MEM32(object + OBJECT_FLAGS) | FLAG_SCALED) & ~(uint32_t)FLAG_MOVED;
     call(object, METHOD_CHANGED);
@@ -198,8 +201,8 @@ void view_move(uint32_t object, float x, float y)
     if (!place)
         return;
     mach_enter();
-    ((float *)(uintptr_t)place)[0] = x;
-    ((float *)(uintptr_t)place)[1] = y;
+    ((float *)guest_pointer(place))[0] = x;
+    ((float *)guest_pointer(place))[1] = y;
     MEM32(object + OBJECT_FLAGS) &= ~(uint32_t)FLAG_MOVED;
     call(object, METHOD_CHANGED);
     mach_leave();
@@ -216,7 +219,7 @@ static void set_area(uint32_t object, float width, float height)
 
 static void fit_window(uint32_t window, float width, float height)
 {
-    float *area = (float *)(uintptr_t)(window + VIEW_AREA);
+    float *area = (float *)guest_pointer(window + VIEW_AREA);
     float own_height = area[3] - area[1];
     switch (MEM32(window + WINDOW_LAYOUT)) {
     case LAYOUT_SCREEN:
@@ -345,7 +348,7 @@ static bool fills_menu(uint32_t part)
 
 static void read_menu(menu_t *menu, float width, float height)
 {
-    const float *area = (const float *)(uintptr_t)(menu->window + VIEW_AREA);
+    const float *area = (const float *)guest_pointer(menu->window + VIEW_AREA);
     float own_height = area[3] - area[1];
     menu->width = width;
     menu->height = height;
@@ -477,7 +480,7 @@ cursor_hit_t view_cursor_hit(void)
     int icon = (int)MEM32(view_cursor + CURSOR_ICON);
     return (cursor_hit_t){MEM32(view_cursor + CURSOR_OBJECT),
                           icon == (int)MEM32(view_cursor + CURSOR_USUAL_ICON) ? 0 : icon,
-                          *(const float *)(uintptr_t)(view_cursor + CURSOR_ICON_SIZE)};
+                          *(const float *)guest_pointer(view_cursor + CURSOR_ICON_SIZE)};
 }
 
 static void log_path(const char *what, uint32_t object)

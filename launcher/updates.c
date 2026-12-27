@@ -15,9 +15,11 @@
 #define RELEASES "https://api.github.com/repos/Saioloria/season-riders-recompiled/releases/"
 #define FILES "https://github.com/Saioloria/season-riders-recompiled/"
 #if defined(_WIN32)
-#define ENDING "-windows-setup.exe"
+#define ENDING "-windows-x86_64-setup.exe"
+#elif defined(__APPLE__) && defined(__aarch64__)
+#define ENDING "-macos-arm64.dmg"
 #elif defined(__APPLE__)
-#define ENDING "-macos.dmg"
+#define ENDING "-macos-x86_64.dmg"
 #else
 #define ENDING "-linux-x86_64.AppImage"
 #endif

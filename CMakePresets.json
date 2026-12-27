@@ -2,18 +2,87 @@
   "version": 3,
   "configurePresets": [
     {
+      "name": "windows",
+      "displayName": "Windows, 64 bit",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/x64",
+      "toolchainFile": "${sourceDir}/cmake/Windows64.cmake",
+      "cacheVariables": {
+        "FETCHCONTENT_BASE_DIR": "${sourceDir}/build/deps/x64"
+      }
+    },
+    {
+      "name": "unix",
+      "displayName": "Linux and macOS",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/x64"
+    },
+    {
       "name": "x86",
-      "displayName": "Windows, 32 bit",
+      "displayName": "Windows, 32 bit, to compare with the machine code of the games",
       "binaryDir": "${sourceDir}/build/x86",
       "architecture": "Win32"
     }
   ],
   "buildPresets": [
-    { "name": "debug", "configurePreset": "x86", "configuration": "Debug" },
-    { "name": "release", "configurePreset": "x86", "configuration": "Release" }
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows",
+      "configuration": "Release"
+    },
+    {
+      "name": "compare",
+      "configurePreset": "x86",
+      "configuration": "Release"
+    },
+    {
+      "name": "unix-debug",
+      "configurePreset": "unix",
+      "configuration": "Debug"
+    },
+    {
+      "name": "unix-release",
+      "configurePreset": "unix",
+      "configuration": "Release"
+    }
   ],
   "testPresets": [
-    { "name": "debug", "configurePreset": "x86", "configuration": "Debug", "output": { "outputOnFailure": true } },
-    { "name": "release", "configurePreset": "x86", "configuration": "Release", "output": { "outputOnFailure": true } }
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "unix-debug",
+      "configurePreset": "unix",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "unix-release",
+      "configurePreset": "unix",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }

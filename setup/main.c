@@ -7,8 +7,8 @@
 
 #include "events.h"
 #include "install.h"
+#include "hidden.h"
 #include "log.h"
-#include "native32.h"
 #include "options.h"
 #include "package.h"
 #include "front.h"
@@ -204,11 +204,9 @@ int main(int argc, char **argv)
     if (!take_options(argc, argv))
         return 2;
     if (options.seconds) {
-        int code = native32_headless();
-        if (code != -1)
+        int code = 0;
+        if (!hidden_start(&code))
             return code;
-        if (!GetEnvironmentVariableA("NATIVE32_HEADLESS", NULL, 0))
-            return 1;
         SDL_CreateDirectory(options.user);
     }
     SDL_SetMainReady();

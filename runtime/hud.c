@@ -1,11 +1,12 @@
 #include "hud.h"
 
+#include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include <psapi.h>
 
+#include "computer.h"
 #include "api.h"
 #include "controls.h"
 #include "bar.h"
@@ -96,33 +97,14 @@ static float slowest_hundredth(void)
 
 static double processor_share(void)
 {
-    static ULONGLONG used_before, before;
-    FILETIME created, ended, kernel, user, clock;
-    SYSTEM_INFO system;
-    GetSystemInfo(&system);
-    GetSystemTimeAsFileTime(&clock);
-    if (!GetProcessTimes(GetCurrentProcess(), &created, &ended, &kernel, &user))
-        return 0.0;
-    ULONGLONG used = ((ULONGLONG)kernel.dwHighDateTime << 32 | kernel.dwLowDateTime) + ((ULONGLONG)user.dwHighDateTime << 32 | user.dwLowDateTime);
-    ULONGLONG now = (ULONGLONG)clock.dwHighDateTime << 32 | clock.dwLowDateTime;
-    double share = before && now > before ? (double)(used - used_before) * 100.0 / (double)(now - before) / system.dwNumberOfProcessors : 0.0;
+    static double used_before;
+    static Uint64 before;
+    double used = computer_time_used();
+    Uint64 now = SDL_GetTicksNS();
+    double share = before && now > before ? (used - used_before) * 100.0 / ((double)(now - before) / 1000000.0) / SDL_GetNumLogicalCPUCores() : 0.0;
     used_before = used;
     before = now;
     return share;
-}
-
-static double memory_used(void)
-{
-    PROCESS_MEMORY_COUNTERS counters = {.cb = sizeof counters};
-    return GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof counters) ? (double)counters.PagefileUsage / MEGABYTE : 0.0;
-}
-
-static double processor_time(void)
-{
-    FILETIME created, ended, kernel, user;
-    if (!GetProcessTimes(GetCurrentProcess(), &created, &ended, &kernel, &user))
-        return 0.0;
-    return (double)(((ULONGLONG)kernel.dwHighDateTime << 32 | kernel.dwLowDateTime) + ((ULONGLONG)user.dwHighDateTime << 32 | user.dwLowDateTime)) / 10000.0;
 }
 
 void hud_report_speed(void)
@@ -130,13 +112,13 @@ void hud_report_speed(void)
     static double before;
     float all = 0.0f;
     int count = min(written, TIMES);
-    double used = processor_time();
+    double used = computer_time_used();
     if (!count)
         return;
     for (int i = 0; i < count; i++)
         all += times[i];
     log_line("speed: %s, %.1f FPS, slowest hundredth %.1f, processor %.2f ms a frame, memory %.0f MB", api_name(), 1000.0f * (float)count / all, slowest_hundredth(),
-             (used - before) / TIMES, memory_used());
+             (used - before) / TIMES, computer_memory_used());
     before = used;
 }
 
@@ -152,7 +134,7 @@ static void describe(char *text, size_t size, float width, float height)
         at += snprintf(text + at, size - (size_t)at, "   (%.0f x %.0f)", width, height);
     if (edges)
         at += snprintf(text + at, size - (size_t)at, "   %dx", edges);
-    at += snprintf(text + at, size - (size_t)at, "\nCPU %.0f %%   %.0f MB", processor_share(), memory_used());
+    at += snprintf(text + at, size - (size_t)at, "\nCPU %.0f %%   %.0f MB", processor_share(), computer_memory_used());
     if (pad_state.place_seen && GetTickCount() - pad_state.place_seen < HALF_SECOND * 2)
         at += snprintf(text + at, size - (size_t)at, "\nX %.1f   Y %.1f   Z %.1f", pad_state.place[0], pad_state.place[1], pad_state.place[2]);
     if (settings.pack[0])

@@ -7,22 +7,24 @@
 #include "game_fixes.h"
 #include "log.h"
 #include "options.h"
+#include "win32hle.h"
 
 #define POINTS 0xE0
 
 options_t options;
-ptrdiff_t g_mem_base;
+const recomp_dispatch_entry_t recomp_dispatch_table[] = {{0}};
+const uint32_t recomp_dispatch_count = 0;
 
 static const char *const names[] = {"global/E1_Quest_L00_029", "global/E1_Quest_L00_030", "global/E1_Quest_L00_031",
                                     "global/E1_Quest_L00_032"};
-static uint32_t quests[4][128];
+static uint32_t *quests[4];
 static int failures;
 
 uint32_t engine_find(const char *path)
 {
     for (int i = 0; i < 4; i++)
         if (!strcmp(path, names[i]))
-            return (uint32_t)(uintptr_t)quests[i];
+            return hle_va(quests[i]);
     return 0;
 }
 
@@ -58,6 +60,8 @@ int main(void)
     static const char race[] = "a(\"E3_Quest_L06_010_Name\"); global/E3_Race_05/RaceID.SetDataInt(3); b();";
     int shorter = 0;
 
+    for (int i = 0; i < 4; i++)
+        quests[i] = hle_heap_alloc(512, 1);
     options.original = true;
     fill(0, 100, 150, 200);
     game_fixes_update();

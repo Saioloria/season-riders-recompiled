@@ -4,6 +4,7 @@
 #include "bar.h"
 #include "display.h"
 #include "engine_info.h"
+#include "guest.h"
 #include "view.h"
 #include "gamepad.h"
 #include "hooks.h"
@@ -68,7 +69,7 @@ static float turning;
 
 static float *field(uint32_t object, uint32_t offset)
 {
-    return (float *)(uintptr_t)(object + offset);
+    return (float *)guest_pointer(object + offset);
 }
 
 static float approach(float value, float target, float step)
@@ -235,12 +236,12 @@ static float result_of(uint32_t function, uint32_t object, int count, const uint
 
 static float angle_from_behind(uint32_t object, uint32_t camera)
 {
-    float facing[3];
-    uint32_t place = (uint32_t)(uintptr_t)facing, stack = g_esp, result = g_eax;
+    float facing[3] = {0};
+    uint32_t stack = g_esp, result = g_eax, place = guest_push(facing, sizeof facing);
     g_ecx = object;
     native32_call_guest(engine_info.facing, 1, &place);
-    for (int i = 0; i < 3; i++)
-        facing[i] = -facing[i];
+    for (uint32_t i = 0; i < 3; i++)
+        MEMF(place + i * 4) = -MEMF(place + i * 4);
     float behind = result_of(engine_info.vector_angle, 0, 1, &place);
     float angle = result_of(engine_info.camera_angle, camera, 0, NULL);
     g_esp = stack;
@@ -309,7 +310,7 @@ void hook_draw_picture(void)
     if (pointer_comes) {
         RECT area;
         display_area(&area);
-        float *edges = (float *)(uintptr_t)MEM32(g_esp + PICTURE_AREA), scale = max((float)area.bottom / DESIGN_HEIGHT, 0.75f);
+        float *edges = (float *)guest_pointer(MEM32(g_esp + PICTURE_AREA)), scale = max((float)area.bottom / DESIGN_HEIGHT, 0.75f);
         const float place[2] = {(float)(int)MEM32(engine_info.pointer), (float)(int)MEM32(engine_info.pointer + 4)};
         for (int i = 0; i < 4; i++)
             edges[i] = place[i % 2] + (edges[i] - place[i % 2]) * scale;

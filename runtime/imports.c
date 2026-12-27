@@ -51,6 +51,14 @@ static UINT WINAPI drive_type(LPCSTR root)
     return options.disc[0] && !_stricmp(root, TEST_DRIVE) ? DRIVE_CDROM : DRIVE_FIXED;
 }
 
+static HANDLE open_texts(const char *name)
+{
+    char folder[MAX_PATH], path[MAX_PATH];
+    if (!GetTempPathA(sizeof folder, folder) || snprintf(path, sizeof path, "%sseason-riders-%lu.pxw", folder, GetCurrentProcessId()) >= (int)sizeof path || !texts_make(name, path))
+        return INVALID_HANDLE_VALUE;
+    return CreateFileA(path, GENERIC_READ | DELETE, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+}
+
 static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
                                  DWORD disposition, DWORD flags, HANDLE template_file)
 {
@@ -59,7 +67,7 @@ static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECUR
         name = saving_path(name, save, sizeof save);
     if (access & GENERIC_WRITE)
         saving_keep_before(name);
-    HANDLE file = access & GENERIC_WRITE ? INVALID_HANDLE_VALUE : texts_open(name);
+    HANDLE file = access & GENERIC_WRITE ? INVALID_HANDLE_VALUE : open_texts(name);
     if (file == INVALID_HANDLE_VALUE)
         file = CreateFileA(disc_path(name, buffer), access, share, security, disposition, flags, template_file);
     DWORD error = GetLastError();

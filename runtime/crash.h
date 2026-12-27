@@ -3,12 +3,8 @@
 
 #define CRASH_FOLDER "Crash reports"
 
-#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
-#include <windows.h>
-
-LONG WINAPI crash_filter(EXCEPTION_POINTERS *exception);
-void crash_report(const char *what, const EXCEPTION_POINTERS *exception);
+void crash_watch(void);
+void crash_report(const char *what);
 void crash_note_card(const char *name, unsigned megabytes);
-#endif
 
 #endif

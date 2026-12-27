@@ -40,8 +40,12 @@ __declspec(noreturn) void render9_stop(const char *format, ...)
     va_end(arguments);
     log_line("our renderer stops: %s", text);
     api_give_up();
+#ifdef _WIN32
     for (;;)
         RaiseException(STOPPED, EXCEPTION_NONCONTINUABLE, 0, NULL);
+#else
+    abort();
+#endif
 }
 
 static void warn(const char *what, DWORD number, DWORD value)
@@ -741,9 +745,11 @@ static HRESULT make_device(IDirect3D9Ex *parent, HWND window, DWORD flags, D3DPR
     device = (device_t){.table = &table, .references = 1, .parent = parent, .window = window, .creation = {D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, window, flags}, .stale = STALE_ALL};
     usual_state(&device.state);
     HRESULT result = size_up(&device, parameters);
+#ifndef SR_PORTABLE
     unsigned precision;
     if (!(flags & D3DCREATE_FPU_PRESERVE))
         _controlfp_s(&precision, _PC_24, _MCW_PC);
+#endif
     if (SUCCEEDED(result))
         *created = (IDirect3DDevice9Ex *)&device;
     return result;
@@ -781,24 +787,30 @@ static HRESULT STDMETHODCALLTYPE parent_identity(IDirect3D9Ex *raw, UINT adapter
     return D3D_OK;
 }
 
+static D3DDISPLAYMODE mode_of(const SDL_DisplayMode *mode)
+{
+    return (D3DDISPLAYMODE){(UINT)((float)mode->w * mode->pixel_density), (UINT)((float)mode->h * mode->pixel_density), (UINT)(mode->refresh_rate + 0.5f), D3DFMT_X8R8G8B8};
+}
+
 static HRESULT STDMETHODCALLTYPE parent_mode(IDirect3D9Ex *raw, UINT adapter, D3DDISPLAYMODE *mode)
 {
-    DEVMODEW found = {.dmSize = sizeof found};
+    const SDL_DisplayMode *found = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
     (void)raw;
     (void)adapter;
-    if (!EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &found))
+    if (!found)
         return D3DERR_NOTAVAILABLE;
-    *mode = (D3DDISPLAYMODE){found.dmPelsWidth, found.dmPelsHeight, found.dmDisplayFrequency, D3DFMT_X8R8G8B8};
+    *mode = mode_of(found);
     return D3D_OK;
 }
 
 static UINT find_modes(D3DDISPLAYMODE *modes)
 {
-    DEVMODEW found = {.dmSize = sizeof found};
+    int found = 0;
     UINT count = 0;
-    for (DWORD i = 0; count < MODES && EnumDisplaySettingsW(NULL, i, &found); i++)
-        if (found.dmBitsPerPel == 32)
-            modes[count++] = (D3DDISPLAYMODE){found.dmPelsWidth, found.dmPelsHeight, found.dmDisplayFrequency, D3DFMT_X8R8G8B8};
+    SDL_DisplayMode **all = SDL_GetFullscreenDisplayModes(SDL_GetPrimaryDisplay(), &found);
+    for (int i = 0; all && i < found && count < MODES; i++)
+        modes[count++] = mode_of(all[found - 1 - i]);
+    SDL_free(all);
     return count;
 }
 

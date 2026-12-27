@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "game_fixes.h"
+#include "guest.h"
 #include "hooks.h"
 #include "log.h"
 #include "menu_extras.h"
@@ -34,7 +35,7 @@ void hook_find_object(void)
     uint32_t stack = g_esp, object = g_ecx, arguments[1 + FIND_ARGUMENTS];
     for (int i = 0; i <= FIND_ARGUMENTS; i++)
         arguments[i] = MEM32(stack + i * 4);
-    const char *path = (const char *)(uintptr_t)arguments[1];
+    const char *path = (const char *)guest_pointer(arguments[1]);
     lifted_find_object();
     int shorter = 0;
     const char *spare = g_eax ? NULL : game_fixes_path(path, &shorter);
@@ -42,7 +43,7 @@ void hook_find_object(void)
         uint32_t end = g_esp;
         for (int i = 0; i <= FIND_ARGUMENTS; i++)
             MEM32(stack + i * 4) = arguments[i];
-        MEM32(stack + 4) = (uint32_t)(uintptr_t)spare;
+        MEM32(stack + 4) = guest_keep(spare, strlen(spare) + 1);
         g_esp = stack;
         g_ecx = object;
         lifted_find_object();
@@ -59,13 +60,13 @@ void hook_find_object(void)
 
 void hook_run_script(void)
 {
-    const char *text = (const char *)(uintptr_t)MEM32(g_esp + 4);
+    const char *text = (const char *)guest_pointer(MEM32(g_esp + 4));
     uint32_t object = g_ecx;
     if (options.original || !text || strncmp(text, OURS, strlen(OURS))) {
         const char *before = running, *fixed = game_fixes_script(text);
         running = text;
         if (fixed != text)
-            MEM32(g_esp + 4) = (uint32_t)(uintptr_t)fixed;
+            MEM32(g_esp + 4) = guest_keep(fixed, strlen(fixed) + 1);
         lifted_run_script();
         running = before;
         return;

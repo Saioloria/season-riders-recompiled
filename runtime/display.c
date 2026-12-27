@@ -5,6 +5,7 @@
 #include "controls.h"
 #include "direct3d.h"
 #include "engine_info.h"
+#include "guest.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -123,6 +124,11 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
     return window;
 }
 
+HWND display_window(void)
+{
+    return created;
+}
+
 bool display_is_fullscreen(void)
 {
     return fullscreen;
@@ -180,13 +186,13 @@ static void tell_engine(DWORD width, DWORD height)
     float aspect = (float)width / (float)height;
     MEM32(engine + ENGINE_WIDTH) = width;
     MEM32(engine + ENGINE_HEIGHT) = height;
-    *(float *)(uintptr_t)(engine + ENGINE_ASPECT) = aspect;
-    *(float *)(uintptr_t)(renderer + RENDERER_ASPECT) = aspect;
-    *(viewport_t *)(uintptr_t)(renderer + RENDERER_VIEW) = view;
-    *(viewport_t *)(uintptr_t)(renderer + RENDERER_VIEWPORT) = view;
-    *(viewport_t *)(uintptr_t)(renderer + RENDERER_FULL_VIEW) = view;
+    *(float *)guest_pointer(engine + ENGINE_ASPECT) = aspect;
+    *(float *)guest_pointer(renderer + RENDERER_ASPECT) = aspect;
+    *(viewport_t *)guest_pointer(renderer + RENDERER_VIEW) = view;
+    *(viewport_t *)guest_pointer(renderer + RENDERER_VIEWPORT) = view;
+    *(viewport_t *)guest_pointer(renderer + RENDERER_FULL_VIEW) = view;
     if (engine_info.pointer_area)
-        *(RECT *)(uintptr_t)engine_info.pointer_area = (RECT){0, 0, (LONG)width, (LONG)height};
+        *(RECT *)guest_pointer(engine_info.pointer_area) = (RECT){0, 0, (LONG)width, (LONG)height};
     view_fit_windows(engine, (float)width, (float)height);
     log_line("window: the game draws %lu x %lu", width, height);
 }

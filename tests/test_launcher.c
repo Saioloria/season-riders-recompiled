@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "archive.h"
+#include "files.h"
 #include "games.h"
 #include "grid.h"
 #include "medals.h"
@@ -27,7 +28,7 @@ static void expect(const char *what, bool right)
     failures++;
 }
 
-static void write(const char *folder, const char *name, const char *text)
+static void put_file(const char *folder, const char *name, const char *text)
 {
     char path[1024];
     SDL_snprintf(path, sizeof path, "%s\\%s", folder, name);
@@ -87,9 +88,9 @@ static void test_pack_files(const char *root)
     double megabytes = 0.0;
     SDL_PathInfo info;
     SDL_snprintf(pack, sizeof pack, "%s\\packs\\One", root);
-    write(root, "packs\\One\\a.dds", "12345678");
-    write(root, "packs\\One\\deeper\\b.dds", "12345678");
-    write(root, "packs\\Two\\c.dds", "12345678");
+    put_file(root, "packs\\One\\a.dds", "12345678");
+    put_file(root, "packs\\One\\deeper\\b.dds", "12345678");
+    put_file(root, "packs\\Two\\c.dds", "12345678");
     expect("the pictures of a pack are counted", pack_files_count(pack, &megabytes) == 2 && SDL_fabs(megabytes * 1048576.0 - 16.0) < 0.01);
     expect("a pack is deleted", pack_files_delete(pack, true) && !SDL_GetPathInfo(pack, &info));
     expect("a pack that is not there is not deleted", !pack_files_delete(pack, true));
@@ -263,10 +264,10 @@ static void test_preferences(void)
            preferences.size == 2 && preferences.game == 3 && preferences.original && preferences.display == DISPLAY_WINDOW);
     expect("the language comes back from the file", phrases_speech == SPEECH_ENGLISH);
     preferences = (preferences_t){0};
-    write(games_settings_folder(), "launcher.ini", "lamp = on\nfullscreen = off\n");
+    put_file(games_settings_folder(), "launcher.ini", "lamp = on\nfullscreen = off\n");
     preferences_load();
     expect("the first launcher's settings do not open a window", preferences.display == DISPLAY_BORDERLESS);
-    write(games_settings_folder(), "launcher.ini", "game_window = 99\ngame = 7\nnonsense\nlanguage = xx\n");
+    put_file(games_settings_folder(), "launcher.ini", "game_window = 99\ngame = 7\nnonsense\nlanguage = xx\n");
     preferences_load();
     expect("values out of range are limited", preferences.size == WINDOW_SIZES - 1 && preferences.game == GAMES - 1);
 }
@@ -276,15 +277,15 @@ static void test_games(const char *root)
     char name[96];
     games_refresh();
     expect("no game is there yet", games[0].state == GAME_MISSING && !games_has_language(1));
-    write(root, "orig\\winter\\data.csa", "x");
-    write(root, "orig\\winter\\init.txt", "\r\n\r\nSome Title 2\r\nicon.ico\r\n");
-    write(root, "orig\\winter\\Data\\Word.pxw", "english");
-    write(root, "orig\\winter\\languages\\en\\Word.pxw", "english");
-    write(root, "orig\\winter\\languages\\de\\Word.pxw", "deutsch");
-    write(options.user, "Some Title 2\\SaveGame\\First.sav", "1");
+    put_file(root, "orig\\winter\\data.csa", "x");
+    put_file(root, "orig\\winter\\init.txt", "\r\n\r\nSome Title 2\r\nicon.ico\r\n");
+    put_file(root, "orig\\winter\\Data\\Word.pxw", "english");
+    put_file(root, "orig\\winter\\languages\\en\\Word.pxw", "english");
+    put_file(root, "orig\\winter\\languages\\de\\Word.pxw", "deutsch");
+    put_file(options.user, "Some Title 2\\SaveGame\\First.sav", "1");
     SDL_Delay(30);
-    write(options.user, "Some Title 2\\SaveGame\\Second.sav", "2");
-    write(options.user, "Some Title 2\\SaveGame\\notes.txt", "no");
+    put_file(options.user, "Some Title 2\\SaveGame\\Second.sav", "2");
+    put_file(options.user, "Some Title 2\\SaveGame\\notes.txt", "no");
     games_refresh();
     const game_t *winter = &games[games_by_id("winter")];
     expect("a game without a program is only read", winter->state == GAME_READ && games[0].state == GAME_MISSING);
@@ -302,7 +303,7 @@ static void test_games(const char *root)
     expect("the unloaded copy comes back", games_put_back(1) && winter->state == GAME_READ && !games_was_unloaded(1));
     expect("the saves stay when a game is unloaded", games_unload(1) && winter->save_count == 0 && games_put_back(1) && winter->save_count == 2);
     expect("unloading twice keeps one copy", games_unload(1));
-    write(root, "orig\\winter\\data.csa", "new");
+    put_file(root, "orig\\winter\\data.csa", "new");
     games_refresh();
     expect("a new copy does not touch the unloaded one", winter->state == GAME_READ && games_was_unloaded(1) && !games_put_back(1));
     games_forget_unloaded(1);
@@ -341,10 +342,14 @@ static void test_work(void)
 
 static void write_program(const char *root, uint8_t stamp)
 {
-    char path[1100];
+    char path[1100], key[16];
     uint8_t program[128] = {'M', 'Z', [60] = 64, [64] = 'P', 'E', [72] = stamp};
     SDL_snprintf(path, sizeof path, "%s\\season-riders-game.exe", root);
     SDL_SaveFile(path, program, sizeof program);
+    SDL_snprintf(key, sizeof key, "%08x", (unsigned)files_stamp(path));
+    if (stamp == 5)
+        put_file(options.user, "games\\gen\\2008-11\\code.key", key);
+    SDL_Delay(20);
 }
 
 static void test_package(const char *folder)
@@ -353,13 +358,12 @@ static void test_package(const char *folder)
     const game_t *spring = &games[2];
     SDL_snprintf(root, sizeof root, "%s\\packed", folder);
     SDL_strlcpy(user, options.user, sizeof user);
-    write(root, "runtime\\code_part.c", "");
-    write(root, "config\\autumn.json", "\"engine-2007-12\"");
-    write(root, "config\\spring.json", "\"engine-2008-11\"");
-    write(root, "clang\\LICENSE.TXT", "");
-    write(options.user, "games\\orig\\spring\\data.csa", "x");
-    write(options.user, "games\\orig\\spring\\PXStudioEngine.exe", "x");
-    write(options.user, "games\\gen\\2008-11\\code.key", "00000005");
+    put_file(root, "runtime\\code_part.c", "");
+    put_file(root, "config\\autumn.json", "\"engine-2007-12\"");
+    put_file(root, "config\\spring.json", "\"engine-2008-11\"");
+    put_file(root, "clang\\LICENSE.TXT", "");
+    put_file(options.user, "games\\orig\\spring\\data.csa", "x");
+    put_file(options.user, "games\\orig\\spring\\PXStudioEngine.exe", "x");
     static const char *const left[] = {"orig\\spring\\PXStudioEngine.patched.exe", "gen\\2008-11\\code.dll"};
     for (size_t i = 0; i < SDL_arraysize(left); i++) {
         char path[1300];
@@ -370,13 +374,13 @@ static void test_package(const char *folder)
     expect("the package is found", games_find_root(root) && games_is_packed() && strstr(games_orig(), "/games/orig"));
     games_refresh();
     expect("without its code a game has to be built", spring->state == GAME_READ && games_find_outdated() == 2);
-    write(options.user, "games\\gen\\2008-11\\code.dll", "x");
+    put_file(options.user, "games\\gen\\2008-11\\code.dll", "x");
     games_refresh();
     expect("a game with its code can be played", spring->state == GAME_PLAYABLE && spring->code[0] && strstr(spring->program, "season-riders-game.exe") && games_find_outdated() == -1);
     write_program(root, 6);
     games_refresh();
     expect("a new program needs new code", spring->state == GAME_READ && games_find_outdated() == 2);
-    write(options.user, "games\\orig\\spring\\PXStudioEngine.patched.exe", "x");
+    put_file(options.user, "games\\orig\\spring\\PXStudioEngine.patched.exe", "x");
     write_program(root, 5);
     games_refresh();
     expect("the patched form comes first", spring->state == GAME_READ && strstr(spring->code, "2008-11-patched"));
@@ -402,7 +406,7 @@ static int play_tool(const char *kind)
 #define ANSWER(files, notes) "{\"html_url\":\"" PLACE "releases/tag/nightly\",\"author\":{\"name\":\"a \\\" }\"},\"assets\":[" files "],\"body\":\"" notes "\"}"
 #define SUM "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 #define MARK "text\\n<!-- build sha=abc1234 time=1766248061 version=nightly-20261227-abc1234 -->"
-#define SETUP_FILE "season-riders-nightly-20261227-abc1234-windows-setup.exe"
+#define SETUP_FILE "season-riders-nightly-20261227-abc1234-windows-x86_64-setup.exe"
 
 static void test_updates(void)
 {
@@ -411,7 +415,7 @@ static void test_updates(void)
     expect("update: version, time, size and checksum", !strcmp(offer.version, "nightly-20261227-abc1234") && offer.time == 1766248061 && offer.size == 52 && !strcmp(offer.sha256, SUM) && !strcmp(offer.name, SETUP_FILE));
     expect("update: a file from another place is refused", !updates_read(ANSWER(FILE_AT("https://github.com/someone/else/", SETUP_FILE, SUM), MARK), &offer));
     expect("update: a file without a checksum is refused", !updates_read(ANSWER(FILE_AT(PLACE, SETUP_FILE, "12"), MARK), &offer));
-    expect("update: a name with a folder is refused", !updates_read(ANSWER(FILE_AT(PLACE, "../x-windows-setup.exe", SUM), MARK), &offer));
+    expect("update: a name with a folder is refused", !updates_read(ANSWER(FILE_AT(PLACE, "../x-windows-x86_64-setup.exe", SUM), MARK), &offer));
     expect("update: a release without its build is refused", !updates_read(ANSWER(FILE_AT(PLACE, SETUP_FILE, SUM), "text"), &offer));
     expect("update: half an answer is refused", !updates_read("{\"body\":\"build sha=a time=1 version=b", &offer) && !updates_read("", &offer) && !updates_read("[]", &offer));
     expect("update: only a package looks", (updates_channel() == CHANNEL_OFF) == !updates_packaged());
@@ -431,9 +435,9 @@ int main(int argc, char **argv)
     for (int i = 0; i < 4; i++) {
         SDL_snprintf(name, sizeof name, "config\\%s.json", configs[i]);
         SDL_snprintf(text, sizeof text, "{\n  \"title\": \"x\",\n  \"engine\": \"engine-%s\"\n}\n", engines[i]);
-        write(root, name, text);
+        put_file(root, name, text);
     }
-    write(root, "runtime\\code_part.c", "");
+    put_file(root, "runtime\\code_part.c", "");
     expect("the project folder is found", games_find_root(root));
     test_phrases();
     test_pack_files(root);

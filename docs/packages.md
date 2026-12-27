@@ -6,12 +6,12 @@
 .venv\Scripts\python tools\package.py --version test     # build/package/
 ```
 
-This makes a [setup](setup.md) and a ZIP with the same content, which runs from any folder:
+This makes a [setup](setup.md) and a ZIP with the same content, which runs from any folder. The names end with system and processor, such as `-windows-x86_64-setup.exe`:
 
 | Part | Content |
 |---|---|
 | `season-riders-launcher.exe`, `launcher/` | the launcher with its pictures |
-| `season-riders-game.exe`, `.map` | the [program for players](development.md#the-program-for-players), and the addresses the translated code is linked against |
+| `season-riders-game.exe` | the [program for players](development.md#the-program-for-players) |
 | `season-riders-recomp.exe`, `config/` | reads and translates a disc, and what is known about the games |
 | `clang/`, `runtime/`, `pcrecomp/` | a part of Clang, by address and checksum in `tools/player_tools.py`, and the headers for the translated code |
 
@@ -27,7 +27,8 @@ It compiles an engine in about 13 seconds instead of 7 on the development PC. Th
 
 ## Linux and macOS
 
-`tools/package_elsewhere.py` makes an AppImage or a disk image with the launcher and the recompiler. The game does not run there yet, see [the handoff](handoff-linux.md). The app is not signed by Apple.
+There `package.py` makes an AppImage or a disk image, one for each processor (`tools/package_elsewhere.py`). They hold no compiler yet: reading a disc needs an installed `clang` or `gcc`. Whether the game
+runs there is not known, see [the handoff](handoff-linux.md). The app is not signed by Apple.
 
 ## On the player's computer
 
@@ -35,14 +36,13 @@ When the folder `clang/` lies next to the launcher, it is a package, otherwise i
 
 1. `season-riders-recomp.exe install` unpacks the disc, translates the engine and compiles it to `code.dll`. Everything goes to `%LOCALAPPDATA%\Season Riders Recompiled`, about
    400 to 650 MB for each game. The folder of the launcher is never written to
-2. `d3dx9_28.dll`, which the games need and Windows does not have, is taken from the DirectX setup on the player's own disc
-3. `code.dll` fits exactly one build of `season-riders-game.exe`. It carries the time stamp of that program, and `code.key` next to it does too. After an update
+2. `code.dll` fits exactly one build of `season-riders-game.exe`. It carries a sum over that program, and `code.key` next to it does too. After an update
    the launcher sees that they differ and builds the games again by itself, with `install --again GAME`
 
 ## Nightly
 
-`.github/workflows/build.yml` builds, tests and packs with every push. A push to `main` then replaces the pre-release `nightly` on GitHub. It holds the setup, the
-ZIP and the source with the submodule. The packages for Linux and macOS come after them when they were built, and never hold them up. It shows its date and commit as version, in the launcher under "About".
+`.github/workflows/build.yml` builds, tests and packs with every push, one job of a matrix for each system. A push to `main` then replaces the pre-release `nightly` on GitHub. It holds the packages of
+all systems and the source with the submodule. If one system fails, there is no new nightly. It shows its date and commit as version, in the launcher under "About".
 
 GitHub has no game, so a translation is never tested there. That is what `make smoke` is for, before a push.
 

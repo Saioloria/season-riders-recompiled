@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "guest.h"
 #include "log.h"
 #include "mixer.h"
 #include "options.h"
@@ -142,7 +143,7 @@ static ULONG release(sound_buffer_t *sound)
         break;
     }
     ReleaseSRWLockExclusive(&lock);
-    free(sound->voice.data);
+    guest_memory_free(sound->voice.data);
     free(sound);
     return 0;
 }
@@ -499,7 +500,7 @@ static bool use_format(voice_t *voice, const DSBUFFERDESC *description)
     voice->bits = wave->wBitsPerSample;
     voice->frequency = wave->nSamplesPerSec;
     voice->size = description->dwBufferBytes - description->dwBufferBytes % block_of(voice);
-    voice->data = voice->size ? calloc(1, voice->size) : NULL;
+    voice->data = voice->size ? guest_memory(voice->size) : NULL;
     if (voice->data && voice->bits == 8)
         memset(voice->data, 0x80, voice->size);
     return voice->data != NULL;
@@ -525,7 +526,7 @@ static HRESULT WINAPI device_create_buffer(IDirectSound8 *self, const DSBUFFERDE
     voice->channels = 2;
     voice->bits = 16;
     if (!sound->primary && (!use_format(voice, description) || (voice->spatial && voice->channels != 1))) {
-        free(voice->data);
+        guest_memory_free(voice->data);
         free(sound);
         return DSERR_INVALIDPARAM;
     }

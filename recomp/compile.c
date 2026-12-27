@@ -5,10 +5,9 @@
 
 #include "files.h"
 
-#define TARGET "--target=i686-w64-mingw32"
-#define BASE "0x10000000"
+#define TARGET "--target=x86_64-w64-mingw32"
+#define BASE "0x60000000"
 #define KEY "code.key"
-#define HOST "_season_riders_host"
 #define JOBS 32
 #define WORDS 40
 #define SHOWN 400
@@ -38,9 +37,20 @@ typedef struct {
     uint64_t size;
 } unit_t;
 
-static const char *const flags[] = {TARGET, "-O2", "-fwrapv", "-fno-strict-aliasing", "-msse2", "-mfpmath=sse", "-fno-ident", "-w", "-DRECOMP_FIXED_HOST", "-DRECOMP_X87_PC",
-                                    "-DRECOMP_FLAT_MEMORY", "-DRECOMP_LOCAL_REGS", "-DRECOMP_X87_RING", "-DRECOMP_X87_LOCAL", "-DRECOMP_RESOLVE_CACHE=16384"};
-static const char *const pointers[][2] = {{"__imp___setjmp3", "_code_setjmp"}, {"__imp____acrt_iob_func", "_code_streams"}};
+static const char *const flags[] = {
+#ifdef _WIN32
+    TARGET,
+#else
+    "-fPIC", "-fvisibility=hidden",
+#endif
+#if defined(__x86_64__) || defined(_M_X64)
+    "-msse2", "-mfpmath=sse",
+#endif
+    "-O2", "-fwrapv", "-fno-strict-aliasing", "-fno-ident", "-w", "-DRECOMP_FIXED_HOST", "-DRECOMP_X87_PC", "-DRECOMP_MEM_BASE=0x100000000000ull", "-DRECOMP_LOCAL_REGS", "-DRECOMP_X87_RING", "-DRECOMP_X87_LOCAL",
+    "-DRECOMP_RESOLVE_CACHE=16384"};
+#ifdef _WIN32
+static const char *const pointers[][2] = {{"__imp__setjmp", "code_setjmp"}, {"__imp___acrt_iob_func", "code_streams"}};
+#endif
 
 static int SDLCALL compare_names(const void *a, const void *b)
 {
@@ -84,37 +94,46 @@ static void names_free(names_t *names)
     SDL_free(names->at);
 }
 
-uint32_t compile_stamp(const char *host)
-{
-    uint8_t start[4096];
-    SDL_IOStream *file = SDL_IOFromFile(host, "rb");
-    size_t size = file ? SDL_ReadIO(file, start, sizeof start) : 0;
-    SDL_CloseIO(file);
-    uint32_t at = size > 64 ? files_number(start + 60, 4) : 0;
-    return at && at + 12 <= size ? files_number(start + at + 8, 4) : 0;
-}
-
 bool compile_is_current(const char *folder, const char *host)
 {
-    char *key = files_path("%s/" KEY, folder), *code = files_path("%s/code.dll", folder), *text = files_read(key, NULL);
+    char *key = files_path("%s/" KEY, folder), *code = files_path("%s/" COMPILE_OUTPUT, folder), *text = files_read(key, NULL);
     unsigned made_for = 0;
-    bool current = text && SDL_sscanf(text, "%x", &made_for) == 1 && made_for && made_for == compile_stamp(host) && files_exist(code);
+    bool current = text && SDL_sscanf(text, "%x", &made_for) == 1 && made_for && made_for == files_stamp(host) && files_exist(code);
     SDL_free(text);
     SDL_free(key);
     SDL_free(code);
     return current;
 }
 
+static char *find_program(const char *name)
+{
+    const char *places = SDL_getenv("PATH");
+    while (places && *places) {
+        size_t length = strcspn(places, ":");
+        char *path = files_path("%.*s/%s", (int)length, places, name);
+        if (length && files_exist(path))
+            return path;
+        SDL_free(path);
+        places += length + (places[length] == ':');
+    }
+    return NULL;
+}
+
 static compiler_t find_compiler(const char *folder)
 {
-    static const char *const names[] = {"llvm.exe", "llvm", "clang.exe", "clang"};
+    static const char *const names[] = {"llvm.exe", "llvm", "clang.exe", "clang"}, *const installed[] = {"clang", "cc", "gcc"};
     for (size_t i = 0; i < SDL_arraysize(names); i++) {
         char *path = files_program(files_path("%s/bin/%s", folder, names[i]));
         if (files_exist(path))
             return (compiler_t){path, i < 2};
         SDL_free(path);
     }
-    return (compiler_t){files_program(files_path("%s/bin/clang.exe", folder)), false};
+    for (size_t i = 0; SDL_strcmp(SDL_GetPlatform(), "Windows") && i < SDL_arraysize(installed); i++) {
+        char *path = find_program(installed[i]);
+        if (path)
+            return (compiler_t){path, false};
+    }
+    return (compiler_t){files_program(files_path("%s/bin/clang", folder)), false};
 }
 
 static bool start(running_t *running, const compiler_t *compiler, const char *tool, const char *const *options, problem_t *problem)
@@ -221,7 +240,9 @@ static bool compile_units(const compile_t *job, const compiler_t *compiler, cons
 {
     running_t running[JOBS] = {0};
     char *headers = files_path("-I%s/runtime/recomp32", job->toolkit), *native = files_path("-I%s/runtime/native32", job->toolkit), *own = files_path("-I%s", job->runtime);
+    char stamp[40];
     int jobs = SDL_clamp(job->jobs, 1, JOBS), next = 0, done = 0, busy = 0;
+    SDL_snprintf(stamp, sizeof stamp, "-DSR_HOST_STAMP=0x%08xu", (unsigned)files_stamp(job->host));
     bool ok = true;
     while (busy || (ok && next < count)) {
         bool idle = true;
@@ -242,7 +263,7 @@ static bool compile_units(const compile_t *job, const compiler_t *compiler, cons
                 int used = 0;
                 for (size_t k = 0; k < SDL_arraysize(flags); k++)
                     arguments[used++] = flags[k];
-                const char *const more[] = {headers, native, own, "-c", units[next].source, "-o", units[next].object};
+                const char *const more[] = {headers, native, own, stamp, "-c", units[next].source, "-o", units[next].object};
                 for (size_t k = 0; k < SDL_arraysize(more); k++)
                     arguments[used++] = more[k];
                 ok = start(&running[i], compiler, "clang", arguments, problem);
@@ -260,6 +281,7 @@ static bool compile_units(const compile_t *job, const compiler_t *compiler, cons
     return ok;
 }
 
+#ifdef _WIN32
 static bool read_symbols(const char *path, names_t *wanted, names_t *own)
 {
     size_t size = 0;
@@ -307,60 +329,77 @@ static int SDLCALL compare_places(const void *a, const void *b)
     return strcmp(((const place_t *)a)->name, ((const place_t *)b)->name);
 }
 
-static place_t *read_map(char *text, int *count)
+static uint64_t place_in(const uint8_t *file, size_t size, uint64_t sections, uint32_t count, uint32_t address)
 {
-    int room = 4096;
-    place_t *places = SDL_malloc((size_t)room * sizeof *places);
-    *count = 0;
-    for (char *rest = text, *line; (line = SDL_strtok_r(rest, "\r\n", &rest)) != NULL;) {
-        char *parts[3], *in = line;
-        int found = 0;
-        while (found < 3 && (parts[found] = SDL_strtok_r(in, " \t", &in)) != NULL)
-            found++;
-        if (found < 3 || strlen(parts[0]) != 13 || parts[0][4] != ':' || strlen(parts[2]) != 8)
-            continue;
-        if (*count == room && (places = SDL_realloc(places, (size_t)(room *= 2) * sizeof *places)) == NULL)
-            abort();
-        places[(*count)++] = (place_t){parts[1], (uint32_t)SDL_strtoul(parts[2], NULL, 16)};
+    for (uint32_t i = 0; i < count && sections + (uint64_t)(i + 1) * 40 <= size; i++) {
+        const uint8_t *section = file + sections + (uint64_t)i * 40;
+        uint32_t start = files_number(section + 12, 4), length = files_number(section + 16, 4);
+        if (address >= start && address - start < length)
+            return (uint64_t)files_number(section + 20, 4) + address - start;
     }
-    SDL_qsort(places, (size_t)*count, sizeof *places, compare_places);
+    return size;
+}
+
+static place_t *read_exports(const uint8_t *file, size_t size, int *count)
+{
+    uint64_t header = file && size > 64 ? files_number(file + 60, 4) : size;
+    *count = 0;
+    if (header + 264 > size || files_number(file + header + 24, 2) != 0x20B)
+        return NULL;
+    uint32_t base = files_number(file + header + 48, 4), sections = files_number(file + header + 6, 2), table = files_number(file + header + 136, 4);
+    uint64_t list = header + 24 + files_number(file + header + 20, 2), at = place_in(file, size, list, sections, table);
+    if (files_number(file + header + 52, 4) || at + 40 > size)
+        return NULL;
+    uint32_t names = files_number(file + at + 24, 4);
+    uint64_t addresses = place_in(file, size, list, sections, files_number(file + at + 28, 4)), texts = place_in(file, size, list, sections, files_number(file + at + 32, 4)),
+             numbers = place_in(file, size, list, sections, files_number(file + at + 36, 4));
+    if (texts + (uint64_t)names * 4 > size || numbers + (uint64_t)names * 2 > size)
+        return NULL;
+    place_t *places = SDL_calloc((size_t)names + 1, sizeof *places);
+    for (uint32_t i = 0; places && i < names; i++) {
+        uint64_t text = place_in(file, size, list, sections, files_number(file + texts + (uint64_t)i * 4, 4)), address = addresses + (uint64_t)files_number(file + numbers + (uint64_t)i * 2, 2) * 4;
+        if (text < size && address + 4 <= size && SDL_strnlen((const char *)file + text, size - (size_t)text) < size - (size_t)text)
+            places[(*count)++] = (place_t){(const char *)file + text, base + files_number(file + address, 4)};
+    }
+    if (places)
+        SDL_qsort(places, (size_t)*count, sizeof *places, compare_places);
     return places;
 }
 
-static char *map_path(const char *host)
+static const place_t *find_place(const place_t *places, int count, const char *name)
 {
-    size_t length = strlen(host);
-    return files_path("%.*s.map", (int)(length > 4 && host[length - 4] == '.' ? length - 4 : length), host);
+    char own[128];
+    place_t asked = {name, 0};
+    for (size_t k = 0; k < SDL_arraysize(pointers); k++)
+        if (!strcmp(name, pointers[k][0]))
+            asked.name = pointers[k][1];
+    const place_t *found = SDL_bsearch(&asked, places, (size_t)count, sizeof *places, compare_places);
+    SDL_snprintf(own, sizeof own, "code_%s", name);
+    asked.name = own;
+    return found ? found : SDL_bsearch(&asked, places, (size_t)count, sizeof *places, compare_places);
 }
 
 static bool write_symbols(const char *path, const names_t *wanted, const names_t *own, const names_t *inside, const char *host, problem_t *problem)
 {
     int count = 0;
-    char *map = map_path(host), *text = files_read(map, NULL);
-    place_t *places = text ? read_map(text, &count) : NULL;
+    size_t size = 0;
+    uint8_t *file = (uint8_t *)files_read(host, &size);
+    place_t *places = read_exports(file, size, &count);
     SDL_IOStream *out = places ? SDL_IOFromFile(path, "wb") : NULL;
-    bool ok = out || known_problem(problem, "build", "%s cannot be read", files_name(map));
+    bool ok = out || known_problem(problem, "build", "%s cannot be read", files_name(host));
     for (int i = 0; ok && i < wanted->count; i++) {
-        place_t asked = {wanted->at[i], 0};
-        if (names_have(own, asked.name) || names_have(inside, asked.name))
+        const char *name = wanted->at[i];
+        if (names_have(own, name) || names_have(inside, name))
             continue;
-        if (!strcmp(asked.name, HOST)) {
-            SDL_IOprintf(out, ".globl %s\n.set %s, 0x%x\n", HOST, HOST, (unsigned)compile_stamp(host));
-            continue;
-        }
-        for (size_t k = 0; k < SDL_arraysize(pointers); k++)
-            if (!strcmp(asked.name, pointers[k][0]))
-                asked.name = pointers[k][1];
-        const place_t *found = SDL_bsearch(&asked, places, (size_t)count, sizeof *places, compare_places);
+        const place_t *found = find_place(places, count, name);
         if (found)
-            SDL_IOprintf(out, ".globl %s\n.set %s, 0x%x\n", wanted->at[i], wanted->at[i], (unsigned)found->address);
+            SDL_IOprintf(out, ".globl %s\n.set %s, 0x%x\n", name, name, (unsigned)found->address);
         else
-            ok = known_problem(problem, "build", "%s is not in %s", wanted->at[i], files_name(host));
+            ok = known_problem(problem, "build", "%s is not in %s", name, files_name(host));
     }
     ok = SDL_CloseIO(out) && ok;
     SDL_free(places);
-    SDL_free(text);
-    SDL_free(map);
+    SDL_free(file);
     return ok;
 }
 
@@ -375,8 +414,8 @@ static void write_slashes(SDL_IOStream *out, const char *path)
 static bool link_units(const compile_t *job, const compiler_t *compiler, const unit_t *units, int count, problem_t *problem)
 {
     names_t wanted = {0}, own = {0}, inside = {0};
-    char *helpers = files_path("%s/lib/libclang_rt.builtins-i386.a", job->compiler), *symbols = files_path("%s/objects/host.s", job->folder), *host = files_path("%s/objects/host.o", job->folder);
-    char *listing = files_path("%s/objects/link.txt", job->folder), *list = files_path("@%s", listing), *output = files_path("%s/code.dll", job->folder);
+    char *helpers = files_path("%s/lib/libclang_rt.builtins-x86_64.a", job->compiler), *symbols = files_path("%s/objects/host.s", job->folder), *host = files_path("%s/objects/host.o", job->folder);
+    char *listing = files_path("%s/objects/link.txt", job->folder), *list = files_path("@%s", listing), *output = files_path("%s/" COMPILE_OUTPUT, job->folder);
     bool ok = read_helpers(helpers, &inside) || known_problem(problem, "build", "%s cannot be read", helpers);
     for (int i = 0; ok && i < count; i++)
         ok = read_symbols(units[i].object, &wanted, &own) || known_problem(problem, "build", "%s cannot be read", units[i].object);
@@ -394,7 +433,7 @@ static bool link_units(const compile_t *job, const compiler_t *compiler, const u
         write_slashes(out, helpers);
     }
     ok = ok && SDL_CloseIO(out);
-    const char *const link[] = {"-m", "i386pe", "-shared", "--image-base", BASE, "--disable-dynamicbase", "--entry", "_season_riders_start@12", "-o", output, list, NULL};
+    const char *const link[] = {"-m", "i386pep", "-shared", "--image-base", BASE, "--disable-dynamicbase", "--disable-high-entropy-va", "--entry", "season_riders_start", "-o", output, list, NULL};
     ok = ok && run(compiler, "ld.lld", link, problem);
     names_free(&wanted);
     names_free(&own);
@@ -404,6 +443,26 @@ static bool link_units(const compile_t *job, const compiler_t *compiler, const u
         SDL_free(paths[i]);
     return ok;
 }
+#else
+static bool link_units(const compile_t *job, const compiler_t *compiler, const unit_t *units, int count, problem_t *problem)
+{
+    char *listing = files_path("%s/objects/link.txt", job->folder), *list = files_path("@%s", listing), *output = files_path("%s/" COMPILE_OUTPUT, job->folder);
+    SDL_IOStream *out = SDL_IOFromFile(listing, "wb");
+    for (int i = 0; out && i < count; i++)
+        SDL_IOprintf(out, "\"%s\"\n", units[i].object);
+    bool ok = out && SDL_CloseIO(out);
+#ifdef __APPLE__
+    const char *const link[] = {"-bundle", "-undefined", "dynamic_lookup", "-o", output, list, "-lm", NULL};
+#else
+    const char *const link[] = {"-shared", "-o", output, list, "-lm", NULL};
+#endif
+    ok = ok ? run(compiler, "clang", link, problem) : known_problem(problem, "build", "%s", SDL_GetError());
+    SDL_free(listing);
+    SDL_free(list);
+    SDL_free(output);
+    return ok;
+}
+#endif
 
 bool compile_library(const compile_t *job, problem_t *problem)
 {
@@ -415,8 +474,10 @@ bool compile_library(const compile_t *job, problem_t *problem)
     SDL_CreateDirectory(objects);
     unit_t *units = list_units(job, &count);
     bool ok = count || known_problem(problem, "build", "there is no translated code in %s", job->folder);
+    if (ok && !files_exist(compiler.path))
+        ok = known_problem(problem, "build", "there is no C compiler, please install gcc or clang");
     ok = ok && compile_units(job, &compiler, units, count, problem) && link_units(job, &compiler, units, count, problem);
-    SDL_snprintf(text, sizeof text, "%08x", (unsigned)compile_stamp(job->host));
+    SDL_snprintf(text, sizeof text, "%08x", (unsigned)files_stamp(job->host));
     ok = ok && (files_write(key, text) || known_problem(problem, "build", "%s", SDL_GetError()));
     if (ok) {
         files_remove_tree(objects);

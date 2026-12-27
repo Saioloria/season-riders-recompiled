@@ -1,10 +1,11 @@
-#include <emmintrin.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <windows.h>
 
 #include "engine_info.h"
+#include "four.h"
+#include "guest.h"
 #include "hooks.h"
 #include "log.h"
 #include "native32.h"
@@ -94,10 +95,11 @@ static void animate_vertex(const source_t *source, const matrix_t *bones, float 
 static vertex_t *lock_buffer(uint32_t buffer)
 {
     uint32_t vertices = 0;
-    uint32_t arguments[4] = {0, 0, (uint32_t)(uintptr_t)&vertices, 0};
+    uint32_t arguments[4] = {0, 0, guest_push(&vertices, sizeof vertices), 0};
     g_ecx = buffer;
     native32_call_guest(MEM32(MEM32(buffer) + METHOD_LOCK), 4, arguments);
-    return (vertex_t *)(uintptr_t)vertices;
+    guest_pop(&vertices, sizeof vertices);
+    return (vertex_t *)guest_pointer(vertices);
 }
 
 static void unlock_buffer(uint32_t buffer)
@@ -121,7 +123,7 @@ static void compare(const float *ours, const float *theirs)
 static void verify(uint32_t skin, uint32_t buffer, const matrix_t *bones)
 {
     uint32_t count = MEM32(skin + engine_info.skin_vertices);
-    const source_t *source = (const source_t *)(uintptr_t)MEM32(skin + engine_info.skin_source);
+    const source_t *source = (const source_t *)guest_pointer(MEM32(skin + engine_info.skin_source));
     result_t *results = count == MEM32(buffer + engine_info.buffer_vertices) ? malloc(count * sizeof *results) : NULL;
     for (uint32_t i = 0; results && i < count; i++)
         animate_vertex(&source[i], bones, results[i].position, results[i].normal);
@@ -142,7 +144,7 @@ static void verify(uint32_t skin, uint32_t buffer, const matrix_t *bones)
 void hook_animate(void)
 {
     uint32_t skin = g_ecx, buffer = MEM32(g_esp + 4);
-    const matrix_t *bones = (const matrix_t *)(uintptr_t)MEM32(g_esp + 8);
+    const matrix_t *bones = (const matrix_t *)guest_pointer(MEM32(g_esp + 8));
     uint32_t count = MEM32(skin + engine_info.skin_vertices);
     if (options.original) {
         lifted_animate();
@@ -154,7 +156,7 @@ void hook_animate(void)
     }
     g_eax = 0;
     if (count == MEM32(buffer + engine_info.buffer_vertices)) {
-        const source_t *source = (const source_t *)(uintptr_t)MEM32(skin + engine_info.skin_source);
+        const source_t *source = (const source_t *)guest_pointer(MEM32(skin + engine_info.skin_source));
         vertex_t *vertices = lock_buffer(buffer);
         for (uint32_t i = 0; i < count; i++)
             animate_vertex(&source[i], bones, vertices[i].position, vertices[i].normal);

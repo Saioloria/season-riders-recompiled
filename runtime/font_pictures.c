@@ -8,6 +8,7 @@
 #include "controls.h"
 #include "engine_info.h"
 #include "gamepad.h"
+#include "guest.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -246,7 +247,7 @@ static bool is_atlas(IDirect3DTexture9 *texture)
 static bool make_atlas(uint32_t image)
 {
     const painted_t nothing = {0, 0};
-    IDirect3DTexture9 *old = (IDirect3DTexture9 *)(uintptr_t)MEM32(image), *atlas = NULL;
+    IDirect3DTexture9 *old = (IDirect3DTexture9 *)guest_object_host(MEM32(image)), *atlas = NULL;
     IDirect3DDevice9 *device;
     D3DSURFACE_DESC shape;
     if (is_atlas(old))
@@ -264,14 +265,14 @@ static bool make_atlas(uint32_t image)
         return false;
     }
     IDirect3DTexture9_SetPrivateData(atlas, &painted_id, &nothing, sizeof nothing, 0);
-    MEM32(image) = (uint32_t)(uintptr_t)atlas;
+    MEM32(image) = guest_object(GUEST_TEXTURE, atlas);
     IDirect3DTexture9_Release(old);
     return true;
 }
 
 static uint16_t *map_of(uint32_t font)
 {
-    return (uint16_t *)(uintptr_t)MEM32(font + FONT_MAP);
+    return (uint16_t *)guest_pointer(MEM32(font + FONT_MAP));
 }
 
 static bool has_room(uint32_t font)
@@ -287,7 +288,7 @@ static bool has_room(uint32_t font)
 
 static void take_glyphs(uint32_t font)
 {
-    glyph_t *glyphs = (glyph_t *)(uintptr_t)MEM32(font + FONT_GLYPHS);
+    glyph_t *glyphs = (glyph_t *)guest_pointer(MEM32(font + FONT_GLYPHS));
     uint16_t *map = map_of(font);
     int symbol = 0;
     for (uint32_t i = 0; i < MEM32(font + FONT_COUNT); i++) {
@@ -305,10 +306,10 @@ static void take_glyphs(uint32_t font)
 
 static void set_glyphs(uint32_t font, const D3DSURFACE_DESC *shape, int size)
 {
-    float height = *(float *)(uintptr_t)(font + FONT_HEIGHT);
+    float height = *(float *)guest_pointer(font + FONT_HEIGHT);
     short state = (short)(((version << 6 | (uint32_t)size) & 0x7FFF) + 1);
     for (int i = 0; i < SYMBOLS; i++) {
-        glyph_t *glyph = (glyph_t *)(uintptr_t)MEM32(font + FONT_GLYPHS) + map_of(font)[FIRST_SYMBOL + i];
+        glyph_t *glyph = (glyph_t *)guest_pointer(MEM32(font + FONT_GLYPHS)) + map_of(font)[FIRST_SYMBOL + i];
         if (glyph->state == state)
             return;
         short width = width_of(i, height);
@@ -323,14 +324,14 @@ static void set_glyphs(uint32_t font, const D3DSURFACE_DESC *shape, int size)
 static bool ready(uint32_t font, D3DSURFACE_DESC *shape)
 {
     uint32_t image = version && !options.original ? image_of(font) : 0;
-    if (!image || !MEM32(image) || *(float *)(uintptr_t)(font + FONT_HEIGHT) > LARGEST_FONT || !map_of(font))
+    if (!image || !MEM32(image) || *(float *)guest_pointer(font + FONT_HEIGHT) > LARGEST_FONT || !map_of(font))
         return false;
     if (!map_of(font)[FIRST_SYMBOL]) {
         if (!has_room(font) || !make_atlas(image))
             return false;
         take_glyphs(font);
     }
-    return SUCCEEDED(IDirect3DTexture9_GetLevelDesc((IDirect3DTexture9 *)(uintptr_t)MEM32(image), 0, shape));
+    return SUCCEEDED(IDirect3DTexture9_GetLevelDesc((IDirect3DTexture9 *)guest_object_host(MEM32(image)), 0, shape));
 }
 
 void font_pictures_prepare(uint32_t font)
@@ -342,7 +343,7 @@ void font_pictures_prepare(uint32_t font)
 
 static bool has_symbol(uint32_t text)
 {
-    for (const uint16_t *letter = (const uint16_t *)(uintptr_t)text; letter && *letter; letter++)
+    for (const uint16_t *letter = (const uint16_t *)guest_pointer(text); letter && *letter; letter++)
         if (*letter >= FIRST_SYMBOL && *letter < FIRST_SYMBOL + SYMBOLS)
             return true;
     return false;
@@ -356,8 +357,8 @@ void font_pictures_draw(uint32_t font, uint32_t text, float scale)
     if (!ready(font, &shape))
         return;
     if (has_symbol(text)) {
-        float height = *(float *)(uintptr_t)(font + FONT_HEIGHT);
-        IDirect3DTexture9 *atlas = (IDirect3DTexture9 *)(uintptr_t)MEM32(image_of(font));
+        float height = *(float *)guest_pointer(font + FONT_HEIGHT);
+        IDirect3DTexture9 *atlas = (IDirect3DTexture9 *)guest_object_host(MEM32(image_of(font)));
         float screen = engine_info.screen_size ? (float)MEM32(engine_info.screen_size + 4) / DESIGN_HEIGHT : 1.0f;
         last_size = SDL_clamp((int)lroundf(height * scale * screen), SMALLEST_SIZE, LARGEST_SIZE);
         IDirect3DTexture9_GetPrivateData(atlas, &painted_id, &painted, &length);

@@ -1,6 +1,7 @@
 #define COBJMACROS
 #include "direct3d.h"
 
+#include <SDL3/SDL.h>
 #include <d3d9.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -37,6 +38,13 @@
 #define NEAREST 0.2f
 #define STAGES 8
 #define SHARPEST 16
+#ifdef SR_PORTABLE
+#define OLD_DIRECT3D(version) NULL
+#define ONLY_OURS true
+#else
+#define OLD_DIRECT3D(version) Direct3DCreate9(version)
+#define ONLY_OURS false
+#endif
 
 static HRESULT(WINAPI *real_create_device)(IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
                                            IDirect3DDevice9 **);
@@ -181,7 +189,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         if (GetTickCount() - pad_state.world_seen > OUTSIDE)
             Sleep(1);
         else
-            SwitchToThread();
+            SDL_DelayNS(0);
     }
     quality_watch();
     hud_frame();
@@ -375,6 +383,12 @@ static int hook_count(void)
     return extended ? ARRAYSIZE(hooks) : HOOKS_OF_ORIGINAL;
 }
 
+#ifdef SR_PORTABLE
+static void find_library(IDirect3DDevice9 *device)
+{
+    (void)device;
+}
+#else
 static uint32_t library_start, library_size, own_start, own_size;
 
 int direct3d_is_quick(uint32_t address)
@@ -412,6 +426,7 @@ static void find_library(IDirect3DDevice9 *device)
     library_start = (uint32_t)(ULONG_PTR)library;
     library_size = size_of(library);
 }
+#endif
 
 static bool install(IDirect3DDevice9 *device, int count)
 {
@@ -500,10 +515,10 @@ void *WINAPI direct3d_create(UINT version)
     IDirect3D9 *direct3d = NULL;
     if (api_is_plain())
         reshade_load();
-    if (options.seconds || !options.original)
+    if (ONLY_OURS || options.seconds || !options.original)
         direct3d = create_extended(version);
     if (!direct3d && !options.seconds)
-        direct3d = Direct3DCreate9(version);
+        direct3d = OLD_DIRECT3D(version);
     if (direct3d)
         replace((void **)&direct3d->lpVtbl->CreateDevice, (void *)(ULONG_PTR)create_device,
                 (void **)&real_create_device);

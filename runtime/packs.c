@@ -1,6 +1,7 @@
 #define COBJMACROS
 #include "packs.h"
 
+#include <SDL3/SDL.h>
 #include <initguid.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,7 +19,6 @@
 #pragma warning(pop)
 
 #define QUEUE 4096
-#define DEPTH 4
 #define WORKERS 2
 #define LARGEST_FILE (256u << 20)
 
@@ -54,7 +54,7 @@ typedef struct {
 static IDirect3DDevice9 *owner;
 static create_texture_t create_plain;
 static CRITICAL_SECTION lock;
-static HANDLE wake;
+static SDL_Semaphore *wake;
 static known_t *known;
 static int known_count;
 static picture_t *pictures;
@@ -157,23 +157,17 @@ static void add_picture(const char *path, const char *name)
     strcpy_s(pictures[picture_count++].path, MAX_PATH, path);
 }
 
-static void read_folder(const char *folder, int depth)
+static void read_folder(const char *folder)
 {
     char path[MAX_PATH], name[sizeof known->name];
-    WIN32_FIND_DATAA found;
-    snprintf(path, sizeof path, "%s\\*", folder);
-    HANDLE search = FindFirstFileA(path, &found);
-    if (search == INVALID_HANDLE_VALUE)
-        return;
-    do {
-        if (snprintf(path, sizeof path, "%s\\%s", folder, found.cFileName) >= (int)sizeof path || found.cFileName[0] == '.')
-            continue;
-        if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY && depth)
-            read_folder(path, depth - 1);
-        else if (!(found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && is_picture(found.cFileName, name))
+    int count = 0;
+    char **found = SDL_GlobDirectory(folder, NULL, 0, &count);
+    for (int i = 0; found && i < count; i++) {
+        const char *file = strrchr(found[i], '/') ? strrchr(found[i], '/') + 1 : found[i];
+        if (snprintf(path, sizeof path, "%s/%s", folder, found[i]) < (int)sizeof path && file[0] != '.' && is_picture(file, name))
             add_picture(path, name);
-    } while (FindNextFileA(search, &found));
-    FindClose(search);
+    }
+    SDL_free(found);
 }
 
 static uint8_t *read_file(const char *path, size_t *size)
@@ -257,12 +251,12 @@ static IDirect3DTexture9 *load(const char *path)
     return texture;
 }
 
-static DWORD WINAPI work(void *data)
+static int SDLCALL work(void *data)
 {
     (void)data;
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
     for (;;) {
-        WaitForSingleObject(wake, INFINITE);
+        SDL_WaitSemaphore(wake);
         EnterCriticalSection(&lock);
         order_t order = queue[taken++ % QUEUE];
         bool late = order.generation != generation;
@@ -291,10 +285,10 @@ static bool start(void)
     if (options.original || !quality_wants_packs())
         return false;
     InitializeCriticalSection(&lock);
-    wake = CreateSemaphoreA(NULL, 0, QUEUE, NULL);
+    wake = SDL_CreateSemaphore(0);
     ok = wake != NULL;
     for (int i = 0; ok && i < WORKERS; i++)
-        ok = CreateThread(NULL, 0, work, NULL, 0, NULL) != NULL;
+        ok = SDL_CreateThread(work, "textures", NULL) != NULL;
     if (ok)
         packs_reload();
     return ok;
@@ -311,8 +305,8 @@ void packs_reload(void)
     LeaveCriticalSection(&lock);
     read_known();
     if (settings.pack[0]) {
-        snprintf(folder, sizeof folder, TEXTURE_PACKS "\\%s", settings.pack);
-        read_folder(folder, DEPTH);
+        snprintf(folder, sizeof folder, TEXTURE_PACKS "/%s", settings.pack);
+        read_folder(folder);
         qsort(pictures, (size_t)picture_count, sizeof *pictures, by_key);
     }
     log_line("textures: %s, %d of %d known ones", settings.pack[0] ? settings.pack : "original", picture_count, known_count);
@@ -404,7 +398,7 @@ static void look_up(mark_t *mark, IDirect3DTexture9 *texture)
     order->generation = generation;
     strcpy_s(order->path, sizeof order->path, found->path);
     LeaveCriticalSection(&lock);
-    ReleaseSemaphore(wake, 1, NULL);
+    SDL_SignalSemaphore(wake);
     if (options.seconds && queued % 100 == 0)
         log_line("textures: %u watched, %u found, %u loaded", watched, queued, loaded);
 }

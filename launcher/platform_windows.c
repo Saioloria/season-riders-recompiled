@@ -4,8 +4,8 @@
 #include <shellapi.h>
 #include <winhttp.h>
 
+#include "hidden.h"
 #include "log.h"
-#include "native32.h"
 
 #define PIECE 65536
 #define PATIENCE 20000
@@ -26,8 +26,8 @@ bool platform_full_path(const char *from, char *path, size_t size)
 
 int platform_headless(void)
 {
-    int code = native32_headless();
-    return code == -1 && !GetEnvironmentVariableA("NATIVE32_HEADLESS", NULL, 0) ? 1 : code;
+    int code = 0;
+    return hidden_start(&code) ? -1 : code;
 }
 
 bool platform_wants_calm(void)

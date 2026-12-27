@@ -3,7 +3,12 @@
 #include "graphics.h"
 
 #include <stdio.h>
+#ifdef _WIN32
+#include <windows.h>
 #include <dxgi.h>
+#else
+#include "render9_inner.h"
+#endif
 
 #include "crash.h"
 #include "log.h"
@@ -18,6 +23,7 @@ static struct {
     char name[128], driver[40];
 } card;
 
+#ifdef _WIN32
 static void look(void)
 {
     static bool looked;
@@ -44,6 +50,20 @@ static void look(void)
     if (factory)
         IDXGIFactory_Release(factory);
 }
+#else
+static void look(void)
+{
+    static bool looked;
+    SDL_PropertiesID properties = render9_gpu ? SDL_GetGPUDeviceProperties(render9_gpu) : 0;
+    if (looked || !properties)
+        return;
+    looked = true;
+    SDL_strlcpy(card.name, SDL_GetStringProperty(properties, SDL_PROP_GPU_DEVICE_NAME_STRING, ""), sizeof card.name);
+    SDL_strlcpy(card.driver, SDL_GetStringProperty(properties, SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING, ""), sizeof card.driver);
+    log_line("graphics card: %s, driver %s", card.name, card.driver);
+    crash_note_card(card.name, 0);
+}
+#endif
 
 const char *graphics_name(void)
 {

@@ -1,8 +1,9 @@
 #include <stdbool.h>
 #include <string.h>
-#include <xmmintrin.h>
 
+#include "four.h"
 #include "hooks.h"
+#include "guest.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -15,7 +16,7 @@ static unsigned compared, different;
 
 static const float *floats(uint32_t address)
 {
-    return (const float *)(uintptr_t)address;
+    return (const float *)guest_pointer(address);
 }
 
 static bool as_in_the_game(void)
@@ -83,7 +84,7 @@ void hook_multiply(void)
         lifted_multiply();
         return;
     }
-    multiply(options.verify ? ours : (float *)(uintptr_t)result, floats(MEM32(g_esp + 8)), floats(MEM32(g_esp + 12)));
+    multiply(options.verify ? ours : (float *)guest_pointer(result), floats(MEM32(g_esp + 8)), floats(MEM32(g_esp + 12)));
     if (options.verify) {
         lifted_multiply();
         compare(ours, floats(result), 16);
@@ -101,7 +102,7 @@ void hook_transform(void)
         lifted_transform();
         return;
     }
-    transform(options.verify ? ours : (float *)(uintptr_t)result, floats(MEM32(g_esp + 8)), floats(MEM32(g_esp + 12)));
+    transform(options.verify ? ours : (float *)guest_pointer(result), floats(MEM32(g_esp + 8)), floats(MEM32(g_esp + 12)));
     if (options.verify) {
         lifted_transform();
         compare(ours, floats(result), 3);

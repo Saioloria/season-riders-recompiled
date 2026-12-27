@@ -114,7 +114,7 @@ static const struct {
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
     {SAY_PACK, "KI AI upscaling HD Mods"},
     {SAY_MODEL, "KI AI upscaling HD"},
-    {SAY_GRAPHICS, "DirectX 9 12 DX9 DX12 D3D Vulkan renderer FPS"},
+    {SAY_GRAPHICS, "DirectX 12 DX12 D3D Vulkan renderer FPS"},
     {SAY_RESHADE, "Shader Filter Effekte effects"},
     {SAY_VIBRATION, "Rumble Controller"},
     {SAY_MUSIC, "Lautstärke volume Ton sound"},
@@ -437,7 +437,7 @@ static int SDLCALL ask_for_vulkan(void *unused)
 
 static void draw_graphics(void)
 {
-    static const char *const names[SETTING_GRAPHICS] = {NULL, "DirectX 9", "DirectX 12", "Vulkan"};
+    static const char *const names[SETTING_GRAPHICS] = {NULL, NULL, "DirectX 12", "Vulkan"};
     if (SDL_CompareAndSwapAtomicInt(&vulkan, VULKAN_UNKNOWN, VULKAN_ASKED))
         SDL_DetachThread(SDL_CreateThread(ask_for_vulkan, "vulkan", NULL));
     int state = SDL_GetAtomicInt(&vulkan);
@@ -446,10 +446,14 @@ static void draw_graphics(void)
     if (SDL_GetTicks() >= next)
         failed = api_failed(settings.graphics == GRAPHICS_DIRECTX12 ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN);
     next = SDL_GetTicks() >= next ? SDL_GetTicks() + LOOK_AGAIN : next;
-    bool works = state == VULKAN_WORKS && !failed;
+    int before = settings.graphics;
+    if (settings.graphics == GRAPHICS_DIRECTX9)
+        settings.graphics = GRAPHICS_AUTOMATIC;
     if (setting(SAY_GRAPHICS, &settings.graphics, SETTING_GRAPHICS,
-                settings.graphics ? names[settings.graphics] : by_itself(names[works && !settings.reshade ? GRAPHICS_VULKAN : GRAPHICS_DIRECTX9])) &&
-        settings.graphics != GRAPHICS_DIRECTX9) {
+                settings.graphics ? names[settings.graphics] : by_itself(names[failed || settings.reshade ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN]))) {
+        if (settings.graphics == GRAPHICS_DIRECTX9)
+            settings.graphics = before == GRAPHICS_DIRECTX12 ? GRAPHICS_AUTOMATIC : GRAPHICS_DIRECTX12;
+        controls_save();
         api_forget_failure();
         failed = false;
     }
@@ -457,8 +461,8 @@ static void draw_graphics(void)
         paragraph(phrase(SAY_VULKAN_MISSING));
     else if (failed)
         paragraph(phrase(SAY_VULKAN_FAILED));
-    else if (settings.reshade && settings.graphics != GRAPHICS_DIRECTX9)
-        paragraph(phrase(SAY_RESHADE_ONLY_9));
+    else if (settings.reshade && settings.graphics != GRAPHICS_DIRECTX12)
+        paragraph(phrase(SAY_RESHADE_ONLY_12));
     else
         paragraph(phrase(SAY_VULKAN_WHAT));
 }

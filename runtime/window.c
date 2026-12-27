@@ -1,5 +1,6 @@
 #include "window.h"
 
+#include "display.h"
 #include "log.h"
 #include "mouse.h"
 
@@ -23,4 +24,9 @@ SDL_Window *window_of(HWND handle)
         log_line("SDL cannot use the game's window: %s", SDL_GetError());
     known = handle;
     return window;
+}
+
+void window_test_mouse(UINT message, WPARAM wide)
+{
+    PostMessageA(display_window(), message, wide, 0);
 }

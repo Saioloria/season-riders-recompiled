@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "guest.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -67,12 +68,12 @@ static bool plays_music(void)
     mach_enter();
     uint32_t stream = g_edi, sample = 0;
     mach_leave();
-    if (stream && !IsBadReadPtr((const void *)(uintptr_t)(stream + STREAM_SAMPLE), sizeof sample))
+    if (stream && guest_readable(stream + STREAM_SAMPLE, sizeof sample))
         sample = MEM32(stream + STREAM_SAMPLE);
-    if (!sample || IsBadReadPtr((const void *)(uintptr_t)sample, SAMPLE_READ) || view_class(sample) != CLASS_SAMPLE)
+    if (!sample || !guest_readable(sample, SAMPLE_READ) || view_class(sample) != CLASS_SAMPLE)
         return false;
     const char *name = view_name(sample);
-    return !IsBadStringPtrA(name, MAX_PATH) && (!strncmp(name, "MU_", 3) || !strncmp(name, "MainTheme", 9));
+    return guest_readable(guest_address(name), sizeof "MainTheme") && (!strncmp(name, "MU_", 3) || !strncmp(name, "MainTheme", 9));
 }
 
 static LONG loudness_of(const voice_t *voice)
@@ -215,10 +216,17 @@ HRESULT WINAPI sound_create(const GUID *device, void **sound, void *outer)
 {
     IDirectSound8 **created = (IDirectSound8 **)sound;
     HRESULT result = DS_OK;
+#ifdef SR_PORTABLE
+    (void)device;
+    (void)outer;
+    if (!sound_device_create(created))
+        return DSERR_NODRIVER;
+#else
     if (options.original || !sound_device_create(created)) {
         result = DirectSoundCreate8(device, created, outer);
         log_line("DirectSound: %08lX", result);
     }
+#endif
     if (SUCCEEDED(result) && !options.original) {
         if (!real_create_buffer)
             real_create_buffer = (*created)->lpVtbl->CreateSoundBuffer;

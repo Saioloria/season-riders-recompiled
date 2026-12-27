@@ -1,10 +1,6 @@
-#define COBJMACROS
-#define DIRECTINPUT_VERSION 0x0800
 #include "input.h"
 
 #include <SDL3/SDL.h>
-#include <initguid.h>
-#include <dinput.h>
 #include <string.h>
 
 #include "bar.h"
@@ -13,7 +9,6 @@
 #include "display.h"
 #include "engine.h"
 #include "game_fixes.h"
-#include "engine_info.h"
 #include "focus.h"
 #include "font_pictures.h"
 #include "gamepad.h"
@@ -26,14 +21,8 @@
 #include "settings_menu.h"
 #include "shortcuts.h"
 #include "start.h"
-#include "vtable.h"
 #include "window.h"
 
-static HRESULT(WINAPI *real_create_device)(IDirectInput8A *, REFGUID, IDirectInputDevice8A **, IUnknown *);
-static HRESULT(WINAPI *real_state)(IDirectInputDevice8A *, DWORD, void *);
-static HRESULT(WINAPI *real_acquire)(IDirectInputDevice8A *);
-static HRESULT(WINAPI *real_cooperate)(IDirectInputDevice8A *, HWND, DWORD);
-static IDirectInputDevice8A *keyboard;
 static SDL_Window *window;
 static volatile bool test_keys[SDL_SCANCODE_COUNT];
 static SDL_Joystick *test_pad;
@@ -59,18 +48,11 @@ static void press_button(bool down, bool *was_down, int button)
     *was_down = down;
 }
 
-static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data)
+void input_read(DWORD size, void *data)
 {
     static bool clicking, turning;
     static bool pressed[SDL_SCANCODE_COUNT];
     controls_state_t controls;
-    if (device != keyboard)
-        return real_state(device, size, data);
-    if (!window) {
-        HRESULT result = real_state(device, size, data);
-        if (FAILED(result))
-            return result;
-    }
     direct3d_keep_hooks();
     engine_run_queue();
     game_fixes_update();
@@ -103,70 +85,27 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     chosen |= controls.pad_click && !controls.in_world && !focus_active();
     press_button(controls.click || chosen, &clicking, SDL_BUTTON_LEFT);
     press_button(controls.camera, &turning, SDL_BUTTON_RIGHT);
-    return DI_OK;
 }
 
-static HRESULT WINAPI acquire(IDirectInputDevice8A *device)
+bool input_open(HWND handle)
 {
-    HRESULT result = real_acquire(device);
-    return device == keyboard && window ? DI_OK : result;
-}
-
-static void start_sdl(HWND handle)
-{
+    if (window)
+        return true;
     pointer_use_window(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     gamepad_start();
     window = window_of(handle);
     if (!window)
-        return;
+        return false;
     SDL_HideCursor();
     mouse_use_window(window);
     log_line("SDL reads keyboard and mouse of the game's window (%s)", SDL_GetCurrentVideoDriver());
+    return true;
 }
 
-static HRESULT WINAPI cooperate(IDirectInputDevice8A *device, HWND handle, DWORD flags)
+bool input_is_open(void)
 {
-    HRESULT result = real_cooperate(device, handle, flags);
-    if (device != keyboard)
-        return result;
-    if (!window)
-        start_sdl(handle);
-    return window ? DI_OK : result;
-}
-
-static void replace(void **slot, void *function, void **original)
-{
-    if (*slot != function)
-        *original = *slot;
-    vtable_replace(slot, function);
-}
-
-static HRESULT WINAPI create_device(IDirectInput8A *input, REFGUID id, IDirectInputDevice8A **device, IUnknown *outer)
-{
-    HRESULT result = real_create_device(input, id, device, outer);
-    if (SUCCEEDED(result) && IsEqualGUID(id, &GUID_SysKeyboard)) {
-        IDirectInputDevice8AVtbl *table = (*device)->lpVtbl;
-        keyboard = *device;
-        replace((void **)&table->GetDeviceState, (void *)(ULONG_PTR)state, (void **)&real_state);
-        replace((void **)&table->Acquire, (void *)(ULONG_PTR)acquire, (void **)&real_acquire);
-        replace((void **)&table->SetCooperativeLevel, (void *)(ULONG_PTR)cooperate, (void **)&real_cooperate);
-    }
-    return result;
-}
-
-HRESULT WINAPI input_create(HINSTANCE instance, DWORD version, const GUID *interface_id, void **input, void *outer)
-{
-    if ((ULONG_PTR)instance == engine_info.image_base)
-        instance = GetModuleHandleA(NULL);
-    HRESULT result = DirectInput8Create(instance, version, interface_id, input, outer);
-    log_line("DirectInput: %08lX", result);
-    if (SUCCEEDED(result)) {
-        IDirectInput8A *created = *input;
-        replace((void **)&created->lpVtbl->CreateDevice, (void *)(ULONG_PTR)create_device,
-                (void **)&real_create_device);
-    }
-    return result;
+    return window != NULL;
 }
 
 void input_test_key(int code, bool down)

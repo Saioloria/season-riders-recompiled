@@ -136,26 +136,26 @@ static float soft(float value)
 
 static void title(word_t text)
 {
-    draw_fitting(FONT_TITLE, TITLE_SIZE, LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), WIDTH, ALIGN_LEFT, parts_white, tell(text));
+    draw_fitting(FONT_TITLE, TITLE_SIZE, LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), WIDTH, ALIGN_LEFT, parts_white, said(text));
 }
 
 static float paragraph(float top, word_t text)
 {
-    return top + draw_paragraph(FONT_TEXT, TEXT_SIZE, LEFT, parts_baseline(top, TEXT_LINE, TEXT_SIZE), WIDTH - 40.0f, TEXT_LINE, parts_text, tell(text));
+    return top + draw_paragraph(FONT_TEXT, TEXT_SIZE, LEFT, parts_baseline(top, TEXT_LINE, TEXT_SIZE), WIDTH - 40.0f, TEXT_LINE, parts_text, said(text));
 }
 
 static bool action(int id, int place, icon_t icon, word_t text)
 {
     float top = ACTIONS + (float)place * 72.0f;
     parts_icon(icon, LEFT, top + 6.0f, ICON, 0.78f + 0.22f * ui_warmth(id));
-    return parts_entry(id, (SDL_FPoint){LEFT + ICON_SPACE, top}, WIDTH - ICON_SPACE, SIZE, LINE, tell(text), NULL);
+    return parts_entry(id, (SDL_FPoint){LEFT + ICON_SPACE, top}, WIDTH - ICON_SPACE, SIZE, LINE, said(text), NULL);
 }
 
 static void name_row(int id, float top, word_t name)
 {
     float middle = top + ROW / 2.0f, warm = ui_warmth(id);
-    parts_mark(LEFT - 6.0f, middle + 16.0f, draw_text_width(FONT_TEXT, ROW_SIZE, tell(name)) + 40.0f, 17.0f, warm, 1.0f);
-    draw_text(FONT_TEXT, ROW_SIZE, LEFT, middle + 10.0f, ALIGN_LEFT, draw_mix(parts_text, parts_white, warm), tell(name));
+    parts_mark(LEFT - 6.0f, middle + 16.0f, draw_text_width(FONT_TEXT, ROW_SIZE, said(name)) + 40.0f, 17.0f, warm, 1.0f);
+    draw_text(FONT_TEXT, ROW_SIZE, LEFT, middle + 10.0f, ALIGN_LEFT, draw_mix(parts_text, parts_white, warm), said(name));
 }
 
 static void toggle(int id, float top, word_t name, bool *flag)
@@ -167,7 +167,7 @@ static void toggle(int id, float top, word_t name, bool *flag)
     name_row(id, top, name);
     parts_arrow(right - VALUE_WIDTH + ARROW / 2.0f, middle, false, 0.62f + 0.38f * ui_warmth(id));
     parts_arrow(right - ARROW / 2.0f, middle, true, 0.62f + 0.38f * ui_warmth(id));
-    draw_text(FONT_BOLD, ROW_SIZE, right - VALUE_WIDTH / 2.0f, middle + 10.0f, ALIGN_CENTER, parts_white, tell(*flag ? TELL_ON : TELL_OFF));
+    draw_text(FONT_BOLD, ROW_SIZE, right - VALUE_WIDTH / 2.0f, middle + 10.0f, ALIGN_CENTER, parts_white, said(*flag ? TELL_ON : TELL_OFF));
 }
 
 static void SDLCALL take_picked(void *unused, const char *const *files, int filter)
@@ -236,9 +236,9 @@ static void draw_drag(setup_t *setup)
     parts_icon(ICON_FOLDER, target.x - (over ? 8.0f : 0.0f), target.y - (over ? 8.0f : 0.0f), THING + (over ? 16.0f : 0.0f), 1.0f);
     for (int i = 0; i < 3; i++)
         parts_arrow(LEFT + 70.0f + (float)i * 24.0f, from.y, true, 0.25f + 0.55f * soft(1.0f - SDL_fabsf(SDL_fmodf(passed * 0.9f, 1.6f) - 0.35f - (float)i * 0.25f) * 3.0f));
-    draw_text(FONT_BOLD, ROW_SIZE, to.x, target.y + THING + 40.0f, ALIGN_CENTER, parts_white, tell(TELL_APPLICATIONS));
-    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, ACTIONS + 66.0f, ALIGN_LEFT, parts_text, tell(TELL_DRAG));
-    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, ACTIONS + 66.0f + TEXT_LINE, ALIGN_LEFT, parts_quiet, tell(TELL_DRAG_KEY));
+    draw_text(FONT_BOLD, ROW_SIZE, to.x, target.y + THING + 40.0f, ALIGN_CENTER, parts_white, said(TELL_APPLICATIONS));
+    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, ACTIONS + 66.0f, ALIGN_LEFT, parts_text, said(TELL_DRAG));
+    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, ACTIONS + 66.0f + TEXT_LINE, ALIGN_LEFT, parts_quiet, said(TELL_DRAG_KEY));
     draw_thing(&shoe, at, SHOE * (dragging ? 1.05f : 1.0f), 1.0f);
     if ((dropped && over) || input.confirm)
         begin(setup);

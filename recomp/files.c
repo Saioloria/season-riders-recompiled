@@ -187,3 +187,22 @@ uint32_t files_number(const uint8_t *data, int bytes)
         value = value << 8 | data[i];
     return value;
 }
+
+uint32_t files_stamp(const char *path)
+{
+    static uint8_t part[1 << 16];
+    uint64_t mark = 14695981039346656037ull, word;
+    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
+    size_t size;
+    if (!file)
+        return 0;
+    while ((size = SDL_ReadIO(file, part, sizeof part)) > 0)
+        for (size_t i = 0; i < size; i += sizeof word) {
+            word = 0;
+            memcpy(&word, part + i, SDL_min(sizeof word, size - i));
+            mark = (mark ^ word) * 1099511628211ull;
+            mark ^= mark >> 32;
+        }
+    SDL_CloseIO(file);
+    return (uint32_t)mark | 1u;
+}

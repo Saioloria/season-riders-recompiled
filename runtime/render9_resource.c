@@ -4,6 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "guest.h"
+#include "log.h"
+
 #pragma code_seg(".r9$m")
 
 #define SELF(kind) kind *self = (kind *)raw
@@ -71,7 +74,7 @@ void picture_destroy(picture_t *picture)
 {
     LOCKED(render9_forget_picture(picture));
     for (int i = 0; i < picture->count; i++)
-        free(picture->levels[i].data);
+        guest_memory_free(picture->levels[i].data);
     free(picture);
 }
 
@@ -81,7 +84,7 @@ HRESULT picture_lock(picture_t *picture, UINT number, D3DLOCKED_RECT *locked, co
     if (number >= (UINT)picture->count || picture->target || picture->depth)
         return D3DERR_INVALIDCALL;
     if (!level->data)
-        level->data = calloc(level->rows, level->pitch);
+        level->data = guest_memory((size_t)level->rows * level->pitch);
     if (!level->data)
         return E_OUTOFMEMORY;
     int block = formats[format_of(picture->format)].block, bytes = formats[format_of(picture->format)].bytes;
@@ -452,7 +455,7 @@ static ULONG STDMETHODCALLTYPE buffer_release(IDirect3DVertexBuffer9 *raw)
         forget_note(&self->notes);
     if (self->gpu)
         LOCKED(render9_forget_buffer(self->gpu));
-    free(self->data);
+    guest_memory_free(self->data);
     free(self);
     return 0;
 }
@@ -537,7 +540,7 @@ buffer_t *buffer_create(device_t *device, bool index, UINT size, DWORD usage, DW
     buffer_t *buffer = calloc(1, sizeof *buffer);
     if (!buffer)
         return NULL;
-    *buffer = (buffer_t){.table = &table, .references = 1, .device = device, .index = index, .size = size, .first = size, .usage = usage, .format = format, .pool = pool, .data = calloc(1, size)};
+    *buffer = (buffer_t){.table = &table, .references = 1, .device = device, .index = index, .size = size, .first = size, .usage = usage, .format = format, .pool = pool, .data = guest_memory(size)};
     if (buffer->data)
         return buffer;
     free(buffer);
@@ -571,7 +574,7 @@ shader_t *shader_create(device_t *device, const DWORD *code)
         size += 4;
     for (size_t i = 0; i < size + 4; i++)
         sum = (sum ^ ((const uint8_t *)code)[i]) * 0x01000193;
-    int kind = 0;
+    int kind = (code[1] & 0xFFFF0000u) == SHADER_OF_OURS ? (int)(code[1] & 0xFF) : 0;
     for (size_t i = 0; i < SDL_arraysize(known); i++)
         if (known[i].sum == sum)
             kind = known[i].kind;

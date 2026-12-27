@@ -8,10 +8,10 @@ from play import play
 
 ROOT = Path(__file__).resolve().parent.parent
 STARTED = [r"file read init\.txt: ok", r"file read data\.csa: ok", r"Direct3D device: 00000000", r"first frame:",
-           r"the game gets the left mouse button", r'window "Star Stable \d"', r"test run over, [1-9]\d* frames"]
+           r"the game gets the left mouse button", r"window [1-9]\d*x[1-9]\d*", r"test run over, [1-9]\d* frames"]
 CASES = {
     "cd without disc": ("cd", False, [r"file read init\.txt: ok", r'message box "Insert .* CD"', r"ended with code 0"]),
-    "cd with disc": ("cd", True, [r"file read R:\\.*\.ico: ok", *STARTED]),
+    "cd with disc": ("cd", True, [r"file read .*\.ico: ok", *STARTED]),
     "patched": ("patched", False, STARTED),
     "patched fullscreen": ("patched", False, [r"window: fullscreen, \d+ x \d+", *STARTED]),
 }

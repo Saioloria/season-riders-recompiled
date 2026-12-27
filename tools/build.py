@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import player_tools
+
 ROOT = Path(__file__).resolve().parent.parent
 VSWHERE = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / \
     "Microsoft Visual Studio/Installer/vswhere.exe"
@@ -22,6 +24,13 @@ def find_cmake():
     sys.exit("no CMake found, install the Visual Studio Build Tools with C++")
 
 
+def find_ninja(cmake):
+    """Ninja comes with Visual Studio next to CMake, if it is not in the PATH."""
+    beside = cmake.parent.parent.parent / "Ninja"
+    if not shutil.which("ninja") and beside.is_dir():
+        os.environ["PATH"] = str(beside) + os.pathsep + os.environ["PATH"]
+
+
 def program_folder(engine, form):
     return engine + ("-patched" if form == "patched" else "")
 
@@ -37,23 +46,30 @@ def main():
     parser.add_argument("--game", default="autumn")
     parser.add_argument("--engine", default="2007-12")
     parser.add_argument("--form", choices=("cd", "patched"), default="patched")
+    parser.add_argument("-D", dest="define", action="append", default=[], metavar="NAME=VALUE", help="a setting for CMake")
     arguments = parser.parse_args()
     if arguments.action == "clean":
         for path in (ROOT / "build").glob("*"):
             if path.name != "deps":
                 shutil.rmtree(path) if path.is_dir() else path.unlink()
         return 0
-    preset = "release" if arguments.release else "debug"
+    system = "windows" if os.name == "nt" else "unix"
+    kind = "release" if arguments.release else "debug"
+    preset = f"{system}-{kind}"
+    folder, ending = ROOT / "build" / "x64" / kind.capitalize(), ".exe" if os.name == "nt" else ""
     cmake = find_cmake()
+    if os.name == "nt":
+        player_tools.build_compiler()
+        find_ninja(cmake)
     name = program_name(arguments.engine, arguments.form)
-    commands = [[cmake, "--preset", "x86"], [cmake, "--build", "--preset", preset]]
+    commands = [[cmake, "--preset", system, *(f"-D{setting}" for setting in arguments.define)], [cmake, "--build", "--preset", preset]]
     if arguments.action == "test":
         commands.append([cmake.with_name("ctest" + cmake.suffix), "--preset", preset])
     if arguments.action == "run":
-        commands.append([ROOT / "build" / "x86" / preset.capitalize() / f"{name}.exe", "--game",
+        commands.append([folder / f"{name}{ending}", "--game",
                          ROOT / "orig" / arguments.game, "--user", ROOT / "build" / "user", "--windowed"])
     if arguments.action == "launcher":
-        commands.append([ROOT / "build" / "x86" / preset.capitalize() / "season-riders-launcher.exe"])
+        commands.append([folder / f"season-riders-launcher{ending}"])
     for command in commands:
         code = subprocess.run([str(part) for part in command], cwd=ROOT).returncode
         if code:

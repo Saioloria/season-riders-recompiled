@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "engine_info.h"
+#include "guest.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -41,7 +42,7 @@ typedef struct {
     uint32_t unused;
     union {
         char letters[16];
-        const char *pointer;
+        uint32_t pointer;
     } text;
     uint32_t length, capacity;
 } string_t;
@@ -55,10 +56,12 @@ uint32_t engine_find(const char *path)
 {
     if (!engine_info.engine_object || !engine_info.find_object || !MEM32(engine_info.engine_object))
         return 0;
-    uint32_t arguments[3] = {(uint32_t)(uintptr_t)path, 0, 0};
     mach_enter();
+    size_t size = strlen(path) + 1;
+    uint32_t arguments[3] = {guest_push(path, size), 0, 0};
     g_ecx = MEM32(engine_info.engine_object);
     native32_call_guest(engine_info.find_object, 3, arguments);
+    guest_pop(NULL, size);
     uint32_t object = g_eax;
     mach_leave();
     return object;
@@ -80,6 +83,14 @@ uint32_t engine_message(uint32_t object, uint32_t message, uint32_t first, uint3
     return call_method(object, METHOD_MESSAGE, message, first, second);
 }
 
+void engine_ask(uint32_t object, uint32_t message, void *data, size_t size, uint32_t second)
+{
+    mach_enter();
+    engine_message(object, message, guest_push(data, size), second);
+    guest_pop(data, size);
+    mach_leave();
+}
+
 bool engine_event(const char *path, uint32_t event)
 {
     uint32_t object = engine_find(path);
@@ -99,7 +110,7 @@ uint32_t engine_row_count(uint32_t list)
 {
     uint32_t owner = MEM32(list + LIST_OWNER), size[2] = {0, 0};
     if (owner)
-        engine_message(owner, MESSAGE_ROW_COUNT, (uint32_t)(uintptr_t)size, 0);
+        engine_ask(owner, MESSAGE_ROW_COUNT, size, sizeof size, 0);
     return size[1];
 }
 
@@ -108,7 +119,7 @@ bool engine_choose_row(uint32_t list, uint32_t row)
     uint32_t owner = MEM32(list + LIST_OWNER), choice[3] = {0, row, 1};
     if (row >= engine_row_count(list))
         return false;
-    engine_message(owner, MESSAGE_CHOOSE_ROW, (uint32_t)(uintptr_t)choice, list);
+    engine_ask(owner, MESSAGE_CHOOSE_ROW, choice, sizeof choice, list);
     MEM32(list + LIST_SELECTED) = row;
     call_method(list, METHOD_EVENT, EVENT_ROW_CHOSEN, owner, 0);
     return true;
@@ -128,22 +139,25 @@ uint32_t engine_copy(uint32_t object, uint32_t parent)
 
 static void assign(uint32_t string, const char *text)
 {
-    uint32_t arguments[2] = {(uint32_t)(uintptr_t)text, (uint32_t)strlen(text)};
+    size_t size = strlen(text) + 1;
     mach_enter();
+    uint32_t arguments[2] = {guest_push(text, size), (uint32_t)size - 1};
     g_ecx = string;
     native32_call_guest(engine_info.assign_text, 2, arguments);
+    guest_pop(NULL, size);
     mach_leave();
 }
 
 void engine_run_script(uint32_t object, const char *script)
 {
     char text[SCRIPT_LENGTH];
-    uint32_t arguments[2] = {(uint32_t)(uintptr_t)text, 0};
     if (!engine_info.run_script || strcpy_s(text, sizeof text, script))
         return;
     mach_enter();
+    uint32_t arguments[2] = {guest_push(text, sizeof text), 0};
     g_ecx = object;
     native32_call_guest(engine_info.run_script, 2, arguments);
+    guest_pop(NULL, sizeof text);
     mach_leave();
 }
 
@@ -163,22 +177,23 @@ void engine_set_name(uint32_t object, const char *name)
 void engine_set_active(uint32_t object, bool active)
 {
     uint32_t value = active;
-    engine_message(object, MESSAGE_SET_ACTIVE, (uint32_t)(uintptr_t)&value, 0);
+    engine_ask(object, MESSAGE_SET_ACTIVE, &value, sizeof value, 0);
 }
 
 void engine_fill_text(char *text, size_t size)
 {
-    static wchar_t letters[FILLED];
-    uint32_t place = (uint32_t)(uintptr_t)letters;
+    static WCHAR letters[FILLED];
     if (!engine_info.fill_text || !MultiByteToWideChar(CP_UTF8, 0, text, -1, letters, FILLED))
         return;
     mach_enter();
+    uint32_t place = guest_push(letters, sizeof letters);
     g_ecx = MEM32(engine_info.engine_object);
     native32_call_guest(engine_info.fill_text, 1, &place);
-    const wchar_t *filled = (const wchar_t *)(uintptr_t)g_eax;
-    mach_leave();
+    const WCHAR *filled = (const WCHAR *)guest_pointer(g_eax);
     if (filled)
         WideCharToMultiByte(CP_UTF8, 0, filled, -1, text, (int)size, NULL, NULL);
+    guest_pop(NULL, sizeof letters);
+    mach_leave();
 }
 
 static void translate_views(uint32_t object, int *changed)
@@ -191,9 +206,9 @@ static void translate_views(uint32_t object, int *changed)
         if (view_is_view(child)) {
             string_t string = {0, {{0}}, 0, 15};
             engine_text_is_utf8 = true;
-            engine_message(child, MESSAGE_GET_TEXT, (uint32_t)(uintptr_t)&string, 0);
+            engine_ask(child, MESSAGE_GET_TEXT, &string, sizeof string, 0);
             engine_text_is_utf8 = false;
-            const char *text = string.capacity > 15 ? string.text.pointer : string.text.letters;
+            const char *text = string.capacity > 15 ? guest_pointer(string.text.pointer) : string.text.letters;
             if (string.length && words_translate(text, now, sizeof now)) {
                 engine_set_text(child, now);
                 ++*changed;
@@ -213,27 +228,34 @@ void engine_translate_views(void)
 void engine_load_texts(const char *path)
 {
     uint32_t engine = MEM32(engine_info.engine_object), table = engine ? MEM32(engine + TEXT_TABLE) : 0;
-    uint32_t place = (uint32_t)(uintptr_t)path;
+    size_t size = strlen(path) + 1;
     if (!engine_info.load_texts || !table)
         return;
     mach_enter();
+    uint32_t place = guest_push(path, size);
     g_ecx = table;
     native32_call_guest(engine_info.load_texts, 1, &place);
+    guest_pop(NULL, size);
     mach_leave();
 }
 
 void engine_set_text(uint32_t object, const char *text)
 {
     string_t string = {0, {{0}}, (uint32_t)strlen(text), 15};
+    size_t size = string.length + 1;
+    mach_enter();
     if (string.length < sizeof string.text.letters) {
         strcpy_s(string.text.letters, sizeof string.text.letters, text);
     } else {
-        string.text.pointer = text;
+        string.text.pointer = guest_push(text, size);
         string.capacity = string.length;
     }
     engine_text_is_utf8 = true;
-    engine_message(object, MESSAGE_SET_TEXT, (uint32_t)(uintptr_t)&string, 0);
+    engine_ask(object, MESSAGE_SET_TEXT, &string, sizeof string, 0);
     engine_text_is_utf8 = false;
+    if (size > sizeof string.text.letters)
+        guest_pop(NULL, size);
+    mach_leave();
 }
 
 bool engine_icon(uint32_t object, float *size)
@@ -242,7 +264,7 @@ bool engine_icon(uint32_t object, float *size)
         uint32_t icon;
         float size;
     } answer = {NO_ICON, 1.0f};
-    engine_message(object, MESSAGE_ICON, (uint32_t)(uintptr_t)&answer, 0);
+    engine_ask(object, MESSAGE_ICON, &answer, sizeof answer, 0);
     *size = answer.size;
     return answer.icon != NO_ICON;
 }
@@ -283,7 +305,7 @@ static bool mount(void)
 {
     uint32_t player = engine_find("global/Player"), horse = engine_find("global/Horse");
     if (player && horse)
-        engine_message(player, MESSAGE_ENTER_TRANSPORT, (uint32_t)(uintptr_t)&horse, 0);
+        engine_ask(player, MESSAGE_ENTER_TRANSPORT, &horse, sizeof horse, 0);
     return player && horse;
 }
 

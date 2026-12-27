@@ -19,6 +19,7 @@ bool files_hash(const char *path, char text[65]);
 char *files_read(const char *path, size_t *size);
 bool files_write(const char *path, const char *text);
 uint64_t files_free_space(const char *folder);
+uint32_t files_stamp(const char *path);
 uint32_t files_number(const uint8_t *data, int bytes);
 
 #endif

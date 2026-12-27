@@ -11,7 +11,7 @@ All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual 
 | `2008-06` | Winter (2) |
 | `2008-11` | Spring (3) and Summer (4), same executable |
 
-The machine code is translated to C, compiled as x86 and linked with our own runtime.
+The machine code is translated to C, compiled as a 64-bit program and linked with our own runtime. The game keeps its 32-bit addresses in one block of memory.
 
 **State:** M0 and M2 to M4 are done: in Autumn a new game starts and the rider walks through the first village. Next is
 M5, everything else in Autumn. From M1 the port of the translator to C is still open.
@@ -40,8 +40,9 @@ Made by the owner. They replace the proposals in `KICKSTART.md`, section 1.
 - Licence GPL-3.0-or-later.
 - The games are done in order: Autumn, Winter, Spring, Summer. Work starts with engine build `2007-12`.
 - All four games live in one launcher, not in four programs.
+- The program has 64 bits on every system. The 32-bit build is only a tool that compares with the machine code of the games.
 - SDL3 is the platform layer. New code for windows, input, sound, files and the launcher uses SDL3, never SDL2. The
-  game's own Direct3D 9, DirectSound and DirectInput stay until our layer replaces them.
+  game's own Direct3D 9, DirectSound and DirectInput calls are answered by our layer in `runtime/host/`, see `docs/development.md`.
 - Controls: keyboard and mouse, and controllers of the Xbox, the PlayStation 4 and 5 and the Switch, on Windows, macOS and
   Linux. Every key and button can be changed. Button pictures from the Kenney set appear only where the game itself shows
   keys. Vibration where it fits.
@@ -117,7 +118,7 @@ suspect rounding or the time step first.
 
 ## Checks before "done"
 
-- It builds as x86 and the tests pass.
+- It builds with 64 bits and the tests pass.
 - Changes to the translation: run `make check` with a new `SEED`, and `tools/check_lift.py` on the affected functions.
 - Changes to runtime behaviour: `make smoke`, which runs both executable forms.
 - Never start the game on the owner's visible desktop and never touch their mouse, keyboard or sound. Every run by an

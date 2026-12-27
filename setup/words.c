@@ -41,7 +41,7 @@ static const char *const words[WORDS][SPEECHES] = {
     {"Wird entfernt", "Removing"},
 };
 
-const char *tell(word_t word)
+const char *said(word_t word)
 {
     return words[word][phrases_speech];
 }

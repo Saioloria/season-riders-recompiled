@@ -7,6 +7,7 @@
 #include "font_pictures.h"
 #include "log.h"
 #include "options.h"
+#include "system.h"
 #include "words.h"
 
 #define FILE_NAME "Word.pxw"
@@ -134,10 +135,9 @@ static uint32_t number_at(const Uint8 *data)
     return number;
 }
 
-static void write_part(HANDLE file, const void *data, size_t size)
+static void write_part(SDL_IOStream *file, const void *data, size_t size)
 {
-    DWORD written;
-    WriteFile(file, data, (DWORD)size, &written, NULL);
+    SDL_WriteIO(file, data, size);
 }
 
 static bool copy_text(const Uint8 *data, size_t size, size_t *at)
@@ -149,7 +149,7 @@ static bool copy_text(const Uint8 *data, size_t size, size_t *at)
     return *at <= size;
 }
 
-static int write_texts(HANDLE file, const Uint8 *data, size_t size)
+static int write_texts(SDL_IOStream *file, const Uint8 *data, size_t size)
 {
     static char text[LONGEST], result[LONGEST];
     char key[KEY];
@@ -182,26 +182,19 @@ static int write_texts(HANDLE file, const Uint8 *data, size_t size)
     return changed;
 }
 
-HANDLE texts_open(const char *name)
+bool texts_make(const char *name, const char *path)
 {
-    char folder[MAX_PATH], path[MAX_PATH];
     size_t length = strlen(name), size;
-    if (options.original || length < strlen(FILE_NAME) || _stricmp(name + length - strlen(FILE_NAME), FILE_NAME))
-        return INVALID_HANDLE_VALUE;
+    if (options.original || length < strlen(FILE_NAME) || SDL_strcasecmp(name + length - strlen(FILE_NAME), FILE_NAME))
+        return false;
     char chosen[MAX_PATH];
     Uint8 *data = SDL_LoadFile(words_file(name, chosen, sizeof chosen), &size);
-    HANDLE file = INVALID_HANDLE_VALUE;
-    if (data && size > HEADER && GetTempPathA(sizeof folder, folder) && GetTempFileNameA(folder, "sr", 0, path))
-        file = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
-                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
-    int changed = file == INVALID_HANDLE_VALUE ? -1 : write_texts(file, data, size);
+    SDL_IOStream *file = data && size > HEADER ? SDL_IOFromFile(path, "wb") : NULL;
+    int changed = file ? write_texts(file, data, size) : -1;
+    bool written = file && SDL_CloseIO(file);
     SDL_free(data);
     log_line("texts: %d with pictures of keys and buttons", changed);
-    if (changed < 0 && file != INVALID_HANDLE_VALUE) {
-        CloseHandle(file);
-        return INVALID_HANDLE_VALUE;
-    }
-    if (file != INVALID_HANDLE_VALUE)
-        SetFilePointer(file, 0, NULL, FILE_BEGIN);
-    return file;
+    if (file && (changed < 0 || !written))
+        SDL_RemovePath(path);
+    return changed >= 0 && written;
 }

@@ -125,7 +125,8 @@ owner says so.
   - [ ] Tried on a computer without any tools for developers
 - [x] The programs need no Visual C++ libraries
 - [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push
-- [ ] Packages for Linux (AppImage) and macOS. They hold the launcher so far, not the game
+- [x] Packages for Linux (AppImage) and macOS
+- [ ] A compiler in them. So far reading a disc there needs an installed one
 
 ## M8: Better than before
 
@@ -134,6 +135,8 @@ each of them switchable.
 
 ## M9: Linux and macOS
 
-- [ ] pcrecomp's layer for Linux and macOS runs with SDL3 (`patches/pcrecomp/0002`)
+- [x] One [layer](development.md#the-layer-between-game-and-system) between game and system for Windows, Linux and macOS. On Windows all four games run on it
+- [ ] It runs on Linux
+- [ ] It runs on macOS
 - [x] Our own [renderer](graphics.md#our-own-renderer) instead of Direct3D 9. It runs on Windows, Linux and macOS come next
-- [ ] A 64-bit program
+- [x] A 64-bit program

@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
+#if defined(_WIN32) || defined(SR_PORTABLE)
 #include <d3d9.h>
 
 IDirect3D9Ex *api_create(UINT version);

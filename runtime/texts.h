@@ -3,9 +3,8 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <windows.h>
 
 bool texts_replace(int language, const char *key, const char *text, char *result, size_t size);
-HANDLE texts_open(const char *name);
+bool texts_make(const char *name, const char *path);
 
 #endif

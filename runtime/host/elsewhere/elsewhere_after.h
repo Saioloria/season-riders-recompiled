@@ -1,24 +1,5 @@
-#ifndef SR_ELSEWHERE_WINDOWS_H
-#define SR_ELSEWHERE_WINDOWS_H
-
-#define key_t unix_key_t
-#include <SDL3/SDL.h>
-
-#include <errno.h>
-#include <stdarg.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <strings.h>
-#include <sys/types.h>
-#undef key_t
-
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include_next <windows.h>
-#include <mmsystem.h>
+#ifndef SR_ELSEWHERE_AFTER_H
+#define SR_ELSEWHERE_AFTER_H
 
 #ifndef _TRUNCATE
 #define _TRUNCATE ((size_t)-1)
@@ -26,22 +7,14 @@
 #define _stricmp strcasecmp
 #define _strnicmp strncasecmp
 #define _strdup strdup
-#define _snprintf snprintf
 #define strtok_s strtok_r
 #define sscanf_s sscanf
-#define _fseeki64 fseeko64
-#define _ftelli64 ftello64
-#define fopen file_open_here
-#define remove file_remove_here
-#define rename file_rename_here
-
-FILE *file_open_here(const char *path, const char *mode);
-int file_remove_here(const char *path);
-int file_rename_here(const char *from, const char *to);
+#define _fseeki64 fseeko
+#define _ftelli64 ftello
 
 static inline int fopen_s(FILE **file, const char *path, const char *mode)
 {
-    *file = file_open_here(path, mode);
+    *file = fopen(path, mode);
     return *file ? 0 : errno;
 }
 

@@ -1,3 +1,4 @@
+#include "guest.h"
 #include "hooks.h"
 #include "options.h"
 #include "quest_log.h"
@@ -16,7 +17,7 @@ static void answer_for_done(uint32_t quest, uint32_t row)
     lifted_quest_message();
     MEM32(quest + QUEST_STATE) = state;
     if (state == STATE_DONE)
-        MEM32(row + ROW_COLOR) = (uint32_t)(uintptr_t)gray;
+        MEM32(row + ROW_COLOR) = guest_keep(gray, sizeof gray);
 }
 
 void hook_quest_message(void)

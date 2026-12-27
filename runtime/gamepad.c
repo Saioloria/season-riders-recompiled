@@ -7,6 +7,13 @@
 #include "options.h"
 #include "settings.h"
 
+#ifdef SR_PORTABLE
+#define FIRST_EVENT SDL_EVENT_JOYSTICK_AXIS_MOTION
+#define LAST_EVENT (SDL_EVENT_FINGER_DOWN - 1)
+#else
+#define FIRST_EVENT SDL_EVENT_FIRST
+#define LAST_EVENT SDL_EVENT_LAST
+#endif
 #define PADS 8
 #define AXIS_PRESSED 0.4f
 #define DEAD_ZONE 0.15f
@@ -85,7 +92,7 @@ void gamepad_update(void)
         return;
     SDL_UpdateGamepads();
     do {
-        count = SDL_PeepEvents(events, SDL_arraysize(events), SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST);
+        count = SDL_PeepEvents(events, SDL_arraysize(events), SDL_GETEVENT, FIRST_EVENT, LAST_EVENT);
     } while (count == SDL_arraysize(events));
     for (int i = 0; i < PADS; i++) {
         if (pads[i] && !SDL_GamepadConnected(pads[i])) {

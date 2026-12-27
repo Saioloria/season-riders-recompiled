@@ -5,6 +5,7 @@
 
 #include "log.h"
 #include "settings.h"
+#include "system.h"
 
 #define LANGUAGES 7
 #define HEADER 16
@@ -94,8 +95,8 @@ static const char *const own_names[LANGUAGES] = {"English", "Deutsch", "Svenska"
 
 const char *words_file(const char *name, char *path, size_t size)
 {
-    const char *file = strrchr(name, '\\');
-    SDL_snprintf(path, size, "languages\\%s\\%s", settings_languages[settings.language], file ? file + 1 : name);
+    const char *file = strrchr(name, FOLDER_MARK[0]);
+    SDL_snprintf(path, size, "languages/%s/%s", settings_languages[settings.language], file ? file + 1 : name);
     return settings.language && SDL_GetPathInfo(path, NULL) ? path : name;
 }
 
@@ -163,7 +164,7 @@ bool words_next_language(int step)
     int before = words_language(), next = before;
     do {
         next = (next + step + LANGUAGES) % LANGUAGES;
-        SDL_snprintf(path, sizeof path, "languages\\%s\\Word.pxw", settings_languages[next + 1]);
+        SDL_snprintf(path, sizeof path, "languages/%s/Word.pxw", settings_languages[next + 1]);
     } while (next != before && !SDL_GetPathInfo(path, NULL));
     if (next == before)
         return false;

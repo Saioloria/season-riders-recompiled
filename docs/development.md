@@ -68,7 +68,8 @@ make build                        # RELEASE=1 for the optimised program
 make test
 ```
 
-The program is always 32 bit, like the games. CMake comes from the `PATH` or from Visual Studio. There is one program for
+The program has 64 bits. The game keeps its 32 bits: its whole memory is one block of 4 GB at a fixed address, and `runtime/guest.h` turns its addresses into pointers. CMake and Ninja come from the
+`PATH` or from Visual Studio, the compiler (Clang of llvm-mingw) is fetched once to `build/deps/compiler/`. Linux and macOS use their own. There is one program for
 each engine build and form in `gen/`, for example `season-riders-2007-12-patched.exe`. It accepts only the executable it
 was made from. `--help` lists its options.
 
@@ -79,12 +80,30 @@ was made from. `--help` lists its options.
 Besides the tools, the tests check four parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
 lets keys and buttons change places. `tests/test_texts.c` replaces names of keys in made-up texts of each language. `tests/test_device.c` checks when the controller gives way to
 mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
-test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where there is no Direct3D 9.
+test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where our renderer finds no graphics card.
 `tests/first_start.cmake` runs it once more as a file that Windows has never seen.
 
-Windows puts functions of its own (`apphelp.dll`) into Direct3D when a program starts for the first time, and finds the
-real ones by the address of Direct3D's function table. So `direct3d.c` replaces single entries in that table and never the
-table itself. After a state block Direct3D takes its entries back, and ours are put in again at once.
+## The layer between game and system
+
+The same code runs on Windows, Linux and macOS (`cmake/Game.cmake`). What the game asks of Windows is answered by `win32hle` of pcrecomp and by `runtime/host/`:
+
+| File in `runtime/host/` | Answers |
+|---|---|
+| `machine.c` | loads the executable, gives every import an answer and starts the game |
+| `guest.c` | memory, calls into the game, and stand-ins for our objects: the game holds an address of 32 bits, behind it is the pointer |
+| `shim.h` | the macros for one function that the game calls |
+| `objects.c`, `sound_objects.c`, `input_objects.c` | the methods of Direct3D, DirectSound and DirectInput, each passed on to `render9*.c`, `sound_device.c` and `input.c` |
+| `pictures.c` | the 15 functions of Microsoft's D3DX: matrices, loading and saving DDS, the ground's shaders |
+| `window.c` | the one window, its messages and the mouse, on SDL |
+| `imports.c`, `paths.c` | files, folders, drives, text and dates. The game sees `G:` for its folder, `U:` for the player's data and `R:` for a disc |
+| `elsewhere/` | the few functions of Windows that our own code uses, for Linux and macOS. The types come from the headers of mingw-w64 |
+
+A method nobody has written stops the program with its name. `names.h` gives our code the window functions of `window.c` under their Windows names.
+
+### The 32-bit program for comparing
+
+`cmake --preset x86` and `cmake --build --preset compare` build the older 32-bit program with Visual Studio. It runs on the real functions of Windows, can draw with the card's own Direct3D 9 and has
+what needs the machine code of the games: `--verify`, `--trace-graphics` and `profile`. `SR_BUILD=x86` lets the tools use it. Players never get it, and it wants `d3dx9_28.dll` in the unpacked game.
 
 ## The program for players
 
@@ -93,17 +112,17 @@ their computer:
 
 - `season-riders-game.exe` is finished and the same for all four games. It holds the runtime and no code of a game.
 - `season-riders-recomp.exe` reads a disc, translates the engine and compiles it with Clang into `code.dll`. Nothing else is needed, no Windows SDK and no C
-  library. The program is always at the same address, so the code is linked against the addresses in its `.map` file.
+  library. On Windows program and code lie at fixed addresses, and `compile.c` links the code against the names the program exports (`runtime/code_names.def`). On Linux and macOS the system does that,
+  with the installed compiler.
 - The program loads the code with `--code FILE`. `code_host.c` is its side, `code_part.c` the side of the code.
 
 ```powershell
 .venv\Scripts\python tools\player_tools.py      # once, fetches the compiler to build/player
-build\x86\Release\season-riders-recomp.exe compile gen\2007-12-patched --compiler build\player\clang --toolkit build\pcrecomp --runtime runtime
+build\x64\Release\season-riders-recomp.exe compile gen\2007-12-patched --compiler build\player\clang --toolkit build\pcrecomp --runtime runtime
 $env:SR_PLAYER = "1"      # tools/play.py then starts the game this way
 ```
 
-On the development PC compiling takes 9 seconds. In the first village of Autumn this code reaches 381 FPS, that of Visual Studio 319. The physics and all
-matrices were compared with the original, without a difference. [Packages](packages.md) says how this reaches players.
+On the development PC the small Clang compiles an engine in about 13 seconds. [Packages](packages.md) says how this reaches players.
 
 ## The recompiler in C
 
@@ -284,14 +303,15 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `prompts.c` | draws the pictures of buttons from `assets/prompts/` |
 | `game_fixes.c` | corrects [mistakes of the original games](game-notes/bugs.md). `hook_script.c` calls it for scripts and for objects that are missing |
 | `engine.c` | finds objects of the game by name and sends them messages |
-| `imports.c` | Windows functions the game gets from us instead |
+| `guest.h`, `host/` | [the layer between game and system](#the-layer-between-game-and-system) |
+| `machine_flat.c`, `guest_flat.c`, `imports.c`, `input_direct.c` | the same for the 32-bit program for comparing |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
 | `direct3d.c` | Direct3D: passed through, watched in test runs |
-| `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it. `--original` keeps DirectSound |
+| `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it |
 | `sound.c` | volume of music and effects, watched in test runs |
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
 | `code_host.c`, `code_part.c`, `code_static.c`, `hook_list.h` | the [program for players](#the-program-for-players) and the code it loads |
-| `api.c` | chooses [DirectX 9, DirectX 12 or Vulkan](graphics.md) and falls back to DirectX 9 |
+| `api.c` | chooses [DirectX 12 or Vulkan](graphics.md) and takes the other one when it does not work |
 | `render9.c`, `render9_resource.c`, `render9_draw.c`, `window.c` | [our own renderer](graphics.md#our-own-renderer) on top of SDL3 |
 | `hook_math.c` | matrices, distances and the list sorted by depth, calculated faster |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
@@ -300,15 +320,15 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `profile.c` | measures where the time goes |
 | `original.c`, `hook_physics.c`, `steady_heap.c` | runs the original machine code beside ours and compares what both write, for `--verify`. For that the game gets memory whose addresses do not depend on chance |
 | `test_run.c` | scripts and the end of a test run |
-| `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |
+| `options.c`, `log.c`, `hash.c`, `hidden.c`, `computer.c` | command line, log, SHA-256, the hidden desktop of a test run, processor and memory |
 
 ## Read a crash report
 
 ```powershell
-.venv\Scripts\python tools\where.py "crash.txt" build\x86\Release\season-riders-2007-12-patched.map
+.venv\Scripts\python tools\where.py "crash.txt" build\x64\Release\season-riders-2007-12-patched.map
 ```
 
-The build writes a `.map` next to each program. With the one of the same build the tool puts the name of our function behind every call.
+The build writes a `.map` next to each program with 64 bits. With the one of the same build the tool puts the name of our function behind every call.
 
 ## Check the translation
 

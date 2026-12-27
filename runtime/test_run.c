@@ -1,16 +1,19 @@
 #include "test_run.h"
 #include "trace9.h"
 
+#include <SDL3/SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <windows.h>
+
+#include "system.h"
 
 #include "crash_report.h"
 #include "direct3d.h"
 #include "display.h"
 #include "engine.h"
 #include "focus.h"
+#include "guest.h"
 #include "hooks.h"
 #include "input.h"
 #include "log.h"
@@ -21,6 +24,7 @@
 #include "profile.h"
 #include "prompts.h"
 #include "sound.h"
+#include "window.h"
 
 #define MAX_STEPS 256
 
@@ -34,7 +38,7 @@ typedef struct {
 static step_t steps[MAX_STEPS];
 static int step_count;
 static LARGE_INTEGER started, frequency;
-static HANDLE game_thread;
+static void *game_thread;
 
 static bool is_command(const char *name)
 {
@@ -75,31 +79,6 @@ static bool read_script(const char *path)
     return true;
 }
 
-typedef struct {
-    HWND window;
-    LONG size;
-} largest_t;
-
-static BOOL CALLBACK find_window(HWND window, LPARAM result)
-{
-    largest_t *largest = (largest_t *)result;
-    DWORD process;
-    RECT area;
-    GetWindowThreadProcessId(window, &process);
-    if (process != GetCurrentProcessId() || !IsWindowVisible(window) || !GetClientRect(window, &area) || !area.right)
-        return TRUE;
-    if (area.right * area.bottom > largest->size)
-        *largest = (largest_t){window, area.right * area.bottom};
-    return TRUE;
-}
-
-static HWND game_window(void)
-{
-    largest_t largest = {0};
-    EnumWindows(find_window, (LPARAM)&largest);
-    return largest.window;
-}
-
 static void wait_until(double seconds)
 {
     LARGE_INTEGER now;
@@ -122,7 +101,7 @@ static void take_picture(const char *name)
     if (!options.shots[0])
         return;
     prompts_report();
-    snprintf(path, sizeof path, "%s\\%s.bmp", options.shots, name);
+    snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.bmp", options.shots, name);
     if (!direct3d_request_picture(path))
         recomp_report_state("no frames");
 }
@@ -136,7 +115,7 @@ static void move_cursor(int x, int y)
 static void change_focus(bool focused)
 {
     pointer_test_focus(focused);
-    PostMessageA(game_window(), focused ? WM_SETFOCUS : WM_KILLFOCUS, 0, 0);
+    PostMessageA(display_window(), focused ? WM_SETFOCUS : WM_KILLFOCUS, 0, 0);
 }
 
 static void button(bool down, bool right)
@@ -145,8 +124,18 @@ static void button(bool down, bool right)
     UINT message = right ? (down ? WM_RBUTTONDOWN : WM_RBUTTONUP) : (down ? WM_LBUTTONDOWN : WM_LBUTTONUP);
     WPARAM key = right ? MK_RBUTTON : MK_LBUTTON;
     held = down ? held | key : held & ~key;
-    PostMessageA(game_window(), message, held, 0);
+    window_test_mouse(message, held);
     wait_frames(3);
+}
+
+static UINT scan_of(int key)
+{
+#ifdef _WIN32
+    return MapVirtualKeyA((UINT)key, MAPVK_VK_TO_VSC);
+#else
+    (void)key;
+    return 0;
+#endif
 }
 
 static void run_step(const step_t *step)
@@ -163,7 +152,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "down") || !strcmp(command, "up")) {
         button(command[0] == 'd', value != 0);
     } else if (!strcmp(command, "wheel")) {
-        PostMessageA(game_window(), WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(value * WHEEL_DELTA)), 0);
+        window_test_mouse(WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(value * WHEEL_DELTA)));
         wait_frames(3);
     } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
         input_test_key(value, command[0] == 'p');
@@ -173,7 +162,7 @@ static void run_step(const step_t *step)
         input_test_key(value, false);
     } else if (!strcmp(command, "type")) {
         for (const char *c = step->text; *c; c++) {
-            PostMessageA(game_window(), WM_CHAR, (WPARAM)(unsigned char)*c, 0);
+            PostMessageA(display_window(), WM_CHAR, (WPARAM)(unsigned char)*c, 0);
             wait_frames(3);
         }
     } else if (!strcmp(command, "object")) {
@@ -187,7 +176,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "tree")) {
         engine_queue(REQUEST_TREE, "");
     } else if (!strcmp(command, "crash")) {
-        *(volatile int *)(uintptr_t)0x10 = value;
+        *(volatile int *)guest_pointer(0x10) = value;
     } else if (!strcmp(command, "slow")) {
         quality_test_slow(value);
     } else if (!strcmp(command, "quality") || !strcmp(command, "resolution")) {
@@ -213,10 +202,10 @@ static void run_step(const step_t *step)
         if (!input_test_pad(name, amount))
             log_line("unknown button or axis: %s", name);
     } else if (!strcmp(command, "window_key")) {
-        LPARAM scan = (LPARAM)MapVirtualKeyA((UINT)value, MAPVK_VK_TO_VSC) << 16 | 1;
-        PostMessageA(game_window(), WM_KEYDOWN, (WPARAM)value, scan);
+        LPARAM scan = (LPARAM)scan_of(value) << 16 | 1;
+        PostMessageA(display_window(), WM_KEYDOWN, (WPARAM)value, scan);
         Sleep(step->values[1] ? (DWORD)step->values[1] : 100);
-        PostMessageA(game_window(), WM_KEYUP, (WPARAM)value, scan | 0xC0000000);
+        PostMessageA(display_window(), WM_KEYUP, (WPARAM)value, scan | 0xC0000000);
     } else if (!strcmp(command, "profile")) {
         profile_report();
         if (strcmp(step->text, "stop"))
@@ -226,9 +215,8 @@ static void run_step(const step_t *step)
     }
 }
 
-static DWORD WINAPI run(LPVOID unused)
+static int SDLCALL run(void *unused)
 {
-    char title[64] = "";
     RECT area = {0};
     (void)unused;
     QueryPerformanceFrequency(&frequency);
@@ -239,13 +227,10 @@ static DWORD WINAPI run(LPVOID unused)
         run_step(&steps[i]);
     }
     wait_until(options.seconds);
-    HWND window = game_window();
+    HWND window = display_window();
     if (window) {
-        wchar_t wide[64] = L"";
-        InternalGetWindowText(window, wide, 64);
-        WideCharToMultiByte(CP_UTF8, 0, wide, -1, title, sizeof title, NULL, NULL);
         GetClientRect(window, &area);
-        log_line("window \"%s\" %ldx%ld", title, area.right, area.bottom);
+        log_line("window %ldx%ld", area.right, area.bottom);
     } else {
         log_line("no window");
     }
@@ -257,8 +242,7 @@ static DWORD WINAPI run(LPVOID unused)
         trace9_report();
     pointer_report();
     log_line("test run over, %u frames", direct3d_frames());
-    TerminateProcess(GetCurrentProcess(), window ? 0 : 4);
-    return 0;
+    log_leave(window ? 0 : 4);
 }
 
 void test_run_watch(void *thread)
@@ -270,13 +254,11 @@ bool test_run_start(void)
 {
     if (options.script[0] && !read_script(options.script))
         return false;
-    if (options.shots[0] && !CreateDirectoryA(options.shots, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
+    if (options.shots[0] && !SDL_CreateDirectory(options.shots)) {
         log_line("cannot create %s", options.shots);
         return false;
     }
-    HANDLE thread = CreateThread(NULL, 0, run, NULL, 0, NULL);
-    if (!thread)
-        return false;
-    CloseHandle(thread);
-    return true;
+    SDL_Thread *thread = SDL_CreateThread(run, "test run", NULL);
+    SDL_DetachThread(thread);
+    return thread != NULL;
 }

@@ -5,5 +5,6 @@
 #include <windows.h>
 
 SDL_Window *window_of(HWND handle);
+void window_test_mouse(UINT message, WPARAM wide);
 
 #endif

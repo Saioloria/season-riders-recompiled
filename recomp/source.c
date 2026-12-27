@@ -10,8 +10,6 @@
 #define INIT "init.txt"
 #define TEXTS "Word.pxw"
 #define HELP "Help.mht"
-#define DIRECT3D "d3dx9_28.dll"
-#define DIRECT3D_CABINET "dec20052.cab"
 #define SECTOR 2048
 #define FOLDERS 512
 #define PART (1u << 20)
@@ -102,7 +100,7 @@ static bool read_folder(SDL_IOStream *image, uint32_t sector, uint32_t size, boo
 }
 
 typedef struct {
-    iso_file_t parts[32], direct3d, direct3d_folder;
+    iso_file_t parts[32];
     int count;
     bool header;
 } iso_t;
@@ -116,50 +114,10 @@ static bool is_part(const char *name)
 static bool take_root(const iso_file_t *file, void *data)
 {
     iso_t *iso = data;
-    if (file->folder && !SDL_strcasecmp(file->name, "directx"))
-        iso->direct3d_folder = *file;
-    else if (!file->folder && is_part(file->name) && iso->count < (int)SDL_arraysize(iso->parts))
+    if (!file->folder && is_part(file->name) && iso->count < (int)SDL_arraysize(iso->parts))
         iso->parts[iso->count++] = *file;
     iso->header |= !SDL_strcasecmp(file->name, "data1.hdr");
     return true;
-}
-
-static bool take_direct3d(const iso_file_t *file, void *data)
-{
-    if (!SDL_strcasecmp(file->name, DIRECT3D_CABINET))
-        ((iso_t *)data)->direct3d = *file;
-    return true;
-}
-
-static void expand_direct3d(work_t *work, const char *cabinet)
-{
-#ifdef _WIN32
-    char *choice = files_path("-F:%s", DIRECT3D), *folder = files_path("%s/direct3d", work->temporary), *made = files_path("%s/" DIRECT3D, folder);
-    char *program = files_path("%s/System32/expand.exe", SDL_getenv("SystemRoot") ? SDL_getenv("SystemRoot") : "C:/Windows");
-    const char *arguments[] = {program, cabinet, choice, folder, NULL};
-    SDL_CreateDirectory(folder);
-    SDL_PropertiesID wanted = SDL_CreateProperties();
-    SDL_SetPointerProperty(wanted, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
-    SDL_SetNumberProperty(wanted, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_NULL);
-    SDL_SetBooleanProperty(wanted, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
-    SDL_Process *process = SDL_CreateProcessWithProperties(wanted);
-    SDL_DestroyProperties(wanted);
-    if (process)
-        SDL_WaitProcess(process, true, NULL);
-    SDL_DestroyProcess(process);
-    if (files_exist(made)) {
-        char *place = files_path("%s/" DIRECT3D, work->target);
-        SDL_RenamePath(made, place);
-        SDL_free(place);
-    }
-    SDL_free(choice);
-    SDL_free(folder);
-    SDL_free(made);
-    SDL_free(program);
-#else
-    (void)work;
-    (void)cabinet;
-#endif
 }
 
 static bool extract(work_t *work, cabinet_t *cabinet, int file, const char *format, ...)
@@ -275,12 +233,6 @@ static bool unpack_image(work_t *work, const char *path)
     }
     work->done += part;
     ok = ok && unpack_installer(work, work->installer);
-    if (ok && iso.direct3d_folder.size && read_folder(image, iso.direct3d_folder.sector, iso.direct3d_folder.size, take_direct3d, &iso) && iso.direct3d.size) {
-        char *cabinet = files_path("%s/direct3d.cab", work->temporary);
-        if (copy_range(work, image, (uint64_t)iso.direct3d.sector * SECTOR, iso.direct3d.size, cabinet, 0.99f, 0.0f))
-            expand_direct3d(work, cabinet);
-        SDL_free(cabinet);
-    }
     SDL_CloseIO(image);
     return ok;
 }
@@ -326,12 +278,9 @@ static bool unpack_folder(work_t *work, const char *folder)
     if (image) {
         ok = unpack_image(work, image);
     } else if (header) {
-        char *place = SDL_strdup(header), *cabinet = files_find(folder, DIRECT3D_CABINET);
+        char *place = SDL_strdup(header);
         place[SDL_max(files_name(header) - header - 1, 0)] = 0;
         ok = unpack_installer(work, place);
-        if (ok && cabinet)
-            expand_direct3d(work, cabinet);
-        SDL_free(cabinet);
         SDL_free(place);
     } else if (archive) {
         ok = copy_game(work, archive);

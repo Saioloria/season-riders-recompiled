@@ -13,7 +13,7 @@ SDL_Surface *prompts_picture(const char *name);
 void prompts_forget(void);
 void prompts_report(void);
 
-#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
+#if defined(_WIN32) || defined(SR_PORTABLE)
 #include <d3d9.h>
 
 void prompts_draw(IDirect3DDevice9 *device);

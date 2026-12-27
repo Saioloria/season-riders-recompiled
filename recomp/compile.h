@@ -6,6 +6,12 @@
 
 #include "known.h"
 
+#ifdef _WIN32
+#define COMPILE_OUTPUT "code.dll"
+#else
+#define COMPILE_OUTPUT "code.so"
+#endif
+
 typedef struct {
     const char *folder, *compiler, *host, *toolkit, *runtime;
     int jobs;
@@ -13,7 +19,6 @@ typedef struct {
     void *data;
 } compile_t;
 
-uint32_t compile_stamp(const char *host);
 bool compile_is_current(const char *folder, const char *host);
 bool compile_library(const compile_t *job, problem_t *problem);
 

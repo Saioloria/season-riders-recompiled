@@ -38,7 +38,7 @@ typedef struct {
 static key_t keys[LETTER_KEYS];
 static int count;
 static uint32_t owner, labels[2];
-static bool open, large;
+static bool is_open, large;
 
 static char letter_at(SDL_Scancode place)
 {
@@ -110,7 +110,7 @@ static void show(bool shown)
 
 bool letters_open(void)
 {
-    return open;
+    return is_open;
 }
 
 void letters_start(uint32_t window, uint32_t pattern, float width)
@@ -119,7 +119,7 @@ void letters_start(uint32_t window, uint32_t pattern, float width)
         build(window, pattern);
     if (!count)
         return;
-    open = large = true;
+    is_open = large = true;
     place_keys(width);
     show_letters();
     show(true);
@@ -128,9 +128,9 @@ void letters_start(uint32_t window, uint32_t pattern, float width)
 
 void letters_stop(void)
 {
-    if (open)
+    if (is_open)
         show(false);
-    open = false;
+    is_open = false;
 }
 
 int letters_keys(uint32_t *objects)
@@ -139,7 +139,7 @@ int letters_keys(uint32_t *objects)
         objects[i] = keys[i].object;
     for (int i = 0; i < 2; i++)
         objects[count + i] = labels[i];
-    return open ? count + 2 : 0;
+    return is_open ? count + 2 : 0;
 }
 
 bool letters_has(uint32_t object)
@@ -159,15 +159,15 @@ uint32_t letters_first(void)
 
 bool letters_press(uint32_t key)
 {
-    if (open && key == labels[0]) {
+    if (is_open && key == labels[0]) {
         letters_erase();
         return true;
     }
-    if (open && key == labels[1]) {
+    if (is_open && key == labels[1]) {
         letters_change_case();
         return true;
     }
-    for (int i = 0; open && i < count; i++) {
+    for (int i = 0; is_open && i < count; i++) {
         if (keys[i].object != key)
             continue;
         PostMessageA(pointer_window(), WM_CHAR, (WPARAM)(large ? SDL_toupper(keys[i].letter) : keys[i].letter), 1);

@@ -72,11 +72,16 @@ void log_fatal(const char *format, ...)
     va_start(arguments, format);
     write_line(format, arguments);
     va_end(arguments);
+    log_leave(3);
+}
+
+void log_leave(int code)
+{
 #ifdef _WIN32
-    TerminateProcess(GetCurrentProcess(), 3);
+    TerminateProcess(GetCurrentProcess(), (UINT)code);
     for (;;)
         Sleep(INFINITE);
 #else
-    _exit(3);
+    _exit(code);
 #endif
 }

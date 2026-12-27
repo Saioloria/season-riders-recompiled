@@ -20,16 +20,19 @@ import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 DOWNLOADS = ROOT / "build" / "deps" / "player"
+COMPILER = ROOT / "build" / "deps" / "compiler"
 SMALL = ROOT / "build" / "small-clang" / "output"
 LLVM = "llvm-mingw-20261215-ucrt-x86_64"
-TARGET = "--target=i686-w64-mingw32"
-DEFINITIONS = ("RECOMP_FIXED_HOST", "RECOMP_X87_PC", "RECOMP_FLAT_MEMORY", "RECOMP_LOCAL_REGS", "RECOMP_X87_RING", "RECOMP_X87_LOCAL")
+TARGET = "--target=x86_64-w64-mingw32"
+DEFINITIONS = ("RECOMP_FIXED_HOST", "RECOMP_X87_PC", "RECOMP_MEM_BASE=0x100000000000ull", "SR_HOST_STAMP=0", "RECOMP_LOCAL_REGS", "RECOMP_X87_RING", "RECOMP_X87_LOCAL")
 CLANG = (f"https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/{LLVM}.zip",
          "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797")
 CLANG_PARTS = {"bin/clang-23.exe": "bin/clang.exe", "bin/ld.lld.exe": "bin/ld.lld.exe", "bin/libLLVM-23.dll": "bin/libLLVM-23.dll", "bin/libclang-cpp.dll": "bin/libclang-cpp.dll", "bin/libc++.dll": "bin/libc++.dll",
                "bin/libunwind.dll": "bin/libunwind.dll", "LICENSE.TXT": "LICENSE.TXT",
-               "lib/clang/23/lib/windows/libclang_rt.builtins-i386.a": "lib/libclang_rt.builtins-i386.a",
-               "i686-w64-mingw32/share/mingw32/COPYING.MinGW-w64-runtime.txt": "COPYING.MinGW-w64-runtime.txt"}
+               "lib/clang/23/lib/windows/libclang_rt.builtins-x86_64.a": "lib/libclang_rt.builtins-x86_64.a",
+               "x86_64-w64-mingw32/share/mingw32/COPYING.MinGW-w64-runtime.txt": "COPYING.MinGW-w64-runtime.txt"}
+
+OTHER_PROCESSORS = re.compile(r"/(?:armv7|aarch64|arm64ec|i686|python)[^/]*|/lib/clang/\d+/lib/windows/.*(?:arm|aarch64|i386)")
 
 
 def fetch():
@@ -55,11 +58,21 @@ def copy(source, target):
 
 def whole_clang():
     folder = DOWNLOADS / LLVM
-    if not (folder / "LICENSE.TXT").exists():
+    if not all((folder / part).exists() for part in CLANG_PARTS):
         with zipfile.ZipFile(fetch()) as archive:
             names = [name for name in archive.namelist() if name.removeprefix(f"{LLVM}/") in CLANG_PARTS
                      or re.match(rf"{LLVM}/(?:include|lib/clang/23/include)/.*\.h$", name)]
             archive.extractall(DOWNLOADS, sorted(names, key=lambda name: name.endswith("LICENSE.TXT")))
+    return folder
+
+
+def build_compiler():
+    """The whole compiler for our own programs, without the parts for other processors."""
+    folder = COMPILER / LLVM
+    if not (folder / "ready").exists():
+        with zipfile.ZipFile(fetch()) as archive:
+            archive.extractall(COMPILER, [name for name in archive.namelist() if not OTHER_PROCESSORS.search(name)])
+        (folder / "ready").touch()
     return folder
 
 

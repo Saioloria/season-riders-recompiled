@@ -380,7 +380,7 @@ static void draw_level(void)
     level_bottom = 0.0f;
     if (own || !riders_level)
         return;
-    engine_message(riders_level, MESSAGE_VALUE, (uint32_t)(uintptr_t)&level, 0);
+    engine_ask(riders_level, MESSAGE_VALUE, &level, sizeof level, 0);
     if (level <= 0)
         return;
     snprintf(text, sizeof text, "%s %d", word_of_game("LEVEL", "Level"), level);

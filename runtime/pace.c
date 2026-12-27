@@ -1,9 +1,12 @@
 #include "pace.h"
 
+#include <SDL3/SDL.h>
 #include <d3d9.h>
 #include <stdlib.h>
 #include <windows.h>
+#ifdef _WIN32
 #include <timeapi.h>
+#endif
 
 #include "options.h"
 #include "settings.h"
@@ -23,6 +26,7 @@ UINT pace_interval(void)
     return !options.speed && (follows_monitor() || settings.vsync) ? D3DPRESENT_INTERVAL_DEFAULT : D3DPRESENT_INTERVAL_IMMEDIATE;
 }
 
+#ifdef _WIN32
 static void sleep_for(LONGLONG ticks, LONGLONG frequency)
 {
     static HANDLE timer;
@@ -36,6 +40,12 @@ static void sleep_for(LONGLONG ticks, LONGLONG frequency)
     if (timer && SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE))
         WaitForSingleObject(timer, INFINITE);
 }
+#else
+static void sleep_for(LONGLONG ticks, LONGLONG frequency)
+{
+    SDL_DelayNS((Uint64)(ticks * 1000000000 / frequency));
+}
+#endif
 
 void pace_wait(void)
 {
@@ -51,7 +61,7 @@ void pace_wait(void)
     if (next - now.QuadPart > early)
         sleep_for(next - now.QuadPart - early, frequency.QuadPart);
     while (now.QuadPart < next) {
-        YieldProcessor();
+        SDL_CPUPauseInstruction();
         QueryPerformanceCounter(&now);
     }
     next = max(next + frame, now.QuadPart);

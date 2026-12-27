@@ -1,5 +1,6 @@
 #include "quality.h"
 
+#include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <windows.h>
 
@@ -17,6 +18,7 @@
 #define FAIR_CORES 4
 #define STRONG_CORES 6
 #define FAIR_MEMORY 6000
+#define MUCH_MEMORY 12000
 #define MOST_SAMPLES 100000000.0
 #define MOST_ROWS 4320
 #define LEAST_ROWS 480
@@ -38,14 +40,10 @@ static level_t found_level(void)
     static int found = -1;
     if (found >= 0)
         return (level_t)found;
-    SYSTEM_INFO system;
-    MEMORYSTATUSEX memory = {.dwLength = sizeof memory};
-    GetSystemInfo(&system);
-    GlobalMemoryStatusEx(&memory);
-    unsigned card = graphics_memory(), cores = system.dwNumberOfProcessors, megabytes = (unsigned)(memory.ullTotalPhys >> 20);
+    unsigned card = graphics_memory(), cores = (unsigned)SDL_GetNumLogicalCPUCores(), megabytes = (unsigned)SDL_GetSystemRAM();
     if (card >= STRONGEST_CARD && cores >= STRONG_CORES)
         found = LEVEL_HIGHEST;
-    else if (card >= STRONG_CARD && cores >= FAIR_CORES)
+    else if ((card >= STRONG_CARD && cores >= FAIR_CORES) || (!card && cores >= STRONG_CORES && megabytes >= MUCH_MEMORY))
         found = LEVEL_HIGH;
     else if (card >= FAIR_CARD || (cores >= FAIR_CORES && megabytes >= FAIR_MEMORY))
         found = LEVEL_MEDIUM;

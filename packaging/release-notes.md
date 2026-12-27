@@ -6,8 +6,9 @@ endorsed by Star Stable Entertainment AB.
 
 | System | Take |
 |---|---|
-| Windows 10 and 11 | `-windows-setup.exe`, or the ZIP, which runs from any folder |
-| Linux and macOS | a first look for testers: the launcher opens and reads a disc, the game cannot be played there yet. See the [roadmap](docs/roadmap.md) |
+| Windows 10 and 11, 64 bit | `-windows-x86_64-setup.exe`, or the ZIP, which runs from any folder. The graphics card needs Vulkan or DirectX 12 |
+| Linux | `-linux-x86_64.AppImage`, for testers: nobody has played with it yet. It needs `gcc` or `clang` installed |
+| macOS | `-macos-arm64.dmg` for Apple silicon, `-macos-x86_64.dmg` for Intel, for testers like Linux. It needs the command line tools of Xcode |
 
 The programs are not signed. If Windows warns you, choose "More info" and then "Run anyway".
 

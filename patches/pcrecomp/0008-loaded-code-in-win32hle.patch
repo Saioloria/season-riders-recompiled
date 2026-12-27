@@ -1,0 +1,72 @@
+Let a host of win32hle bring its own translated code and call back safely
+
+The game's code is a library that the program loads, so recomp_lookup asks a
+function of the host after its own table, and recomp_lookup_manual may be the
+host's. mach_release and mach_reacquire give up every level of the machine, as
+they do in native32: inside hle_block_begin a nested mach_enter does not take the
+lock, so a frame shown by the host could not run code of the game.
+
+diff --git a/runtime/win32hle/host_lite.c b/runtime/win32hle/host_lite.c
+--- a/runtime/win32hle/host_lite.c
++++ b/runtime/win32hle/host_lite.c
+@@ -276,6 +276,30 @@
+     hle_block_end();
+ }
+ 
++/* Give the machine up however deep this thread holds it, around a host call
++ * that may run guest code again or wait for another guest thread; the same
++ * count puts it back. A mach_enter between the two takes the lock, which it
++ * would not inside hle_block_begin. */
++int mach_release(void) {
++    int depth = g_ms.depth;
++    if (depth) {
++        regs_save(&g_ms.r);
++        g_ms.depth = 0;
++        pthread_mutex_unlock(&g_mach);
++    }
++    return depth;
++}
++void mach_reacquire(int depth) {
++    if (!depth) return;
++    mach_take();
++    regs_load(&g_ms.r);
++    g_ms.depth = depth;
++}
++
++/* Lifted functions that are not in recomp_dispatch_table, because the host
++ * loaded them from a library. */
++recomp_func_t (*hle_find_loaded)(uint32_t va);
++
+ /* ------------------------------------------------------------- dispatch
+  * recomp_lookup searches the generated dispatch table (declared extern in
+  * recomp_types.h; defined by the lifted program, or the selftest). */
+@@ -286,9 +310,9 @@
+         if (m == va) return recomp_dispatch_table[mid].func;
+         if (m < va) lo = mid + 1; else hi = mid;
+     }
+-    return NULL;
+-}
+-recomp_func_t recomp_lookup_manual(uint32_t va) { (void)va; return NULL; }
++    return hle_find_loaded ? hle_find_loaded(va) : NULL;
++}
++__attribute__((weak)) recomp_func_t recomp_lookup_manual(uint32_t va) { (void)va; return NULL; }
+ 
+ /* --------------------------------------------------------- shim registry
+  * Each shim gets a synthetic VA in a reserved range that no real image uses. */
+diff --git a/runtime/win32hle/win32hle.h b/runtime/win32hle/win32hle.h
+--- a/runtime/win32hle/win32hle.h
++++ b/runtime/win32hle/win32hle.h
+@@ -166,6 +166,13 @@
+  * (begin), and take it back (end). Between them, touch no guest state. */
+ void  hle_block_begin(void);
+ void  hle_block_end(void);
++/* Give up every level of the machine around a host call that may enter it
++ * again; put the same count back after. */
++int   mach_release(void);
++void  mach_reacquire(int depth);
++/* Translated functions the host loaded from a library, asked after the
++ * dispatch table. */
++extern recomp_func_t (*hle_find_loaded)(uint32_t va);
+ /* Inside a shim: hand the machine to a waiting thread, if any. */
+ void  hle_yield(void);
+ 

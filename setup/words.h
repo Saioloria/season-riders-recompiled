@@ -8,6 +8,6 @@ typedef enum {
     TELL_KEEP, TELL_REMOVED, TELL_REMOVED_WHAT, TELL_DRAG, TELL_DRAG_KEY, TELL_APPLICATIONS, TELL_UPDATE, TELL_COMING, TELL_INSTALL_NOW, TELL_UPDATE_NOW, TELL_REMOVING, WORDS
 } word_t;
 
-const char *tell(word_t word);
+const char *said(word_t word);
 
 #endif

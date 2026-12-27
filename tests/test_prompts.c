@@ -1,4 +1,5 @@
 #define COBJMACROS
+#include <SDL3/SDL.h>
 #include <d3d9.h>
 #include <stdio.h>
 #include <string.h>
@@ -103,6 +104,8 @@ int main(int argc, char **argv)
     options.seconds = !strcmp(argv[2], "test-run");
     options.original = !strcmp(argv[2], "original");
     remove(path);
+    snprintf(options.user, sizeof options.user, "%s-user", path);
+    SDL_CreateDirectory(options.user);
     HWND window = CreateWindowA("STATIC", "prompts", WS_POPUP, 0, 0, WIDTH, HEIGHT, NULL, NULL, NULL, NULL);
     IDirect3D9 *direct3d = direct3d_create(D3D_SDK_VERSION);
     IDirect3DDevice9 *device = NULL;

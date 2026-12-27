@@ -17,7 +17,7 @@ static void expect(const char *what, bool ok)
     failures += !ok;
 }
 
-static void write(const char *name, const void *data, size_t size)
+static void put_file(const char *name, const void *data, size_t size)
 {
     char *path = files_path("%s/%s", folder, name);
     files_make_parent(path);
@@ -84,14 +84,14 @@ static const char *fail_reading(const char *name)
 static void test_sources(void)
 {
     static const uint8_t empty_zip[22] = {'P', 'K', 5, 6};
-    write("empty/readme.txt", "x", 1);
-    write("broken.zip", "nothing useful", 14);
-    write("broken.iso", "nothing useful", 14);
-    write("empty.zip", empty_zip, sizeof empty_zip);
-    write("text.txt", "x", 1);
-    write("strange/data.csa", "x", 1);
-    write("strange/PXStudioEngine.exe", "something else", 14);
-    write("half/data1.hdr", "ISc(", 4);
+    put_file("empty/readme.txt", "x", 1);
+    put_file("broken.zip", "nothing useful", 14);
+    put_file("broken.iso", "nothing useful", 14);
+    put_file("empty.zip", empty_zip, sizeof empty_zip);
+    put_file("text.txt", "x", 1);
+    put_file("strange/data.csa", "x", 1);
+    put_file("strange/PXStudioEngine.exe", "something else", 14);
+    put_file("half/data1.hdr", "ISc(", 4);
     expect("nothing there", !strcmp(fail_reading("missing.iso"), "nothing"));
     expect("a folder without a game", !strcmp(fail_reading("empty"), "nothing"));
     expect("a ZIP without a game", !strcmp(fail_reading("empty.zip"), "nothing"));
@@ -104,17 +104,19 @@ static void test_sources(void)
 
 static void test_code(void)
 {
-    uint8_t program[128] = {'M', 'Z', [60] = 64, [64] = 'P', 'E', [72] = 7};
-    char *host = files_path("%s/game.exe", folder), *code = files_path("%s/code.dll", folder);
+    uint8_t program[128] = {'M', 'Z', [100] = 7};
+    char *host = files_path("%s/game.exe", folder), *code = files_path("%s/" COMPILE_OUTPUT, folder), key[16];
     SDL_RemovePath(code);
-    write("game.exe", program, sizeof program);
-    write("code.key", "00000007", 8);
-    expect("the stamp of a program", compile_stamp(host) == 7);
+    put_file("game.exe", program, sizeof program);
+    uint32_t stamp = files_stamp(host);
+    SDL_snprintf(key, sizeof key, "%08x", (unsigned)stamp);
+    put_file("code.key", key, 8);
     expect("without code it is not current", !compile_is_current(folder, host));
-    write("code.dll", "x", 1);
+    put_file(COMPILE_OUTPUT, "x", 1);
     expect("code for this program", compile_is_current(folder, host));
-    program[72] = 8;
-    write("game.exe", program, sizeof program);
+    program[100] = 8;
+    put_file("game.exe", program, sizeof program);
+    expect("another program has another stamp", files_stamp(host) != stamp);
     expect("code for another program", !compile_is_current(folder, host));
     SDL_free(host);
     SDL_free(code);

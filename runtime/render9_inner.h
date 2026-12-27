@@ -13,6 +13,7 @@
 #define STAGE_STATES 33
 #define SAMPLER_STATES 14
 #define SLOTS 140
+#define SHADER_OF_OURS 0x53520000u
 
 typedef struct note {
     struct note *next;

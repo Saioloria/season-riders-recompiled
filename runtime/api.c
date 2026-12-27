@@ -7,6 +7,7 @@
 #include "log.h"
 #include "options.h"
 #include "render9.h"
+#include "reshade.h"
 #include "settings.h"
 
 #define FOLDER "graphics"
@@ -20,8 +21,14 @@ static const struct {
     SDL_GPUShaderFormat shaders;
 } ways[SETTING_GRAPHICS] = {
     [GRAPHICS_DIRECTX9] = {"DirectX 9", NULL, 0},
+#ifdef _WIN32
     [GRAPHICS_DIRECTX12] = {"DirectX 12", "direct3d12", SDL_GPU_SHADERFORMAT_DXBC},
+#endif
+#ifdef __APPLE__
+    [GRAPHICS_VULKAN] = {"Metal", "metal", SDL_GPU_SHADERFORMAT_MSL},
+#else
     [GRAPHICS_VULKAN] = {"Vulkan", "vulkan", SDL_GPU_SHADERFORMAT_SPIRV},
+#endif
 };
 static int used = GRAPHICS_DIRECTX9;
 static bool unproven;
@@ -37,9 +44,9 @@ static bool path_of(char *path, int graphics, const char *note)
     if (!controls_folder(folder, sizeof folder))
         return false;
     if (note)
-        SDL_snprintf(path, PATH, "%s\\" FOLDER "\\%s-%s.txt", folder, ways[graphics].driver, note);
+        SDL_snprintf(path, PATH, "%s/" FOLDER "/%s-%s.txt", folder, ways[graphics].driver, note);
     else
-        SDL_snprintf(path, PATH, "%s\\" FOLDER, folder);
+        SDL_snprintf(path, PATH, "%s/" FOLDER, folder);
     return true;
 }
 
@@ -126,19 +133,24 @@ void api_no_device(void)
 
 bool api_is_plain(void)
 {
+#ifdef SR_PORTABLE
+    return false;
+#endif
     return options.original || options.verify || settings.graphics == GRAPHICS_DIRECTX9 || (settings.graphics == GRAPHICS_AUTOMATIC && settings.reshade);
 }
 
 bool api_works(int graphics)
 {
-    return !ways[graphics].driver || SDL_GPUSupportsShaderFormats(ways[graphics].shaders, ways[graphics].driver);
+    return ways[graphics].driver && SDL_GPUSupportsShaderFormats(ways[graphics].shaders, ways[graphics].driver);
 }
 
-static IDirect3D9Ex *start(int graphics)
+static IDirect3D9Ex *start(int graphics, bool anyway)
 {
+    if (!ways[graphics].driver)
+        return NULL;
     if (has_note(graphics, BEGINNING))
         remember_failure(graphics);
-    if (has_note(graphics, FAILURE))
+    if (has_note(graphics, FAILURE) && !anyway)
         return NULL;
     write_note(graphics, BEGINNING);
     IDirect3D9Ex *created = render9_create(ways[graphics].driver);
@@ -151,16 +163,34 @@ static IDirect3D9Ex *start(int graphics)
     return created;
 }
 
+static bool wants_reshade(void)
+{
+#ifdef SR_PORTABLE
+    return reshade_load();
+#else
+    return false;
+#endif
+}
+
 IDirect3D9Ex *api_create(UINT version)
 {
     IDirect3D9Ex *created = NULL;
     if (!api_is_plain()) {
-        int first = settings.graphics == GRAPHICS_DIRECTX12 ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN;
-        created = start(first);
+        int first = settings.graphics == GRAPHICS_DIRECTX12 || wants_reshade() ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN, second = first == GRAPHICS_VULKAN ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN;
+        created = start(first, false);
         if (!created)
-            created = start(first == GRAPHICS_VULKAN ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN);
+            created = start(second, false);
+#ifdef SR_PORTABLE
+        for (int i = 0; !created && i < 2; i++)
+            created = start(i ? second : first, true);
+#endif
     }
+#ifdef SR_PORTABLE
+    (void)version;
+    HRESULT result = created ? D3D_OK : D3DERR_NOTAVAILABLE;
+#else
     HRESULT result = created ? D3D_OK : Direct3DCreate9Ex(version, &created);
+#endif
     log_line("graphics: %s, %08lX", api_name(), result);
     return SUCCEEDED(result) ? created : NULL;
 }

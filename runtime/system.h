@@ -4,7 +4,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #define FOLDER_MARK "\\"
-#elif defined(SR_GAME_ELSEWHERE)
+#elif defined(SR_PORTABLE)
 #include <windows.h>
 #define FOLDER_MARK "/"
 #else

@@ -3,10 +3,13 @@
 
 #include <stdbool.h>
 
-#if defined(_WIN32) || defined(SR_GAME_ELSEWHERE)
+#if defined(_WIN32) || defined(SR_PORTABLE)
 #include <windows.h>
 
 HRESULT WINAPI input_create(HINSTANCE instance, DWORD version, const GUID *interface_id, void **input, void *outer);
+bool input_open(HWND window);
+bool input_is_open(void);
+void input_read(DWORD size, void *keys);
 #endif
 
 void input_test_key(int code, bool down);

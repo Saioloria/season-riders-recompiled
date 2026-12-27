@@ -16,7 +16,7 @@ folder `Presets`.
 
 | | From |
 |---|---|
-| ReShade 6.9.1, the 32-bit version without add-on support | reshade.me |
+| ReShade 6.9.1, the 64-bit version without add-on support | reshade.me |
 | its standard effects | [crosire/reshade-shaders](https://github.com/crosire/reshade-shaders) |
 | SweetFX | [CeeJayDK/SweetFX](https://github.com/CeeJayDK/SweetFX) |
 
@@ -26,8 +26,8 @@ removes it completely. ReShade's own log is `ReShade.log` there.
 
 ## How it works
 
-`runtime/reshade.c` loads `ReShade32.dll` before the game creates Direct3D and tells it its folder. From then on ReShade
-finds Direct3D by itself. The effects lie over everything, also over menus and button pictures. With `--original` ReShade stays
+`runtime/reshade.c` loads `ReShade64.dll` before our renderer starts and tells it its folder. The game then takes DirectX 12, which ReShade
+finds by itself. The effects lie over everything, also over menus and button pictures. With `--original` ReShade stays
 off.
 
 Effects that need depth, such as shadows in corners, have not been tried.
