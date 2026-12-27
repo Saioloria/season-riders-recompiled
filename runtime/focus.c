@@ -75,9 +75,19 @@ static struct {
     int frame;
 } press;
 
+static bool shows_something(uint32_t window)
+{
+    for (uint32_t i = 0; i < view_child_count(window); i++) {
+        uint32_t child = view_child(window, i);
+        if (child && view_is_view(child) && view_active(child) && view_visible(child))
+            return true;
+    }
+    return false;
+}
+
 static bool is_full(uint32_t window)
 {
-    return view_rect(window).width >= FULL_WIDTH && strcmp(view_name(window), "GameUI") != 0;
+    return view_rect(window).width >= FULL_WIDTH && strcmp(view_name(window), "GameUI") != 0 && shows_something(window);
 }
 
 static void find_windows(uint32_t object, int depth)

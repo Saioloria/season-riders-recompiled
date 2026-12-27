@@ -72,6 +72,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The launcher can unload a game and put it back, to try the loading of a disc
 - "Save" in the menu of a running game, and an autosave every five minutes in a place of its own
 - The saved game before the last one is kept as a copy
+- The title of the quest window says which quests it shows, the current or the completed ones
+- Map, bag, clothes, horse and quests open with a controller in Spring and Summer too, and the shops of all four games are known
+- "Save" stands in its own line of the pause menu in Winter and Spring
 - People call the rider by the right name again after an autosave was loaded, without "(auto)"
 - Continuing from the launcher waits for the end of the logos. In Winter the main menu otherwise lay over the game
 - A stick that is still held from walking no longer moves the choice in the bottom row

@@ -15,7 +15,7 @@
 #define MESSAGE_START BASIC_MESSAGE(0x13F)
 #define MESSAGE_STOP BASIC_MESSAGE(0x140)
 #define MAP 5
-#define PAGES 10
+#define PAGES 19
 #define GAP 12.0f
 #define SCREEN_HEIGHT 768.0f
 #define LOWEST 0.42f
@@ -37,6 +37,15 @@ static const char *const names[PAGES][PAGE_WINDOWS] = {
     {"global/FirgroveShopWindow", "global/InventoryWindow"},
     {"global/HillcrestShopWindow", "global/InventoryWindow"},
     {"global/ValedaleShopWindow", "global/InventoryWindow"},
+    {"global/MeanderShopWindow", "global/InventoryWindow"},
+    {"global/CapePointShopWindow", "global/InventoryWindow"},
+    {"global/PineHillShopWindow", "global/InventoryWindow"},
+    {"global/BayridgeShopWindow", "global/InventoryWindow"},
+    {"global/BeauvistaShopWindow", "global/InventoryWindow"},
+    {"global/RockvilleShopWindow", "global/InventoryWindow"},
+    {"global/CodPointShopWindow", "global/InventoryWindow"},
+    {"global/CoyoteRanchShopWindow", "global/InventoryWindow"},
+    {"global/SnakeBiteShopWindow", "global/InventoryWindow"},
 };
 
 static int page = NONE, last_page;

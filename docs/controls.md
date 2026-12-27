@@ -88,8 +88,8 @@ sentences still speak of the cursor.
 
 ## Quests
 
-Below the short text of a quest the quest window shows the whole dialogue again. The button in its title bar, or the left
-button of a controller (X, Square or Y), changes between the current quests and the completed ones, which have their first
+Below the short text of a quest the quest window shows the whole dialogue again. The title bar says which
+quests are shown. A click on it, or the left button of a controller (X, Square or Y), changes between the current quests and the completed ones, which have their first
 and last dialogue.
 
 ## First start

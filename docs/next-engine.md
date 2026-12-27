@@ -1,8 +1,8 @@
 # From Autumn to the next game
 
-**State:** Winter, Spring and Summer start in every form. In each of them a new game begins, the rider walks, saves, sits on the horse and
-rides. In Winter somebody was also talked to with a controller. Quests, competitions, shops and most pages for controllers have not been
-tried there yet.
+**State:** Winter, Spring and Summer start in every form and on a real screen. In each of them a script has set every quest of the story to
+done one after the other, up to the closing scene, without a crash or a missing function. New game, walking, riding, saving, loading and
+the pages for controllers work. Nobody has done the tasks of the quests, ridden the competitions or used the shops there yet.
 
 How engine build `2007-12` became playable, as a path for `2008-06` (Winter) and `2008-11` (Spring and Summer). What is
 known about the program itself is in [program](game-notes/program.md), the tools are in [development](development.md).

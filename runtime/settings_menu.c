@@ -36,6 +36,7 @@
 #define ROW_HEIGHT 46.0f
 #define CAPTURE_TIME 8000
 #define READY 400
+#define SETTLING 5
 #define QUESTION_LINE 2
 #define QUESTION_WIDER 32.0f
 
@@ -312,11 +313,16 @@ static void place_parts(uint32_t menu)
 {
     static const char *const below[] = {SAVE_ENTRY, ENTRY, "Credits", "ResumeGame", "Quit"};
     static float usual[SDL_arraysize(below)];
+    static int settling;
     uint32_t above = child_of(menu, "LoadGame"), first = child_of(menu, "NewGame"), save = child_of(menu, SAVE_ENTRY);
     float shift = view_menu_shift(), wider = page == PAGE_QUESTION ? QUESTION_WIDER : 0.0f;
     bool waits = game_waits(menu);
-    if (save && page == PAGE_CLOSED && view_active(save) != (waits && saving_possible()))
+    if (save && page == PAGE_CLOSED && view_active(save) != (waits && saving_possible())) {
         engine_set_active(save, waits && saving_possible());
+        settling = SETTLING;
+    }
+    just_opened |= settling > 0;
+    settling -= settling > 0;
     if (above && first) {
         rect_t load = view_local_rect(above), start = view_local_rect(first);
         for (size_t i = 0; i < SDL_arraysize(below); i++) {

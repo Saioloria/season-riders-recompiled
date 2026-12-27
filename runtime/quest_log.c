@@ -59,7 +59,7 @@ bool quest_log_shows_done(void)
 
 static void set_label(uint32_t button)
 {
-    engine_set_text(button, word(shows_done ? WORD_QUESTS_NOW : WORD_QUESTS_DONE));
+    engine_set_text(button, word(shows_done ? WORD_QUESTS_DONE : WORD_QUESTS_NOW));
 }
 
 void quest_log_update(void)
