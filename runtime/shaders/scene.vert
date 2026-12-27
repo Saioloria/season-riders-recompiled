@@ -15,6 +15,7 @@ layout(set = 1, binding = 0) uniform Vertex {
     ivec4 flags;
     ivec4 coordinates;
     ivec4 transforms;
+    mat4 world;
 };
 
 layout(location = 0) in vec4 place;
@@ -28,6 +29,7 @@ layout(location = 6) in vec2 set3;
 layout(location = 0) out vec4 out_color;
 layout(location = 1) out vec4 out_places[4];
 layout(location = 5) out vec2 out_fog_and_clip;
+layout(location = 6) out vec3 out_world;
 
 const int ON_SCREEN = 1, HAS_COLOR = 2, LIT = 4, FOG = 8, RANGE = 16, CLIPPED = 32;
 
@@ -49,6 +51,7 @@ void main()
 {
     vec4 own = (flags.x & HAS_COLOR) != 0 ? color.bgra : vec4(1.0);
     out_fog_and_clip = vec2(1.0);
+    out_world = vec3(0.0);
     if ((flags.x & ON_SCREEN) != 0) {
         float depth = place.w != 0.0 ? 1.0 / place.w : 1.0;
         vec2 at = vec2(place.x * screen.z - 1.0, 1.0 - place.y * screen.w);
@@ -60,6 +63,7 @@ void main()
         vec4 in_view = view * vec4(place.xyz, 1.0);
         vec3 turned = mat3(normals) * normal;
         gl_Position = projection * in_view;
+        out_world = (world * vec4(place.xyz, 1.0)).xyz;
         if ((flags.x & LIT) != 0) {
             vec4 surface = (flags.x & HAS_COLOR) != 0 ? own : material_diffuse;
             out_color = vec4(clamp(base.rgb + max(dot(turned, light_direction.xyz), 0.0) * light_diffuse.rgb * surface.rgb, 0.0, 1.0), surface.a);

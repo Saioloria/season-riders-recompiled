@@ -7,6 +7,7 @@
 
 #include "log.h"
 #include "scene_shaders.h"
+#include "snow.h"
 #include "window.h"
 
 #pragma code_seg(".r9$m")
@@ -31,12 +32,13 @@ typedef struct {
     float view[16], projection[16], normals[16], textures[4][16];
     float clip_plane[4], light_direction[4], light_diffuse[4], base[4], material_diffuse[4], fog[4], screen[4];
     int32_t flags[4], coordinates[4], transforms[4];
+    float world[16];
 } vertex_block_t;
 
 typedef struct {
     float factor[4], fog_color[4], bump[4];
     int32_t color_stage[2][4], alpha_stage[2][4], options[4];
-    float limits[4];
+    float limits[4], mood[4], eye[4], haze[4], sun[4], tracks[4];
 } pixel_block_t;
 
 typedef struct {
@@ -52,7 +54,7 @@ typedef struct {
 typedef struct {
     SDL_GPUGraphicsPipeline *pipeline;
     SDL_GPUBuffer *vertices, *indices;
-    SDL_GPUTextureSamplerBinding pictures[STAGES];
+    SDL_GPUTextureSamplerBinding pictures[SAMPLED];
     SDL_GPUViewport viewport;
     SDL_Rect scissor;
     uint32_t vertex_offset, index_offset, vertex_block, pixel_block, first, count;
@@ -116,6 +118,10 @@ static struct {
 } turns[TURNS];
 static int turn;
 static vertex_block_t vertex_block;
+static SDL_GPUTexture *tracks;
+static SDL_GPUSampler *track_sampler;
+static bool mood;
+static unsigned frames_shown;
 static pixel_block_t pixel_block;
 
 static void *row_add(row_t *row, size_t size)
@@ -228,7 +234,7 @@ static void need_texture(picture_t *picture)
 static void bind_pictures(SDL_GPURenderPass *pass, const draw_t *draw, const draw_t *last)
 {
     if (!last || memcmp(draw->pictures, last->pictures, sizeof draw->pictures))
-        SDL_BindGPUFragmentSamplers(pass, 0, draw->pictures, STAGES);
+        SDL_BindGPUFragmentSamplers(pass, 0, draw->pictures, SAMPLED);
 }
 
 static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass)
@@ -335,6 +341,8 @@ static void forget_frame(void)
     render9_frame++;
 }
 
+static void next_frame(void);
+
 static void flush(void)
 {
     SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(run_all());
@@ -348,6 +356,7 @@ static void flush(void)
 
 void render9_flush(void)
 {
+    next_frame();
     flush();
 }
 
@@ -470,6 +479,7 @@ static uint32_t new_vertex_block(const device_t *device)
     bool on_screen = (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW, normal = state->format & D3DFVF_NORMAL;
     D3DMATRIX in_view = times(&state->world, &state->view);
     memcpy(vertex_block.view, &in_view, sizeof in_view);
+    memcpy(vertex_block.world, &state->world, sizeof vertex_block.world);
     memcpy(vertex_block.projection, &state->projection, sizeof state->projection);
     if (state->states[D3DRS_LIGHTING] || (state->stages[0][D3DTSS_TEXCOORDINDEX] | state->stages[1][D3DTSS_TEXCOORDINDEX] | state->stages[2][D3DTSS_TEXCOORDINDEX] | state->stages[3][D3DTSS_TEXCOORDINDEX]) >> 16)
         turn_normals(&in_view, vertex_block.normals);
@@ -502,8 +512,85 @@ static bool is_known(DWORD operation)
     return (operation >= D3DTOP_DISABLE && operation <= D3DTOP_ADD) || operation == D3DTOP_BUMPENVMAP;
 }
 
-static uint32_t new_pixel_block(const state_t *state)
+static void find_eye(const D3DMATRIX *view, float *eye)
 {
+    for (int i = 0; i < 3; i++)
+        eye[i] = -(view->m[3][0] * view->m[i][0] + view->m[3][1] * view->m[i][1] + view->m[3][2] * view->m[i][2]);
+}
+
+static bool is_world(const device_t *device)
+{
+    const state_t *state = &device->state;
+    const picture_t *target = device->target->picture;
+    return mood && device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
+           state->projection.m[2][3] != 0.0f;
+}
+
+static void set_mood(const device_t *device)
+{
+    const state_t *state = &device->state;
+    DWORD from = state->states[D3DRS_SRCBLEND], to = state->states[D3DRS_DESTBLEND];
+    bool blends = state->states[D3DRS_ALPHABLENDENABLE], covers = !blends || (from == D3DBLEND_SRCALPHA && to == D3DBLEND_INVSRCALPHA), adds = blends && to == D3DBLEND_ONE;
+    if (!is_world(device) || (!covers && !adds))
+        return;
+    set_four(pixel_block.mood, 1.0f, covers ? 0.55f : 0.0f, state->shader ? 1.0f : 0.0f, covers ? 1.0f : 0.0f);
+    find_eye(&state->view, pixel_block.eye);
+    pixel_block.eye[3] = 160.0f;
+    set_four(pixel_block.haze, 0.70f, 0.77f, 0.86f, 0.0f);
+    const D3DVECTOR *d = &state->light.Direction;
+    float length = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);
+    if (length > 0.0f && d->y < 0.0f)
+        set_four(pixel_block.sun, -d->x / length, -d->y / length, -d->z / length, 0.0f);
+    else
+        set_four(pixel_block.sun, 0.45f, 0.77f, 0.45f, 0.0f);
+    snow_middle(&pixel_block.tracks[0], &pixel_block.tracks[1]);
+    pixel_block.tracks[2] = SNOW_SIZE;
+    pixel_block.tracks[3] = 0.6f;
+}
+
+static void load_tracks(void)
+{
+    static const level_t whole = {.width = SNOW_CELLS, .height = SNOW_CELLS, .pitch = SNOW_CELLS, .rows = SNOW_CELLS};
+    bool changed;
+    const uint8_t *cells = snow_picture(&changed);
+    if (!tracks)
+        tracks = SDL_CreateGPUTexture(render9_gpu, &(SDL_GPUTextureCreateInfo){.type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER, .width = SNOW_CELLS,
+                                                                               .height = SNOW_CELLS, .layer_count_or_depth = 1, .num_levels = 1});
+    if (tracks && changed)
+        load_level(tracks, &whole, 0, cells);
+}
+
+static void next_frame(void)
+{
+    if (mood)
+        load_tracks();
+    mood = mood_wanted();
+    frames_shown++;
+}
+
+static void follow_mesh(const device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT count, bool indexed, INT base, UINT lowest, UINT vertices)
+{
+    const state_t *state = &device->state;
+    static unsigned followed;
+    if (!is_world(device) || !state->vertices || (indexed && !state->indices))
+        return;
+    if (followed != frames_shown) {
+        float eye[3];
+        followed = frames_shown;
+        find_eye(&state->view, eye);
+        snow_frame(eye);
+    }
+    const snow_mesh_t mesh = {.vertices = state->vertices->data + state->offset, .indices = indexed ? (const uint16_t *)state->indices->data : NULL, .world = &state->world.m[0][0], .stride = state->stride,
+                              .first = first, .count = count, .base = base, .strip = type == D3DPT_TRIANGLESTRIP};
+    if (state->shader)
+        snow_ground(&mesh);
+    else if (indexed)
+        snow_figure(&mesh, lowest, vertices);
+}
+
+static uint32_t new_pixel_block(const device_t *device)
+{
+    const state_t *state = &device->state;
     SDL_FColor factor = color_of(state->states[D3DRS_TEXTUREFACTOR]), fog = color_of(state->states[D3DRS_FOGCOLOR]);
     memset(&pixel_block, 0, sizeof pixel_block);
     memcpy(pixel_block.factor, &factor, sizeof factor);
@@ -538,6 +625,7 @@ static uint32_t new_pixel_block(const state_t *state)
         pixel_block.limits[0] = (float)(state->states[D3DRS_ALPHAREF] & 255);
     }
     pixel_block.limits[1] = 0.08f;
+    set_mood(device);
     *ADD(pixel_blocks, pixel_block_t) = pixel_block;
     return pixel_blocks.count - 1;
 }
@@ -768,14 +856,17 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
         draw.first = copied == IN_PLACE ? first : 0;
     }
     draw.count = count;
+    if (mood && !data)
+        follow_mesh(device, type, first, count, indexed, base, lowest, vertices);
     if (device->stale & (STALE_VERTEX | STALE_PIPELINE))
         vertex_number = new_vertex_block(device);
-    if (device->stale & STALE_PIXEL)
-        pixel_number = new_pixel_block(state);
+    if (device->stale & (mood ? STALE_PIXEL | STALE_VERTEX | STALE_PIPELINE : STALE_PIXEL))
+        pixel_number = new_pixel_block(device);
     draw.vertex_block = vertex_number;
     draw.pixel_block = pixel_number;
     if (device->stale & (STALE_SAMPLERS | STALE_PICTURES))
         use_pictures(state, draw.pictures, device->stale);
+    draw.pictures[STAGES] = (SDL_GPUTextureSamplerBinding){tracks ? tracks : white, track_sampler};
     draw.pipeline = pipeline_for(device, type, width, pass->depth != NULL);
     const D3DVIEWPORT9 *v = &state->viewport;
     bool on_screen = (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW;
@@ -858,6 +949,7 @@ bool render9_show(device_t *device)
 {
     const picture_t *back = device->back->picture;
     SDL_GPUTexture *screen = NULL;
+    next_frame();
     Uint32 width, height;
     SDL_GPUCommandBuffer *commands = run_all();
     bool ok = SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height);
@@ -897,7 +989,7 @@ static SDL_GPUShader *load_shader(SDL_GPUShaderStage stage)
 {
     SDL_GPUShaderFormat format = SDL_GetGPUShaderFormats(render9_gpu);
     bool vertex = stage == SDL_GPU_SHADERSTAGE_VERTEX;
-    SDL_GPUShaderCreateInfo wanted = {.stage = stage, .num_samplers = vertex ? 0u : STAGES, .num_uniform_buffers = 1, .entrypoint = "main"};
+    SDL_GPUShaderCreateInfo wanted = {.stage = stage, .num_samplers = vertex ? 0u : SAMPLED, .num_uniform_buffers = 1, .entrypoint = "main"};
     if (format & SDL_GPU_SHADERFORMAT_SPIRV) {
         wanted.format = SDL_GPU_SHADERFORMAT_SPIRV;
         wanted.code = vertex ? scene_vert_spirv : scene_frag_spirv;
@@ -934,6 +1026,9 @@ bool render9_start(const char *driver)
     white = tiny->gpu;
     load_level(white, &tiny->levels[0], 0, (const uint8_t *)&bright);
     free(tiny);
+    track_sampler = SDL_CreateGPUSampler(render9_gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
+    if (!track_sampler)
+        return false;
     nothing = make_buffer(sizeof zeros, SDL_GPU_BUFFERUSAGE_VERTEX);
     load_buffer(nothing, 0, zeros, sizeof zeros);
     return true;

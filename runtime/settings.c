@@ -43,6 +43,7 @@ static const entry_t entries[] = {
     {"vsync", &settings.vsync, NULL, "on", "off"},
     {"discord", &settings.discord, NULL, "on", "off"},
     {"interface", &settings.modern_bar, NULL, "modern", "original"},
+    {"winter_mood", &settings.winter_mood, NULL, "on", "off"},
     {"reshade", &settings.reshade, NULL, "on", "off"},
     {"graphics", NULL, &settings.graphics, NULL, NULL, settings_graphics, SETTING_GRAPHICS},
     {"hud", NULL, &settings.hud, NULL, NULL, settings_huds, SETTING_HUDS},

@@ -84,6 +84,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"On the horse", "Auf dem Pferd", "Till häst", "Til hest", "Ratsailla", "V sedle", "Lóháton"},
     {"On foot", "Zu Fuß", "Till fots", "Til fots", "Jalan", "Pěšky", "Gyalog"},
     {"Bar", "Leiste", "Fält", "Linje", "Palkki", "Lišta", "Sáv"},
+    {"Winter mood", "Winterstimmung", "Vinterstämning", "Vinterstemning", "Talvitunnelma", "Zimní nálada", "Téli hangulat"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

@@ -270,6 +270,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
+| `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |

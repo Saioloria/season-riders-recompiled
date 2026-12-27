@@ -25,6 +25,7 @@ plugged in while the game runs.
 | Load the texture pack again | `reload_textures` | F8 | |
 | Picture as in the original and back | `old_picture` | F4 | |
 | FPS display: off, FPS, details | `show_frame_rate` | F3 | |
+| Winter mood on and off, only in Winter | `winter_mood` | F7 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -202,7 +203,7 @@ and `--original` never shows the modern one.
 |---|---|
 | Bottom left | well-being, and below it rest, cleanliness, food and water |
 | Middle, only on the horse | the speed, and with a small mark the speed that was asked for |
-| Bottom right | the four quick slots and a button that folds out help, bag, medals, quests, rider, horse and main menu |
+| Bottom right | the four quick slots and a button that folds out help, bag, medals, quests, rider, horse and main menu, in Winter also the [mood](graphics.md#winter-mood) |
 | Along the bottom | experience |
 | Top left, only in Autumn | the level. The other three games show it themselves |
 

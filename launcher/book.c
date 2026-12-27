@@ -85,6 +85,7 @@ static const binding_t bindings[] = {
     {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
     {SAY_OLD_PICTURE, "old_picture", "old_picture", NULL, NULL},
     {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
+    {SAY_MOOD, "winter_mood", "winter_mood", NULL, NULL},
 };
 
 static tab_t tab;
@@ -102,6 +103,7 @@ static const struct {
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
     {SAY_BAR, "Oberfläche interface HUD Level Anzeige display"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
+    {SAY_MOOD, "Schnee snow Filter Farben colours Nebel fog Spuren tracks"},
     {SAY_VSYNC, "FPS tearing sync"},
     {SAY_QUALITY, "Grafik graphics FPS"},
     {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
@@ -524,6 +526,9 @@ static void draw_picture_page(void)
         controls_save();
     draw_quality();
     draw_graphics();
+    if (toggle(SAY_MOOD, &settings.winter_mood, SAY_ON, SAY_OFF))
+        controls_save();
+    paragraph(phrase(SAY_MOOD_WHAT));
     draw_reshade();
 }
 

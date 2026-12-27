@@ -70,3 +70,20 @@ code. In all four games there was no difference, down to the last bit.
 
 `--speed` really shows the frames, as fast as possible, and logs FPS, the slowest hundredth and every frame that took more than 25 ms.
 `--setting` sets any line of [`controls.ini`](controls.md#the-file-controlsini).
+
+## Winter mood
+
+An extra for Winter that is off by default: tracks in the snow, a light haze and colours that fit together. The key F7, the snowflake in the [modern bar](controls.md#the-modern-bar) and "Winter mood" in the
+launcher turn it on. It needs our own renderer, so Vulkan or DirectX 12. With DirectX 9 the button is not there.
+
+| Part | How |
+|---|---|
+| Tracks | `runtime/snow.c` keeps a map of 1024 by 1024 cells of 4 cm around the camera. The renderer knows every corner of the ground and of each animated figure. What touches the ground presses the snow in, so other horses and people leave tracks too. In about two minutes a track is full again |
+| Snow | the shader for the ground looks into the tracks at an angle, darkens them and lights their edges. It does so only where the ground is white, so paths, rocks and floors stay as they are |
+| Haze and colours | every part of the world gets them while it is drawn. Menus, map and bar are drawn apart and stay clear |
+
+The tracks are only drawn into the ground, its shape stays flat. Where the camera has moved more than 20 metres away, they are gone. On the development PC a ride through the forest at 1920x1080 ran at 117 FPS
+instead of 127.
+
+Techniques of this kind are described openly, for example [snow trails](https://www.kodeco.com/5760-creating-snow-trails-in-unreal-engine-4) with a picture that remembers them and
+[parallax occlusion mapping](https://advances.realtimerendering.com/s2006/Chapter5-Parallax_Occlusion_Mapping_for_detailed_surface_rendering.pdf). The code is our own.

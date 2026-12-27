@@ -16,7 +16,7 @@
 #define HEIGHT 0.075f
 #define AT 0.16f
 
-typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE } notice_t;
+typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE, NOTICE_MOOD } notice_t;
 
 static notice_t shown;
 static DWORD since;
@@ -47,6 +47,11 @@ void notice_picture(void)
     say(NOTICE_PICTURE);
 }
 
+void notice_mood(void)
+{
+    say(NOTICE_MOOD);
+}
+
 static void describe_textures(char *text, size_t size)
 {
     if (!packs_count())
@@ -71,6 +76,8 @@ void notice_show(float width, float height)
         snprintf(text, sizeof text, packs_waiting() ? "%s: %s" : "%s", word(WORD_RELOAD), word(WORD_LOADING));
     else if (shown == NOTICE_PICTURE)
         snprintf(text, sizeof text, "%s: %s", word(WORD_PICTURE), word(quality_is_plain() ? WORD_ORIGINAL : WORD_MODERN));
+    else if (shown == NOTICE_MOOD)
+        snprintf(text, sizeof text, "%s: %s", word(WORD_MOOD), word(settings.winter_mood ? WORD_ON : WORD_OFF));
     else
         describe_textures(text, sizeof text);
     prompts_add_caption(text, width / 2, height * AT, height * WIDTH, height * HEIGHT, true);

@@ -1,6 +1,6 @@
 #version 450
 
-layout(set = 2, binding = 0) uniform sampler2D pictures[8];
+layout(set = 2, binding = 0) uniform sampler2D pictures[9];
 
 layout(set = 3, binding = 0) uniform Pixel {
     vec4 factor;
@@ -10,11 +10,17 @@ layout(set = 3, binding = 0) uniform Pixel {
     ivec4 alpha_stage[2];
     ivec4 options;
     vec4 limits;
+    vec4 mood;
+    vec4 eye;
+    vec4 haze;
+    vec4 sun;
+    vec4 tracks;
 };
 
 layout(location = 0) in vec4 color;
 layout(location = 1) in vec4 places[4];
 layout(location = 5) in vec2 fog_and_clip;
+layout(location = 6) in vec3 world;
 
 layout(location = 0) out vec4 result;
 
@@ -75,6 +81,53 @@ vec4 stages()
     return current;
 }
 
+const float DEEP = 0.14, LEVEL = 128.0 / 255.0;
+
+float grain(vec2 at)
+{
+    vec2 cell = floor(at), part = fract(at);
+    part = part * part * (3.0 - 2.0 * part);
+    vec4 all = fract(sin(vec4(dot(cell, vec2(127.1, 311.7)), dot(cell + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(cell + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(cell + vec2(1.0), vec2(127.1, 311.7)))) * 43758.5453);
+    return mix(mix(all.x, all.y, part.x), mix(all.z, all.w, part.x), part.y);
+}
+
+float pressed_height(vec2 at)
+{
+    return (textureLod(pictures[8], at / tracks.z, 0.0).r - LEVEL) / LEVEL * DEEP;
+}
+
+float snow_height(vec2 at)
+{
+    const float wide = 0.04;
+    float pressed = pressed_height(at) * 2.0 + pressed_height(at + vec2(wide, wide)) + pressed_height(at + vec2(-wide, wide)) + pressed_height(at + vec2(wide, -wide)) + pressed_height(at - vec2(wide, wide));
+    return pressed / 6.0 + (grain(at * 5.0) + 0.5 * grain(at * 13.0)) * 0.012;
+}
+
+vec4 snowy(vec4 surface)
+{
+    float bright = min(surface.r, min(surface.g, surface.b)), dull = max(surface.r, max(surface.g, surface.b)) - bright;
+    float cover = smoothstep(tracks.w - 0.1, tracks.w + 0.08, bright) * (1.0 - smoothstep(0.16, 0.3, dull));
+    vec2 aside = abs(world.xz - tracks.xy) / tracks.z;
+    float distance_away = distance(eye.xyz, world), near = 1.0 - smoothstep(0.36, 0.46, max(aside.x, aside.y));
+    if (mood.z < 0.5 || cover * near <= 0.0)
+        return surface;
+    vec3 look_at = normalize(eye.xyz - world);
+    vec2 step_along = -look_at.xz / max(look_at.y, 0.25) * DEEP / 20.0, at = world.xz;
+    float deep = 0.0;
+    for (int i = 0; i < 20 && pressed_height(at) < -deep; i++) {
+        at += step_along;
+        deep += DEEP / 20.0;
+    }
+    const vec2 right = vec2(0.05, 0.0), down = vec2(0.0, 0.05);
+    float here = snow_height(at);
+    vec3 normal = normalize(vec3(here - snow_height(at + right), 0.05, here - snow_height(at + down)));
+    float light = (0.45 + 0.55 * max(dot(normal, sun.xyz), 0.0)) / (0.45 + 0.55 * max(sun.y, 0.05)), pressed = clamp(-here / DEEP, 0.0, 1.0);
+    vec3 lit = surface.rgb * clamp(light, 0.35, 1.5) * mix(vec3(1.0), vec3(0.62, 0.72, 0.88), pressed);
+    float spark = fract(sin(dot(floor(world.xz * 60.0), vec2(12.9898, 78.233)) + dot(floor(look_at * 24.0), vec3(3.1, 7.7, 5.3))) * 43758.5453);
+    lit += vec3(0.35) * step(0.9985, spark) * (1.0 - pressed) * (1.0 - smoothstep(6.0, 12.0, distance_away));
+    return vec4(mix(surface.rgb, lit, cover * near), surface.a);
+}
+
 vec4 ground(int kind)
 {
     vec4 mask = look(0, place(0)), first = look(1, place(1)), second = look(2, place(2)), third = look(3, place(3));
@@ -84,12 +137,12 @@ vec4 ground(int kind)
         mixed = mix(mixed, texture(pictures[4], place(3)), mask.b);
         mixed = mix(mixed, texture(pictures[5], place(3)), more.r);
         mixed = mix(mixed, texture(pictures[6], place(3)), more.g);
-        return mix(mixed, texture(pictures[7], place(3)), more.b);
+        return snowy(mix(mixed, texture(pictures[7], place(3)), more.b));
     }
     vec4 mixed = mix(first, second, mask.g);
     if (kind == 2)
-        return mix(mixed, third, mask.b) * color * mask.a * 2.0;
-    vec3 all = mix(mixed.rgb, third.rgb, mask.b);
+        return snowy(mix(mixed, third, mask.b)) * color * mask.a * 2.0;
+    vec3 all = snowy(vec4(mix(mixed.rgb, third.rgb, mask.b), 1.0)).rgb;
     if (kind == 3)
         return vec4(all * color.rgb * mask.a * 2.0, clamp(clamp(mask.g + mask.b, 0.0, 1.0) + mask.r, 0.0, 1.0));
     vec4 lit = vec4(all, clamp(limits.y + mask.a, 0.0, 1.0)) * color;
@@ -103,5 +156,12 @@ void main()
     vec4 found = clamp(options.x == 0 ? stages() : ground(options.x), 0.0, 1.0);
     if (options.w != 0 && floor(found.a * 255.0 + 0.5) < limits.x)
         discard;
-    result = vec4(mix(fog_color.rgb, found.rgb, fog_and_clip.x), found.a);
+    vec3 shown = mix(fog_color.rgb, found.rgb, fog_and_clip.x);
+    if (mood.x > 0.0) {
+        float away = distance(eye.xyz, world);
+        shown = mix(vec3(dot(shown, vec3(0.3, 0.59, 0.11))), shown, 1.0 - 0.28 * mood.x) * mix(vec3(1.0), vec3(0.95, 0.99, 1.05), mood.x);
+        shown = mix(shown, haze.rgb, mood.y * (1.0 - exp(-away / eye.w)));
+        shown = mix(shown, shown * 0.93 + vec3(0.045, 0.055, 0.075), mood.w);
+    }
+    result = vec4(shown, found.a);
 }

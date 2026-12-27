@@ -15,7 +15,7 @@
 
 typedef enum { CONTROL_CLICK, CONTROL_CANCEL, CONTROL_PREVIOUS, CONTROL_NEXT, CONTROL_WINDOWS, CONTROL_MENU, CONTROL_WHEEL } control_t;
 
-#define SHORTCUTS 11
+#define SHORTCUTS 12
 
 typedef struct {
     uint8_t keys[256];

@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #define STAGES 8
+#define SAMPLED (STAGES + 1)
 #define LEVELS 14
 #define STATES 210
 #define STAGE_STATES 33

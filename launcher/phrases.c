@@ -258,6 +258,8 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Update wird geladen", "Loading the update"},
     {"Das hat nicht geklappt. Nochmal?", "That did not work. Again?"},
     {"Der Launcher arbeitet gerade. Bitte warte, bis er fertig ist.", "The launcher is busy. Please wait until it is done."},
+    {"Winterstimmung", "Winter mood"},
+    {"Nur in Winter Riders: Spuren im Schnee, leichter Dunst und einheitliche Farben. Braucht Vulkan oder DirectX 12.", "Only in Winter Riders: tracks in the snow, a light haze and colours that fit together. Needs Vulkan or DirectX 12."},
 };
 
 const char *phrase(phrase_t number)
