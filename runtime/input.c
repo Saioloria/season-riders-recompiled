@@ -17,6 +17,7 @@
 #include "gamepad.h"
 #include "log.h"
 #include "menu_extras.h"
+#include "mouse.h"
 #include "options.h"
 #include "pointer.h"
 #include "saving.h"
@@ -30,29 +31,28 @@ static HRESULT(WINAPI *real_state)(IDirectInputDevice8A *, DWORD, void *);
 static HRESULT(WINAPI *real_acquire)(IDirectInputDevice8A *);
 static HRESULT(WINAPI *real_cooperate)(IDirectInputDevice8A *, HWND, DWORD);
 static IDirectInputDevice8A *keyboard;
-static HWND game_window;
 static SDL_Window *window;
 static volatile bool test_keys[SDL_SCANCODE_COUNT];
 static SDL_Joystick *test_pad;
 
 static void read_keyboard(bool *pressed)
 {
-    static const int mouse_buttons[] = {VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2};
+    static const int side_buttons[] = {SDL_BUTTON_MIDDLE, SDL_BUTTON_X1, SDL_BUTTON_X2};
     int count = 0;
     const bool *state = window ? SDL_GetKeyboardState(&count) : NULL;
     memset(pressed, 0, SDL_SCANCODE_COUNT);
     if (state)
         memcpy(pressed, state, (size_t)count);
     for (int i = 0; !options.seconds && i <= LAST_MOUSE_KEY - FIRST_MOUSE_KEY; i++)
-        pressed[MOUSE_KEY + FIRST_MOUSE_KEY + i] = (GetAsyncKeyState(mouse_buttons[i]) & 0x8000) != 0;
+        pressed[MOUSE_KEY + FIRST_MOUSE_KEY + i] = (mouse_buttons() & SDL_BUTTON_MASK(side_buttons[i])) != 0;
     for (int i = 0; options.seconds && i < SDL_SCANCODE_COUNT; i++)
         pressed[i] |= test_keys[i];
 }
 
-static void press_button(bool down, bool *was_down, UINT message, WPARAM keys)
+static void press_button(bool down, bool *was_down, int button)
 {
     if (down != *was_down)
-        PostMessageA(game_window, down ? message : message + 1, down ? keys : 0, 0);
+        mouse_press(button, down);
     *was_down = down;
 }
 
@@ -96,8 +96,8 @@ static HRESULT WINAPI state(IDirectInputDevice8A *device, DWORD size, void *data
     bool chosen = focus_update(&controls.navigation, controls.in_world);
     wheel_show();
     chosen |= controls.pad_click && !controls.in_world && !focus_active();
-    press_button(controls.click || chosen, &clicking, WM_LBUTTONDOWN, MK_LBUTTON);
-    press_button(controls.camera, &turning, WM_RBUTTONDOWN, MK_RBUTTON);
+    press_button(controls.click || chosen, &clicking, SDL_BUTTON_LEFT);
+    press_button(controls.camera, &turning, SDL_BUTTON_RIGHT);
     return DI_OK;
 }
 
@@ -109,8 +109,8 @@ static HRESULT WINAPI acquire(IDirectInputDevice8A *device)
 
 static void start_sdl(HWND handle)
 {
-    game_window = handle;
     pointer_use_window(handle);
+    mouse_prepare(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     gamepad_start();
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
@@ -121,12 +121,13 @@ static void start_sdl(HWND handle)
     SDL_SetPointerProperty(properties, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, handle);
     window = SDL_CreateWindowWithProperties(properties);
     SDL_DestroyProperties(properties);
-    if (window)
-        SDL_HideCursor();
-    if (window)
-        log_line("SDL reads the keyboard of the game's window (%s)", SDL_GetCurrentVideoDriver());
-    else
+    if (!window) {
         log_line("SDL cannot use the game's window: %s", SDL_GetError());
+        return;
+    }
+    SDL_HideCursor();
+    mouse_use_window(window);
+    log_line("SDL reads keyboard and mouse of the game's window (%s)", SDL_GetCurrentVideoDriver());
 }
 
 static HRESULT WINAPI cooperate(IDirectInputDevice8A *device, HWND handle, DWORD flags)

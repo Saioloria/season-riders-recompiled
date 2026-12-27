@@ -3,6 +3,7 @@
 #include "device.h"
 #include "engine_info.h"
 #include "log.h"
+#include "mouse.h"
 #include "options.h"
 #include "pad_state.h"
 #include "recomp_types.h"
@@ -30,7 +31,7 @@ bool pointer_focused(void)
 {
     if (options.seconds)
         return test_focused != 0;
-    return game_window && GetForegroundWindow() == game_window;
+    return mouse_window() && SDL_GetKeyboardFocus() == mouse_window();
 }
 
 static bool read_cursor(POINT *client, bool *inside)
@@ -45,14 +46,7 @@ static bool read_cursor(POINT *client, bool *inside)
         *inside = PtInRect(&area, *client) != 0;
         return true;
     }
-    POINT screen;
-    if (!GetCursorPos(&screen))
-        return false;
-    *inside = WindowFromPoint(screen) == game_window && GetClientRect(game_window, &area);
-    *client = screen;
-    ScreenToClient(game_window, client);
-    *inside = *inside && PtInRect(&area, *client);
-    return true;
+    return mouse_place(client, inside);
 }
 
 static void warp(POINT client)
@@ -64,8 +58,7 @@ static void warp(POINT client)
         InterlockedExchange(&test_y, client.y);
         return;
     }
-    ClientToScreen(game_window, &client);
-    SetCursorPos(client.x, client.y);
+    mouse_warp(client);
 }
 
 void pointer_aim(float x, float y)
@@ -88,21 +81,19 @@ void pointer_camera(bool held)
 
 void pointer_check_buttons(void)
 {
-    static const UINT released[2] = {WM_LBUTTONUP, WM_RBUTTONUP};
+    static const int buttons[2] = {SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT};
     static bool down[2];
     static DWORD last_frame;
     bool paused = GetTickCount() - last_frame > PAUSE;
-    bool swapped = GetSystemMetrics(SM_SWAPBUTTON) != 0;
     POINT cursor;
     bool inside = true;
     last_frame = GetTickCount();
-    if (options.seconds || !game_window)
+    if (options.seconds || !read_cursor(&cursor, &inside))
         return;
-    read_cursor(&cursor, &inside);
     for (int i = 0; i < 2; i++) {
-        bool now = (GetAsyncKeyState((i == 0) != swapped ? VK_LBUTTON : VK_RBUTTON) & 0x8000) != 0;
+        bool now = (mouse_buttons() & SDL_BUTTON_MASK(buttons[i])) != 0;
         if (!now && (paused || (down[i] && !inside)))
-            PostMessageA(game_window, released[i], 0, 0);
+            mouse_press(buttons[i], false);
         down[i] = now;
     }
 }

@@ -35,7 +35,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -129,8 +129,11 @@ static void change_focus(bool focused)
 
 static void button(bool down, bool right)
 {
+    static WPARAM held;
     UINT message = right ? (down ? WM_RBUTTONDOWN : WM_RBUTTONUP) : (down ? WM_LBUTTONDOWN : WM_LBUTTONUP);
-    PostMessageA(game_window(), message, down ? (right ? MK_RBUTTON : MK_LBUTTON) : 0, 0);
+    WPARAM key = right ? MK_RBUTTON : MK_LBUTTON;
+    held = down ? held | key : held & ~key;
+    PostMessageA(game_window(), message, held, 0);
     wait_frames(3);
 }
 
@@ -147,6 +150,9 @@ static void run_step(const step_t *step)
         button(false, value != 0);
     } else if (!strcmp(command, "down") || !strcmp(command, "up")) {
         button(command[0] == 'd', value != 0);
+    } else if (!strcmp(command, "wheel")) {
+        PostMessageA(game_window(), WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(value * WHEEL_DELTA)), 0);
+        wait_frames(3);
     } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
         input_test_key(value, command[0] == 'p');
     } else if (!strcmp(command, "key")) {

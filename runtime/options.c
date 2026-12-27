@@ -23,7 +23,7 @@ static bool take_path(const char *text, char *out)
 void options_usage(void)
 {
     fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--size WIDTHxHEIGHT] [--original] [--load [--row N]] [--ride] [--log FILE]\n"
-          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--verify] [--frame-rate N]]\n"
+          "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--sound FILE] [--verify] [--frame-rate N]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window instead of fullscreen, Alt and Enter change between them\n"
@@ -38,6 +38,7 @@ void options_usage(void)
           "  --script    what to do in a test run, see docs/development.md\n"
           "  --shots     folder for the pictures of a test run\n"
           "  --disc      files of the game's disc, shown to a test run as a CD drive\n"
+          "  --sound     file for everything a test run would play, as raw numbers of 32 bits\n"
           "  --verify    run both versions in a test run and compare the results\n"
           "  --frame-rate  frames a second of a test run, 60 without it\n"
           "  --version   print the version\n",
@@ -55,6 +56,7 @@ bool options_parse(int argc, char **argv)
     const path_option_t paths[] = {
         {"--game", options.game, false}, {"--user", options.user, false},     {"--log", options.log, false},
         {"--shots", options.shots, true}, {"--script", options.script, true}, {"--disc", options.disc, true},
+        {"--sound", options.sound, true},
     };
     const char *test_option = NULL;
     for (int i = 1; i < argc; i++) {

@@ -1,9 +1,12 @@
 import argparse
+import array
 import os
+import re
 import shutil
 import struct
 import subprocess
 import sys
+import wave
 import zlib
 from pathlib import Path
 
@@ -38,6 +41,19 @@ def convert_picture(path):
                        + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b""))
     path.unlink()
     return target
+
+
+def convert_sound(path, log):
+    found = re.search(r"SDL plays the sound: \w+, (\d+) channels, (\d+) Hz", log)
+    if not found or not path.exists():
+        return
+    samples = array.array("f", path.read_bytes())
+    with wave.open(str(path.with_suffix(".wav")), "wb") as out:
+        out.setnchannels(int(found[1]))
+        out.setsampwidth(2)
+        out.setframerate(int(found[2]))
+        out.writeframes(array.array("h", (int(max(-1.0, min(1.0, value)) * 32767) for value in samples)).tobytes())
+    path.unlink()
 
 
 def with_language(source, language):
@@ -101,6 +117,7 @@ def main():
     parser.add_argument("--language", help="texts in another language, such as de")
     parser.add_argument("--fullscreen", action="store_true", help="fill the hidden screen")
     parser.add_argument("--size", help="size of the window's inside, such as 1920x1080")
+    parser.add_argument("--sound", action="store_true", help="save everything the run would play as sound.wav")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
@@ -114,11 +131,15 @@ def main():
         extra += ["--size", arguments.size]
     name = arguments.script.stem if arguments.script else "plain"
     folder = (arguments.folder or ROOT / "build" / "play" / arguments.game / name).resolve()
+    if arguments.sound:
+        extra += ["--sound", folder / "sound.raw"]
     code, log, pictures = play(arguments.game, arguments.form, folder, arguments.seconds,
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
                                "Release" if arguments.release else "Debug", arguments.keep_user,
                                extra, arguments.saves, arguments.fullscreen,
                                arguments.language)
+    if arguments.sound:
+        convert_sound(folder / "sound.raw", log)
     print(log)
     print(f"exit code {code}, pictures in {folder / 'shots'}: {', '.join(p.name for p in pictures) or 'none'}")
     return 1 if code is None else code

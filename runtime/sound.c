@@ -13,6 +13,7 @@
 #include "native32.h"
 #include "options.h"
 #include "settings.h"
+#include "sound_device.h"
 #include "view.h"
 #include "vtable.h"
 
@@ -213,8 +214,11 @@ static HRESULT WINAPI create_buffer(IDirectSound8 *sound, const DSBUFFERDESC *de
 HRESULT WINAPI sound_create(const GUID *device, void **sound, void *outer)
 {
     IDirectSound8 **created = (IDirectSound8 **)sound;
-    HRESULT result = DirectSoundCreate8(device, created, outer);
-    log_line("DirectSound: %08lX", result);
+    HRESULT result = DS_OK;
+    if (options.original || !sound_device_create(created)) {
+        result = DirectSoundCreate8(device, created, outer);
+        log_line("DirectSound: %08lX", result);
+    }
     if (SUCCEEDED(result) && !options.original) {
         if (!real_create_buffer)
             real_create_buffer = (*created)->lpVtbl->CreateSoundBuffer;
@@ -227,6 +231,7 @@ void sound_report(void)
 {
     log_line("sound: %ld buffers, %ld started, %ld failures, %lld KB, peak %ld of 32767", buffers, plays, failures,
              written / 1024, peak);
+    sound_device_report();
     AcquireSRWLockShared(&voices_lock);
     for (int i = 0; i < VOICES; i++)
         if (voices[i].buffer)

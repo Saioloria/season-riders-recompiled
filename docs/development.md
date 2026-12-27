@@ -122,6 +122,9 @@ says which function it is in. `make smoke` runs the CD form without
 and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
+`tools/play.py --sound` saves everything a run would play as `sound.wav`, without playing it. `tests/test_mixer.c` checks where
+a sound is heard, how loud it is and that nothing clicks when that changes.
+
 ### Try something in a window
 
 ```powershell
@@ -188,6 +191,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `move X Y` | puts the pointer at X, Y in the window |
 | `drag X Y` | moves the mouse by X, Y |
 | `click`, `down`, `up` | left mouse button, with `1` the right one |
+| `wheel N` | turns the mouse wheel by N steps, away from the player with positive numbers |
 | `key CODE [MS]` | presses a key for 100 or MS milliseconds. CODE is a DirectInput code such as `0x1C` for Enter |
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
@@ -210,6 +214,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 |---|---|
 | `main.c` | start, check of the executable, stop at unknown addresses and crashes |
 | `hook_*.c` | our own versions of functions of the game. `hook_controls.c` walks, rides and turns the camera with a controller |
+| `mouse.c` | the mouse through SDL3. Messages of Windows no longer reach the game, it gets those made from SDL's events |
 | `pointer.c` | the mouse pointer: free to leave the window, held only while the camera turns |
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
 | `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
@@ -230,7 +235,9 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `imports.c` | Windows functions the game gets from us instead |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
-| `direct3d.c`, `sound.c` | Direct3D and DirectSound: passed through, watched in test runs. `sound.c` also sets the volume of music and effects |
+| `direct3d.c` | Direct3D: passed through, watched in test runs |
+| `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it. `--original` keeps DirectSound |
+| `sound.c` | volume of music and effects, watched in test runs |
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
 | `profile.c` | measures where the time goes |

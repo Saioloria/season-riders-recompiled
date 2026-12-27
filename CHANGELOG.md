@@ -32,6 +32,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - `tools/play.py` plays a script in a hidden test run and saves pictures
 - `--load` loads the first saved game by itself and `--ride` then sits on the horse, for trying something in the middle of
   the game
+- Mouse and sound go through SDL3 as well. The sound follows when another device is chosen in Windows, and uses all
+  speakers. `--original` keeps DirectSound
 - Getting on and off the horse with a controller
 - The questions before leaving the game and before a new game can save first
 - The menu key works after loading a game, and leads back from the menu to the game

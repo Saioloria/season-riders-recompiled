@@ -236,6 +236,12 @@ there while the game reads `Data\Word.pxw`, by handing it a changed copy that Wi
   70 % of the time in the first village. Our version in `runtime/hook_animate.c` calculates four numbers at once and in
   single precision. On the development PC a frame there takes 5.9 ms instead of 17.4 ms. 265 million values of a test run
   were compared with the game's own code, the largest difference was 0.0000014.
+- The game gets the mouse wheel as a message, but no action uses it.
+- The game uses little of DirectSound: buffers with volume, pan, frequency and a position in the world, and one listener. It
+  sets positions as deferred, and `0x0040F9A0` moves the listener and applies them all at once. Two sounds next to the camera are
+  already louder than the limit, which is cut off in DirectSound and made softer in `mixer.c`.
+- Without focus the original is silent, because none of its buffers asks to play in the background. Ours does the same.
+- Some recordings of the gallop on the disc crackle by themselves.
 - Sound is DirectSound 8 with 3D buffers. The first village loads 186 sounds. Long ones are read piece by piece into a buffer
   of 65,152 bytes. `0x004E9A70` starts a sound, and `+0xA0` of it is the reader, with the sound's object at `+0x78`. Its name
   begins with `MU_` or `MainTheme` for music.

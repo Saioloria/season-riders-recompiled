@@ -12,6 +12,7 @@ typedef struct {
     char shots[MAX_PATH];
     char script[MAX_PATH];
     char disc[MAX_PATH];
+    char sound[MAX_PATH];
     unsigned seconds;
     unsigned frame_rate;
     int width, height, row;
