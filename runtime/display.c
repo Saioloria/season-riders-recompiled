@@ -1,5 +1,7 @@
 #include "display.h"
 
+#include <stdlib.h>
+
 #include "controls.h"
 #include "direct3d.h"
 #include "engine_info.h"
@@ -21,12 +23,14 @@
 #define RENDERER_FULL_VIEW 0x718
 #define SMALLEST 64
 #define ARRANGE 30
+#define RIGHT_SIZE 500
 
 typedef struct {
     DWORD x, y, width, height;
     float near_z, far_z;
 } viewport_t;
 
+static HWND created;
 static bool fullscreen;
 static RECT window_place;
 static DWORD arranged;
@@ -67,8 +71,9 @@ static float scale_of(LONG width, LONG height)
 float display_scale(void)
 {
     RECT area = {0};
-    GetClientRect(pointer_window(), &area);
-    return scale_of(area.right, area.bottom);
+    GetClientRect(created, &area);
+    float drawn = engine_info.screen_size ? (float)MEM32(engine_info.screen_size) : 0.0f;
+    return area.right > 0 && drawn >= SMALLEST ? drawn / (float)area.right : 1.0f;
 }
 
 LPARAM display_scaled(LPARAM size)
@@ -83,7 +88,7 @@ BOOL WINAPI display_client_area(HWND window, RECT *area)
     if (!GetClientRect(window, area))
         return FALSE;
     float scale = scale_of(area->right, area->bottom);
-    if (window == pointer_window() && scale != 1.0f && area->right && area->bottom) {
+    if (window == created && scale != 1.0f && area->right && area->bottom) {
         area->right = scaled(area->right, scale);
         area->bottom = scaled(area->bottom, scale);
     }
@@ -92,13 +97,14 @@ BOOL WINAPI display_client_area(HWND window, RECT *area)
 
 void display_area(RECT *area)
 {
-    display_client_area(pointer_window(), area);
+    display_client_area(created, area);
 }
 
 HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWORD style, int x, int y, int width,
                                   int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID data)
 {
-    if (style == WS_OVERLAPPEDWINDOW && !options.original) {
+    bool ours = style == WS_OVERLAPPEDWINDOW;
+    if (ours && !options.original) {
         window_place = options.width ? centered(NULL, options.width, options.height)
                                      : (RECT){x, y, x + width, y + height};
         fullscreen = !options.windowed && settings.fullscreen;
@@ -111,7 +117,10 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
         height = place.bottom - place.top;
         log_line("window: %s, %d x %d at %d %d", fullscreen ? "fullscreen" : "window", width, height, x, y);
     }
-    return CreateWindowExA(extended, name, title, style, x, y, width, height, parent, menu, instance, data);
+    HWND window = CreateWindowExA(extended, name, title, style, x, y, width, height, parent, menu, instance, data);
+    if (ours)
+        created = window;
+    return window;
 }
 
 bool display_is_fullscreen(void)
@@ -182,6 +191,18 @@ static void tell_engine(DWORD width, DWORD height)
     log_line("window: the game draws %lu x %lu", width, height);
 }
 
+static void ask_for_right_size(DWORD width)
+{
+    static DWORD last;
+    RECT area = {0};
+    display_area(&area);
+    if (!area.right || IsIconic(created) || labs((long)width - area.right) < 2 || GetTickCount() - last < RIGHT_SIZE)
+        return;
+    last = GetTickCount();
+    log_line("window: the game draws %lu wide instead of %ld", width, area.right);
+    display_picture_changed();
+}
+
 static void follow_size(void)
 {
     if (!engine_info.renderer || !MEM32(engine_info.renderer) || !MEM32(engine_info.engine_object))
@@ -190,6 +211,7 @@ static void follow_size(void)
     uint32_t engine = MEM32(engine_info.engine_object);
     if (width < SMALLEST || height < SMALLEST)
         return;
+    ask_for_right_size(width);
     bool changed = MEM32(engine + ENGINE_WIDTH) != width || MEM32(engine + ENGINE_HEIGHT) != height;
     if (!changed && GetTickCount() - arranged < ARRANGE)
         return;

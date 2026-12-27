@@ -61,7 +61,7 @@ static void describe_textures(char *text, size_t size)
         snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL));
 }
 
-static void show_rate(float height)
+static void show_rate(float width, float height)
 {
     static char text[16];
     static unsigned last_frames;
@@ -73,14 +73,14 @@ static void show_rate(float height)
         last_frames = frames;
         last = now;
     }
-    prompts_add_caption(text, height * RATE_WIDTH * 0.6f, height * RATE_HEIGHT * 0.7f, height * RATE_WIDTH, height * RATE_HEIGHT, true);
+    prompts_add_caption(text, width / 2.0f, height * RATE_HEIGHT * 0.7f, height * RATE_WIDTH, height * RATE_HEIGHT, true);
 }
 
 void notice_show(float width, float height)
 {
     char text[96];
     if (settings.show_rate && !options.original)
-        show_rate(height);
+        show_rate(width, height);
     if (shown == NOTICE_NONE || GetTickCount() - since > (shown == NOTICE_SAVED ? SHORT : LONG)) {
         shown = NOTICE_NONE;
         return;
