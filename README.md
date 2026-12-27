@@ -45,11 +45,16 @@ Autumn Riders at the same place, once as the original in its small window and on
 
 From close up, in all four games:
 
-| Autumn | Winter |
-|---|---|
-| ![The rider next to a dappled horse, coarse on the left, sharp on the right](docs/images/compare-autumn.svg) | ![The rider in front of a red barn in the snow, coarse on the left, sharp on the right](docs/images/compare-winter.svg) |
-| **Spring** | **Summer** |
-| ![The rider in front of a long red barn, coarse on the left, sharp on the right](docs/images/compare-spring.svg) | ![The rider on a farm, coarse on the left, sharp on the right](docs/images/compare-summer.svg) |
+<table>
+<tr>
+<td width="50%"><b>Autumn</b><br><img src="docs/images/compare-autumn.svg" width="100%" alt="The rider next to a dappled horse, coarse on the left, sharp on the right"></td>
+<td width="50%"><b>Winter</b><br><img src="docs/images/compare-winter.svg" width="100%" alt="The rider in front of a red barn in the snow, coarse on the left, sharp on the right"></td>
+</tr>
+<tr>
+<td width="50%"><b>Spring</b><br><img src="docs/images/compare-spring.svg" width="100%" alt="The rider in front of a long red barn, coarse on the left, sharp on the right"></td>
+<td width="50%"><b>Summer</b><br><img src="docs/images/compare-summer.svg" width="100%" alt="The rider on a farm, coarse on the left, sharp on the right"></td>
+</tr>
+</table>
 
 **[Move the line yourself](https://saioloria.github.io/season-riders-recompiled/)**
 
