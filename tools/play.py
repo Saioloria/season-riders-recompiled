@@ -83,7 +83,7 @@ def with_language(source, language):
 
 
 def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
-         saves=None, fullscreen=False, language=None, settings=(), display=None, rate=60, room=None, scale=None, hand=None):
+         saves=None, fullscreen=False, language=None, settings=(), display=None, rate=60, room=None, scale=None, hand=None, panel=None):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
@@ -104,7 +104,7 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         command += ["--display-input"]
     command += extra
     try:
-        code = screen.run(command, seconds + 60, display, room, rate, scale, hand)
+        code = screen.run(command, seconds + 60, display, room, rate, scale, hand, panel)
     except subprocess.TimeoutExpired:
         code = None
     log = folder / "log.txt"
@@ -139,6 +139,7 @@ def main():
     parser.add_argument("--screen", choices=screen.SCREENS, help="on Linux, the display server around the game")
     parser.add_argument("--scale", type=float, help="with --screen kwin, how large the desktop shows everything, such as 1.5")
     parser.add_argument("--hand", type=Path, help="with --screen kwin, a file for tools/hand.py: a real mouse and keyboard instead of simulated input")
+    parser.add_argument("--panel", type=int, help="with --screen kwin, room taken away at the bottom, as the panel of a desktop does")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
@@ -159,7 +160,7 @@ def main():
                                "Release" if arguments.release else "Debug", arguments.keep_user,
                                extra, arguments.saves, arguments.fullscreen,
                                arguments.language, arguments.setting, arguments.screen, arguments.frame_rate,
-                               room_for(arguments.size), arguments.scale, arguments.hand and arguments.hand.resolve())
+                               room_for(arguments.size), arguments.scale, arguments.hand and arguments.hand.resolve(), arguments.panel)
     if arguments.sound:
         convert_sound(folder / "sound.raw", log)
     print(log)

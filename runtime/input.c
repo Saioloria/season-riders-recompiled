@@ -22,7 +22,12 @@
 #include "settings_menu.h"
 #include "shortcuts.h"
 #include "start.h"
+#include "view.h"
 #include "window.h"
+
+#define NAME_PAGE "/Menu/NewGameMenu"
+#define NAME_PART NAME_PAGE "/Selections"
+#define NAME_FIELD NAME_PART "/PlayerNameEdit"
 
 static SDL_Window *window;
 static volatile bool test_keys[SDL_SCANCODE_COUNT];
@@ -49,6 +54,21 @@ static void press_button(bool down, bool *was_down, int button)
     *was_down = down;
 }
 
+static bool is_shown(const char *path)
+{
+    uint32_t object = engine_find(path);
+    return object && view_active(object) && view_visible(object);
+}
+
+static void follow_name_field(void)
+{
+    bool wanted = is_shown(NAME_PAGE) && is_shown(NAME_PART) && is_shown(NAME_FIELD);
+    if (!window || wanted == SDL_TextInputActive(window))
+        return;
+    bool done = wanted ? SDL_StartTextInput(window) : SDL_StopTextInput(window);
+    log_line("text input: %s%s", wanted ? "on" : "off", done ? "" : ", failed");
+}
+
 void input_read(DWORD size, void *data)
 {
     static bool clicking, turning;
@@ -58,6 +78,7 @@ void input_read(DWORD size, void *data)
     engine_run_queue();
     game_fixes_update();
     pointer_check_buttons();
+    follow_name_field();
     read_keyboard(pressed);
     settings_menu_update();
     font_pictures_update();

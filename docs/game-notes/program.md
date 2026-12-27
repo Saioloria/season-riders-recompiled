@@ -80,6 +80,9 @@ the picture stays black. `Direct3DCreate9Ex` allows it. The player's window and 
   moves its own pointer. The buttons and the wheel come as window messages, text as `WM_CHAR`.
 - The game reads the whole keyboard from DirectInput 8 once a frame (`0x00411834`). `0x004123E0` onwards fills a table with
   two keys for each action. W, A, S, D and the arrow keys work on foot and on the horse.
+- The only text field found in the four games is the name of the rider, `/Menu/NewGameMenu/Selections/PlayerNameEdit`. `input.c` asks
+  the system for text input only while it is shown. An input method of the desktop may otherwise keep the keys: Plasma
+  Keyboard opens a list of accents when a key is held, and after that the game gets no key at all.
 - The same code can read joysticks, up to eight axes and 32 buttons each, but nothing has been found that opens one. We do
   not use it: `runtime/controls.c` turns every device into the keys the game expects, so it works for all engine builds.
 - The right mouse button turns the camera quickly. Everything is in the game's own help, `Data\Help.mht`.

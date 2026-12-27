@@ -1,0 +1,11 @@
+4 to 960 540
+14 press 17
+15.5 release 17
+16.5 press 32
+18 release 32
+19 press 30
+20.5 release 30
+21.5 press 31
+23 release 31
+24 press 103
+25 release 103

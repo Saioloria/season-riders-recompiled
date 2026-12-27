@@ -215,7 +215,13 @@ Simulated input hides faults: a simulated window always has the focus. So `--han
 .venv/bin/python tools/play.py --screen kwin --scale 1.5 --hand tests/hands/turn-camera.txt --release --load --saves FOLDER --seconds 32
 ```
 
-It needs `kscreen-doctor`, libei and the Python package `dbus` of the system, which a KDE desktop has.
+`tests/hands/walk.txt` holds W, D, A, S and the arrow key long enough for the list of accents of Plasma Keyboard, which runs in the hidden KWin as well. All five have to move
+the rider.
+
+`--panel 74` takes away room at the bottom, as the panel of a desktop does (`tools/panel.py`). A window gets that smaller size before it is fullscreen, so the log has to show the full
+height at `Direct3D device`.
+
+These need `kscreen-doctor`, libei, GTK 3 with its layer shell and the Python packages `dbus` and `gi` of the system. Bazzite has them.
 
 ### Try something in a window
 

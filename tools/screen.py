@@ -58,16 +58,22 @@ def run_group(command, timeout, environment):
             raise
 
 
-def desktop_script(inner, scale, hand, complaints):
+def helper(name, value, complaints):
+    return "NO_AT_BRIDGE=1 " + shlex.join([SYSTEM_PYTHON, str(Path(__file__).with_name(name)), str(value)]) + f" 2>> {shlex.quote(str(complaints))} &"
+
+
+def desktop_script(inner, scale, hand, panel, complaints):
     lines = ["#!/bin/sh"]
     if scale:
         lines.append(f"kscreen-doctor {OUTPUT}.{scale} >/dev/null 2>&1; sleep 0.5")
+    if panel:
+        lines += [helper("panel.py", panel, complaints), "sleep 1.5"]
     if hand:
-        lines.append(shlex.join([SYSTEM_PYTHON, str(Path(__file__).with_name("hand.py")), str(hand)]) + f" 2> {shlex.quote(str(complaints))} &")
+        lines.append(helper("hand.py", hand, complaints))
     return "\n".join([*lines, "exec " + shlex.join(inner)]) + "\n"
 
 
-def run(command, timeout, wanted=None, size=None, rate=60, scale=None, hand=None):
+def run(command, timeout, wanted=None, size=None, rate=60, scale=None, hand=None, panel=None):
     """The exit code of the command. Raises subprocess.TimeoutExpired."""
     command, environment = [str(part) for part in command], without_sdl(os.environ)
     if os.name == "nt":
@@ -78,8 +84,8 @@ def run(command, timeout, wanted=None, size=None, rate=60, scale=None, hand=None
     if sys.platform != "linux":
         sys.exit(f"there is no hidden display for a test run on this system, see {HIDDEN} in docs/development.md")
     name = choose(wanted)
-    if (scale or hand) and name != "kwin":
-        sys.exit("a scale and a hand need --screen kwin")
+    if (scale or hand or panel) and name != "kwin":
+        sys.exit("a scale, a hand and a panel need --screen kwin")
     environment = {key: value for key, value in environment.items() if key not in OUTER}
     environment |= {HIDDEN: name, "SDL_VIDEO_DRIVER": "wayland" if name == "kwin" else "x11"}
     with tempfile.TemporaryDirectory(prefix="screen-") as temporary:
@@ -88,7 +94,7 @@ def run(command, timeout, wanted=None, size=None, rate=60, scale=None, hand=None
         inner = ["sh", "-c", KEEP_CODE, "sh", str(code), *command]
         if name == "kwin":
             script = folder / "start.sh"
-            script.write_text(desktop_script(inner, scale, hand, folder / "complaints"))
+            script.write_text(desktop_script(inner, scale, hand, panel, folder / "complaints"))
             script.chmod(0o755)
             inner = [str(script)]
             environment |= {f"XDG_{kind}_HOME": str(folder / kind.lower()) for kind in ("CONFIG", "CACHE", "STATE")}
@@ -96,7 +102,8 @@ def run(command, timeout, wanted=None, size=None, rate=60, scale=None, hand=None
             (folder / "runtime").mkdir(mode=0o700)
             (folder / "bus.conf").write_text(PRIVATE_BUS)
         run_group([*around(name, size or DEFAULT_SIZE, rate, folder), *inner], timeout, environment)
-        if hand and (complaints := (folder / "complaints").read_text()):
-            print(complaints, file=sys.stderr)
+        complaints = folder / "complaints"
+        if complaints.exists() and (text := complaints.read_text()):
+            print(text, file=sys.stderr)
             return 1
         return int(code.read_text()) if code.exists() else 1

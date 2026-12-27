@@ -197,15 +197,16 @@ static void tell_engine(DWORD width, DWORD height)
     log_line("window: the game draws %lu x %lu", width, height);
 }
 
-static void ask_for_right_size(DWORD width)
+static void ask_for_right_size(DWORD width, DWORD height)
 {
     static DWORD last;
     RECT area = {0};
     display_area(&area);
-    if (!area.right || IsIconic(created) || labs((long)width - area.right) < 2 || GetTickCount() - last < RIGHT_SIZE)
+    bool right = labs((long)width - area.right) < 2 && labs((long)height - area.bottom) < 2;
+    if (!area.right || IsIconic(created) || right || GetTickCount() - last < RIGHT_SIZE)
         return;
     last = GetTickCount();
-    log_line("window: the game draws %lu wide instead of %ld", width, area.right);
+    log_line("window: the game draws %lu x %lu instead of %ld x %ld", width, height, area.right, area.bottom);
     display_picture_changed();
 }
 
@@ -217,7 +218,7 @@ static void follow_size(void)
     uint32_t engine = MEM32(engine_info.engine_object);
     if (width < SMALLEST || height < SMALLEST)
         return;
-    ask_for_right_size(width);
+    ask_for_right_size(width, height);
     bool changed = MEM32(engine + ENGINE_WIDTH) != width || MEM32(engine + ENGINE_HEIGHT) != height;
     if (!changed && GetTickCount() - arranged < ARRANGE)
         return;

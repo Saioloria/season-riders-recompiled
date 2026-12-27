@@ -26,7 +26,7 @@ def is_hidden():
 def connect():
     for _ in range(50):
         try:
-            place = dbus.SessionBus().get_object("org.kde.KWin", "/org/kde/KWin/EIS/RemoteDesktop")
+            place = dbus.SessionBus().get_object("org.kde.KWin", "/org/kde/KWin/EIS/RemoteDesktop", introspect=False)
             return dbus.Interface(place, "org.kde.KWin.EIS.RemoteDesktop").connectToEIS(dbus.Int32(KEYBOARD_AND_POINTER))[0].take()
         except dbus.DBusException as problem:
             last = problem

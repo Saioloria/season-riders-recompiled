@@ -158,6 +158,16 @@ static void type(const char *text)
     }
 }
 
+static void type_key(const SDL_KeyboardEvent *key)
+{
+    char text[5] = "";
+    SDL_Keycode letter = SDL_GetKeyFromScancode(key->scancode, key->mod, false);
+    if (letter < SDLK_SPACE || letter == SDLK_DELETE || letter > 0xFFFF || (key->mod & (SDL_KMOD_CTRL | SDL_KMOD_LALT | SDL_KMOD_GUI)))
+        return;
+    SDL_UCS4ToUTF8(letter, text);
+    type(text);
+}
+
 static LPARAM pixels(int x, int y)
 {
     return (LPARAM)((UINT)(x & 0xFFFF) | (UINT)(y & 0xFFFF) << 16);
@@ -200,6 +210,8 @@ static void pass_on(const SDL_Event *event)
     case SDL_EVENT_KEY_UP:
         if (!options.simulated && key_of(event->key.scancode))
             host_PostMessageA(WINDOW, (event->key.mod & SDL_KMOD_ALT ? WM_SYSKEYDOWN : WM_KEYDOWN) + (event->key.down ? 0 : 1), key_of(event->key.scancode), event->key.down ? 1 : (LPARAM)0xC0000001);
+        if (!options.simulated && event->key.down && !SDL_TextInputActive(window))
+            type_key(&event->key);
         break;
     case SDL_EVENT_TEXT_INPUT:
         if (!options.simulated)
@@ -464,7 +476,7 @@ FUNCTION(ShowWindow, 2)
 {
     if (window && A32(1)) {
         SDL_ShowWindow(window);
-        SDL_StartTextInput(window);
+        SDL_SyncWindow(window);
         if (options.seconds)
             host_PostMessageA(WINDOW, WM_SETFOCUS, 0, 0);
     }
