@@ -8,6 +8,7 @@
 #include "caption.h"
 #include "gamepad.h"
 #include "log.h"
+#include "options.h"
 #include "prompt_files.h"
 #include "settings.h"
 
@@ -307,6 +308,46 @@ static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
     IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLESTRIP, 2, corners, sizeof corners[0]);
 }
 
+static bool overlap(const prompt_t *a, const prompt_t *b)
+{
+    return a->kind == KIND_BUTTON && b->kind != KIND_PICTURE &&
+           SDL_fabsf(a->x - b->x) < (a->size + b->size) / 2 - 1 &&
+           SDL_fabsf(a->y - b->y) < (a->height + b->height) / 2 - 1;
+}
+
+static void complain(const prompt_t *prompt, const char *problem, const char *other)
+{
+    static char last[96];
+    char text[96];
+    snprintf(text, sizeof text, "%s %s %s", prompt->input[0] ? prompt->input : "text", problem, other);
+    if (!strcmp(text, last))
+        return;
+    SDL_strlcpy(last, text, sizeof last);
+    log_line("prompts: %s, at %.0f %.0f, %.0f wide", text, prompt->x, prompt->y, prompt->size);
+}
+
+static void check_places(IDirect3DDevice9 *device)
+{
+    D3DVIEWPORT9 view;
+    IDirect3DDevice9_GetViewport(device, &view);
+    for (int i = 0; i < count; i++) {
+        const prompt_t *prompt = &shown[i];
+        if (prompt->x < prompt->size / 2 || prompt->y < prompt->height / 2 ||
+            prompt->x > (float)view.Width - prompt->size / 2 || prompt->y > (float)view.Height - prompt->height / 2)
+            complain(prompt, "leaves the picture", "");
+        for (int k = i + 1; k < count; k++)
+            if (overlap(prompt, &shown[k]) || overlap(&shown[k], prompt))
+                complain(prompt, "lies on", shown[k].input[0] ? shown[k].input : "text");
+    }
+}
+
+void prompts_report(void)
+{
+    for (int i = 0; i < count; i++)
+        log_line("prompts: %s at %.0f %.0f, %.0f x %.0f", shown[i].input[0] ? shown[i].input : "text", shown[i].x,
+                 shown[i].y, shown[i].size, shown[i].height);
+}
+
 void prompts_draw(IDirect3DDevice9 *device)
 {
     IDirect3DStateBlock9 *before;
@@ -321,6 +362,8 @@ void prompts_draw(IDirect3DDevice9 *device)
         return;
     if (SUCCEEDED(IDirect3DDevice9_BeginScene(device))) {
         set_states(device);
+        if (options.seconds)
+            check_places(device);
         for (int i = 0; i < count; i++)
             draw(device, &shown[i]);
         IDirect3DDevice9_EndScene(device);

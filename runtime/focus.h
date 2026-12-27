@@ -13,6 +13,7 @@ typedef struct {
 
 bool focus_active(void);
 bool focus_fills_screen(void);
+bool focus_shows_world(void);
 void focus_choose(const char *name);
 void focus_open_menu(void);
 void focus_menu_key(bool down, bool in_world);

@@ -122,6 +122,9 @@ says which function it is in. `make smoke` runs the CD form without
 and with a disc and the patched form this way and checks the logs. The disc is simulated with `--disc`, which works only
 in test runs. Logs and pictures are in `build/smoke/`. The pictures show the game, so they stay out of Git.
 
+Every test run checks the pictures of buttons while they are drawn. The log says when one leaves the picture or lies on another
+one, and with each `shot` it lists them with their places.
+
 `tools/play.py --sound` saves everything a run would play as `sound.wav`, without playing it. `tests/test_mixer.c` checks where
 a sound is heard, how loud it is and that nothing clicks when that changes.
 

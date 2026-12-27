@@ -82,7 +82,7 @@ static void act(int number)
 
 void wheel_update(const wheel_input_t *input, bool in_world)
 {
-    in_reach = in_world && pad_state.in_use && !options.original && !pages_open() && !focus_fills_screen();
+    in_reach = in_world && pad_state.in_use && !options.original && !pages_open() && focus_shows_world();
     bool possible = in_world && pad_state.in_use && !options.original && !pages_open() && !focus_fills_screen() &&
                     !MEM32(engine_info.modal_window);
     if (!input->held)

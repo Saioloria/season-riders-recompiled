@@ -24,6 +24,7 @@
 #define ITEMS 160
 #define CALM 400
 #define FADE 2800
+#define APPEAR 1000
 #define WINDOWS 24
 #define WINDOW_DEPTH 4
 #define SCREEN_HEIGHT 768.0f
@@ -60,7 +61,8 @@ static item_t items[ITEMS];
 static uint32_t windows[WINDOWS];
 static int item_count, window_count;
 static bool full_menu, on_page, active, chosen_by_player, covered;
-static uint32_t place_on_page;
+static uint32_t place_on_page, front_window;
+static DWORD uncovered, front_since;
 static uint32_t focused;
 static int row;
 static float scale = 1.0f;
@@ -161,6 +163,8 @@ static void show_bound_buttons(void)
 static void show_page_prompts(void)
 {
     float left = 0.0f, right = 0.0f, top = 0.0f, size = ICON_SIZE * scale;
+    if (!pages_settled())
+        return;
     for (int i = 0; i < window_count; i++) {
         rect_t area = view_rect(windows[i]);
         left = i ? min(left, area.x) : area.x;
@@ -171,8 +175,9 @@ static void show_page_prompts(void)
     }
     if (!pages_can_turn())
         return;
-    prompts_add(controls_input(CONTROL_PREVIOUS), left - size * 0.7f, top + size * 0.3f, size);
-    prompts_add(controls_input(CONTROL_NEXT), right + size * 0.7f, top + size * 0.3f, size);
+    float y = max(top - size * 0.6f, size * 0.55f);
+    prompts_add(controls_input(CONTROL_PREVIOUS), left + size * 0.5f, y, size);
+    prompts_add(controls_input(CONTROL_NEXT), right - size * 0.5f, y, size);
 }
 
 static void collect(void)
@@ -220,7 +225,12 @@ static bool only_bars(void)
 
 bool focus_fills_screen(void)
 {
-    return full_menu;
+    return full_menu || covered;
+}
+
+bool focus_shows_world(void)
+{
+    return !focus_fills_screen() && GetTickCount() - uncovered > FADE;
 }
 
 bool focus_active(void)
@@ -469,7 +479,7 @@ static void prompt_at_button(const char *input, const item_t *item)
     RECT area;
     float right = item->area.x + item->area.width, y = item->area.y + item->area.height / 2, size = button_size(item);
     GetClientRect(pointer_window(), &area);
-    if (item->area.width < SMALL * scale)
+    if (item->area.width < SMALL * scale && !is_full(item->window))
         prompts_add(input, right - size * 0.6f, y, size * 0.9f);
     else
         prompts_add(input, min(right + size * 0.5f, (float)area.right - size * 0.6f), y, size);
@@ -484,7 +494,7 @@ static void show_prompts(const item_t *item)
     if (item->kind == ITEM_LETTER)
         return;
     if (item->kind == ITEM_LIST)
-        prompts_add(click, right + size * 0.6f, on_page ? row_place(item) : y, size * 0.8f);
+        prompts_add(click, right + size * 0.6f, row_place(item), size * 0.8f);
     else if (item->kind == ITEM_DIALOG)
         prompts_add(click, right - size * 0.6f, bottom + size * 0.1f, size);
     else if (item->kind == ITEM_SELECTOR)
@@ -548,7 +558,7 @@ static void prompt_before(control_t control, uint32_t label)
 {
     rect_t area = inner_area(label, VIEW_AREA);
     float size = ICON_SIZE * scale * 0.7f;
-    prompts_add(controls_input(control), area.x - size * 0.3f, area.y + area.height / 2, size);
+    prompts_add(controls_input(control), area.x - size * 0.55f, area.y + area.height / 2, size);
 }
 
 static void use_letters(const navigation_t *navigation, const item_t *done, const item_t *field)
@@ -599,6 +609,15 @@ static void confirm(const item_t *item)
         click_row(item, row);
 }
 
+static bool is_appearing(void)
+{
+    uint32_t front = covered && window_count ? windows[0] : 0;
+    if (front != front_window)
+        front_since = GetTickCount();
+    front_window = front;
+    return front && GetTickCount() - front_since < APPEAR;
+}
+
 static bool run_press(void)
 {
     if (!press.frame)
@@ -643,8 +662,9 @@ static void use_quest_log(bool pressed)
     if (!button)
         return;
     rect_t area = view_rect(button);
-    float size = ICON_SIZE * scale;
-    prompts_add(FOCUS_OTHER, area.x + area.width * scale + size * 0.4f, area.y + area.height * scale / 2.0f, size * 0.65f);
+    rect_t window = view_rect(windows[0]);
+    float size = ICON_SIZE * scale, close = window.x + window.width * scale - size * 0.32f;
+    prompts_add(FOCUS_OTHER, min(area.x + area.width * scale + size * 0.4f, close - size * 0.7f), area.y + area.height * scale / 2.0f, size * 0.65f);
     if (!pressed)
         return;
     engine_click(button);
@@ -655,18 +675,20 @@ static void use_quest_log(bool pressed)
 bool focus_update(const navigation_t *navigation, bool in_world)
 {
     prompts_clear();
-    if (!pad_state.in_use || options.original) {
+    if (options.original)
+        return false;
+    bool was_full = full_menu, was_covered = covered;
+    collect();
+    if (was_covered && !covered)
+        uncovered = GetTickCount();
+    if (!pad_state.in_use) {
         active = false;
         press.frame = 0;
         interact_stop();
         return false;
     }
-    bool was_full = full_menu, was_covered = covered;
-    collect();
     type_letter();
-    static DWORD left_menu, uncovered;
-    if (was_covered && !covered)
-        uncovered = GetTickCount();
+    static DWORD left_menu;
     if (was_full && !full_menu) {
         active = false;
         left_menu = GetTickCount();
@@ -715,7 +737,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!active) {
         focused = 0;
         press.frame = 0;
-        if (in_world && !on_page && !covered && GetTickCount() - uncovered > FADE)
+        if (in_world && !on_page && focus_shows_world())
             return !use_sign(navigation) &&
                    interact_update(navigation->confirm && GetTickCount() - left_menu > CALM);
         interact_stop();
@@ -748,6 +770,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         place_on_page = item->object;
     if (item)
         show_prompts(item);
+    if (is_appearing())
+        prompts_clear();
     return run_press();
 }
 

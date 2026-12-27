@@ -16,6 +16,7 @@
 #include "options.h"
 #include "pointer.h"
 #include "profile.h"
+#include "prompts.h"
 #include "sound.h"
 
 #define MAX_STEPS 256
@@ -110,6 +111,7 @@ static void take_picture(const char *name)
     char path[MAX_PATH];
     if (!options.shots[0])
         return;
+    prompts_report();
     snprintf(path, sizeof path, "%s\\%s.bmp", options.shots, name);
     if (!direct3d_request_picture(path))
         recomp_report_state("no frames");
