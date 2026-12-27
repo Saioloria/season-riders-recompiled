@@ -93,7 +93,9 @@ static bool open_window(void)
     window = window_open(TITLE, window_good_width(1280, 2560), SDL_WINDOW_RESIZABLE);
     if (!window)
         return false;
-    SDL_SetWindowMinimumSize(window, SMALLEST, SMALLEST * 9 / 16);
+    int width;
+    SDL_GetWindowSize(window, &width, NULL);
+    SDL_SetWindowMinimumSize(window, SDL_min(width, SMALLEST), SDL_min(width, SMALLEST) * 9 / 16);
     return true;
 }
 

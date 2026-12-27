@@ -26,7 +26,7 @@ int window_good_width(int smallest, int largest)
     for (int wanted = smallest; wanted <= largest; wanted += 320)
         if (wanted <= desktop.w * 3 / 4 && wanted * 9 / 16 <= desktop.h * 3 / 4)
             width = wanted;
-    return width;
+    return SDL_min(width, SDL_min(desktop.w, desktop.h * 16 / 9) * 9 / 10);
 }
 
 static SDL_Window *open_with(const char *title, int width, SDL_WindowFlags flags, bool old)
@@ -59,12 +59,22 @@ SDL_Window *window_open(const char *title, int width, SDL_WindowFlags flags)
     return window;
 }
 
+static void keep_shape(SDL_Window *window)
+{
+    if (!options.seconds)
+        SDL_SetWindowAspectRatio(window, 16.0f / 9.0f, 16.0f / 9.0f);
+}
+
 void window_show_as(SDL_Window *window, int display)
 {
     static SDL_Rect place;
     SDL_Rect screen;
     bool borderless = display == DISPLAY_BORDERLESS;
     if (!(SDL_GetWindowFlags(window) & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_FULLSCREEN))) {
+        if (display == DISPLAY_WINDOW) {
+            keep_shape(window);
+            return;
+        }
         SDL_GetWindowPosition(window, &place.x, &place.y);
         SDL_GetWindowSize(window, &place.w, &place.h);
     }
@@ -79,8 +89,8 @@ void window_show_as(SDL_Window *window, int display)
         SDL_SetWindowSize(window, screen.w, screen.h + UNSEEN_ROW);
     } else if (display == DISPLAY_FULLSCREEN) {
         SDL_SetWindowFullscreen(window, true);
-    } else if (!options.seconds) {
-        SDL_SetWindowAspectRatio(window, 16.0f / 9.0f, 16.0f / 9.0f);
+    } else {
+        keep_shape(window);
     }
     SDL_SyncWindow(window);
 }
