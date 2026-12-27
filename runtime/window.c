@@ -1,6 +1,7 @@
 #include "window.h"
 
 #include "log.h"
+#include "mouse.h"
 
 SDL_Window *window_of(HWND handle)
 {
@@ -8,6 +9,7 @@ SDL_Window *window_of(HWND handle)
     static HWND known;
     if (window && known == handle)
         return window;
+    mouse_prepare(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         log_line("SDL video: %s", SDL_GetError());

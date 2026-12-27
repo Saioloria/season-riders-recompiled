@@ -113,7 +113,6 @@ static HRESULT WINAPI acquire(IDirectInputDevice8A *device)
 static void start_sdl(HWND handle)
 {
     pointer_use_window(handle);
-    mouse_prepare(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     gamepad_start();
     window = window_of(handle);
