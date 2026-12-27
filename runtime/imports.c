@@ -55,6 +55,8 @@ static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECUR
     char buffer[MAX_PATH], save[MAX_PATH];
     if (access & GENERIC_WRITE)
         name = saving_path(name, save, sizeof save);
+    if (access & GENERIC_WRITE)
+        saving_keep_before(name);
     HANDLE file = access & GENERIC_WRITE ? INVALID_HANDLE_VALUE : texts_open(name);
     if (file == INVALID_HANDLE_VALUE)
         file = CreateFileA(disc_path(name, buffer), access, share, security, disposition, flags, template_file);

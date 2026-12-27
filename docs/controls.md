@@ -126,6 +126,7 @@ Finnish, Czech and Hungarian have not been read by a native speaker yet.
   while a menu, a window or a dialogue is open and while the horse jumps.
 - An autosave has a place of its own in the list, named after the rider with "(auto)" behind it. It never replaces a save of
   the player. Whoever loads it and then saves writes into the usual place again.
+- Before a saved game is written, the one before is copied to `Backup\` next to it, as "NAME before the last save.sav".
 - During a competition neither of them saves, and the entry is hidden.
 
 ## Different from the original

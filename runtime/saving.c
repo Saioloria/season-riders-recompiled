@@ -19,6 +19,8 @@
 #define FOLDER "\\SaveGame\\"
 #define ENDING ".sav"
 #define OWN_PLACE " (auto)"
+#define KEPT_IN "Backup"
+#define KEPT_NAME " before the last save.sav"
 #define INTERVAL (5 * 60 * 1000)
 #define TEST_INTERVAL 12000
 #define ARRIVED 10000
@@ -70,6 +72,20 @@ const char *saving_path(const char *path, char *changed, size_t size)
         length -= own;
     int written = snprintf(changed, size, "%.*s%s" ENDING, (int)length, path, by_itself ? OWN_PLACE : "");
     return written > 0 && (size_t)written < size ? changed : path;
+}
+
+void saving_keep_before(const char *path)
+{
+    char kept[MAX_PATH];
+    const char *name = strstr(path, FOLDER), *ending = strrchr(path, '.');
+    if (options.original || !name || !ending || _stricmp(ending, ENDING))
+        return;
+    int folder = (int)(name - path + strlen(FOLDER));
+    if (snprintf(kept, sizeof kept, "%.*s" KEPT_IN, folder, path) >= (int)sizeof kept)
+        return;
+    CreateDirectoryA(kept, NULL);
+    if (snprintf(kept, sizeof kept, "%.*s" KEPT_IN "\\%.*s" KEPT_NAME, folder, path, (int)(ending - path) - folder, path + folder) < (int)sizeof kept)
+        CopyFileA(path, kept, FALSE);
 }
 
 static bool is_quiet(void)

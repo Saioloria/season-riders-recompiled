@@ -7,6 +7,7 @@
 bool saving_possible(void);
 bool saving_now(void);
 void saving_update(bool in_world);
+void saving_keep_before(const char *path);
 const char *saving_path(const char *path, char *changed, size_t size);
 
 #endif

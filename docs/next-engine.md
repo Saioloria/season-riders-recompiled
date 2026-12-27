@@ -61,6 +61,11 @@ Helpful ways that worked:
 - Never trust a guess that fits by chance. Bit `0x20` of an object looked like "can be used" for days, but only says that its
   place is known.
 
+`load_texts` was found through the text `Word.pxw`: the function that names it calls the loader right after.
+
+Without any address work: smooth edges, the clear ground, sharper textures, the wheel menu's pictures and the look of the
+buttons. Sharper textures are recognised by their content, so the launcher can make them for every game now.
+
 ## Offsets in the code
 
 The distances inside the game's objects stand as `#define` in the runtime. They are those of `2007-12`. For the next build
