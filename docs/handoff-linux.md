@@ -62,8 +62,9 @@ python3 -m venv .venv
 SEASON_RIDERS_HIDDEN=1 xvfb-run -a .venv/bin/python tools/play.py SCRIPT --release --load --saves build/story/firgrove
 ```
 
-Needed: Python 3.11 or newer, Git, GCC or Clang, CMake 3.28, Ninja, the headers of mingw-w64 (`mingw-w64-x86-64-dev` on Debian and Ubuntu), the development packages that SDL3 asks for, see the job in
-`.github/workflows/build.yml`, and a Vulkan driver. Say what is missing before installing it.
+Needed: Python 3.11 or newer, Git, Clang, CMake 3.28, Ninja, the development packages that SDL3 asks for, see the job in
+`.github/workflows/build.yml`, and a Vulkan driver. The headers of mingw-w64 are downloaded by CMake. Say what is missing
+before installing it.
 
 ## Rules that look different on Linux
 

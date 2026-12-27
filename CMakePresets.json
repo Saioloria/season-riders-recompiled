@@ -15,7 +15,11 @@
       "name": "unix",
       "displayName": "Linux and macOS",
       "generator": "Ninja Multi-Config",
-      "binaryDir": "${sourceDir}/build/x64"
+      "binaryDir": "${sourceDir}/build/x64",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
     },
     {
       "name": "x86",
