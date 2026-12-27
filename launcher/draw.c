@@ -251,7 +251,7 @@ static const glyph_t *find_glyph(font_t font, int size, int letter)
         if (glyphs[i].key == key)
             return &glyphs[i];
     float factor = stbtt_ScaleForMappingEmToPixels(&fonts[font], (float)size);
-    int width, height, left, top;
+    int width = 0, height = 0, left = 0, top = 0;
     unsigned char *pixels = stbtt_GetCodepointBitmap(&fonts[font], factor, factor, letter, &width, &height, &left, &top);
     if (pen_x + width + 2 > ATLAS) {
         pen_x = 0;
