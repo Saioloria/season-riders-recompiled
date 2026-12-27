@@ -29,10 +29,11 @@
 
 ## Four seasons, one launcher
 
-![The launcher: Autumn is open in colour with the entry Ride, while Winter, Spring and Summer are grey and say coming](docs/images/launcher.jpg)
+![The launcher after all four discs were read: the title picture of Autumn Riders is open in colour with its medal and the entry Ride, while Winter, Spring and Summer are grey and say coming](docs/images/launcher.jpg)
 
 Autumn Riders can be played and is still being tested. The grey seasons are coming: their discs can be read, but not played yet.
-The landscapes here are our own. Once the launcher has read your disc, it shows the title picture of your game instead.
+The title pictures and the medal belong to the games. The launcher does not bring them along, it takes them from your disc. Until then it
+shows landscapes of our own.
 
 ## From your disc to the game
 

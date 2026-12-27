@@ -3,7 +3,7 @@
 One program for all four games: four landscapes side by side, one for each season. The chosen one opens, the menu stands
 to the right of them.
 
-![Autumn is open in colour, the other three are grey, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
+![All four discs are read: Autumn is open in colour with its medal, the other three are grey, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
 
 ```powershell
 make launcher                     # build and open it
@@ -94,8 +94,8 @@ The launcher ships none. After a disc has been read, it takes these from `orig/<
 
 A small neural network makes the title picture and one medal four times as large (`sharpen.c`). It is Real-ESRGAN's
 `realesr-animevideov3`, 18 layers, and runs on the processor. The launcher keeps the result in
-`orig/<game>/launcher.pictures`, so it moves and disappears together with the copy of the game. Never publish that file or a
-picture of the launcher that shows a game.
+`orig/<game>/launcher.pictures`, so it moves and disappears together with the copy of the game. Never publish that file.
+The owner allowed one picture of the launcher that shows the games, `docs/images/launcher.jpg`. No other one is published.
 
 ## Sharper textures for the game
 
@@ -164,7 +164,7 @@ size of the window is. `size` needs `windowed = on` in `launcher.ini`.
 
 `--root FOLDER` takes another project folder. It needs `config/`, `tools/install.py` and `.venv/`, so a made-up one can stand
 in for discs and games. If its `data.csa` files hold nothing, the launcher shows only our landscapes. The pictures in
-`docs/images/` were made that way.
+`docs/images/` were made that way, except `launcher.jpg`.
 
 `tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
 `tests/test_install.py` checks the tool.

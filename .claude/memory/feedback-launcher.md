@@ -37,6 +37,8 @@ metadata:
 - Riders only now and then, as a silhouette along a hill. A medal may swing when it is chosen, but not hang in the air.
 - Before a disc is read the launcher shows pictures of our own. Once it is read, it may show the pictures of that game from the
   player's own disc. They are never shipped with the launcher.
+- The README shows the launcher with all four discs read, title pictures included. The owner decided that on 2026-12-27, knowing
+  that it stays in the history of Git. It counts for this one picture only.
 - Reading a disc needs a really good animation. The second round is in `build/handover/launcher-v3/`.
 - On 2026-12-27 "Vier Himmel" was chosen and built: four strips side by side, the chosen one opens, the torn edges and the drawn
   look stay. What the owner wants of it, and what was turned down on the way:
