@@ -7,6 +7,6 @@
 bool ribbon_start(void);
 void ribbon_drop(void);
 void ribbon_update(float seconds, bool calm);
-void ribbon_draw(int game, float place, SDL_FColor color);
+void ribbon_draw(int game, SDL_FPoint place, SDL_FColor color);
 
 #endif

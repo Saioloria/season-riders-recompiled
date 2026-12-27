@@ -149,9 +149,12 @@ vec3 theirs(vec2 p)
     vec2 u = (p - artPlace.xy) / artPlace.zw;
     if (u.x > 0.998 || u.x < 0.0)
         return vec3(0.0);
-    vec3 c = pow(texture(art, vec2(max(u.x, 0.002), clamp(u.y, 0.001, 0.999))).rgb, vec3(2.2));
-    float l = dot(c, vec3(0.30, 0.50, 0.20));
-    return mix(c, mix(vec3(l), c, 0.16) * vec3(0.50, 0.54, 0.64), grey);
+    return pow(texture(art, vec2(max(u.x, 0.002), clamp(u.y, 0.001, 0.999))).rgb, vec3(2.2));
+}
+
+vec3 waiting(vec3 c)
+{
+    return mix(c, mix(vec3(dot(c, vec3(0.30, 0.50, 0.20))), c, 0.16) * vec3(0.50, 0.54, 0.64), grey);
 }
 
 vec3 torned(vec3 c, float d, float y, float power)
@@ -184,7 +187,7 @@ vec3 strip(vec2 p)
         c = own(vec2(p.x - origin, p.y));
     if (shown > 0.0)
         c = mix(c, theirs(p), shown);
-    c += mix(sunColor, vec3(1.0), 0.4) * glint * 0.55;
+    c = waiting(c) + mix(sunColor, vec3(1.0), 0.4) * glint * 0.55;
     float left = edge.x + (edge.z > 0.0 ? 5.0 * rimPower.x + edge.z * torn(p.y, 20.0 + kind) : -9.0);
     float right = edge.y - (edge.w > 0.0 ? 5.0 * rimPower.y + edge.w * torn(p.y, kind) : -9.0);
     c = torned(c, p.x - right, p.y, rimPower.y);

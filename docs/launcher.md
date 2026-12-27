@@ -141,6 +141,7 @@ size of the window is. `size` needs `windowed = on` in `launcher.ini`.
 | `source PATH` | reads a disc, without the window that asks for the file |
 | `speed` | writes the time for a frame to the log |
 | `shot NAME` | saves a picture |
+| `film SECONDS` | saves every picture for this long, as `film-0000.bmp` and so on. Between two of them always lies a sixtieth of a second, however long saving takes |
 
 `--root FOLDER` takes another project folder. It needs `config/`, `tools/install.py` and `.venv/`, so a made-up one can stand
 in for discs and games. If its `data.csa` files hold nothing, the launcher shows only our landscapes. The pictures in

@@ -11,6 +11,7 @@
 #include "work.h"
 
 #define SAID_TIME 9.0f
+#define ASIDE 60.0f
 #define HINT_LINE 680.0f
 #define LOGO (SDL_FRect){COLUMN_LEFT - 3.0f, 52.0f, 296.0f, 58.0f}
 
@@ -165,7 +166,7 @@ menu_action_t menu_draw(float seconds, float opacity)
         book_follow();
     } else {
         page_t shown = page;
-        draw_move(-away * STAGE_WIDTH);
+        draw_move((1.0f - opacity) * (1.0f - opacity) * ASIDE - away * STAGE_WIDTH);
         draw_fade(opacity);
         parts_stroke(scene_color(preferences.game));
         parts_logo(LOGO);

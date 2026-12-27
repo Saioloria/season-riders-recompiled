@@ -21,8 +21,12 @@
 #define RIDER 116.0f
 #define HEAD 316.0f
 #define INK 13.0f
-#define UNFOLDING 1.15f
-#define RIDING 1.95f
+#define UNFOLDING 1.30f
+#define RIDING 2.00f
+#define COVER 1.01f
+#define CLOSER 0.14f
+#define LIFTING 0.50f
+#define LIFTED (-340.0f)
 #define CURTAIN 0.42f
 #define RETURNING 1.5f
 #define MEDAL_ASIDE 84.0f
@@ -65,21 +69,20 @@ static float ease(float value)
     return value * value * (3.0f - 2.0f * value);
 }
 
-static float ease_both(float value)
+static float glide(float value)
 {
     value = SDL_clamp(value, 0.0f, 1.0f);
-    return value < 0.5f ? 4.0f * value * value * value : 1.0f - powf(-2.0f * value + 2.0f, 3.0f) / 2.0f;
+    return value * value * value * (value * (value * 6.0f - 15.0f) + 10.0f);
+}
+
+static float unfolded(void)
+{
+    return glide(leaving / UNFOLDING);
 }
 
 static float nearer(float now, float goal, float speed, float seconds)
 {
     return goal + (now - goal) * expf(-speed * seconds);
-}
-
-static float smooth_max(float a, float b, float soft)
-{
-    float overlap = SDL_max(soft - SDL_fabsf(a - b), 0.0f) / soft;
-    return SDL_max(a, b) + overlap * overlap * soft / 4.0f;
 }
 
 bool scene_start(void)
@@ -142,7 +145,7 @@ static void update_ribbon(float seconds, bool calm)
 
 static void lay_out(void)
 {
-    float unfold = ease_both(leaving / UNFOLDING), closed = CLOSED * (1.0f - unfold), wide = WIDE + (STAGE_WIDTH - WIDE) * unfold, total = 0.0f;
+    float unfold = unfolded(), closed = CLOSED * (1.0f - unfold), wide = WIDE + (STAGE_WIDTH - WIDE) * unfold, total = 0.0f;
     for (int i = 0; i < GAMES; i++)
         total += opened[i];
     edges[0] = -WIDE * ease(away);
@@ -230,18 +233,20 @@ static bool cut(float left, float right, SDL_FRect area, int height)
     return true;
 }
 
+static SDL_FRect unfolding_place(const art_t *art, float left)
+{
+    float unfold = unfolded(), whole = STAGE_WIDTH / PICTURE * COVER, size = 1.0f + (whole - 1.0f) * unfold, w = PICTURE * size, h = STAGE_HEIGHT * size;
+    float top = (0.56f - art->rider.y * whole) * STAGE_HEIGHT * unfold, closer = 1.0f + CLOSER * glide(leaving / (RIDING * 1.35f));
+    SDL_FPoint rider = {left + art->rider.x * w, top + art->rider.y * h};
+    return (SDL_FRect){rider.x - art->rider.x * w * closer, rider.y - art->rider.y * h * closer, w * closer, h * closer};
+}
+
 static SDL_FRect picture_place(int game, float open, float left, float right)
 {
     const art_t *art = &arts[game];
     float closed = RIDER / (art->tall * STAGE_HEIGHT), size = closed + (1.0f - closed) * open, middle = (left + right) / 2.0f;
-    if (game == preferences.game && leaving > 0.0f) {
-        float unfold = ease_both(leaving / UNFOLDING), last = STAGE_WIDTH / PICTURE * 1.006f, needed = (right - left) / PICTURE * 1.006f;
-        size = smooth_max(size, needed, 0.24f);
-        float top = (art->rider.y - 0.56f / last) * ease((size - 1.0f) / (last - 1.0f));
-        float ride = 1.0f + 0.16f * ease_both((leaving - UNFOLDING * 0.72f) / (RIDING - UNFOLDING * 0.72f)), w = PICTURE * size, h = STAGE_HEIGHT * size;
-        SDL_FPoint rider = {left + art->rider.x * w, (art->rider.y - top) * h};
-        return (SDL_FRect){(rider.x - art->rider.x * w * ride) * unfold + left * (1.0f - unfold), rider.y - art->rider.y * h * ride, w * ride, h * ride};
-    }
+    if (game == preferences.game && leaving > 0.0f)
+        return unfolding_place(art, left);
     float x = (middle - art->middle * PICTURE * closed) * (1.0f - open) + left * open, y = (HEAD - art->head * STAGE_HEIGHT * closed) * (1.0f - open);
     return (SDL_FRect){x, y, PICTURE * size, STAGE_HEIGHT * size};
 }
@@ -253,7 +258,7 @@ static void draw_strip(int game, SDL_FRect area, int height)
     if (!cut(left, right, area, height))
         return;
     bool outer = game == 0 && area.x < 1.0f, last = game == preferences.game && leaving > 0.0f, stays = artworks[game].shown;
-    float hide = last ? 1.0f - ease_both(leaving / UNFOLDING) : 1.0f, ink = (INK + INK * open) * hide;
+    float hide = last ? 1.0f - unfolded() : 1.0f, ink = (INK + INK * open) * hide;
     SDL_FRect place = picture_place(game, open, left, right);
     const float edge[] = {left, right, outer ? 0.0f : ink, ink}, rim[] = {outer ? 0.0f : open * hide, open * (1.0f - reveal[game]) * hide};
     const float picture[] = {place.x, place.y, place.w, place.h};
@@ -265,7 +270,7 @@ static void draw_strip(int game, SDL_FRect area, int height)
         {"fog", season->fog}, {"wake", wake[game]}, {"work", painting[game]}, {"reveal", reveal[game]}, {"hasArt", stays ? 1.0f : 0.0f},
         {"origin", (middle - season->focus) * (1.0f - open) + (left - season->shift) * open}, {"panel", 0.0f}, {"span", right - left},
         {"floorInk", 104.0f * (1.0f - ease((right - left - CLOSED) / 130.0f)) * (leaving > 0.0f ? hide : 1.0f)},
-        {"grey", games[game].state == GAME_READ ? 1.0f - open : 0.0f},
+        {"grey", games[game].state == GAME_READ && painting[game] < 0.0f ? 1.0f - open : 0.0f},
     };
     gl_bind("mask", 0, &masks[game]);
     gl_bind("art", 1, stays ? &artworks[game].picture : &masks[game]);
@@ -334,10 +339,10 @@ static void draw_names(void)
 
 void scene_draw_front(void)
 {
-    float stays = 1.0f - ease(leaving / 0.25f);
+    float lift = SDL_min(leaving / LIFTING, 1.0f);
     draw_names();
-    draw_fade(stays);
-    if (had_medal && wait_for_fall <= 0.0f)
-        ribbon_draw(preferences.game, edges[preferences.game + 1] - MEDAL_ASIDE, scene_color(preferences.game));
+    draw_fade(1.0f);
+    if (had_medal && wait_for_fall <= 0.0f && lift < 1.0f)
+        ribbon_draw(preferences.game, (SDL_FPoint){edges[preferences.game + 1] - MEDAL_ASIDE, LIFTED * lift * lift}, scene_color(preferences.game));
     draw_fade(1.0f);
 }

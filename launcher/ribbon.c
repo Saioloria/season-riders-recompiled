@@ -55,11 +55,11 @@ void ribbon_update(float seconds, bool calm)
     }
 }
 
-void ribbon_draw(int game, float place, SDL_FColor color)
+void ribbon_draw(int game, SDL_FPoint place, SDL_FColor color)
 {
     const artwork_t *art = &artworks[game];
     const SDL_FColor white = {1, 1, 1, color.a};
-    SDL_FPoint knot = {place - SDL_sinf(swing.angle) * REACH, HOOK + SDL_cosf(swing.angle) * REACH + swing.height};
+    SDL_FPoint knot = {place.x - SDL_sinf(swing.angle) * REACH, place.y + HOOK + SDL_cosf(swing.angle) * REACH + swing.height};
     SDL_FRect band = {knot.x - WIDTH / 2, knot.y - KNOT, WIDTH, HEIGHT};
     SDL_FRect medal = {knot.x - art->tip.x * MEDAL, knot.y - HIDDEN - art->tip.y * MEDAL, MEDAL, MEDAL};
     draw_turned(&cloth, band, knot, swing.angle, color);

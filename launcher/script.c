@@ -19,7 +19,8 @@ static step_t steps[STEPS];
 static int step_count, next_step;
 static char wanted[64], released_pad[24];
 static SDL_Scancode released_key;
-static float release_at;
+static float release_at, film_ends;
+static int film_pictures;
 static Uint64 spent, slowest;
 static int frames;
 
@@ -100,6 +101,8 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         log_line("%d frames, %.2f ms each, at most %.2f ms", frames, frames ? (double)spent / frames / 1e6 : 0.0, (double)slowest / 1e6);
         spent = slowest = 0;
         frames = 0;
+    } else if (!strcmp(command, "film")) {
+        film_ends = seconds + x;
     } else if (!strcmp(command, "shot")) {
         SDL_strlcpy(wanted, step->text, sizeof wanted);
     } else {
@@ -120,6 +123,17 @@ void script_update(SDL_Window *window, float seconds, SDL_FRect stage)
     }
     if (release_at == 0.0f && next_step < step_count && seconds >= steps[next_step].seconds)
         run(window, &steps[next_step++], seconds, stage);
+}
+
+bool script_films(float seconds)
+{
+    if (film_ends == 0.0f)
+        return false;
+    if (seconds >= film_ends)
+        film_ends = 0.0f;
+    else
+        SDL_snprintf(wanted, sizeof wanted, "film-%04d", film_pictures++);
+    return film_ends != 0.0f;
 }
 
 bool script_wants_picture(char *path, size_t size)

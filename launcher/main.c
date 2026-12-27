@@ -34,6 +34,9 @@
 #define SMALLEST 960
 #define POINTER_SIZE 27.0f
 #define FRAME_NS (1000000000 / 60)
+#define FILM_STEP (1.0f / 60.0f)
+#define DARK_FROM 1.52f
+#define DARK_TAKES 0.42f
 
 typedef enum { STAGE_MENU, STAGE_LEAVING, STAGE_PLAYING } stage_t;
 
@@ -390,7 +393,7 @@ static void draw(int width, int height, SDL_FRect area, float seconds, bool calm
     draw_begin(width, height, area);
     ui_begin(seconds, calm);
     scene_draw_front();
-    float opacity = SDL_clamp(1.0f - scene_leaving() / MENU_FADE, 0.0f, 1.0f), dark = SDL_clamp((scene_leaving() - 1.53f) / 0.4f, 0.0f, 1.0f);
+    float opacity = SDL_clamp(1.0f - scene_leaving() / MENU_FADE, 0.0f, 1.0f), dark = SDL_clamp((scene_leaving() - DARK_FROM) / DARK_TAKES, 0.0f, 1.0f);
     if (!menu)
         input = (input_t){.pointer = input.pointer, .device = input.device};
     if (opacity > 0.0f)
@@ -426,15 +429,26 @@ static bool wants_calm(void)
     return !animated;
 }
 
+static float steady(float seconds)
+{
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    float frame = mode && mode->refresh_rate > 1.0f ? 1.0f / mode->refresh_rate : 0.0f, count = frame > 0.0f ? SDL_roundf(seconds / frame) : 0.0f;
+    return count >= 1.0f && count <= 4.0f && SDL_fabsf(seconds - count * frame) < frame * 0.3f ? count * frame : seconds;
+}
+
 static int run(void)
 {
     char path[1024];
-    Uint64 began = SDL_GetTicksNS(), last = began;
+    Uint64 last = SDL_GetTicksNS();
+    float passed = 0.0f;
     bool calm = wants_calm();
     while (!quit) {
         int width, height;
         Uint64 now = SDL_GetTicksNS();
-        float seconds = SDL_min((float)(now - last) / 1e9f, 0.05f), passed = (float)(now - began) / 1e9f;
+        float seconds = SDL_min((float)(now - last) / 1e9f, 0.05f);
+        bool film = options.seconds && script_films(passed);
+        seconds = film ? FILM_STEP : steady(seconds);
+        passed += film ? FILM_STEP : (float)(now - last) / 1e9f;
         last = now;
         SDL_GetWindowSizeInPixels(window, &width, &height);
         SDL_FRect area = stage_area(width, height);
@@ -462,7 +476,7 @@ static int run(void)
             if (picture_wanted)
                 save_picture(width, height, path);
             Uint64 used = SDL_GetTicksNS() - now;
-            if (used < FRAME_NS)
+            if (used < FRAME_NS && !film)
                 SDL_DelayNS(FRAME_NS - used);
         }
         SDL_GL_SwapWindow(window);

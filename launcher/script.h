@@ -6,6 +6,7 @@
 
 bool script_read(const char *path);
 void script_update(SDL_Window *window, float seconds, SDL_FRect stage);
+bool script_films(float seconds);
 bool script_wants_picture(char *path, size_t size);
 void script_frame(Uint64 nanoseconds);
 
