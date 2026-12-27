@@ -351,6 +351,8 @@ static void draw_general(void)
     }
     if (toggle(SAY_AUTOSAVE, &settings.autosave, SAY_ON, SAY_OFF))
         controls_save();
+    if (toggle(SAY_DISCORD, &settings.discord, SAY_ON, SAY_OFF))
+        controls_save();
     if (toggle(SAY_SKIP_LOGOS, &settings.skip_logos, SAY_ON, SAY_OFF))
         controls_save();
     if (toggle(SAY_IMPROVEMENTS, &better, SAY_ON, SAY_OFF)) {

@@ -236,6 +236,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Suchen", "Search"},
     {"Suchen (Strg+F)", "Search (Ctrl+F)"},
     {"Dazu gibt es keine Einstellung.", "There is no setting for that."},
+    {"Auf Discord zeigen, was du spielst", "Show on Discord what you play"},
     {"Logos beim Start überspringen", "Skip the logos at the start"},
     {"Vertikale Synchronisation (VSync)", "Vertical synchronisation (VSync)"},
     {"Kamera hinters Pferd", "Camera behind the horse"},

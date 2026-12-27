@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "api.h"
+#include "discord.h"
 #include "engine_info.h"
 #include "graphics.h"
 #include "hud.h"
@@ -188,6 +189,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         log_line("first frame: %08lX", result);
     api_frame(SUCCEEDED(result));
     start_skip_logos();
+    discord_frame();
     return result;
 }
 

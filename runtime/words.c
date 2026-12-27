@@ -80,6 +80,9 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Resolution", "Auflösung", "Upplösning", "Oppløsning", "Tarkkuus", "Rozlišení", "Felbontás"},
     {"Mouse speed", "Maustempo", "Mushastighet", "Musehastighet", "Hiiren nopeus", "Rychlost myši", "Egér sebessége"},
     {"details", "Details", "detaljer", "detaljer", "tiedot", "podrobnosti", "részletek"},
+    {"In the menu", "Im Menü", "I menyn", "I menyen", "Valikossa", "V nabídce", "A menüben"},
+    {"On the horse", "Auf dem Pferd", "Till häst", "Til hest", "Ratsailla", "V sedle", "Lóháton"},
+    {"On foot", "Zu Fuß", "Till fots", "Til fots", "Jalan", "Pěšky", "Gyalog"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

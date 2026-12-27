@@ -5,7 +5,7 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
 
 const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
@@ -41,6 +41,7 @@ static const entry_t entries[] = {
     {"autosave", &settings.autosave, NULL, "on", "off"},
     {"logos", &settings.skip_logos, NULL, "skipped", "shown"},
     {"vsync", &settings.vsync, NULL, "on", "off"},
+    {"discord", &settings.discord, NULL, "on", "off"},
     {"reshade", &settings.reshade, NULL, "on", "off"},
     {"graphics", NULL, &settings.graphics, NULL, NULL, settings_graphics, SETTING_GRAPHICS},
     {"hud", NULL, &settings.hud, NULL, NULL, settings_huds, SETTING_HUDS},

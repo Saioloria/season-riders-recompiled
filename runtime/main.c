@@ -10,6 +10,7 @@
 #include "controls.h"
 #include "crash.h"
 #include "crash_report.h"
+#include "discord.h"
 #include "engine_info.h"
 #include "hash.h"
 #include "imports.h"
@@ -137,6 +138,8 @@ int main(int argc, char **argv)
     }
     if (options.seconds && !test_run_start())
         return 1;
+    if (!options.original)
+        discord_start(options.seconds != 0);
     HANDLE thread = CreateThread(NULL, GUEST_STACK, run_game, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (!thread)
         return fail("Cannot start the thread of the game");

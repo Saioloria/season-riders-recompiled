@@ -5,6 +5,10 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "The game is a 32-bit program. Configure with: cmake --preset x86")
 endif()
 
+set(SR_VERSION "${PROJECT_VERSION}" CACHE STRING "Version as the programs show it")
+
+set(SR_DISCORD_APPLICATION "" CACHE STRING "Number of our application at Discord, empty for none")
+
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -37,12 +41,12 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
   DEPENDS ${prompt_pictures} cmake/Embed.cmake)
 
 add_library(runtime STATIC
-  runtime/api.c runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_math.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
+  runtime/api.c runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/discord.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_math.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/menu_extras.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
   runtime/profile.c runtime/prompts.c runtime/quality.c runtime/quest_log.c runtime/reshade.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/hud.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/trace9.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
 target_include_directories(runtime PUBLIC runtime)
 target_include_directories(runtime SYSTEM PRIVATE ${STB_DIR})
-target_compile_definitions(runtime PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(runtime PRIVATE SR_VERSION="${SR_VERSION}" SR_DISCORD_APPLICATION="${SR_DISCORD_APPLICATION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
 target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 dbghelp dxgi dinput8 dsound shell32 user32 winmm)
 
@@ -63,7 +67,7 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
     target_link_options(season-riders-${name} PRIVATE
       /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO /MAP)
     add_test(NAME start-${name} COMMAND season-riders-${name} --version)
-    set_tests_properties(start-${name} PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${PROJECT_VERSION}")
+    set_tests_properties(start-${name} PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${SR_VERSION}")
   endforeach()
 endforeach()
 
@@ -85,14 +89,14 @@ add_library(launcher STATIC
   launcher/reshade_setup.c launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/textures.c launcher/ui.c launcher/window.c launcher/work.c
   "${PROJECT_BINARY_DIR}/shader_files.c")
 target_include_directories(launcher PUBLIC launcher)
-target_compile_definitions(launcher PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(launcher PRIVATE SR_VERSION="${SR_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(launcher PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
 target_include_directories(launcher SYSTEM PRIVATE ${STB_DIR})
 target_link_libraries(launcher PUBLIC runtime opengl32 winhttp)
 
 add_executable(season-riders-launcher launcher/main.c launcher/season-riders.rc)
 target_link_libraries(season-riders-launcher PRIVATE launcher)
-target_compile_definitions(season-riders-launcher PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(season-riders-launcher PRIVATE SR_VERSION="${SR_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(season-riders-launcher PRIVATE $<$<COMPILE_LANGUAGE:C>:/W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime>)
 target_link_options(season-riders-launcher PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 add_custom_target(launcher-files COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/assets/launcher"
@@ -102,7 +106,7 @@ add_dependencies(season-riders-launcher launcher-files)
 
 add_library(setup STATIC setup/install.c setup/front.c setup/system_windows.c setup/words.c)
 target_include_directories(setup PUBLIC setup)
-target_compile_definitions(setup PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(setup PRIVATE SR_VERSION="${SR_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 target_compile_options(setup PRIVATE /W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime)
 target_link_libraries(setup PUBLIC launcher ole32 uuid)
 
@@ -134,6 +138,10 @@ add_test(NAME game-fixes COMMAND test-game-fixes)
 add_executable(test-mixer tests/test_mixer.c runtime/mixer.c)
 target_include_directories(test-mixer PRIVATE runtime)
 add_test(NAME mixer COMMAND test-mixer)
+
+add_executable(test-discord tests/test_discord.c)
+target_link_libraries(test-discord PRIVATE runtime)
+add_test(NAME discord COMMAND test-discord)
 
 add_executable(test-settings tests/test_settings.c)
 target_link_libraries(test-settings PRIVATE runtime)
