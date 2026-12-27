@@ -8,6 +8,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "settings.h"
 #include "view.h"
 
 #define STEP 300
@@ -60,6 +61,20 @@ static void enter_world(bool in_world, DWORD now)
             engine_queue(REQUEST_MOUNT, "");
         stage = DONE;
     }
+}
+
+void start_skip_logos(void)
+{
+    static bool over;
+    uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
+    if (over || !root || options.original || (!options.load && !settings.skip_logos) || !view_find(root, "MainMenu"))
+        return;
+    over = true;
+    uint32_t intro = view_find(root, "Intro"), last_logo = intro ? view_find(intro, "StarStableLogo") : 0;
+    if (!last_logo)
+        return;
+    engine_run_script(last_logo, "this.RunScript(\"ActionStopPost\");");
+    log_line("start: the logos are skipped");
 }
 
 void start_update(bool in_world)

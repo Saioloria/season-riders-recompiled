@@ -76,8 +76,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Map, bag, clothes, horse and quests open with a controller in Spring and Summer too, and the shops of all four games are known
 - "Save" stands in its own line of the pause menu in Winter and Spring
 - People call the rider by the right name again after an autosave was loaded, without "(auto)"
-- Continuing from the launcher waits for the end of the logos. In Winter the main menu otherwise lay over the game
 - A stick that is still held from walking no longer moves the choice in the bottom row
+- Continuing from the launcher skips the logos and is in the game in half the time. A setting skips them always
+- Vertical synchronisation can be combined with a fixed frame rate
 - Mistakes of the original games are corrected: Steeplechase Training in Autumn can be ridden, medals and trainings in Autumn,
   Spring and Summer give what was won, and three competitions in Summer no longer give gold for any number of points.
   `--original` keeps the mistakes, `docs/game-notes/bugs.md` lists them

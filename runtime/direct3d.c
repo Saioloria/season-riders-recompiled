@@ -19,6 +19,7 @@
 #include "prompts.h"
 #include "quality.h"
 #include "reshade.h"
+#include "start.h"
 #include "vtable.h"
 
 #define TEST_FRAME_RATE 60
@@ -172,6 +173,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     quality_watch();
     if (InterlockedIncrement(&frames) == 1)
         log_line("first frame: %08lX", result);
+    start_skip_logos();
     return result;
 }
 

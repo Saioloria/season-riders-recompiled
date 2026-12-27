@@ -36,6 +36,8 @@ static const entry_t entries[] = {
     {"buttons", NULL, &settings.look, NULL, NULL, settings_looks, LOOKS},
     {"language", NULL, &settings.language, NULL, NULL, settings_languages, SETTING_LANGUAGES},
     {"autosave", &settings.autosave, NULL, "on", "off"},
+    {"logos", &settings.skip_logos, NULL, "skipped", "shown"},
+    {"vsync", &settings.vsync, NULL, "on", "off"},
     {"reshade", &settings.reshade, NULL, "on", "off"},
     {"show_frame_rate", &settings.show_rate, NULL, "on", "off"},
     {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},

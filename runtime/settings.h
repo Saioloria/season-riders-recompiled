@@ -6,7 +6,7 @@
 #define SETTING_STEPS 10
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, show_rate, reshade;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, show_rate, reshade;
     int camera_speed, mouse_speed, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
     char pack[64];
 } settings_t;

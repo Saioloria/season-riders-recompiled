@@ -30,7 +30,7 @@ The strip of a game tells its state:
 
 | Page in the settings | Content |
 |---|---|
-| General | language of the games and of the launcher (German or English), our improvements on or off (`--original`) |
+| General | language of the games and of the launcher (German or English), autosave, the logos at the start, our improvements on or off (`--original`) |
 | Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window (automatic: the largest that fits the screen well), [quality](controls.md#quality), resolution, smooth edges, frame rate, [effects with ReShade](reshade.md) |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |

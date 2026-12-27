@@ -20,7 +20,7 @@ static bool follows_monitor(void)
 
 UINT pace_interval(void)
 {
-    return follows_monitor() ? D3DPRESENT_INTERVAL_DEFAULT : D3DPRESENT_INTERVAL_IMMEDIATE;
+    return follows_monitor() || settings.vsync ? D3DPRESENT_INTERVAL_DEFAULT : D3DPRESENT_INTERVAL_IMMEDIATE;
 }
 
 static void sleep_for(LONGLONG ticks, LONGLONG frequency)

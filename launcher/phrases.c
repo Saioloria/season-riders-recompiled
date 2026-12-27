@@ -224,6 +224,8 @@ static const char *const phrases[PHRASES][SPEECHES] = {
      "The graphics card cannot show the launcher, and no game has been read yet. A new graphics driver may help."},
     {"Kameratempo Maus", "Camera speed, mouse"},
     {"Altes und neues Bild", "Old and new picture"},
+    {"Logos beim Start überspringen", "Skip the logos at the start"},
+    {"Vertikale Synchronisation (VSync)", "Vertical synchronisation (VSync)"},
 };
 
 const char *phrase(phrase_t number)
