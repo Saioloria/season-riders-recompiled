@@ -13,6 +13,7 @@
 #include "settings.h"
 #include "crash.h"
 #include "pack_maker.h"
+#include "quality.h"
 #include "reshade.h"
 #include "reshade_setup.h"
 #include "textures.h"
@@ -283,10 +284,48 @@ static void draw_reshade(void)
         open_inside(games_settings_folder(), RESHADE_FOLDER);
 }
 
+static const char *of_level(phrase_t name)
+{
+    static char text[64];
+    SDL_snprintf(text, sizeof text, phrase(SAY_BY_ITSELF), phrase(name));
+    return text;
+}
+
+static bool setting(phrase_t name, int *value, int count, const char *text)
+{
+    int step = choice(name, text);
+    if (!step)
+        return false;
+    *value = (*value + step + count) % count;
+    controls_save();
+    return true;
+}
+
+static void draw_quality(void)
+{
+    static const phrase_t names[LEVELS] = {SAY_LOW, SAY_MEDIUM, SAY_HIGH, SAY_HIGHEST};
+    char text[32], found[64];
+    SDL_Rect screen = {0, 0, 1920, 1080};
+    level_t level = quality_level();
+    if (setting(SAY_QUALITY, &settings.quality, SETTING_QUALITIES, settings.quality ? phrase(names[level]) : of_level(names[level]))) {
+        settings.lowered = settings.resolution = settings.sharpness = 0;
+        settings.edges = EDGES_AUTOMATIC;
+        controls_save();
+    }
+    SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &screen);
+    float scale = quality_scale(screen.w, screen.h);
+    SDL_snprintf(text, sizeof text, "%d x %d", (int)((float)screen.w * scale + 0.5f), (int)((float)screen.h * scale + 0.5f));
+    SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), text);
+    setting(SAY_RESOLUTION, &settings.resolution, SETTING_RESOLUTIONS, settings.resolution ? text : found);
+    setting(SAY_SMOOTHER_EDGES, &settings.edges, SETTING_EDGES,
+            settings.edges == EDGES_AUTOMATIC ? phrase(SAY_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
+    setting(SAY_DISTANT_TEXTURES, &settings.sharpness, SETTING_SHARPNESSES,
+            !settings.sharpness ? phrase(SAY_AUTOMATIC) : settings.sharpness > 1 ? settings_sharpnesses[settings.sharpness] : phrase(SAY_OFF));
+}
+
 static void draw_picture_page(void)
 {
-    char size[32];
-    SDL_snprintf(size, sizeof size, "%d x %d", window_sizes[preferences.size][0], window_sizes[preferences.size][1]);
+    char size[32], found[64];
     int step = choice(SAY_LAUNCHER_DISPLAY, phrase((phrase_t)(SAY_BORDERLESS + preferences.display)));
     if (step) {
         preferences.display = (preferences.display + step + DISPLAYS) % DISPLAYS;
@@ -294,21 +333,20 @@ static void draw_picture_page(void)
     }
     if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
         controls_save();
-    step = choice(SAY_WINDOW_SIZE, size);
+    int width, height;
+    preferences_window_size(&width, &height);
+    SDL_snprintf(size, sizeof size, "%d x %d", width, height);
+    SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), size);
+    step = choice(SAY_WINDOW_SIZE, preferences.size ? size : found);
     if (step) {
-        preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
+        do
+            preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
+        while (!preferences_size_fits(preferences.size));
         preferences_save();
     }
-    step = choice(SAY_SMOOTHER_EDGES, settings.edges == EDGES_AUTOMATIC ? phrase(SAY_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
-    if (step) {
-        settings.edges = (settings.edges + step + SETTING_EDGES) % SETTING_EDGES;
-        controls_save();
-    }
-    step = choice(SAY_FRAME_RATE, settings.rate == RATE_MONITOR ? phrase(SAY_LIKE_MONITOR) : settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate]);
-    if (step) {
-        settings.rate = (settings.rate + step + SETTING_RATES) % SETTING_RATES;
-        controls_save();
-    }
+    draw_quality();
+    setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES,
+            settings.rate == RATE_MONITOR ? phrase(SAY_LIKE_MONITOR) : settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate]);
     if (toggle(SAY_SHOW_RATE, &settings.show_rate, SAY_ON, SAY_OFF))
         controls_save();
     draw_reshade();

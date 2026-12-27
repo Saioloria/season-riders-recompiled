@@ -76,7 +76,7 @@ developer, see [development](docs/development.md).
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/screen.svg" width="56" height="56" alt=""></td>
-<td><b>Modern picture</b><br>Fullscreen without a border, and widescreen formats.</td>
+<td><b>Modern picture</b><br>Fullscreen without a border, widescreen, any frame rate, and a <a href="docs/controls.md#quality">quality</a> that fits your computer by itself.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/picture.svg" width="56" height="56" alt=""></td>

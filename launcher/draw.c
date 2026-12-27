@@ -52,7 +52,7 @@ static void clear_atlas(void)
     glyph_count = pen_x = pen_y = row_height = 0;
     glBindTexture(GL_TEXTURE_2D, atlas.id);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, ATLAS, ATLAS, 0, GL_RED, GL_UNSIGNED_BYTE, nothing);
+    glTexImage2D(GL_TEXTURE_2D, 0, gl_old ? GL_ALPHA8 : GL_R8, ATLAS, ATLAS, 0, gl_old ? GL_ALPHA : GL_RED, GL_UNSIGNED_BYTE, nothing);
 }
 
 bool draw_start(void)
@@ -82,7 +82,8 @@ bool draw_start(void)
     clear_atlas();
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
+    if (!gl_old)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
     return program != 0;
 }
 
@@ -267,7 +268,7 @@ static const glyph_t *find_glyph(font_t font, int size, int letter)
         gl.ActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, atlas.id);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, pen_x, pen_y, width, height, GL_RED, GL_UNSIGNED_BYTE, pixels);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, pen_x, pen_y, width, height, gl_old ? GL_ALPHA : GL_RED, GL_UNSIGNED_BYTE, pixels);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         stbtt_FreeBitmap(pixels, NULL);
     }

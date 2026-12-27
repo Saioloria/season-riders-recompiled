@@ -72,6 +72,12 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Show frame rate", "Bildrate anzeigen", "Visa bildfrekvens", "Vis bildefrekvens", "Näytä kuvataajuus", "Zobrazit snímky", "Képkockák mutatása"},
     {"monitor", "wie Monitor", "som skärmen", "som skjermen", "näytön mukaan", "podle monitoru", "monitor szerint"},
     {"unlimited", "unbegrenzt", "obegränsad", "ubegrenset", "rajoittamaton", "bez omezení", "korlátlan"},
+    {"Quality", "Qualität", "Kvalitet", "Kvalitet", "Laatu", "Kvalita", "Minőség"},
+    {"low", "niedrig", "låg", "lav", "matala", "nízká", "alacsony"},
+    {"medium", "mittel", "medel", "middels", "keskitaso", "střední", "közepes"},
+    {"high", "hoch", "hög", "høy", "korkea", "vysoká", "magas"},
+    {"very high", "sehr hoch", "mycket hög", "svært høy", "erittäin korkea", "velmi vysoká", "nagyon magas"},
+    {"Resolution", "Auflösung", "Upplösning", "Oppløsning", "Tarkkuus", "Rozlišení", "Felbontás"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

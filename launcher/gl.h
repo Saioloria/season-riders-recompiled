@@ -7,13 +7,8 @@
 
 #define GL_FUNCTIONS(X)                                                                                                \
     X(PFNGLACTIVETEXTUREPROC, ActiveTexture)                                                                           \
-    X(PFNGLBINDBUFFERBASEPROC, BindBufferBase)                                                                         \
-    X(PFNGLDRAWBUFFERSPROC, DrawBuffers)                                                                               \
-    X(PFNGLFRAMEBUFFERTEXTURELAYERPROC, FramebufferTextureLayer)                                                       \
-    X(PFNGLGETUNIFORMBLOCKINDEXPROC, GetUniformBlockIndex)                                                             \
-    X(PFNGLTEXIMAGE3DPROC, TexImage3D)                                                                                 \
-    X(PFNGLUNIFORMBLOCKBINDINGPROC, UniformBlockBinding)                                                               \
     X(PFNGLATTACHSHADERPROC, AttachShader)                                                                             \
+    X(PFNGLBINDATTRIBLOCATIONPROC, BindAttribLocation)                                                                \
     X(PFNGLBINDBUFFERPROC, BindBuffer)                                                                                 \
     X(PFNGLBINDFRAMEBUFFERPROC, BindFramebuffer)                                                                       \
     X(PFNGLBINDVERTEXARRAYPROC, BindVertexArray)                                                                       \
@@ -62,6 +57,7 @@ typedef struct {
 
 extern gl_functions_t gl;
 extern GLuint gl_window;
+extern bool gl_old;
 
 bool gl_load(void);
 GLuint gl_program(const char *vertex, const char *fragment);

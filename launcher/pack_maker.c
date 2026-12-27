@@ -189,6 +189,16 @@ static bool empty_work(void)
     return true;
 }
 
+static void step_back(SDL_Process *process)
+{
+    DWORD number = (DWORD)SDL_GetNumberProperty(SDL_GetProcessProperties(process), SDL_PROP_PROCESS_PID_NUMBER, 0);
+    HANDLE handle = OpenProcess(PROCESS_SET_INFORMATION, FALSE, number);
+    if (handle) {
+        SetPriorityClass(handle, IDLE_PRIORITY_CLASS);
+        CloseHandle(handle);
+    }
+}
+
 static SDL_Process *start_upscaler(void)
 {
     char exe[1024], in[1024], out[1024], models[1024], size[16];
@@ -197,13 +207,15 @@ static SDL_Process *start_upscaler(void)
     work_path(in, sizeof in, "in", -1);
     work_path(out, sizeof out, "out", -1);
     SDL_snprintf(size, sizeof size, "%d", tile);
-    const char *arguments[] = {exe, "-i", in, "-o", out, "-m", models, "-n", file_names[model], "-s", "4", "-t", size, "-f", "png", NULL};
+    const char *arguments[] = {exe, "-i", in, "-o", out, "-m", models, "-n", file_names[model], "-s", "4", "-t", size, "-j", "1:1:1", "-f", "png", NULL};
     SDL_PropertiesID options = SDL_CreateProperties();
     SDL_SetPointerProperty(options, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
     SDL_SetBooleanProperty(options, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
     SDL_Process *process = SDL_CreateProcessWithProperties(options);
     SDL_DestroyProperties(options);
-    if (!process)
+    if (process)
+        step_back(process);
+    else
         log_line("texture pack: the upscaler does not start: %s", SDL_GetError());
     return process;
 }
@@ -432,6 +444,7 @@ static int SDLCALL prepare(void *unused)
 static int SDLCALL work(void *unused)
 {
     (void)unused;
+    SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
     batch.ok = true;
     began = SDL_GetTicks();
     bool ok = SDL_CreateDirectory(pack) || fail(MAKER_NOT_WRITTEN);

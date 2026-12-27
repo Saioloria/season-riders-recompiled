@@ -30,6 +30,7 @@ left open and everything else exact, so a hit also means the same offsets inside
 | `run_script` | `0x00428560` | `0x00428670` | `0x00428660` |
 | `walk_input` | `0x00480FA0` | `0x00481500` | `0x004814F0` |
 | `pointer_shown` | `0x00410B50` | `0x00410B70` | `0x00410B60` |
+| `draw_picture` | `0x004196D0` | open | open |
 | `horse_obeys` | `0x00450160` | `0x00450350` | `0x00450340` |
 | `facing` | `0x00424DE0` | `0x00424EF0` | `0x00424EE0` |
 | `vector_angle` | `0x004070E0` | `0x004070D0` | `0x004070D0` |
@@ -92,6 +93,7 @@ game, such as `MainMenu` or `QuestWindow`.
 | `animate` | took about 70 % of a frame |
 | `action_value`, `action_pressed`, `action_released`, `walk_input`, `horse_input` | controllers, sprinting, the camera, original or modern controls |
 | `pointer_shown` | no pointer while a controller is used |
+| `draw_picture` | the first call after `pointer_shown` draws the pointer, which has to grow with the picture |
 | `run_script` | buttons of our own with scripts that begin with `recomp` |
 | `draw_text`, `measure_line`, `measure_text` | pictures of keys and buttons in texts |
 | `quest_message` | dialogues and completed quests |

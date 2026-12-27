@@ -52,6 +52,7 @@
     "horse_input": "0x00450500",
     "walk_input": "0x00480FA0",
     "pointer_shown": "0x00410B50",
+    "draw_picture": "0x004196D0",
     "run_script": "0x00428560",
     "draw_text": "0x004DED80",
     "measure_line": "0x004DE230",

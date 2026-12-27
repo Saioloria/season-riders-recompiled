@@ -1,0 +1,166 @@
+#include "quality.h"
+
+#include <stdlib.h>
+#include <windows.h>
+
+#include "controls.h"
+#include "display.h"
+#include "graphics.h"
+#include "log.h"
+#include "options.h"
+#include "pointer.h"
+#include "settings.h"
+
+#define STRONG_CARD 1800
+#define STRONGEST_CARD 3000
+#define FAIR_CARD 480
+#define FAIR_CORES 4
+#define STRONG_CORES 6
+#define FAIR_MEMORY 6000
+#define MOST_SAMPLES 100000000.0
+#define MOST_ROWS 4320
+#define LEAST_ROWS 480
+#define ROWS_LOW 900
+#define ROWS_MEDIUM 1440
+#define ROWS_TO_ENLARGE 1440
+#define ENLARGED 1.5f
+#define WINDOW 8.0
+#define INTERRUPTION 0.25
+#define SLOW 0.7
+#define BETTER 1.08
+#define USUAL_RATE 60.0
+
+static int slow_by;
+
+static level_t found_level(void)
+{
+    static int found = -1;
+    if (found >= 0)
+        return (level_t)found;
+    SYSTEM_INFO system;
+    MEMORYSTATUSEX memory = {.dwLength = sizeof memory};
+    GetSystemInfo(&system);
+    GlobalMemoryStatusEx(&memory);
+    unsigned card = graphics_memory(), cores = system.dwNumberOfProcessors, megabytes = (unsigned)(memory.ullTotalPhys >> 20);
+    if (card >= STRONGEST_CARD && cores >= STRONG_CORES)
+        found = LEVEL_HIGHEST;
+    else if (card >= STRONG_CARD && cores >= FAIR_CORES)
+        found = LEVEL_HIGH;
+    else if (card >= FAIR_CARD || (cores >= FAIR_CORES && megabytes >= FAIR_MEMORY))
+        found = LEVEL_MEDIUM;
+    else
+        found = LEVEL_LOW;
+    if (settings.found != found + 1)
+        settings.lowered = 0;
+    settings.found = found + 1;
+    log_line("computer: %u cores, %u MB, level %d of %d, lowered by %d", cores, megabytes, found, LEVEL_HIGHEST, settings.lowered);
+    return (level_t)found;
+}
+
+level_t quality_level(void)
+{
+    if (settings.quality)
+        return (level_t)(settings.quality - 1);
+    return (level_t)max((int)found_level() - settings.lowered, LEVEL_LOW);
+}
+
+int quality_sharpness(void)
+{
+    static const int of_level[LEVELS] = {1, 4, 16, 16}, of_setting[SETTING_SHARPNESSES] = {0, 1, 4, 16};
+    return settings.sharpness ? of_setting[settings.sharpness] : of_level[quality_level()];
+}
+
+float quality_scale(int width, int height)
+{
+    static const float of_setting[SETTING_RESOLUTIONS] = {0.0f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
+    float scale = of_setting[settings.resolution];
+    if (options.original || width <= 0 || height <= 0 || (options.seconds && !settings.resolution && !settings.quality))
+        return 1.0f;
+    if (!settings.resolution) {
+        level_t level = quality_level();
+        int most = level == LEVEL_LOW ? ROWS_LOW : level == LEVEL_MEDIUM ? ROWS_MEDIUM : MOST_ROWS;
+        scale = level == LEVEL_HIGHEST && height <= ROWS_TO_ENLARGE ? ENLARGED : min(1.0f, (float)most / (float)height);
+    }
+    scale = min(scale, (float)MOST_ROWS / (float)height);
+    return scale < 1.0f ? max(scale, min(1.0f, (float)LEAST_ROWS / (float)height)) : scale;
+}
+
+int quality_edges(int width, int height)
+{
+    int step = settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
+    while (step > 0 && (double)width * height * (1 << step) > MOST_SAMPLES)
+        step--;
+    return step;
+}
+
+bool quality_wants_packs(void)
+{
+    return graphics_has_room() && (settings.quality || quality_level() > LEVEL_LOW);
+}
+
+static double wanted_rate(void)
+{
+    double rate = atoi(settings_rates[settings.rate]);
+    return rate > 0.0 && rate < USUAL_RATE ? rate : USUAL_RATE;
+}
+
+static void judge(double rate)
+{
+    static double before;
+    static int slow;
+    static bool given_up;
+    if (before > 0.0) {
+        bool helped = rate > before * BETTER;
+        log_line("quality: %.0f frames a second, before %.0f", rate, before);
+        before = 0.0;
+        slow = 0;
+        if (!helped) {
+            settings.lowered--;
+            given_up = true;
+            display_picture_changed();
+        }
+        controls_save();
+        return;
+    }
+    slow = rate < wanted_rate() * SLOW ? slow + 1 : 0;
+    if (slow < 2 || given_up || settings.quality || quality_level() == LEVEL_LOW)
+        return;
+    before = rate;
+    settings.lowered++;
+    log_line("quality: only %.0f frames a second, level %d from here", rate, quality_level());
+    display_picture_changed();
+}
+
+void quality_watch(void)
+{
+    static LARGE_INTEGER frequency, last;
+    static double time;
+    static int count;
+    LARGE_INTEGER now;
+    if (slow_by)
+        Sleep((DWORD)slow_by * (1 + quality_level()));
+    if (options.original || (options.seconds && !slow_by))
+        return;
+    if (!frequency.QuadPart)
+        QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&now);
+    double used = (double)(now.QuadPart - last.QuadPart) / (double)frequency.QuadPart;
+    last = now;
+    if (used > INTERRUPTION || !pointer_focused()) {
+        time = 0.0;
+        count = 0;
+        return;
+    }
+    time += used;
+    count++;
+    if (time < WINDOW)
+        return;
+    judge(count / time);
+    time = 0.0;
+    count = 0;
+}
+
+void quality_test_slow(int milliseconds)
+{
+    slow_by = milliseconds;
+}

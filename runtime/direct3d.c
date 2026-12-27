@@ -17,6 +17,7 @@
 #include "shadow.h"
 #include "packs.h"
 #include "prompts.h"
+#include "quality.h"
 #include "reshade.h"
 #include "vtable.h"
 
@@ -168,6 +169,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         result = real_present(device, source, target, window, region);
         pace_wait();
     }
+    quality_watch();
     if (InterlockedIncrement(&frames) == 1)
         log_line("first frame: %08lX", result);
     return result;
@@ -234,9 +236,10 @@ static HRESULT WINAPI set_transform(IDirect3DDevice9 *device, D3DTRANSFORMSTATET
 static HRESULT WINAPI set_sampler(IDirect3DDevice9 *device, DWORD stage, D3DSAMPLERSTATETYPE state, DWORD value)
 {
     if (state == D3DSAMP_MINFILTER && value == D3DTEXF_LINEAR && sharpest > 1) {
+        DWORD wanted = min(sharpest, (DWORD)quality_sharpness());
         chosen_filter = true;
-        real_set_sampler(device, stage, D3DSAMP_MAXANISOTROPY, sharpest);
-        value = D3DTEXF_ANISOTROPIC;
+        real_set_sampler(device, stage, D3DSAMP_MAXANISOTROPY, wanted);
+        value = wanted > 1 ? D3DTEXF_ANISOTROPIC : D3DTEXF_LINEAR;
     }
     return real_set_sampler(device, stage, state, value);
 }
@@ -293,7 +296,7 @@ static HRESULT WINAPI set_target(IDirect3DDevice9 *device, DWORD index, IDirect3
 static void smooth_edges(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, D3DPRESENT_PARAMETERS *parameters)
 {
     static const D3DMULTISAMPLE_TYPE steps[] = {D3DMULTISAMPLE_NONE, D3DMULTISAMPLE_2_SAMPLES, D3DMULTISAMPLE_4_SAMPLES, D3DMULTISAMPLE_8_SAMPLES};
-    int step = options.original ? 0 : settings.edges == EDGES_AUTOMATIC ? graphics_edges() : settings.edges;
+    int step = options.original ? 0 : quality_edges((int)parameters->BackBufferWidth, (int)parameters->BackBufferHeight);
     while (step > 0 && (FAILED(IDirect3D9_CheckDeviceMultiSampleType(direct3d, adapter, type, D3DFMT_X8R8G8B8, TRUE, steps[step], NULL)) ||
                         FAILED(IDirect3D9_CheckDeviceMultiSampleType(direct3d, adapter, type, D3DFMT_D24S8, TRUE, steps[step], NULL))))
         step--;

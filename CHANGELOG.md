@@ -75,6 +75,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
   pictures of your own work too. F6 changes the pack in the game, F8 loads it again
 - The frame rate can be set, up to unlimited, and shown
 - ReShade: the launcher loads it, sets it up with three looks and switches it on and off
+- Settings that fit the computer: graphics card, processor, memory and screen choose the quality and the size of the window, and the
+  quality goes down by itself when the game is too slow
+- The resolution of the picture can be lower than the window, for old computers, or up to twice as high
+- The pointer grows with the picture
+- The launcher also runs with OpenGL 3.0, and shows a plain window without it
 - A report when the game crashes, which the launcher offers to open. The log of the start before is kept
 - Keys for the bag, the rider, the horse, quests, medals, help, quick saving and the camera
 - Smooth edges, up to 8x, chosen by the graphics card, and a ground that stays clear in the distance

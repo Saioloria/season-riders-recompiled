@@ -6,9 +6,11 @@
 #include "shader_files.h"
 
 #define HEADER "#version 330 core\n"
+#define OLD_HEADER "#version 130\n#define layout(place)\n"
 
 gl_functions_t gl;
 GLuint gl_window;
+bool gl_old;
 
 static GLuint current, corners;
 
@@ -38,7 +40,7 @@ static const char *find_shader(const char *name)
 
 static GLuint compile(GLenum kind, const char *name)
 {
-    const char *parts[] = {HEADER, find_shader(name)};
+    const char *parts[] = {gl_old ? OLD_HEADER : HEADER, find_shader(name)};
     GLuint shader = gl.CreateShader(kind);
     GLint ok;
     char message[1024];
@@ -54,6 +56,7 @@ static GLuint compile(GLenum kind, const char *name)
 
 GLuint gl_program(const char *vertex, const char *fragment)
 {
+    static const char *const inputs[] = {"place", "from", "tint", "kind"};
     GLuint program = gl.CreateProgram(), shaders[] = {compile(GL_VERTEX_SHADER, vertex), compile(GL_FRAGMENT_SHADER, fragment)};
     GLint ok;
     char message[1024];
@@ -61,6 +64,8 @@ GLuint gl_program(const char *vertex, const char *fragment)
         gl.AttachShader(program, shaders[i]);
         gl.DeleteShader(shaders[i]);
     }
+    for (GLuint i = 0; i < SDL_arraysize(inputs); i++)
+        gl.BindAttribLocation(program, i, inputs[i]);
     gl.LinkProgram(program);
     gl.GetProgramiv(program, GL_LINK_STATUS, &ok);
     if (!ok) {

@@ -247,7 +247,7 @@ static void test_preferences(void)
     write(games_settings_folder(), "launcher.ini", "lamp = on\nfullscreen = off\n");
     preferences_load();
     expect("the first launcher's settings do not open a window", preferences.display == DISPLAY_BORDERLESS);
-    write(games_settings_folder(), "launcher.ini", "window_size = 99\ngame = 7\nnonsense\nlanguage = xx\n");
+    write(games_settings_folder(), "launcher.ini", "game_window = 99\ngame = 7\nnonsense\nlanguage = xx\n");
     preferences_load();
     expect("values out of range are limited", preferences.size == WINDOW_SIZES - 1 && preferences.game == GAMES - 1);
 }

@@ -1,5 +1,6 @@
 #include "mouse.h"
 
+#include "display.h"
 #include "log.h"
 #include "options.h"
 
@@ -20,7 +21,7 @@ static LRESULT CALLBACK filter(HWND window, UINT message, WPARAM wide, LPARAM va
         return CallWindowProcA(game_procedure, window, (UINT)value, wide, 0);
     if (sdl_window && is_from_windows(message))
         return 0;
-    return CallWindowProcA(game_procedure, window, message, wide, value);
+    return CallWindowProcA(game_procedure, window, message, wide, message == WM_SIZE ? display_scaled(value) : value);
 }
 
 static UINT message_of(int button, bool down)
@@ -96,13 +97,17 @@ bool mouse_place(POINT *client, bool *inside)
     client->y = (LONG)y - top;
     *inside = SDL_GetMouseFocus() == sdl_window && client->x >= 0 && client->y >= 0 && client->x < width &&
               client->y < height;
+    float scale = display_scale();
+    client->x = (LONG)SDL_floorf((float)client->x * scale);
+    client->y = (LONG)SDL_floorf((float)client->y * scale);
     return true;
 }
 
 void mouse_warp(POINT client)
 {
+    float scale = display_scale();
     if (sdl_window)
-        SDL_WarpMouseInWindow(sdl_window, (float)client.x, (float)client.y);
+        SDL_WarpMouseInWindow(sdl_window, SDL_ceilf((float)client.x / scale), SDL_ceilf((float)client.y / scale));
 }
 
 SDL_MouseButtonFlags mouse_buttons(void)

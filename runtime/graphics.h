@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-int graphics_edges(void);
+unsigned graphics_memory(void);
 bool graphics_has_room(void);
 
 #endif

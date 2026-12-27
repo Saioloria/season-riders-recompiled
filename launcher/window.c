@@ -1,5 +1,7 @@
 #include "window.h"
 
+#include <string.h>
+
 #include <windows.h>
 
 #include "log.h"
@@ -27,16 +29,33 @@ int window_good_width(int smallest, int largest)
     return width;
 }
 
-SDL_Window *window_open(const char *title, int width, SDL_WindowFlags flags)
+static SDL_Window *open_with(const char *title, int width, SDL_WindowFlags flags, bool old)
 {
+    gl_old = old;
+    SDL_GL_ResetAttributes();
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, old ? 0 : 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, old ? 0 : SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
     SDL_Window *window = SDL_CreateWindow(title, width, width * 9 / 16, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY | flags);
-    if (!window || !SDL_GL_CreateContext(window) || !gl_load())
-        return NULL;
-    SDL_GL_SetSwapInterval(options.seconds ? 0 : 1);
+    SDL_GLContext context = window ? SDL_GL_CreateContext(window) : NULL;
+    if (context && gl_load())
+        return window;
+    log_line("no OpenGL 3.%d: %s", old ? 0 : 3, SDL_GetError());
+    if (context)
+        SDL_GL_DestroyContext(context);
+    SDL_DestroyWindow(window);
+    return NULL;
+}
+
+SDL_Window *window_open(const char *title, int width, SDL_WindowFlags flags)
+{
+    const char *wanted = SDL_getenv("SEASON_RIDERS_OPENGL");
+    SDL_Window *window = wanted ? NULL : open_with(title, width, flags, false);
+    if (!window && (!wanted || !strcmp(wanted, "3.0")))
+        window = open_with(title, width, flags, true);
+    if (window)
+        SDL_GL_SetSwapInterval(options.seconds ? 0 : 1);
     return window;
 }
 

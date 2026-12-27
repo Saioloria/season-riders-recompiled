@@ -11,6 +11,9 @@ const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
 
 const char *const settings_rates[SETTING_RATES] = {"monitor", "30", "60", "90", "120", "144", "240", "unlimited"};
+const char *const settings_qualities[SETTING_QUALITIES] = {"automatic", "low", "medium", "high", "highest"};
+const char *const settings_resolutions[SETTING_RESOLUTIONS] = {"automatic", "50", "75", "100", "125", "150", "200"};
+const char *const settings_sharpnesses[SETTING_SHARPNESSES] = {"automatic", "off", "4x", "16x"};
 const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x", "automatic"};
 
 typedef struct {
@@ -36,6 +39,11 @@ static const entry_t entries[] = {
     {"show_frame_rate", &settings.show_rate, NULL, "on", "off"},
     {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},
     {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
+    {"quality", NULL, &settings.quality, NULL, NULL, settings_qualities, SETTING_QUALITIES},
+    {"quality_found", NULL, &settings.found, NULL, NULL},
+    {"quality_lowered", NULL, &settings.lowered, NULL, NULL},
+    {"resolution", NULL, &settings.resolution, NULL, NULL, settings_resolutions, SETTING_RESOLUTIONS},
+    {"distant_textures", NULL, &settings.sharpness, NULL, NULL, settings_sharpnesses, SETTING_SHARPNESSES},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},

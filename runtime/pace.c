@@ -2,6 +2,8 @@
 
 #include <d3d9.h>
 #include <stdlib.h>
+#include <windows.h>
+#include <timeapi.h>
 
 #include "options.h"
 #include "settings.h"
@@ -26,6 +28,10 @@ static void sleep_for(LONGLONG ticks, LONGLONG frequency)
     static HANDLE timer;
     if (!timer)
         timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    if (!timer) {
+        timer = CreateWaitableTimerW(NULL, FALSE, NULL);
+        timeBeginPeriod(1);
+    }
     LARGE_INTEGER due = {.QuadPart = -(ticks * 10000000 / frequency)};
     if (timer && SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE))
         WaitForSingleObject(timer, INFINITE);

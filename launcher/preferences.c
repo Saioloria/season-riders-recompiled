@@ -8,7 +8,7 @@
 #include "phrases.h"
 
 preferences_t preferences;
-const int window_sizes[WINDOW_SIZES][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
+const int window_sizes[WINDOW_SIZES][2] = {{0, 0}, {1024, 576}, {1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3200, 1800}, {3840, 2160}};
 
 static const char *const speeches[SPEECHES] = {"de", "en"};
 
@@ -20,9 +20,34 @@ static const struct {
     {"original", &preferences.original, NULL, 0},
     {"ai_hurry", &preferences.hurry, NULL, 0},
     {"display", NULL, &preferences.display, DISPLAYS - 1},
-    {"window_size", NULL, &preferences.size, WINDOW_SIZES - 1},
+    {"game_window", NULL, &preferences.size, WINDOW_SIZES - 1},
     {"game", NULL, &preferences.game, GAMES - 1},
 };
+
+static SDL_Rect screen(void)
+{
+    SDL_Rect area = {0, 0, 1280, 720};
+    SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &area);
+    return area;
+}
+
+bool preferences_size_fits(int size)
+{
+    SDL_Rect area = screen();
+    return window_sizes[size][0] <= area.w && window_sizes[size][1] <= area.h;
+}
+
+void preferences_window_size(int *width, int *height)
+{
+    SDL_Rect area = screen();
+    int size = preferences.size;
+    for (int i = 1; !preferences.size && i < WINDOW_SIZES; i++)
+        if (window_sizes[i][0] * 10 <= area.w * 9 && window_sizes[i][1] * 10 <= area.h * 9)
+            size = i;
+    size = SDL_max(size, 1);
+    *width = window_sizes[size][0];
+    *height = window_sizes[size][1];
+}
 
 static void path_of(char *path, size_t size)
 {

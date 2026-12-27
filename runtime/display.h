@@ -12,5 +12,9 @@ void display_picture_changed(void);
 void display_change(bool fullscreen);
 void display_ask_size(int width, int height);
 void display_update(bool toggle_key);
+float display_scale(void);
+void display_area(RECT *area);
+BOOL WINAPI display_client_area(HWND window, RECT *area);
+LPARAM display_scaled(LPARAM size);
 
 #endif

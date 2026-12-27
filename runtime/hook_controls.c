@@ -1,6 +1,7 @@
 #include <math.h>
 #include <windows.h>
 
+#include "display.h"
 #include "engine_info.h"
 #include "view.h"
 #include "gamepad.h"
@@ -12,6 +13,8 @@
 #include "pointer.h"
 #include "settings.h"
 
+#define PICTURE_AREA 8
+#define DESIGN_HEIGHT 768.0f
 #define ACTION_SIDE 0x00
 #define ACTION_FORWARD 0x01
 #define ACTION_CAMERA_X 0x02
@@ -57,6 +60,7 @@
 #define TURNED 0.02f
 #define CIRCLE 6.2831853f
 
+static bool pointer_comes;
 static bool in_horse_input, in_walk_input;
 static uint32_t walker;
 static float turning;
@@ -285,6 +289,21 @@ void hook_pointer_shown(void)
     bool carrying = engine_info.carried && MEM32(engine_info.carried);
     if (!options.original && pad_state.in_use && !carrying)
         g_eax = 0;
+    pointer_comes = g_eax && !options.original;
+}
+
+void hook_draw_picture(void)
+{
+    if (pointer_comes) {
+        RECT area;
+        display_area(&area);
+        float *edges = (float *)(uintptr_t)MEM32(g_esp + PICTURE_AREA), scale = max((float)area.bottom / DESIGN_HEIGHT, 0.75f);
+        const float place[2] = {(float)(int)MEM32(engine_info.pointer), (float)(int)MEM32(engine_info.pointer + 4)};
+        for (int i = 0; i < 4; i++)
+            edges[i] = place[i % 2] + (edges[i] - place[i % 2]) * scale;
+        pointer_comes = false;
+    }
+    lifted_draw_picture();
 }
 
 void hook_horse_input(void)

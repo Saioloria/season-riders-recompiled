@@ -40,7 +40,6 @@ window says so at the end.
 |---|---|
 | `main.c` | options, window |
 | `front.c`, `words.c` | the pages and their texts in German and English |
-| `package.c` | reads the ZIP behind the program |
 | `install.c` | writes, updates and removes the files |
 | `system_windows.c` | folders, shortcuts and the list of installed apps |
 

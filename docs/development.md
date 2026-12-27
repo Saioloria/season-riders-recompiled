@@ -211,6 +211,8 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `tree` | lists all visible windows and what is below the pointer |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
+| `quality N`, `resolution N` | changes the setting, by its place in the list |
+| `slow MS` | makes every picture slower, to see the quality go down |
 | `crash` | crashes on purpose, to look at the report |
 | `profile` | measures from here on where the time goes, `profile stop` ends it. The result is in the log |
 
@@ -225,7 +227,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pages.c` | opens the game's windows as pages for a controller |
 | `saving.c` | saving from the menu and by itself |
 | `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
-| `graphics.c` | what the graphics card can do |
+| `graphics.c`, `quality.c` | what the computer can do, and the [quality](controls.md#quality) that fits |
 | `packs.c`, `texture_file.c`, `texture_key.c`, `images.c` | [texture packs](textures.md) in place of the game's textures |
 | `pace.c`, `notice.c` | the frame rate, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "display.h"
 #include "controls.h"
 #include "engine.h"
 #include "engine_info.h"
@@ -201,7 +202,7 @@ static void collect(void)
     for (int i = 0; i < window_count; i++)
         covered |= is_full(windows[i]);
     full_menu |= covered;
-    GetClientRect(pointer_window(), &client);
+    display_area(&client);
     scale = client.bottom ? (float)client.bottom / SCREEN_HEIGHT : 1.0f;
     for (int i = 0; i < window_count; i++)
         if (!full_menu || modal || page || is_full(windows[i]))
@@ -478,7 +479,7 @@ static void prompt_at_button(const char *input, const item_t *item)
 {
     RECT area;
     float right = item->area.x + item->area.width, y = item->area.y + item->area.height / 2, size = button_size(item);
-    GetClientRect(pointer_window(), &area);
+    display_area(&area);
     if (item->area.width < SMALL * scale && !is_full(item->window))
         prompts_add(input, right - size * 0.6f, y, size * 0.9f);
     else
@@ -529,7 +530,7 @@ static void open_letters(void)
 {
     RECT area;
     const item_t *pattern = find_by_name(NAME_DONE);
-    GetClientRect(pointer_window(), &area);
+    display_area(&area);
     if (pattern)
         letters_start(pattern->window, pattern->object, (float)area.right / scale);
 }

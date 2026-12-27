@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include "display.h"
 #include "engine.h"
 #include "focus.h"
 #include "log.h"
@@ -75,7 +76,7 @@ static void arrange(void)
 {
     RECT area;
     float total = 0.0f, scale;
-    GetClientRect(pointer_window(), &area);
+    display_area(&area);
     scale = (float)area.bottom / SCREEN_HEIGHT;
     for (int i = 0; i < PAGE_WINDOWS; i++) {
         uint32_t window = window_of(page, i);

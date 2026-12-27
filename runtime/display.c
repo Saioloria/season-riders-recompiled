@@ -7,6 +7,7 @@
 #include "native32.h"
 #include "options.h"
 #include "pointer.h"
+#include "quality.h"
 #include "settings.h"
 #include "settings_menu.h"
 #include "view.h"
@@ -51,6 +52,47 @@ static RECT centered(HWND window, int width, int height)
     place.right = place.left + outer_width;
     place.bottom = place.top + outer_height;
     return place;
+}
+
+static LONG scaled(LONG size, float scale)
+{
+    return max(SMALLEST, (LONG)((float)size * scale + 0.5f));
+}
+
+static float scale_of(LONG width, LONG height)
+{
+    return direct3d_can_resize() ? quality_scale(width, height) : 1.0f;
+}
+
+float display_scale(void)
+{
+    RECT area = {0};
+    GetClientRect(pointer_window(), &area);
+    return scale_of(area.right, area.bottom);
+}
+
+LPARAM display_scaled(LPARAM size)
+{
+    LONG width = LOWORD(size), height = HIWORD(size);
+    float scale = scale_of(width, height);
+    return width && height && scale != 1.0f ? MAKELPARAM(scaled(width, scale), scaled(height, scale)) : size;
+}
+
+BOOL WINAPI display_client_area(HWND window, RECT *area)
+{
+    if (!GetClientRect(window, area))
+        return FALSE;
+    float scale = scale_of(area->right, area->bottom);
+    if (window == pointer_window() && scale != 1.0f && area->right && area->bottom) {
+        area->right = scaled(area->right, scale);
+        area->bottom = scaled(area->bottom, scale);
+    }
+    return TRUE;
+}
+
+void display_area(RECT *area)
+{
+    display_client_area(pointer_window(), area);
 }
 
 HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWORD style, int x, int y, int width,
@@ -107,7 +149,7 @@ static void change_mode(HWND window, bool wanted)
 
 void display_picture_changed(void)
 {
-    RECT area;
+    RECT area = {0};
     HWND window = pointer_window();
     if (!window || !direct3d_can_resize())
         return;

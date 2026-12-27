@@ -210,6 +210,18 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"ReShade legt Schärfe, Farben und Stimmung über das Bild. Es kommt von reshade.me und gilt nur für unsere Spiele. Im Spiel: F7 nächster Look, F10 Effekte an und aus, Pos1 öffnet das Menü von ReShade.",
      "ReShade lays sharpness, colours and mood over the picture. It comes from reshade.me and counts only for our games. In the game: F7 next look, F10 effects on and off, Home opens ReShade's menu."},
     {"Ordner von ReShade", "Folder of ReShade"},
+    {"Qualität", "Quality"},
+    {"niedrig", "low"},
+    {"mittel", "medium"},
+    {"hoch", "high"},
+    {"sehr hoch", "very high"},
+    {"Auflösung", "Resolution"},
+    {"Ferne Texturen", "Distant textures"},
+    {"auto: %s", "auto: %s"},
+    {"Die Grafikkarte kann den Launcher nicht zeigen, das Spiel kann trotzdem laufen. Einstellungen gibt es im Spiel unter \"Optionen\".",
+     "The graphics card cannot show the launcher, but the game may still run. The settings are in the game under \"Options\"."},
+    {"Die Grafikkarte kann den Launcher nicht zeigen, und es ist noch kein Spiel eingelesen. Ein neuer Grafiktreiber kann helfen.",
+     "The graphics card cannot show the launcher, and no game has been read yet. A new graphics driver may help."},
 };
 
 const char *phrase(phrase_t number)

@@ -31,7 +31,7 @@ The strip of a game tells its state:
 | Page in the settings | Content |
 |---|---|
 | General | language of the games and of the launcher (German or English), our improvements on or off (`--original`) |
-| Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window, smooth edges, frame rate, [effects with ReShade](reshade.md) |
+| Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window (automatic: the largest that fits the screen well), [quality](controls.md#quality), resolution, smooth edges, frame rate, [effects with ReShade](reshade.md) |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
 | Textures | [texture packs](textures.md): choose one, make one with an AI, open the folder for your own |
@@ -60,6 +60,9 @@ If Windows is set to show no animations, the launcher does not move either.
 In fullscreen the graphics card may send the picture straight to the screen, past Windows. A tool for screenshots then only sees
 the first picture. So borderless is the usual choice, and its window is one row higher than the screen, which keeps the graphics card
 from treating it as fullscreen.
+
+The launcher draws with OpenGL 3.3, on older graphics cards with 3.0. Without either it only asks in a plain window whether to ride, and
+the settings are in the game. `SEASON_RIDERS_OPENGL=3.0` and `none` try both on any computer.
 
 ## Settings
 

@@ -1,5 +1,6 @@
 #include "pointer.h"
 
+#include "display.h"
 #include "device.h"
 #include "engine_info.h"
 #include "log.h"
@@ -42,7 +43,7 @@ static bool read_cursor(POINT *client, bool *inside)
         side = test_trembles ? !side : 0;
         client->x = test_x + side;
         client->y = test_y;
-        GetClientRect(game_window, &area);
+        display_area(&area);
         *inside = PtInRect(&area, *client) != 0;
         return true;
     }
@@ -116,7 +117,7 @@ static LONG away_from_edge(LONG position, LONG size)
 static POINT camera_move(LONG x, LONG y)
 {
     static float rest_x, rest_y;
-    float factor = settings_camera_factor();
+    float factor = settings_camera_factor() / display_scale();
     rest_x += (float)x * factor;
     rest_y += (float)y * factor * (settings.invert_camera ? -1.0f : 1.0f);
     POINT move = {(LONG)rest_x, (LONG)rest_y};
@@ -147,7 +148,7 @@ BOOL WINAPI pointer_get(POINT *point)
         anchor = cursor;
     if (pad_state.in_use) {
         RECT area;
-        GetClientRect(game_window, &area);
+        display_area(&area);
         move.x = aiming ? aim.x - pointer.x : away_from_edge(pointer.x, area.right);
         move.y = aiming ? aim.y - pointer.y : away_from_edge(pointer.y, area.bottom);
         seen = false;
@@ -163,7 +164,7 @@ BOOL WINAPI pointer_get(POINT *point)
         seen = true;
     } else if (!inside || !focused) {
         RECT area;
-        GetClientRect(game_window, &area);
+        display_area(&area);
         move.x = away_from_edge(pointer.x, area.right);
         move.y = away_from_edge(pointer.y, area.bottom);
         seen = false;

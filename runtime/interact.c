@@ -4,6 +4,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "display.h"
 #include "controls.h"
 #include "direct3d.h"
 #include "engine.h"
@@ -274,7 +275,7 @@ static void show_far(float width, float height, float size)
 bool interact_update(bool confirm)
 {
     RECT area;
-    GetClientRect(pointer_window(), &area);
+    display_area(&area);
     float width = (float)area.right, height = (float)area.bottom, size = ICON_SIZE * height / SCREEN_HEIGHT;
     if (pressing) {
         refresh();

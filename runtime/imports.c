@@ -143,6 +143,7 @@ void imports_install(void)
     redirect("DirectSoundCreate8", (FARPROC)sound_create);
     redirect("Direct3DCreate9", (FARPROC)direct3d_create);
     redirect("CreateWindowExA", (FARPROC)display_create_window);
+    redirect("GetClientRect", (FARPROC)display_client_area);
     redirect("GetACP", (FARPROC)code_page);
     redirect("ExitProcess", (FARPROC)exit_process);
 }

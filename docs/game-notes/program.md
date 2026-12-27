@@ -203,6 +203,7 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `+0xD8` of the horse | 0 stands, 1 to 5 the gaits, 6 goes backwards, 7 jumps, 10 and 11 brake |
 | `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`) |
 | `0x00410B50` | asked before the pointer is drawn |
+| `0x004196D0` | draws a picture into a rectangle in pixels, the pointer among them, which is always 32 pixels wide |
 | `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 
 ### Fonts

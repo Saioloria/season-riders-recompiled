@@ -14,6 +14,7 @@
 #include "native32.h"
 #include "options.h"
 #include "prompts.h"
+#include "quality.h"
 #include "quest_log.h"
 #include "saving.h"
 #include "settings.h"
@@ -40,7 +41,7 @@
 
 typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_CONTROLS, PAGE_PICTURE, PAGE_SOUND, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION, PAGES } page_t;
 typedef enum { ITEM_BACK, ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_CLASSIC,
-               ITEM_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_TEXTURES, ITEM_RELOAD, ITEM_MUSIC, ITEM_EFFECTS } item_t;
+               ITEM_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_TEXTURES, ITEM_RELOAD, ITEM_MUSIC, ITEM_EFFECTS } item_t;
 typedef enum { ROW_HEADING, ROW_MODERN, ROW_ORIGINAL, QUESTION_ROWS } question_row_t;
 
 typedef struct {
@@ -52,7 +53,7 @@ typedef struct {
 static const item_t rows[PAGES][ROWS] = {
     [PAGE_MAIN] = {ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_LANGUAGE, ITEM_AUTOSAVE},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_KEYBOARD, ITEM_CONTROLLER},
-    [PAGE_PICTURE] = {ITEM_SCREEN, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_TEXTURES, ITEM_RELOAD},
+    [PAGE_PICTURE] = {ITEM_SCREEN, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_TEXTURES, ITEM_RELOAD},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
 };
 static const struct {
@@ -152,6 +153,15 @@ static const char *rate_name(void)
     return settings.rate == RATE_UNLIMITED ? word(WORD_UNLIMITED) : settings_rates[settings.rate];
 }
 
+static void quality_text(char *text, size_t size)
+{
+    const char *level = word((word_t)(WORD_LOW + quality_level()));
+    if (settings.quality)
+        SDL_snprintf(text, size, "%s: %s", word(WORD_QUALITY), level);
+    else
+        SDL_snprintf(text, size, "%s: %s (%s)", word(WORD_QUALITY), word(WORD_AUTOMATIC), level);
+}
+
 static void item_text(item_t item, char *text, size_t size)
 {
     switch (item) {
@@ -172,6 +182,8 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), display_is_fullscreen() ? word(WORD_BORDERLESS) : word(WORD_OFF)); break;
     case ITEM_EDGES: SDL_snprintf(text, size, "%s: %s", word(WORD_EDGES), settings.edges == EDGES_AUTOMATIC ? word(WORD_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : word(WORD_OFF)); break;
     case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL)); break;
+    case ITEM_QUALITY: quality_text(text, size); break;
+    case ITEM_RESOLUTION: SDL_snprintf(text, size, settings.resolution ? "%s: %s %%" : "%s: %s", word(WORD_RESOLUTION), settings.resolution ? settings_resolutions[settings.resolution] : word(WORD_AUTOMATIC)); break;
     case ITEM_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_RATE), rate_name()); break;
     case ITEM_SHOW_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_SHOW_RATE), on_off(settings.show_rate)); break;
     case ITEM_RELOAD: SDL_strlcpy(text, word(WORD_RELOAD), size); break;
@@ -477,6 +489,16 @@ static void change_item(item_t item, int step, bool around)
         settings.fullscreen = !display_is_fullscreen();
         display_change(settings.fullscreen);
         focus_choose(row_name(page, ITEM_SCREEN));
+        break;
+    case ITEM_QUALITY:
+        settings.quality = (settings.quality + step + SETTING_QUALITIES) % SETTING_QUALITIES;
+        settings.lowered = settings.resolution = settings.sharpness = 0;
+        settings.edges = EDGES_AUTOMATIC;
+        display_picture_changed();
+        break;
+    case ITEM_RESOLUTION:
+        settings.resolution = (settings.resolution + step + SETTING_RESOLUTIONS) % SETTING_RESOLUTIONS;
+        display_picture_changed();
         break;
     case ITEM_EDGES:
         settings.edges = (settings.edges + step + SETTING_EDGES) % SETTING_EDGES;

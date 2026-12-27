@@ -287,6 +287,23 @@ static int run(void)
     return 0;
 }
 
+static int run_plain(void)
+{
+    const game_t *game = &games[preferences.game];
+    log_line("no OpenGL, only a plain window");
+    for (;;) {
+        const SDL_MessageBoxButtonData buttons[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, phrase(SAY_QUIT)}, {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, phrase(SAY_RIDE)}};
+        bool playable = game->state == GAME_PLAYABLE;
+        const SDL_MessageBoxData box = {SDL_MESSAGEBOX_INFORMATION, NULL, TITLE, phrase(playable ? SAY_PLAIN : SAY_PLAIN_NO_GAME), playable ? 2 : 1, buttons, NULL};
+        int pressed = 0;
+        if (options.seconds || !SDL_ShowMessageBox(&box, &pressed) || !pressed || !games_play(preferences.game, game->save_count ? 0 : -1))
+            return 0;
+        while (games_running() == RUN_STARTING || games_running() == RUN_PLAYING)
+            SDL_Delay(200);
+        games_refresh();
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (!take_options(argc, argv))
@@ -324,7 +341,7 @@ int main(int argc, char **argv)
     if (options.shots[0])
         SDL_CreateDirectory(options.shots);
     if (!open_window())
-        return fail("The launcher needs a graphics driver with OpenGL 3.3");
+        return run_plain();
     if (!scene_start() || !ribbon_start() || !draw_start() || !menu_start() || !artwork_start())
         return fail("Files of the launcher are missing. They are in the folder launcher next to the program");
     window_set_icon(window);

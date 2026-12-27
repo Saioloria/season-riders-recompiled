@@ -169,9 +169,10 @@ bool games_play(int number, int row)
     const game_t *game = &games[number];
     const char *arguments[24];
     char log[1024], size[32], line[16];
-    int count = 0;
+    int count = 0, width, height;
     SDL_snprintf(log, sizeof log, "%s\\%s.log", settings_folder, game->id);
-    SDL_snprintf(size, sizeof size, "%dx%d", window_sizes[preferences.size][0], window_sizes[preferences.size][1]);
+    preferences_window_size(&width, &height);
+    SDL_snprintf(size, sizeof size, "%dx%d", width, height);
     SDL_snprintf(line, sizeof line, "%d", row + 1);
     arguments[count++] = game->program;
     arguments[count++] = "--game";

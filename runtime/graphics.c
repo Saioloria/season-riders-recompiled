@@ -10,7 +10,6 @@
 
 #define MEGABYTE (1024u * 1024u)
 #define INTEL 0x8086
-#define ENOUGH 1800
 #define LEAST_FOR_TEXTURES 900
 
 static struct {
@@ -43,10 +42,10 @@ static void look(void)
         IDXGIFactory_Release(factory);
 }
 
-int graphics_edges(void)
+unsigned graphics_memory(void)
 {
     look();
-    return card.known && card.memory >= ENOUGH ? 2 : 1;
+    return card.memory;
 }
 
 bool graphics_has_room(void)

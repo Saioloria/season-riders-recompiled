@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <windows.h>
 
+#include "display.h"
 #include "controls.h"
 #include "engine_info.h"
 #include "focus.h"
@@ -134,7 +135,7 @@ void wheel_show(void)
 {
     RECT area;
     char picture[16];
-    GetClientRect(pointer_window(), &area);
+    display_area(&area);
     float width = (float)area.right, height = (float)area.bottom, now = (float)(GetTickCount() - opened);
     notice_show(width, height);
     if (!open) {

@@ -14,6 +14,8 @@
 #include "input.h"
 #include "log.h"
 #include "options.h"
+#include "settings.h"
+#include "quality.h"
 #include "pointer.h"
 #include "profile.h"
 #include "prompts.h"
@@ -36,7 +38,7 @@ static HANDLE game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "crash"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "crash", "slow", "quality", "resolution"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -178,6 +180,11 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_TREE, "");
     } else if (!strcmp(command, "crash")) {
         *(volatile int *)(uintptr_t)0x10 = value;
+    } else if (!strcmp(command, "slow")) {
+        quality_test_slow(value);
+    } else if (!strcmp(command, "quality") || !strcmp(command, "resolution")) {
+        *(command[0] == 'q' ? &settings.quality : &settings.resolution) = value;
+        display_picture_changed();
     } else if (!strcmp(command, "mount")) {
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {

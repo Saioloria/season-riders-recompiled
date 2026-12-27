@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "graphics.h"
+#include "quality.h"
 #include "log.h"
 #include "options.h"
 #include "settings.h"
@@ -305,7 +305,7 @@ static bool start(void)
     if (tried)
         return ok;
     tried = true;
-    if (options.original || !graphics_has_room())
+    if (options.original || !quality_wants_packs())
         return false;
     InitializeCriticalSection(&lock);
     wake = CreateSemaphoreA(NULL, 0, QUEUE, NULL);

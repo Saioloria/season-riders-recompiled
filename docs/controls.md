@@ -108,7 +108,9 @@ The first start asks whether to play with modern or original controls. What that
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
 | Picture | Fullscreen | borderless or off, the same as Alt and Enter |
-| | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can. Automatic is the standard: 4x with at least 1.8 GB of memory of its own, otherwise 2x |
+| | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
+| | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
+| | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
 | | Frame rate | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
 | | Show frame rate | on or off, in the corner of the picture |
 | | Textures | those of the disc or a [texture pack](textures.md) |
@@ -123,6 +125,21 @@ choice ends after eight seconds, and Escape ends it at once.
 
 Every change is saved at once in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.
+
+## Quality
+
+"Automatic" looks at the graphics card, processor and memory when the game starts and picks a level. The log names it.
+
+| Level | From | Smooth edges | Distant textures | Lines of the picture |
+|---|---|---|---|---|
+| low | everything below | off | blurred as in the original | at most 900 |
+| medium | 480 MB on the graphics card, or 4 cores and 6 GB of memory | 2x | 4x | at most 1440 |
+| high | 1.8 GB and 4 cores | 4x | 16x | as many as the window |
+| very high | 3 GB and 6 cores | 8x | 16x | one and a half times the window, up to a window of 1440 lines |
+
+If the game still stays below 42 pictures a second for 16 seconds, "automatic" goes down one level. If that does not help, it goes back,
+because then the graphics card is not the reason. The result is kept until the computer changes or somebody chooses a quality.
+On low, texture packs stay off. `quality.c` holds the numbers. They are estimates: nobody has tried it on an old computer yet.
 
 ## Saving
 
@@ -163,7 +180,8 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `invert_camera`,
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
-  (`installed` or a code such as `de`), `autosave`, `smooth_edges`
+  (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
+  `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `show_frame_rate`, `texture_pack` (`original` or the
   name of a folder), `reshade`, `music` and `effects`.
 
