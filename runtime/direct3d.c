@@ -24,6 +24,7 @@
 #include "quality.h"
 #include "reshade.h"
 #include "start.h"
+#include "trace9.h"
 #include "vtable.h"
 
 #define OUTSIDE 500u
@@ -473,6 +474,8 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
     if (SUCCEEDED(result)) {
         hooked = *device;
         find_library(hooked);
+        if (options.trace)
+            trace9_start(hooked);
         install(hooked, hook_count());
         if (engine_info.image_base && !(flags & D3DCREATE_FPU_PRESERVE))
             use_single_precision();

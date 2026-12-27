@@ -8,3 +8,4 @@ What is known about the games and needed again. Most of it is still in [KICKSTAR
 | [Discs](discs.md) | the installer and its languages |
 | [Files](files.md) | textures, materials and models in the archive |
 | [Bugs](bugs.md) | mistakes of the original games and how they are corrected |
+| [Graphics](graphics.md) | which part of Direct3D 9 the games use |

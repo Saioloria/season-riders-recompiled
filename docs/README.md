@@ -2,6 +2,7 @@
 
 | Page | Content |
 |---|---|
+| [Handoff to Linux](handoff-linux.md) | where the port to Linux and macOS stands, and how to go on there |
 | [Roadmap](roadmap.md) | milestones and when each one is done |
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |

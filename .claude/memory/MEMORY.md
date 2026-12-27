@@ -10,3 +10,4 @@ names, addresses or other private details: the repository will be public one day
 - [Working alone](feedback-working-alone.md): what the owner expects while they are away, and the order of the big steps
 - [Workflow](feedback-workflow.md): tips the owner passed on, and what they mean here
 - [Technical decisions](technical-decisions.md): choices that are not visible from one file
+- On Linux or macOS, or when the port comes up: read `docs/handoff-linux.md` first. It has the owner's order of the next steps

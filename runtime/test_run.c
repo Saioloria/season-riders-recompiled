@@ -1,4 +1,5 @@
 #include "test_run.h"
+#include "trace9.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -245,6 +246,8 @@ static DWORD WINAPI run(LPVOID unused)
     profile_report();
     sound_report();
     hooks_report();
+    if (options.trace)
+        trace9_report();
     pointer_report();
     log_line("test run over, %u frames", direct3d_frames());
     TerminateProcess(GetCurrentProcess(), window ? 0 : 4);
