@@ -20,7 +20,7 @@ typedef struct {
     bool windowed;
     bool original;
     bool verify, speed, trace;
-    bool load;
+    bool load, new_game;
     bool first_start;
     bool ride;
     bool version;

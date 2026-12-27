@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "assets" / "launcher" / "icons.png"
 PLATES = ROOT / "docs" / "images" / "icons"
-LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder")
+LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "shoe")
 
 GRID = 64
 TURN = math.radians(-7)

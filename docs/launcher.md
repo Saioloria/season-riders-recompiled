@@ -17,6 +17,7 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 | Entry | What it is for |
 |---|---|
 | Ride | continue the newest save or start a new game. The picture unfolds over the whole screen, then the game takes over |
+| New game | goes straight to the choice of a rider, past the logos and the main menu. It is there as soon as a game has a save. The program starts with `--new` |
 | Saves | continue any of them, back up the newest, open the folder, or go to the game's main menu |
 | Disc | load a disc from a drive, an ISO, a ZIP or a folder, read it again, or unload it |
 | Settings | one set of pages for all games, see below |

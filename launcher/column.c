@@ -22,6 +22,7 @@
 #define SIZE 31.0f
 #define LINE 36.0f
 #define STEP 50.0f
+#define TIGHT_STEP 45.0f
 #define ICON_SPACE 42.0f
 #define SMALL_SIZE 24.0f
 #define SMALL_LINE 28.0f
@@ -94,6 +95,8 @@ static bool back_entry(float top, bool small)
     return parts_back(ENTRY_BACK, (SDL_FPoint){COLUMN_LEFT, top}, COLUMN_WIDTH, small ? SMALL_SIZE : SIZE, small ? SMALL_LINE : LINE);
 }
 
+static float step = STEP;
+
 static bool icon_entry(int id, float *top, icon_t icon, const char *text, const char *note)
 {
     SDL_FPoint at = {COLUMN_LEFT + ICON_SPACE, *top};
@@ -101,7 +104,7 @@ static bool icon_entry(int id, float *top, icon_t icon, const char *text, const 
     bool pressed = parts_entry(id, at, COLUMN_WIDTH - ICON_SPACE, SIZE, LINE, text, note ? " " : NULL);
     if (note)
         draw_fitting(FONT_TEXT, 17.0f, at.x, parts_baseline(*top + 52.0f, 21.0f, 17.0f), COLUMN_WIDTH - ICON_SPACE, ALIGN_LEFT, parts_quiet, note);
-    *top += note ? 82.0f : STEP;
+    *top += note ? 32.0f + step : step;
     return pressed;
 }
 
@@ -165,7 +168,13 @@ static menu_action_t draw_main(const game_t *game, int number, int *row)
 {
     float top = LIST_TOP;
     title(game->name);
-    menu_action_t action = first_entry(game, number, &top, row), update = draw_update(&top);
+    step = game->save_count && updates_state() >= UPDATE_OFFERED ? TIGHT_STEP : STEP;
+    menu_action_t action = first_entry(game, number, &top, row);
+    if (game->state == GAME_PLAYABLE && game->save_count && !reads(number) && icon_entry(ENTRY_NEW, &top, ICON_SHOE, phrase(SAY_NEW), NULL)) {
+        *row = ROW_NEW;
+        action = MENU_PLAY;
+    }
+    menu_action_t update = draw_update(&top);
     if (icon_entry(ENTRY_SAVES, &top, ICON_SAVES, phrase(SAY_SAVES), NULL))
         menu_open(PAGE_SAVES);
     if (game->state != GAME_MISSING && icon_entry(ENTRY_DISC, &top, ICON_DISC, phrase(SAY_DISC), NULL))
@@ -174,6 +183,7 @@ static menu_action_t draw_main(const game_t *game, int number, int *row)
         menu_open(PAGE_SETTINGS);
     if (icon_entry(ENTRY_QUIT, &top, ICON_QUIT, phrase(SAY_QUIT), NULL))
         menu_open(PAGE_QUIT);
+    step = STEP;
     return action ? action : update;
 }
 

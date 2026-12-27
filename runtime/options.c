@@ -27,13 +27,14 @@ static bool take_path(const char *text, char *out)
 
 void options_usage(void)
 {
-    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--size WIDTHxHEIGHT] [--original] [--load [--row N]] [--ride] [--log FILE]\n"
+    fputs("usage: season-riders --game FOLDER [--user FOLDER] [--windowed] [--size WIDTHxHEIGHT] [--original] [--load [--row N] | --new] [--ride] [--log FILE]\n"
           "       [--seconds N [--script FILE] [--shots FOLDER] [--disc FOLDER] [--sound FILE] [--verify] [--frame-rate N]]\n"
           "  --game      unpacked game, for example orig\\autumn\n"
           "  --user      folder for saved games instead of the local application data\n"
           "  --windowed  start in a window instead of fullscreen, Alt and Enter change between them\n"
           "  --size      size of the window's inside, such as 1280x720\n"
           "  --load      load the first saved game by itself\n"
+          "  --new       start a new game by itself\n"
           "  --row       with --load, the line of the list of saved games to load, 1 is the first\n"
           "  --first-start  ask how to play, also in a test run\n"
           "  --ride      F9 sits on the horse, to try riding. With --load it happens by itself\n"
@@ -81,6 +82,8 @@ bool options_parse(int argc, char **argv)
             options.original = true;
         } else if (!strcmp(name, "--load")) {
             options.load = true;
+        } else if (!strcmp(name, "--new")) {
+            options.new_game = true;
         } else if (!strcmp(name, "--first-start")) {
             options.first_start = true;
         } else if (!strcmp(name, "--ride")) {

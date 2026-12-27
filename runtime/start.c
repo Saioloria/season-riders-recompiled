@@ -67,7 +67,7 @@ void start_skip_logos(void)
 {
     static bool over;
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
-    if (over || !root || options.original || (!options.load && !settings.skip_logos) || !view_find(root, "MainMenu"))
+    if (over || !root || options.original || (!options.load && !options.new_game && !settings.skip_logos) || !view_find(root, "MainMenu"))
         return;
     over = true;
     uint32_t intro = view_find(root, "Intro"), last_logo = intro ? view_find(intro, "StarStableLogo") : 0;
@@ -81,9 +81,16 @@ void start_update(bool in_world)
 {
     DWORD now = GetTickCount();
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
-    if (!options.load || stage == DONE || !root || now - last < STEP)
+    if ((!options.load && !options.new_game) || stage == DONE || !root || now - last < STEP)
         return;
     last = now;
+    if (options.new_game) {
+        if (!view_find(root, "Intro") && click(root, "MainMenu", "NewGame")) {
+            log_line("start: a new game");
+            stage = DONE;
+        }
+        return;
+    }
     if (stage == OPEN_LIST && !view_find(root, "Intro") && click(root, "MainMenu", "LoadGame"))
         stage = CHOOSE;
     else if (stage == CHOOSE && choose_row(root))

@@ -16,6 +16,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Disc", "Disc"},
     {"Einstellungen", "Settings"},
     {"Beenden", "Quit"},
+    {"Neues Spiel", "New game"},
     {"Zurück", "Back"},
     {"Beenden?", "Quit?"},
     {"Ja, beenden", "Yes, quit"},

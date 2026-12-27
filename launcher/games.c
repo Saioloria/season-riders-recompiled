@@ -274,6 +274,8 @@ bool games_play(int number, int row)
         arguments[count++] = "--size";
         arguments[count++] = size;
     }
+    if (row == ROW_NEW)
+        arguments[count++] = "--new";
     if (row >= 0) {
         arguments[count++] = "--load";
         arguments[count++] = "--row";

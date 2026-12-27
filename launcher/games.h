@@ -6,6 +6,7 @@
 
 #define GAMES 4
 #define SAVES 64
+#define ROW_NEW (-2)
 #define GAME_LANGUAGES 7
 
 typedef enum { GAME_MISSING, GAME_READ, GAME_PLAYABLE } game_state_t;
