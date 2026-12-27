@@ -17,8 +17,9 @@ typedef struct {
 
 typedef struct {
     const char *id, *name;
-    char engine[16], title[64], folder[512], saves_folder[512], program[1024];
+    char engine[16], title[64], folder[512], saves_folder[512], program[1024], code[1024];
     game_state_t state;
+    bool outdated;
     save_t saves[SAVES];
     int save_count;
 } game_t;
@@ -30,6 +31,9 @@ extern const char *const game_languages[GAME_LANGUAGES], *const game_language_na
 
 bool games_find_root(const char *asked);
 const char *games_root(void);
+const char *games_data(void);
+const char *games_packed_python(void);
+int games_find_outdated(void);
 const char *games_settings_folder(void);
 void games_refresh(void);
 int games_by_id(const char *id);

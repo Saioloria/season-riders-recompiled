@@ -1,6 +1,10 @@
 """Read a disc, translate its engine and build the program, for the launcher.
 
 python tools/install.py SOURCE        SOURCE is a ZIP, an ISO, a CD drive or a folder
+python tools/install.py --again GAME  builds a game that is there once more, for a new version of the program
+
+In the project it builds one program per engine with CMake. In the package for players, or with --host, it compiles the code with the Clang
+that lies there into a library for season-riders-game.exe.
 
 Prints "step NAME PART" while it works, "game NAME" when it knows the disc, and at the end "done playable", "done read" or
 "error REASON DETAIL". A line on the standard input, or its end, stops everything.
@@ -8,6 +12,7 @@ Prints "step NAME PART" while it works, "game NAME" when it knows the disc, and 
 import _thread
 import argparse
 import ctypes
+import hashlib
 import math
 import msvcrt
 import os
@@ -22,6 +27,8 @@ import zipfile
 from pathlib import Path
 
 import build
+import compile as player
+import toolkit
 import unpack
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +39,7 @@ WRITTEN_FOR_ZIP = 3.4
 WRITTEN_FOR_ISO = 2.4
 WRITTEN_FOR_CABINETS = 1.8
 TRANSLATING = 40
+TRANSLATED = "translated.key"
 REASONS = (
     ("unknown", ("unknown ", "belongs to")),
     ("nothing", ("no ISO", "no installer", "expected a ZIP", "expected PXStudio", "no PXStudio", "is missing next to")),
@@ -137,17 +145,27 @@ def run(command, report, name, on_line=None):
     report.child = None
 
 
-def is_translated(engine, forms, gen):
-    return all((gen / build.program_folder(engine, form) / "src" / "engine_info.c").is_file() for form in forms)
+def translator_key(engine, config):
+    digest = hashlib.sha256((toolkit.folder() / toolkit.STAMP).read_bytes())
+    for path in (ROOT / "tools" / "lift.py", config / f"engine-{engine}.json"):
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()
 
 
-def translate(engine, forms, orig, gen, report):
-    if is_translated(engine, forms, gen):
-        report.step("translate", 1)
-        return
+def is_translated(folder, key):
+    stamp = folder / TRANSLATED
+    return (folder / "src" / "engine_info.c").is_file() and stamp.is_file() and stamp.read_text() == key
+
+
+def translate(engine, forms, orig, gen, config, report):
+    key = translator_key(engine, config)
+    wanted = [form for form in forms if not is_translated(gen / build.program_folder(engine, form), key)]
     started = time.monotonic()
-    with Watch(report, "translate", lambda: 1 - math.exp((started - time.monotonic()) / TRANSLATING)):
-        run([sys.executable, ROOT / "tools" / "lift.py", engine, "--orig", orig, "--gen", gen], report, "translate")
+    for number, form in enumerate(wanted):
+        with Watch(report, "translate", lambda done=number: (done + 1 - math.exp((started - time.monotonic()) / TRANSLATING)) / len(wanted)):
+            run([sys.executable, "-B", ROOT / "tools" / "lift.py", engine, "--form", form, "--orig", orig, "--gen", gen, "--config", config], report, "translate")
+        (gen / build.program_folder(engine, form) / TRANSLATED).write_text(key)
+    report.step("translate", 1)
 
 
 def build_program(engine, forms, gen, report):
@@ -167,15 +185,42 @@ def build_program(engine, forms, gen, report):
     report.step("build", 1)
 
 
-def install(source, orig, gen, config, report):
-    result = read(source, orig, config, report)
+def build_library(engine, form, gen, host, compiler, report):
+    if not player.is_current(gen / build.program_folder(engine, form), host):
+        def follow(line):
+            if line.startswith("part "):
+                report.step("build", float(line[5:]))
+
+        report.step("build", 0)
+        run([sys.executable, "-B", ROOT / "tools" / "compile.py", engine, "--form", form, "--gen", gen, "--host", host, "--compiler", compiler],
+            report, "build", follow)
+    report.step("build", 1)
+
+
+def look_again(game, orig, config, report):
+    try:
+        result = unpack.check_game(orig / game, *unpack.load_config(config))
+    except (unpack.UnpackError, OSError) as error:
+        raise Failure("broken", str(error)) from error
+    report.step("read", 1)
+    return result
+
+
+def install(source, orig, gen, config, report, again=None, host=None, compiler=None):
+    result = look_again(again, orig, config, report) if again else read(source, orig, config, report)
     report.line(f"game {result['game']}")
     engine = result["engine"].removeprefix("engine-")
     engines, _ = unpack.load_config(config)
     if not engines[result["engine"]].get("addresses"):
         return False
-    translate(engine, result["forms"], orig, gen, report)
-    build_program(engine, result["forms"], gen, report)
+    forms = result["forms"]
+    if host:
+        forms = [build.PREFERRED if build.PREFERRED in forms else forms[0]]
+    translate(engine, forms, orig, gen, config, report)
+    if host:
+        build_library(engine, forms[0], gen, host, compiler, report)
+    else:
+        build_program(engine, forms, gen, report)
     return True
 
 
@@ -201,15 +246,21 @@ def stop_on_input(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", type=Path)
+    parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("--again", metavar="GAME")
     parser.add_argument("--orig", type=Path, default=ROOT / "orig")
     parser.add_argument("--gen", type=Path, default=ROOT / "gen")
     parser.add_argument("--config", type=Path, default=ROOT / "config")
+    parser.add_argument("--host", type=Path, default=player.default_host() if toolkit.is_packaged() else None)
+    parser.add_argument("--compiler", type=Path, default=player.default_compiler())
     arguments = parser.parse_args()
+    if bool(arguments.source) == bool(arguments.again):
+        parser.error("one of SOURCE and --again is needed")
     report = Report(sys.stdout)
     threading.Thread(target=stop_on_input, args=(report,), daemon=True).start()
     try:
-        playable = install(arguments.source, arguments.orig, arguments.gen, arguments.config, report)
+        playable = install(arguments.source, arguments.orig, arguments.gen, arguments.config, report, arguments.again,
+                           arguments.host, arguments.compiler)
         report.line(f"done {'playable' if playable else 'read'}")
         return 0
     except Failure as failure:

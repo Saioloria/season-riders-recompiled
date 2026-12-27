@@ -56,11 +56,24 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(list((self.path / "orig").iterdir()), [])
 
     def test_translation_is_skipped_when_it_is_there(self):
+        key = install.translator_key("2007-12", ROOT / "config")
         for folder in ("2007-12", "2007-12-patched"):
             (self.path / folder / "src").mkdir(parents=True)
             (self.path / folder / "src" / "engine_info.c").touch()
-        install.translate("2007-12", ["cd", "patched"], self.path, self.path, self.report)
+            (self.path / folder / install.TRANSLATED).write_text(key)
+        install.translate("2007-12", ["cd", "patched"], self.path, self.path, ROOT / "config", self.report)
         self.assertEqual(self.out.getvalue(), "step translate 1.000\n")
+
+    def test_another_translator_translates_again(self):
+        (self.path / "src").mkdir()
+        (self.path / "src" / "engine_info.c").touch()
+        (self.path / install.TRANSLATED).write_text("older")
+        self.assertFalse(install.is_translated(self.path, install.translator_key("2007-12", ROOT / "config")))
+
+    def test_a_game_that_is_gone_cannot_be_built_again(self):
+        with self.assertRaises(install.Failure) as caught:
+            install.look_again("autumn", self.path, ROOT / "config", self.report)
+        self.assertEqual(caught.exception.reason, "broken")
 
 
 if __name__ == "__main__":

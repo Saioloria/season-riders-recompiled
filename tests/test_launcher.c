@@ -337,12 +337,56 @@ static void test_work(void)
     expect("reading can be stopped", work.state == WORK_FAILED && !strcmp(work.error, "stopped"));
 }
 
+static void write_program(const char *root, uint8_t stamp)
+{
+    char path[1100];
+    uint8_t program[128] = {'M', 'Z', [60] = 64, [64] = 'P', 'E', [72] = stamp};
+    SDL_snprintf(path, sizeof path, "%s\\season-riders-game.exe", root);
+    SDL_SaveFile(path, program, sizeof program);
+}
+
+static void test_package(const char *folder)
+{
+    char root[1100], user[1100];
+    const game_t *spring = &games[2];
+    SDL_snprintf(root, sizeof root, "%s\\packed", folder);
+    SDL_strlcpy(user, options.user, sizeof user);
+    write(root, "tools\\install.py", "");
+    write(root, "config\\autumn.json", "\"engine-2007-12\"");
+    write(root, "config\\spring.json", "\"engine-2008-11\"");
+    write(root, "python\\python.exe", "");
+    write(options.user, "games\\orig\\spring\\data.csa", "x");
+    write(options.user, "games\\orig\\spring\\PXStudioEngine.exe", "x");
+    write(options.user, "games\\gen\\2008-11\\code.key", "00000005");
+    static const char *const left[] = {"orig\\spring\\PXStudioEngine.patched.exe", "gen\\2008-11\\code.dll"};
+    for (size_t i = 0; i < SDL_arraysize(left); i++) {
+        char path[1300];
+        SDL_snprintf(path, sizeof path, "%s\\games\\%s", options.user, left[i]);
+        SDL_RemovePath(path);
+    }
+    write_program(root, 5);
+    expect("the package is found", games_find_root(root) && games_packed_python()[0] && strstr(games_data(), "\\games"));
+    games_refresh();
+    expect("without its code a game has to be built", spring->state == GAME_READ && games_find_outdated() == 2);
+    write(options.user, "games\\gen\\2008-11\\code.dll", "x");
+    games_refresh();
+    expect("a game with its code can be played", spring->state == GAME_PLAYABLE && spring->code[0] && strstr(spring->program, "season-riders-game.exe") && games_find_outdated() == -1);
+    write_program(root, 6);
+    games_refresh();
+    expect("a new program needs new code", spring->state == GAME_READ && games_find_outdated() == 2);
+    write(options.user, "games\\orig\\spring\\PXStudioEngine.patched.exe", "x");
+    write_program(root, 5);
+    games_refresh();
+    expect("the patched form comes first", spring->state == GAME_READ && strstr(spring->code, "2008-11-patched"));
+    SDL_strlcpy(options.user, user, sizeof options.user);
+}
+
 int main(int argc, char **argv)
 {
     static const char *const configs[] = {"autumn", "winter", "spring", "summer"};
     static const char *const engines[] = {"2007-12", "2008-06", "2008-11", "2008-11"};
     static const char tool[] = "import sys, time\n"
-                               "kind = sys.argv[1]\n"
+                               "kind = sys.argv[-1]\n"
                                "print('step read 0.5', flush=True)\n"
                                "if kind == 'good': print('game summer\\nstep build 1.0\\ndone playable')\n"
                                "if kind == 'bad': print('error space too full')\n"
@@ -369,6 +413,7 @@ int main(int argc, char **argv)
     test_games(root);
     SDL_strlcpy(work_python, argv[2], sizeof work_python);
     test_work();
+    test_package(root);
     printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }

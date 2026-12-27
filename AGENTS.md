@@ -82,6 +82,7 @@ Planned. Create a folder when its first file exists.
 | `patches/pcrecomp/`, `patches/sdl/` | our fixes to pcrecomp and SDL3 | yes |
 | `assets/` | pictures that go into the program | yes |
 | `cmake/` | downloads of libraries and patches | yes |
+| `packaging/`, `.github/workflows/` | text for the downloads, and what GitHub builds with every push | yes |
 | `docs/` | architecture, development, game notes, roadmap, [style](docs/design/style.md) of what we draw | yes |
 | `.claude/memory/`, `.claude/skills/` | decisions of the owner and our own skills for Claude Code | yes |
 | `pcrecomp/` | submodule, pinned to `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | submodule |
@@ -149,16 +150,16 @@ The history should be short and readable. The model is
   ```
 
 - The owner is the author. No `Co-Authored-By` line.
-- Docs and `CHANGELOG.md` change in the same commit as what they describe.
+- Docs change in the same commit as what they describe.
 - Run `git status` before every commit and check for game files, credentials and `.env`.
 
 **Versions**
 
 - [Semantic Versioning](https://semver.org/) with annotated tags: `v0.1.0`.
-- Each finished milestone raises the minor version: M0 is `v0.1.0`, M1 is `v0.2.0`, up to M6 as `v0.7.0`. Fixes in between raise
-  the patch version. `v1.0.0` is M7, the first version for players.
-- `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/). Every noticeable change goes under
-  `Unreleased` in its commit. A release turns that section into the version.
+- Something new for players raises the minor version, repairs raise the patch version. There is no `v1.0.0` until the owner asks for it.
+- `CHANGELOG.md` is for players and is written only for a release, from the commits since the last one. The skill `release` has the
+  whole way: "mach ein Release" suggests a version, shows the text, and after the owner's yes commits, pushes and tags.
+- Every push to `main` replaces the pre-release `nightly` on GitHub. It is an early version, not a release, and needs no text.
 - The version number changes only with a release, not at the end of a session.
 
 **Push:** since 2026-12-26 the owner wants every finished and checked commit of the M5 list in `docs/roadmap.md` pushed to
@@ -189,7 +190,7 @@ Every item lives in one place:
 - `README.md` is the overview and stays short: what this is, that it is an unofficial fan project and needs your own
   copy of the game, a status table per game, how to build, links to `docs/`, licence. Details go into `docs/`.
 - No game logos or images except the four pictures named above, no invented numbers, no claims about things that were not tested, no em dashes.
-- A page describes how things are now. The history is in Git and `CHANGELOG.md`.
+- A page describes how things are now. The history is in Git.
 
 ## Third-party code
 

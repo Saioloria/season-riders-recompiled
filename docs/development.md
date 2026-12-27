@@ -59,7 +59,7 @@ make lift                         # ENGINE=2007-12 is the default
 | `report.json` | errors, instructions without a translation, and gaps in the code |
 
 The command fails if a function has an error or an instruction has no translation. A function the analysis missed goes
-into `extra_entries` in `config/engine-<version>.json`.
+into `extra_entries` in `config/engine-<version>.json`. The other way round, a table that was read as code goes into `tables`.
 
 ## Build and test
 
@@ -88,7 +88,7 @@ table itself. After a state block Direct3D takes its entries back, and ours are 
 
 ## The program for players
 
-A download must not hold translated code, and players have no Visual Studio. So there is a second way to build, which will run on
+A download must not hold translated code, and players have no Visual Studio. So there is a second way to build, which runs on
 their computer:
 
 - `season-riders-game.exe` is finished and the same for all four games. It holds the runtime and no code of a game.
@@ -97,12 +97,13 @@ their computer:
 - The program loads the code with `--code FILE`. `code_host.c` is its side, `code_part.c` the side of the code.
 
 ```powershell
-.venv\Scripts\python tools\compile.py 2007-12 --compiler FOLDER_OF_LLVM_MINGW
+.venv\Scripts\python tools\player_tools.py      # once, fetches the compiler to build/player
+.venv\Scripts\python tools\compile.py 2007-12
 $env:SR_PLAYER = "1"      # tools/play.py then starts the game this way
 ```
 
 On the development PC compiling takes 9 seconds. In the first village of Autumn this code reaches 381 FPS, that of Visual Studio 319. The physics and all
-matrices were compared with the original, without a difference. Still missing: the compiler and Python in the package, and the launcher using them.
+matrices were compared with the original, without a difference. [Packages](packages.md) says how this reaches players.
 
 ## Libraries and patches
 
@@ -272,6 +273,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `api.c` | chooses [DirectX 9, DirectX 12 or Vulkan](graphics.md) and falls back to DirectX 9 |
 | `hook_math.c` | matrices, distances and the list sorted by depth, calculated faster |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
+| `discord.c` | shows the game on the player's [Discord](discord.md) profile |
 | `trace9.c` | counts every call to Direct3D and its values, with `--trace-graphics` |
 | `profile.c` | measures where the time goes |
 | `original.c`, `hook_physics.c`, `steady_heap.c` | runs the original machine code beside ours and compares what both write, for `--verify`. For that the game gets memory whose addresses do not depend on chance |

@@ -10,6 +10,8 @@ HOOK_LIST(ADDRESS)
 HOOK_LIST(DECLARED)
 static code_hook_t hooks[] = {HOOK_LIST(ENTRY)};
 
+extern const char season_riders_host[];
+
 static code_t code = {.version = CODE_VERSION, .info_size = sizeof(engine_info_t), .hook_count = sizeof hooks / sizeof *hooks, .info = &engine_info,
                       .hooks = hooks, .functions = recomp_dispatch_table};
 
@@ -19,6 +21,7 @@ __declspec(dllexport) const code_t *season_riders_code(void)
 #define FILL(name) hooks[i++].address = address_##name;
     HOOK_LIST(FILL)
     code.function_count = recomp_dispatch_count;
+    code.host = (uint32_t)(uintptr_t)season_riders_host;
     return &code;
 }
 

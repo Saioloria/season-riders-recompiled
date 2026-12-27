@@ -26,15 +26,19 @@ static void fail(const char *error, const char *detail)
     log_line("reading a disc failed: %s %s", error, detail);
 }
 
-bool work_start(const char *from, int game)
+static bool run_tool(const char *option, const char *from, int game)
 {
-    char script[1024];
+    char script[1024], orig[640], gen[640];
+    const char *arguments[16];
+    int count = 0;
     if (work.state == WORK_RUNNING)
         return false;
-    work = (work_t){.state = WORK_RUNNING, .game = game};
+    work = (work_t){.state = WORK_RUNNING, .game = game, .again = option != NULL};
     stopping = false;
     length = 0;
     SDL_strlcpy(source, from, sizeof source);
+    if (!work_python[0] && games_packed_python()[0])
+        SDL_strlcpy(work_python, games_packed_python(), sizeof work_python);
     if (!work_python[0])
         SDL_snprintf(work_python, sizeof work_python, "%s\\.venv\\Scripts\\python.exe", games_root());
     SDL_snprintf(script, sizeof script, "%s\\tools\\install.py", games_root());
@@ -42,7 +46,15 @@ bool work_start(const char *from, int game)
         fail("tools", work_python);
         return false;
     }
-    const char *arguments[] = {work_python, "-u", script, source, NULL};
+    SDL_snprintf(orig, sizeof orig, "%s\\orig", games_data());
+    SDL_snprintf(gen, sizeof gen, "%s\\gen", games_data());
+    const char *const always[] = {work_python, "-u", "-B", script, "--orig", orig, "--gen", gen};
+    for (size_t i = 0; i < SDL_arraysize(always); i++)
+        arguments[count++] = always[i];
+    if (option)
+        arguments[count++] = option;
+    arguments[count++] = source;
+    arguments[count] = NULL;
     SDL_PropertiesID wanted = SDL_CreateProperties();
     SDL_SetPointerProperty(wanted, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
     SDL_SetNumberProperty(wanted, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_APP);
@@ -57,6 +69,16 @@ bool work_start(const char *from, int game)
     }
     log_line("reading %s", source);
     return true;
+}
+
+bool work_start(const char *from, int game)
+{
+    return run_tool(NULL, from, game);
+}
+
+bool work_again(int game)
+{
+    return run_tool("--again", games[game].id, game);
 }
 
 static void understand(char *text)

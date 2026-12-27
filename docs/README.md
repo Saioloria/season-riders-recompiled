@@ -2,6 +2,8 @@
 
 | Page | Content |
 |---|---|
+| [Packages](packages.md) | what players get, the nightly and releases |
+| [Discord](discord.md) | the game on the player's profile, and what is still missing for it |
 | [Handoff to Linux](handoff-linux.md) | where the port to Linux and macOS stands, and how to go on there |
 | [Roadmap](roadmap.md) | milestones and when each one is done |
 | [Controls](controls.md) | keys, controllers and how to change them |

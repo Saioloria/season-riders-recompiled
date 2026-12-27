@@ -6,6 +6,9 @@
   "built": "2008-06-16T13:57:25Z",
   "image_base": "0x00400000",
   "entry_point": "0x0055BC0F",
+  "tables": [
+    "0x00556D10"
+  ],
   "extra_entries": [
     "0x00571700",
     "0x00571710",

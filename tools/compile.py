@@ -9,9 +9,12 @@ import argparse
 import concurrent.futures
 import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
+
+import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = "--target=i686-w64-mingw32"
@@ -19,6 +22,8 @@ BASE = 0x10000000
 DEFINITIONS = ("RECOMP_FIXED_HOST", "RECOMP_X87_PC", "RECOMP_FLAT_MEMORY", "RECOMP_LOCAL_REGS", "RECOMP_X87_RING", "RECOMP_X87_LOCAL",
                "RECOMP_RESOLVE_CACHE=16384")
 FLAGS = ("-O2", "-fwrapv", "-fno-strict-aliasing", "-msse2", "-mfpmath=sse", "-fno-ident", "-w")
+HOST = "_season_riders_host"
+KEY = "code.key"
 POINTERS = {"__imp___setjmp3": "_code_setjmp", "__imp____acrt_iob_func": "_code_streams"}
 QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 
@@ -34,6 +39,18 @@ def run(command):
     return result.stdout
 
 
+def stamp(host):
+    with open(host, "rb") as file:
+        file.seek(0x3C)
+        file.seek(struct.unpack("<I", file.read(4))[0] + 8)
+        return struct.unpack("<I", file.read(4))[0]
+
+
+def is_current(folder, host):
+    key = folder / KEY
+    return (folder / "code.dll").is_file() and key.is_file() and key.read_text() == f"{stamp(host):08x}"
+
+
 def addresses(host):
     names = {}
     for line in host.with_suffix(".map").read_text(errors="replace").splitlines():
@@ -44,7 +61,7 @@ def addresses(host):
 
 
 def write_symbols(path, needed, host):
-    known = addresses(host)
+    known = {**addresses(host), HOST: stamp(host)}
     missing = [name for name in needed if POINTERS.get(name, name) not in known]
     if missing:
         raise CompileError(f"not in {host.name}: {', '.join(missing)}")
@@ -61,6 +78,7 @@ def names_outside(tool, objects):
 def build(source, output, compiler, host, includes, jobs, progress=lambda part: None):
     clang, folder = compiler / "bin" / "clang.exe", output.parent / "objects"
     folder.mkdir(parents=True, exist_ok=True)
+    (output.parent / KEY).unlink(missing_ok=True)
     options = [TARGET, *FLAGS, *(f"-D{name}" for name in DEFINITIONS), *(f"-I{path}" for path in includes)]
     files = [*sorted(source.glob("*.c"), key=lambda path: -path.stat().st_size), includes[-1] / "code_part.c"]
     objects, done = [folder / f"{path.stem}.o" for path in files], 0
@@ -78,7 +96,16 @@ def build(source, output, compiler, host, includes, jobs, progress=lambda part: 
     listing = folder / "link.txt"
     listing.write_text("\n".join(f'"{path.as_posix()}"' for path in (*objects, folder / "host.o", helpers)))
     run([compiler / "bin" / "ld.lld.exe", "-m", "i386pe", "-shared", "--image-base", hex(BASE), "--disable-dynamicbase", "--entry", "_season_riders_start@12", "-o", output, f"@{listing}"])
+    (output.parent / KEY).write_text(f"{stamp(host):08x}")
     progress(1)
+
+
+def default_compiler():
+    return ROOT / "clang" if toolkit.is_packaged() else ROOT / "build" / "player" / "clang"
+
+
+def default_host():
+    return (ROOT if toolkit.is_packaged() else ROOT / "build" / "x86" / "Release") / "season-riders-game.exe"
 
 
 def main():
@@ -86,14 +113,15 @@ def main():
     parser.add_argument("engine")
     parser.add_argument("--form", choices=("cd", "patched"), default="patched")
     parser.add_argument("--gen", type=Path, default=ROOT / "gen")
-    parser.add_argument("--compiler", type=Path, default=ROOT / "build" / "deps" / "clang")
-    parser.add_argument("--host", type=Path, default=ROOT / "build" / "x86" / "Release" / "season-riders-game.exe")
+    parser.add_argument("--compiler", type=Path, default=default_compiler())
+    parser.add_argument("--host", type=Path, default=default_host())
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     arguments = parser.parse_args()
-    recomp = ROOT / "build" / "pcrecomp" / "runtime"
+    recomp = toolkit.folder() / "runtime"
     folder = arguments.gen / (arguments.engine + ("-patched" if arguments.form == "patched" else ""))
     try:
-        build(folder / "src", folder / "code.dll", arguments.compiler, arguments.host, [recomp / "recomp32", recomp / "native32", ROOT / "runtime"], arguments.jobs)
+        build(folder / "src", folder / "code.dll", arguments.compiler, arguments.host, [recomp / "recomp32", recomp / "native32", ROOT / "runtime"], arguments.jobs,
+              lambda part: print(f"part {part:.3f}", flush=True))
     except CompileError as error:
         print(error, file=sys.stderr)
         return 1

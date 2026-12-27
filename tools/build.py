@@ -10,6 +10,9 @@ VSWHERE = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / 
     "Microsoft Visual Studio/Installer/vswhere.exe"
 
 
+PREFERRED = "patched"
+
+
 def find_cmake():
     found = shutil.which("cmake")
     if found:

@@ -85,7 +85,7 @@ picture, there the setting offers only Vulkan or Metal.
 4. Sound, controllers, saving, all four games
 5. A **64-bit** program with the game's memory as one block (`RECOMP_MEM_BASE`). Every `(uintptr_t)MEM32(...)` in `runtime/` has to go through `ADDR` for that. macOS runs only 64-bit
    programs and ARM needs it too, so this step is the Mac port, made and tested on Linux
-6. The launcher, packages, GitHub Actions for Windows, Linux and macOS, the nightly
+6. The launcher, the packages, and the jobs for Linux and macOS in `.github/workflows/build.yml`
 
 ## Set up the computer
 
@@ -115,6 +115,5 @@ on Windows. Say what is missing before installing it.
 ## Known and open
 
 - `--verify` crashes now and then ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37)), only the tool for developers
-- For players the package still lacks Python and the compiler, and the launcher still needs the project folder, see [roadmap](roadmap.md#m7-for-players). Until then a nightly
-  shows the launcher, but nobody can play with it alone
+- [Packages](packages.md) and the nightly work for Windows. Linux gets an AppImage, macOS a disk image
 - Tested on one computer only, with a graphics card of NVIDIA. Real controllers and the sound have not been checked by a person

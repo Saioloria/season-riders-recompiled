@@ -7,7 +7,7 @@
 #include "engine_info.h"
 #include "recomp_types.h"
 
-#define CODE_VERSION 1
+#define CODE_VERSION 2
 #define CODE_ENTRY "season_riders_code"
 
 typedef struct {
@@ -16,7 +16,7 @@ typedef struct {
 } code_hook_t;
 
 typedef struct {
-    uint32_t version, info_size, hook_count, function_count;
+    uint32_t version, info_size, hook_count, function_count, host;
     const engine_info_t *info;
     const code_hook_t *hooks;
     const recomp_dispatch_entry_t *functions;

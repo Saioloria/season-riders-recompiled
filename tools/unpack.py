@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -20,6 +21,8 @@ SECTOR = 2048
 EXE = "PXStudioEngine.exe"
 PATCHED_EXE = "PXStudioEngine.patched.exe"
 ARCHIVE = "data.csa"
+DIRECT3D = "d3dx9_28.dll"
+DIRECT3D_CABINET = "directx/dec20052.cab"
 INIT = "init.txt"
 TEXTS = "Word.pxw"
 HELP = "Help.mht"
@@ -128,6 +131,26 @@ def copy_installer_from_iso(image, target):
     return target
 
 
+def copy_direct3d(image, target):
+    with open(image, "rb") as file:
+        offset, size = iso_files(file).get(DIRECT3D_CABINET, (0, 0))
+        file.seek(offset)
+        data = file.read(size)
+    extract_direct3d(data, target)
+
+
+def extract_direct3d(data, target):
+    expand = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32" / "expand.exe"
+    if not data or not expand.exists():
+        return
+    with tempfile.TemporaryDirectory(dir=target) as name:
+        cabinet = Path(name) / "direct3d.cab"
+        cabinet.write_bytes(data)
+        subprocess.run([str(expand), str(cabinet), f"-F:{DIRECT3D}", name], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        if (Path(name) / DIRECT3D).is_file():
+            os.replace(Path(name) / DIRECT3D, target / DIRECT3D)
+
+
 def open_cabinet(folder):
     sys.path.insert(0, str(toolkit.folder() / "tools" / "assets"))
     from isextract import ISCabinet
@@ -208,8 +231,11 @@ def unpack_folder(folder, target, temporary):
         installer = temporary / "installer"
         installer.mkdir()
         unpack_installer(copy_installer_from_iso(image, installer), target)
+        copy_direct3d(image, target)
     elif header:
         unpack_installer(header.parent, target)
+        cabinet = find_file(folder, Path(DIRECT3D_CABINET).name)
+        extract_direct3d(cabinet.read_bytes() if cabinet else b"", target)
     elif archive:
         icon = icon_name(archive.parent) if (archive.parent / INIT).is_file() else ""
         for name in filter(None, (ARCHIVE, INIT, icon, f"Data/{TEXTS}", f"Data/{HELP}")):
@@ -279,6 +305,7 @@ def unpack(source, output, config, force=False):
             installer = temporary / "installer"
             installer.mkdir()
             unpack_installer(copy_installer_from_iso(source, installer), target)
+            copy_direct3d(source, target)
             loose = next((p for p in source.parent.iterdir() if p.name.lower() == EXE.lower()), None)
         else:
             raise UnpackError("expected a ZIP, an ISO, a CD drive or a folder")

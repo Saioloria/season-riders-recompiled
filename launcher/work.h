@@ -13,7 +13,7 @@ typedef struct {
     work_step_t step;
     float part;
     int game;
-    bool playable;
+    bool playable, again;
     char error[16], detail[160];
 } work_t;
 
@@ -25,6 +25,7 @@ extern work_t work;
 extern char work_python[1024];
 
 bool work_start(const char *source, int game);
+bool work_again(int game);
 void work_update(void);
 void work_stop(void);
 void work_forget(void);

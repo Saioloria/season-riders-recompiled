@@ -159,11 +159,24 @@ static void name_textures(void)
     SDL_DetachThread(SDL_CreateThread(write_names, "names", NULL));
 }
 
+static void build_again(void)
+{
+    static bool tried[GAMES];
+    int game = work.state == WORK_IDLE && stage == STAGE_MENU ? games_find_outdated() : -1;
+    if (game < 0 || tried[game])
+        return;
+    tried[game] = true;
+    work_again(game);
+}
+
 static void follow_work(void)
 {
     static work_state_t last;
     work_update();
-    if (last == WORK_RUNNING && work.state == WORK_DONE) {
+    if (last == WORK_RUNNING && work.state == WORK_DONE && work.again) {
+        games_refresh();
+        work_forget();
+    } else if (last == WORK_RUNNING && work.state == WORK_DONE) {
         bool first = true;
         games_forget_unloaded(work.game);
         games_refresh();
@@ -180,6 +193,7 @@ static void follow_work(void)
         menu_work_ended(false);
     }
     last = work.state;
+    build_again();
 }
 
 static void act(menu_action_t action)

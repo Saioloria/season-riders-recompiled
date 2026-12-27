@@ -13,10 +13,16 @@ import package
 class PackageTest(unittest.TestCase):
     def test_holds_no_translated_program(self):
         files = package.contents(Path("made-up"))
-        self.assertEqual([name for name in files if name.endswith((".exe", ".dll"))], [package.PROGRAM, package.DXVK])
+        own = [name for name in files if name.endswith((".exe", ".dll")) and not name.startswith(("python/", "clang/"))]
+        self.assertEqual(own, [package.PROGRAM, package.GAME, package.DXVK])
+        self.assertEqual(package.forbidden(files), [])
         for path in files.values():
             parts = path.relative_to(ROOT).parts if path.is_absolute() else path.parts
             self.assertFalse({"work", "orig", "gen"} & set(parts))
+
+    def test_notices_what_belongs_to_a_game(self):
+        names = ["season-riders-2007-12-patched.exe", "gen/code.dll", "orig/data.csa", "PXStudioEngine.exe", "x/D3DX9_28.dll", "src/recomp_0001.c", "tools/lift.py"]
+        self.assertEqual(package.forbidden(names), names[:-1])
 
     def test_holds_the_licences(self):
         files = package.contents(Path("made-up"))

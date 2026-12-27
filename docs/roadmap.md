@@ -12,8 +12,8 @@ milestone becomes a version.
 | M4 | `v0.5.0` | Controls and sound |
 | M5 | `v0.6.0` | Autumn playable |
 | M6 | `v0.7.0` | All four games |
-| M7 | `v1.0.0` | For players |
-| M8 | `v1.x` | Better than before |
+| M7 | `v0.8.0` | For players |
+| M8 | open | Better than before |
 | M9 | open | Linux and macOS |
 
 ## M0: Groundwork
@@ -117,11 +117,13 @@ owner says so.
 - [ ] The translation runs on the player's computer, from their own copy
   - [x] One finished program for all four games, which loads the translated code
   - [x] The code is compiled with Clang, without Visual Studio, and calculates like the original
-  - [ ] Python and the compiler are in the package
-  - [ ] The launcher uses them and needs no project folder
+  - [x] Python and the compiler are in the package
+  - [x] The launcher uses them and needs no project folder
+  - [ ] The recompiler in C instead of Python, and a smaller compiler
   - [ ] Tried on a computer without any tools for developers
 - [x] The programs need no Visual C++ libraries
-- [ ] Packages and CI. The [setup](setup.md) for Windows is there, for macOS and Linux only its window
+- [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push
+- [ ] Packages for Linux (AppImage) and macOS
 
 ## M8: Better than before
 

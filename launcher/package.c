@@ -12,7 +12,7 @@
 #define FILE_MARK 0x04034B50u
 #define ENTRY_SIZE 46
 #define FILE_SIZE 30
-#define FILES 512
+#define FILES 2048
 #define STORED 0
 #define DEFLATED 8
 #define LARGEST (256u << 20)

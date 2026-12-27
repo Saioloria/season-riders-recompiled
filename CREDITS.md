@@ -15,13 +15,14 @@ and look at them:
 | [pcrecomp](https://github.com/sp00nznet/pcrecomp), copyright (c) 2026 sp00nz | `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | MIT | submodule `pcrecomp/`, changed at build time by `patches/pcrecomp/` |
 | [SDL](https://github.com/libsdl-org/SDL) | 3.4.22 | Zlib | downloaded by CMake, linked into the program |
 | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | 1.5A | CC0 | `assets/prompts/` |
-| [ReSettlered4](https://github.com/fthomys/ReSettlered4) by fthomys | seen on 2026-12-27 | GPL-3.0 | `tools/shaders.py`, changed for this project |
 | [DXVK](https://github.com/doitsujin/dxvk) by Philip Rebohle, Joshua Ashton, Robin Kertels and Jeffrey Ellison | 3.2.1 | Zlib, its parts dxbc-spirv and libdisplay-info MIT | the unchanged 32-bit `d3d9.dll` of the release, downloaded by CMake, comes with the launcher in `launcher/dxvk/`. Licence in `assets/launcher/dxvk/` |
 | [stb](https://github.com/nothings/stb): stb_image, stb_truetype, stb_dxt | `21866938dc8288aec83f31bb02e655a0d3847cd7` | MIT or public domain | downloaded by CMake, compiled into the launcher and the program of the game |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), copyright (c) 2021 Xintao Wang | network `realesr-animevideov3-x4`, release 0.2.5.0 | BSD-3-Clause | `assets/launcher/realesr-animevideov3-x4.ncnn`, licence next to it. `launcher/sharpen.c` runs it and is our own code |
 | [Sansita](https://github.com/Omnibus-Type/Sansita) by Omnibus-Type | 1.006, from Google Fonts | OFL-1.1 | `assets/launcher/`, licence next to it. The letters of the logo are cut out of it, and the program of the game holds the bold one for its wheel menu |
-| [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | Python package, not in the repository |
-| [pefile](https://github.com/erocarrera/pefile) | 2024.8.26 | MIT | Python package, not in the repository |
+| [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | Python package, comes with the launcher in `python/libraries/` |
+| [pefile](https://github.com/erocarrera/pefile) | 2024.8.26 | MIT | Python package, comes with the launcher in `python/libraries/` |
+| [Python](https://www.python.org/) | 3.13.11 | PSF-2.0 | a part of the embeddable package for Windows, comes with the launcher in `python/`, licence next to it |
+| [LLVM](https://llvm.org/) with Clang and LLD, and headers of [mingw-w64](https://www.mingw-w64.org/), from [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | 20261215 | Apache-2.0 with LLVM exception, the headers see `COPYING.MinGW-w64-runtime.txt` | a small part, comes with the launcher in `clang/`, licences next to it |
 | [Unicorn](https://www.unicorn-engine.org/) | 2.1.4 | GPL-2.0 | Python package for tests only, never shipped |
 
 ## Loaded by the player

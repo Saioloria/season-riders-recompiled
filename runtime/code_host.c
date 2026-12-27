@@ -54,6 +54,12 @@ recomp_func_t code_find(uint32_t address)
     return NULL;
 }
 
+static uint32_t own_stamp(void)
+{
+    const uint8_t *image = (const uint8_t *)GetModuleHandleA(NULL);
+    return ((const IMAGE_NT_HEADERS32 *)(image + ((const IMAGE_DOS_HEADER *)image)->e_lfanew))->FileHeader.TimeDateStamp;
+}
+
 bool code_load(const char *path)
 {
     code_setjmp = (void *)(uintptr_t)_setjmp3;
@@ -65,7 +71,7 @@ bool code_load(const char *path)
         log_line("%s does not load, error %lu", path, GetLastError());
         return false;
     }
-    if (found->version != CODE_VERSION || found->info_size != sizeof(engine_info_t)) {
+    if (found->version != CODE_VERSION || found->info_size != sizeof(engine_info_t) || found->host != own_stamp()) {
         log_line("%s belongs to another version", path);
         return false;
     }

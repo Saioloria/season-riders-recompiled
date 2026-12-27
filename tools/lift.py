@@ -46,16 +46,23 @@ def find_executable(engine, form, orig, config):
     raise LiftError(f"no {form} executable of {engine} in {orig}, run tools/unpack.py first")
 
 
-def make_catalog(executable, target, entries):
+def drop_tables(catalog, tables):
+    content = json.loads(catalog.read_text())
+    content["functions"] = [function for function in content["functions"] if function["address"] not in tables]
+    catalog.write_text(json.dumps(content))
+
+
+def make_catalog(executable, target, entries, tables=()):
     seeds = target / "seeds.json"
     catalog = target / "functions.json"
     stamp = target / "functions.key"
     sources = [executable, Path(disasm32.__file__)]
-    key = hashlib.sha256("".join(map(unpack.sha256, sources)).encode() + repr(sorted(entries)).encode()).hexdigest()
+    key = hashlib.sha256("".join(map(unpack.sha256, sources)).encode() + repr((sorted(entries), sorted(tables))).encode()).hexdigest()
     if catalog.exists() and stamp.exists() and stamp.read_text() == key:
         return catalog
     seeds.write_text(json.dumps(sorted(entries)))
     disasm32.main([str(executable), "--output", str(catalog), "--seed-functions", str(seeds)])
+    drop_tables(catalog, tables)
     stamp.write_text(key)
     return catalog
 
@@ -215,7 +222,8 @@ def lift(engine, form, orig, gen, config):
     target.mkdir(parents=True, exist_ok=True)
     entries = {int(engines[engine]["entry_point"], 16)} | {int(e, 16) for e in engines[engine]["extra_entries"]}
     started = time.time()
-    catalog = make_catalog(executable, target, entries)
+    tables = {int(address, 16) for address in engines[engine].get("tables", ())}
+    catalog = make_catalog(executable, target, entries, tables)
     source = target / "src"
     stats, lifted = drive32.lift_image(str(executable), str(catalog), str(source), seeds=entries)
     write_tables(source, lifted)

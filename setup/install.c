@@ -10,7 +10,7 @@
 #define LIST "installed.txt"
 #define FRESH ".new"
 #define PATH 1400
-#define FILES 1024
+#define FILES 2048
 #define TRIES 40
 #define SPARE (20u << 20)
 

@@ -12,6 +12,8 @@
 #define ARCHIVE "data.csa"
 #define EXE "PXStudioEngine.exe"
 #define PATCHED_EXE "PXStudioEngine.patched.exe"
+#define PLAYER_PROGRAM "season-riders-game.exe"
+#define CODE_KEY "code.key"
 #define APPEARS 6000
 #define TEST_SECONDS "6"
 
@@ -25,7 +27,7 @@ const char *const game_languages[GAME_LANGUAGES] = {"en", "de", "sv", "no", "fi"
 const char *const game_language_names[GAME_LANGUAGES] = {"English", "Deutsch", "Svenska", "Norsk", "Suomi", "Čeština", "Magyar"};
 static const char *const language_files[] = {"Word.pxw", "Help.mht"};
 
-static char root[512], settings_folder[512];
+static char root[512], data[512], python[640], settings_folder[512];
 static SDL_Process *running;
 static Uint64 running_since;
 static SDL_Time started_at;
@@ -39,6 +41,23 @@ static bool exists(const char *format, ...)
     SDL_vsnprintf(path, sizeof path, format, arguments);
     va_end(arguments);
     return SDL_GetPathInfo(path, NULL);
+}
+
+static void find_data(void)
+{
+    char folder[400];
+    if (!python[0]) {
+        SDL_strlcpy(data, root, sizeof data);
+        return;
+    }
+    if (options.user[0])
+        SDL_snprintf(data, sizeof data, "%s\\games", options.user);
+    else if (GetEnvironmentVariableA("LOCALAPPDATA", folder, sizeof folder))
+        SDL_snprintf(data, sizeof data, "%s\\Season Riders Recompiled", folder);
+    else
+        SDL_snprintf(data, sizeof data, "%s\\games", settings_folder);
+    SDL_CreateDirectory(data);
+    log_line("games in %s", data);
 }
 
 bool games_find_root(const char *asked)
@@ -56,9 +75,12 @@ bool games_find_root(const char *asked)
         }
         *cut = 0;
     }
+    SDL_snprintf(python, sizeof python, "%s\\python\\python.exe", root);
+    if (!root[0] || !exists("%s", python))
+        python[0] = 0;
     if (options.user[0]) {
         SDL_strlcpy(settings_folder, options.user, sizeof settings_folder);
-    } else if (root[0]) {
+    } else if (root[0] && !python[0]) {
         SDL_snprintf(settings_folder, sizeof settings_folder, "%s\\build\\user", root);
         SDL_strlcpy(options.user, settings_folder, sizeof options.user);
     } else {
@@ -68,6 +90,7 @@ bool games_find_root(const char *asked)
         SDL_free(folder);
     }
     SDL_CreateDirectory(settings_folder);
+    find_data();
     log_line("project folder %s, settings in %s", root[0] ? root : "not found", settings_folder);
     return root[0] != 0;
 }
@@ -75,6 +98,16 @@ bool games_find_root(const char *asked)
 const char *games_root(void)
 {
     return root;
+}
+
+const char *games_data(void)
+{
+    return data;
+}
+
+const char *games_packed_python(void)
+{
+    return python;
 }
 
 const char *games_settings_folder(void)
@@ -134,8 +167,37 @@ static void read_saves(game_t *game)
     SDL_qsort(game->saves, (size_t)game->save_count, sizeof game->saves[0], compare_saves);
 }
 
+static uint32_t program_stamp(const char *path)
+{
+    uint8_t start[4096];
+    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
+    size_t size = file ? SDL_ReadIO(file, start, sizeof start) : 0;
+    SDL_CloseIO(file);
+    uint32_t at = size > 64 ? SDL_Swap32LE(*(const uint32_t *)(start + 60)) : 0;
+    return at && at + 12 <= size ? SDL_Swap32LE(*(const uint32_t *)(start + at + 8)) : 0;
+}
+
+static bool find_code(game_t *game, const char *exe, const char *suffix)
+{
+    char path[1024];
+    unsigned made_for = 0;
+    if (!exists("%s\\%s", game->folder, exe))
+        return false;
+    SDL_snprintf(game->program, sizeof game->program, "%s\\" PLAYER_PROGRAM, root);
+    SDL_snprintf(game->code, sizeof game->code, "%s\\gen\\%s%s\\code.dll", data, game->engine, suffix);
+    SDL_snprintf(path, sizeof path, "%s\\gen\\%s%s\\" CODE_KEY, data, game->engine, suffix);
+    char *text = SDL_LoadFile(path, NULL);
+    if (text)
+        SDL_sscanf(text, "%x", &made_for);
+    SDL_free(text);
+    game->outdated = !exists("%s", game->code) || !made_for || made_for != program_stamp(game->program);
+    return true;
+}
+
 static bool find_program(game_t *game, const char *exe, const char *suffix)
 {
+    if (python[0])
+        return find_code(game, exe, suffix) && !game->outdated;
     SDL_snprintf(game->program, sizeof game->program, "%sseason-riders-%s%s.exe", SDL_GetBasePath(), game->engine, suffix);
     return exists("%s\\%s", game->folder, exe) && exists("%s", game->program);
 }
@@ -144,16 +206,27 @@ void games_refresh(void)
 {
     for (int i = 0; i < GAMES; i++) {
         game_t *game = &games[i];
-        SDL_snprintf(game->folder, sizeof game->folder, "%s\\orig\\%s", root, game->id);
+        SDL_snprintf(game->folder, sizeof game->folder, "%s\\orig\\%s", data, game->id);
         game->state = GAME_MISSING;
+        game->outdated = false;
+        game->code[0] = 0;
         read_engine(game);
         read_title(game);
         read_saves(game);
         if (!root[0] || !exists("%s\\" ARCHIVE, game->folder))
             continue;
-        game->state = game->engine[0] && (find_program(game, PATCHED_EXE, "-patched") || find_program(game, EXE, ""))
-                          ? GAME_PLAYABLE : GAME_READ;
+        bool patched = exists("%s\\" PATCHED_EXE, game->folder);
+        bool found = game->engine[0] && ((patched && find_program(game, PATCHED_EXE, "-patched")) || ((!patched || !python[0]) && find_program(game, EXE, "")));
+        game->state = found ? GAME_PLAYABLE : GAME_READ;
     }
+}
+
+int games_find_outdated(void)
+{
+    for (int i = 0; i < GAMES; i++)
+        if (games[i].state == GAME_READ && games[i].outdated)
+            return i;
+    return -1;
 }
 
 int games_by_id(const char *id)
@@ -177,6 +250,10 @@ bool games_play(int number, int row)
     arguments[count++] = game->program;
     arguments[count++] = "--game";
     arguments[count++] = game->folder;
+    if (game->code[0]) {
+        arguments[count++] = "--code";
+        arguments[count++] = game->code;
+    }
     if (options.user[0]) {
         arguments[count++] = "--user";
         arguments[count++] = options.user;
@@ -261,7 +338,7 @@ bool games_back_up(int number, int save, char *name, size_t size)
 
 static void unloaded_folder(int number, char *path, size_t size)
 {
-    SDL_snprintf(path, size, "%s\\orig\\.unloaded\\%s", root, games[number].id);
+    SDL_snprintf(path, size, "%s\\orig\\.unloaded\\%s", data, games[number].id);
 }
 
 static SDL_EnumerationResult SDLCALL remove_entry(void *unused, const char *folder, const char *name)
@@ -309,7 +386,7 @@ bool games_unload(int number)
         return false;
     games_forget_unloaded(number);
     unloaded_folder(number, path, sizeof path);
-    SDL_snprintf(parent, sizeof parent, "%s\\orig\\.unloaded", root);
+    SDL_snprintf(parent, sizeof parent, "%s\\orig\\.unloaded", data);
     SDL_CreateDirectory(parent);
     return move_game(games[number].folder, path);
 }

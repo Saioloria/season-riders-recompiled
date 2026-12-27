@@ -1,0 +1,151 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - id: v
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=nightly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release notes
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            python3 tools/release_notes.py "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 tools/release_notes.py --check
+          fi
+      - name: Source
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          mkdir dist
+          git ls-files --recurse-submodules -z | tar --create --xz --null --files-from=- \
+            --transform="s,^,season-riders-$VERSION-source/," --file="dist/season-riders-$VERSION-source.tar.xz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages source
+          path: dist/*.tar.xz
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      SDL_VIDEO_DRIVER: dummy
+      SDL_AUDIO_DRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/deps/player/*.zip
+            build/deps/player/*.whl
+          key: player-${{ hashFiles('tools/player_tools.py') }}
+      - name: Packages
+        run: python -m pip install --quiet --disable-pip-version-check -r requirements.txt
+      - name: Build
+        run: |
+          python tools/toolkit.py
+          cmake --preset x86 -D "SR_VERSION=$VERSION"
+          cmake --build --preset release --parallel
+      - name: Package
+        run: python tools/package.py --version "$VERSION"
+      - name: Test
+        run: ctest --preset release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages windows
+          path: |
+            build/package/*.exe
+            build/package/*.zip
+          if-no-files-found: error
+
+  nightly:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages *
+          path: dist
+          merge-multiple: true
+      - name: Nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          { echo "The newest build of main, $VERSION, made by the CI for every push."
+            echo "It is an early version and may break things that worked."; echo
+            python3 tools/release_notes.py --install
+            echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
+          } > notes.md
+          if gh release view nightly > /dev/null 2>&1; then
+            gh release delete nightly --yes --cleanup-tag
+          fi
+          gh release create nightly dist/*.{exe,zip,tar.xz} --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Season Riders Recompiled nightly" --notes-file notes.md
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages *
+          path: dist
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          pre=()
+          [[ $VERSION == *-* ]] && pre=(--prerelease)
+          { python3 tools/release_notes.py "$VERSION"
+            echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
+          } > notes.md
+          gh release create "$VERSION" dist/*.{exe,zip,tar.xz} --title "Season Riders Recompiled $VERSION" --notes-file notes.md "${pre[@]}"

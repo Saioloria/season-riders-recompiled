@@ -28,7 +28,13 @@ def current_key(patches):
     return digest.hexdigest()
 
 
+def is_packaged():
+    return (SUBMODULE / STAMP).exists()
+
+
 def folder():
+    if is_packaged():
+        return SUBMODULE
     if not (SUBMODULE / "tools").is_dir():
         sys.exit("pcrecomp is missing, run: git submodule update --init")
     changes = git("status", "--porcelain", folder=SUBMODULE, check=True).stdout

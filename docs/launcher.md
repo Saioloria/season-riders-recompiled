@@ -75,7 +75,7 @@ Everything that belongs to a game is read from and written to `controls.ini` wit
 and the settings inside the game always agree. [Controls](controls.md) describes the file. What only the launcher needs is in
 `launcher.ini` in the same folder, and `launcher.log` there tells what the last start did.
 
-Inside the project folder both files and the saves are in `build/user/`, as with `make run`. Without a project folder they
+Inside the project folder both files and the saves are in `build/user/`, as with `make run`. In the package for players they
 are where the games keep them. `--user FOLDER` takes another folder.
 
 ## When the game crashes
@@ -97,15 +97,15 @@ The launcher starts `tools/install.py` in the background, which prints one line 
 1. Read: unpack the disc with `tools/unpack.py` into `orig/`. A game that is there is only replaced once the new copy is
    complete and known.
 2. Translate with `tools/lift.py`, if this engine is not translated yet.
-3. Build the program of that engine.
+3. Build the program of that engine. In the package for players that is a library for one finished program, see [packages](packages.md).
 
 **Unload** takes a game out of the launcher, to try how loading looks. It moves `orig/<game>/` to `orig/.unloaded/<game>/`
 and touches nothing else: saves, the translation and the program stay. Until the game is loaded again, "Put the unloaded one
 back" brings it back at once. After loading, the old copy is deleted. While a game is unloaded, the other tools do not find it
 either.
 
-Spring and Summer share an engine, so the second of them needs only the first step. All of this needs the project folder after `make setup`. For players it will be done by
-our own recompiler (M1 and M7).
+Spring and Summer share an engine, so the second of them needs only the first step. Inside the project folder the tools of `make setup`
+do this, in the package for players the packed ones.
 
 The [setup](setup.md) installs the launcher.
 
