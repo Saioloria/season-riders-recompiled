@@ -109,7 +109,7 @@ jobs:
       - name: Packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -qq -y --no-install-recommends ninja-build xvfb libgl1-mesa-dri libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev \
+          sudo apt-get install -qq -y --no-install-recommends ninja-build xvfb desktop-file-utils file libgl1-mesa-dri libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev \
             libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
       - name: Build
         run: |
@@ -160,6 +160,11 @@ jobs:
           mkdir -p build/look/user && printf 'display = 1\ngame_window = 1\n' > build/look/user/launcher.ini
           "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" --seconds 90 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt
           cat build/look/log.txt
+      - name: Where it stopped
+        if: failure()
+        run: |
+          sleep 5; cp ~/Library/Logs/DiagnosticReports/*.ips build/look/ || true
+          lldb --batch -o run -k "bt all" -k quit -- "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" --seconds 60 --user "$PWD/build/look/user" --log "$PWD/build/look/again.txt" > build/look/lldb.txt 2>&1 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
