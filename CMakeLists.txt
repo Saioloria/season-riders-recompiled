@@ -7,7 +7,7 @@ endif()
 
 set(SR_VERSION "${PROJECT_VERSION}" CACHE STRING "Version as the programs show it")
 
-set(SR_DISCORD_APPLICATION "" CACHE STRING "Number of our application at Discord, empty for none")
+set(SR_DISCORD_APPLICATION "1586786951799902260" CACHE STRING "Number of our application at Discord, empty for none")
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)

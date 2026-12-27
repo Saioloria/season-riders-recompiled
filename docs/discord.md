@@ -4,13 +4,10 @@ While a game runs, the player's Discord profile can show which one it is, and wh
 the Discord app on the same computer (`runtime/discord.c`). Without the app nothing happens. The switch is in the launcher under "General", and `--original` and
 test runs stay silent.
 
-## Still missing: the number of our application
+## Our application at Discord
 
-Discord shows a name and a picture only for an application that somebody has registered. Until then `SR_DISCORD_APPLICATION` is empty and the program does not try.
-
-1. Open the [developer portal](https://discord.com/developers/applications), "New Application", name `Season Riders Recompiled`
-2. Under "Rich Presence", "Art Assets", upload the horseshoe with the name `horseshoe`, at least 512 x 512 pixels
-3. Copy the "Application ID". It is public and not a secret. It goes into `SR_DISCORD_APPLICATION` in `CMakeLists.txt`
+Name and pictures come from an application that the owner registered in the [developer portal](https://discord.com/developers/applications). Its number is public and stands
+in `CMakeLists.txt` as `SR_DISCORD_APPLICATION`. The picture is in the portal under "Rich Presence", "Art Assets", and has to be called `horseshoe`.
 
 ## Test
 
