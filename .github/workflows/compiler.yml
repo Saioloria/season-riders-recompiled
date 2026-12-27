@@ -1,0 +1,54 @@
+name: Compiler
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/small_clang.py, .github/workflows/compiler.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compiler
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/cache/restore@v6
+        id: kept
+        with:
+          path: build/small-clang/output
+          key: small-clang-windows-${{ hashFiles('tools/small_clang.py') }}
+      - name: Build
+        if: steps.kept.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          python tools\small_clang.py build\small-clang\output --work D:\llvm || exit /b 1
+      - name: Try
+        shell: bash
+        run: |
+          cd build/small-clang/output/bin
+          cp llvm.exe clang.exe && cp llvm.exe ld.lld.exe
+          printf 'double twice(double x) { return x * 2; }\n' > try.c
+          ./clang.exe --target=i686-w64-mingw32 -O2 -msse2 -mfpmath=sse -c try.c -o try.o
+          ./ld.lld.exe -m i386pe -shared --entry _twice -o try.dll try.o
+          ls -l try.dll llvm.exe && rm try.* clang.exe ld.lld.exe
+      - uses: actions/cache/save@v6
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: build/small-clang/output
+          key: small-clang-windows-${{ hashFiles('tools/small_clang.py') }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: small clang windows
+          path: build/small-clang/output
+          if-no-files-found: error
