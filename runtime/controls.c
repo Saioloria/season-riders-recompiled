@@ -400,7 +400,9 @@ static void read_pad(controls_state_t *state)
     pad_state.camera_y = curve(right_y) * settings_camera_factor() * (settings.invert_camera ? -1.0f : 1.0f);
     state->in_world = in_world;
     bool captured = pages_open() || focus_fills_screen(), walking = in_world && !captured;
-    read_navigation(walking ? 0.0f : left_x, walking ? 0.0f : left_y, &state->navigation);
+    static bool still_walking;
+    still_walking = (walking || still_walking) && max(fabsf(left_x), fabsf(left_y)) > STICK_RESTS;
+    read_navigation(walking || still_walking ? 0.0f : left_x, walking || still_walking ? 0.0f : left_y, &state->navigation);
     state->pages = (page_buttons_t){any_input(&functions[MAP]), any_input(&functions[WINDOWS]),
                                     any_input(&functions[PREVIOUS]), any_input(&functions[NEXT])};
     state->navigation.scroll = right_y;

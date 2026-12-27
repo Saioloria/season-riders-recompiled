@@ -16,6 +16,7 @@
 #include "view.h"
 
 #define SCRIPT "/Mission.SaveHack();"
+#define NAME_SCRIPT "sys.ClearReplacementStrings(); sys.AddPlayerReplacementString(\"%s\");"
 #define FOLDER "\\SaveGame\\"
 #define ENDING ".sav"
 #define OWN_PLACE " (auto)"
@@ -28,6 +29,7 @@
 #define LOOK 500
 
 static bool by_itself;
+static char rider[128];
 static DWORD last;
 
 static bool runs(const char *window)
@@ -88,6 +90,28 @@ void saving_keep_before(const char *path)
         CopyFileA(path, kept, FALSE);
 }
 
+void saving_was_read(const char *path)
+{
+    const char *name = strstr(path, FOLDER), *end = strrchr(path, '.');
+    size_t own = strlen(OWN_PLACE);
+    if (options.original || !name || !end)
+        return;
+    rider[0] = 0;
+    if ((name += strlen(FOLDER)) + own >= end || _strnicmp(end - own, OWN_PLACE, own))
+        return;
+    strncpy_s(rider, sizeof rider, name, (size_t)(end - own - name));
+}
+
+static void correct_name(void)
+{
+    char script[sizeof rider + sizeof NAME_SCRIPT];
+    if (!rider[0] || strchr(rider, '"'))
+        return;
+    snprintf(script, sizeof script, NAME_SCRIPT, rider);
+    engine_run_script(MEM32(engine_info.engine_object), script);
+    rider[0] = 0;
+}
+
 static bool is_quiet(void)
 {
     bool jumps = pad_state_riding() && pad_state.jumping;
@@ -102,6 +126,8 @@ void saving_update(bool in_world)
     if (in_world && !was_in_world && (!last || now - last > interval - ARRIVED))
         last = now - interval + ARRIVED;
     was_in_world = in_world;
+    if (in_world)
+        correct_name();
     if (!in_world || options.original || !settings.autosave) {
         calm_since = 0;
         return;

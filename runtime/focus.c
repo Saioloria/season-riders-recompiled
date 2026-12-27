@@ -43,6 +43,7 @@
 #define LEAST_ICON 22.0f
 #define ACROSS 2.5f
 #define CONE 1.5f
+#define CENTERED 0.1f
 #define BACK_PENALTY 30.0f
 #define DEFAULT_NAME "Rider"
 #define NAME_FIELD "PlayerNameEdit"
@@ -269,6 +270,9 @@ static item_t *first(void)
         if (!strcmp(view_name(items[i].window), "DestroyItemDialog") && named(&items[i], "No"))
             return &items[i];
     for (int i = 0; i < item_count; i++)
+        if (letters_open() && items[i].object == letters_first())
+            return &items[i];
+    for (int i = 0; i < item_count; i++)
         if (full_menu && named(&items[i], "SaveAnd"))
             return &items[i];
     for (int i = 0; i < item_count; i++)
@@ -284,6 +288,11 @@ static item_t *first(void)
     return best;
 }
 
+static float beside(float place, float start, float length)
+{
+    return max(max(start - place, place - start - length), 0.0f);
+}
+
 static item_t *nearest(const item_t *from, int x, int y, float cone)
 {
     float from_x = from->area.x + from->area.width / 2, from_y = from->area.y + from->area.height / 2;
@@ -293,6 +302,8 @@ static item_t *nearest(const item_t *from, int x, int y, float cone)
         float dx = items[i].area.x + items[i].area.width / 2 - from_x;
         float dy = items[i].area.y + items[i].area.height / 2 - from_y;
         float along = dx * (float)x + dy * (float)y, across = fabsf(dx * (float)y) + fabsf(dy * (float)x);
+        if (full_menu && y)
+            across = beside(from_x, items[i].area.x, items[i].area.width) + across * CENTERED;
         float distance = along + across * ACROSS + (is_way_back(&items[i]) ? BACK_PENALTY * scale : 0.0f);
         if (items[i].object == from->object || along < 4.0f || across > along * cone ||
             (best && distance >= best_distance))
@@ -529,10 +540,12 @@ static const item_t *find_by_name(const char *name)
 static void open_letters(void)
 {
     RECT area;
-    const item_t *pattern = find_by_name(NAME_DONE);
+    const item_t *pattern = find_by_name(NAME_DONE), *field = find_by_name(NAME_FIELD);
     display_area(&area);
-    if (pattern)
-        letters_start(pattern->window, pattern->object, (float)area.right / scale);
+    if (!pattern || !field)
+        return;
+    letters_start(pattern->window, pattern->object, (float)area.right / scale);
+    press_item(field);
 }
 
 static bool needs_name(const item_t *button)
@@ -562,6 +575,20 @@ static void prompt_before(control_t control, uint32_t label)
     prompts_add(controls_input(control), area.x - size * 0.55f, area.y + area.height / 2, size);
 }
 
+static bool leave_letters(const navigation_t *navigation, const item_t *done, const item_t *field)
+{
+    const item_t *key = find(focused);
+    if (!navigation->y || !key || press.frame)
+        return false;
+    for (int i = 0; i < item_count; i++)
+        if (letters_has(items[i].object) && (items[i].area.y - key->area.y) * (float)navigation->y > 1.0f)
+            return false;
+    letters_stop();
+    chosen_by_player = true;
+    choose(navigation->y > 0 ? done : field);
+    return true;
+}
+
 static void use_letters(const navigation_t *navigation, const item_t *done, const item_t *field)
 {
     uint32_t erase, change_case;
@@ -573,6 +600,7 @@ static void use_letters(const navigation_t *navigation, const item_t *done, cons
     }
     if (navigation->cancel && !view_text_length(field->object)) {
         letters_stop();
+        choose(field);
         return;
     }
     if (navigation->cancel)
@@ -683,6 +711,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (was_covered && !covered)
         uncovered = GetTickCount();
     if (!pad_state.in_use) {
+        letters_stop();
         active = false;
         press.frame = 0;
         interact_stop();
@@ -726,12 +755,17 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     navigation_t rest = *navigation;
     if (letters_open()) {
         const item_t *done = find_by_name(NAME_DONE), *field = find_by_name(NAME_FIELD);
-        use_letters(navigation, done, field);
+        bool left = done && field && letters_has(focused) && leave_letters(navigation, done, field);
+        if (!left)
+            use_letters(navigation, done, field);
         rest.cancel = false;
-        if (letters_open())
+        if (left)
+            rest.x = rest.y = 0;
+        else if (letters_open())
             keep_letters();
-        else if (done)
+        else if (done && !navigation->cancel)
             focused = done->object;
+        moved = rest.x || rest.y;
         active = item_count > 0;
     }
     navigation = &rest;

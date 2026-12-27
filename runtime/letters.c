@@ -11,12 +11,12 @@
 
 #define ROWS 4
 #define COLUMNS 10
-#define KEY_WIDTH 38.0f
+#define KEY_WIDTH 43.0f
 #define KEY_HEIGHT 42.0f
-#define LEFT 310.0f
-#define LABEL_WIDTH 64.0f
-#define ERASE_LEFT 656.0f
-#define CASE_LEFT 702.0f
+#define LEFT 272.0f
+#define LABEL_WIDTH 56.0f
+#define ERASE_LEFT 664.0f
+#define CASE_LEFT 711.0f
 #define TOP 392.0f
 #define DESIGN_WIDTH 1024.0f
 
@@ -71,6 +71,7 @@ static void build(uint32_t window, uint32_t pattern)
                 return;
             view_remove_click(key, pattern);
             engine_set_name(key, "LettersKey");
+            view_center_text(key);
             keys[count].object = key;
             keys[count++].letter = letter_at(places[y][x]);
         }
@@ -78,6 +79,7 @@ static void build(uint32_t window, uint32_t pattern)
         labels[i] = engine_copy(pattern, window);
         view_remove_click(labels[i], pattern);
         engine_set_name(labels[i], "LettersLabel");
+        view_center_text(labels[i]);
     }
     engine_set_text(labels[0], "Del");
     engine_set_text(labels[1], "aA");
@@ -135,11 +137,36 @@ int letters_keys(uint32_t *objects)
 {
     for (int i = 0; i < count; i++)
         objects[i] = keys[i].object;
-    return open ? count : 0;
+    for (int i = 0; i < 2; i++)
+        objects[count + i] = labels[i];
+    return open ? count + 2 : 0;
+}
+
+bool letters_has(uint32_t object)
+{
+    uint32_t objects[LETTER_KEYS];
+    int all = letters_keys(objects);
+    for (int i = 0; i < all; i++)
+        if (objects[i] == object)
+            return true;
+    return false;
+}
+
+uint32_t letters_first(void)
+{
+    return count > COLUMNS ? keys[COLUMNS].object : 0;
 }
 
 bool letters_press(uint32_t key)
 {
+    if (open && key == labels[0]) {
+        letters_erase();
+        return true;
+    }
+    if (open && key == labels[1]) {
+        letters_change_case();
+        return true;
+    }
     for (int i = 0; open && i < count; i++) {
         if (keys[i].object != key)
             continue;

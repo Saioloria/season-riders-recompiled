@@ -45,7 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The menu key works after loading a game, and leads back from the menu to the game
 - The program no longer stands still now and then while a game loads, and no longer crashes when a new game begins out of a
   running one
-- A keyboard on the screen to name the rider with a controller
+- A keyboard on the screen to name the rider with a controller. Down leads to the name first and then to OK, the letters stand evenly,
+  they arrive after the face was changed too, and the keyboard goes away as soon as the mouse or the real keyboard is used
 - Map, clothes, bag, horse, quests, medals and help with a controller. Things can be put on, moved, used on the horse and
   thrown away
 - The quest window shows whole dialogues again, also of completed quests
@@ -71,6 +72,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The launcher can unload a game and put it back, to try the loading of a disc
 - "Save" in the menu of a running game, and an autosave every five minutes in a place of its own
 - The saved game before the last one is kept as a copy
+- People call the rider by the right name again after an autosave was loaded, without "(auto)"
+- Continuing from the launcher waits for the end of the logos. In Winter the main menu otherwise lay over the game
+- A stick that is still held from walking no longer moves the choice in the bottom row
 - Winter, Spring and Summer start. A new game begins, the rider walks and rides, saving, settings and all improvements work as in
   Autumn. Nobody has played them through yet
 - `tools/match.py` finds the addresses of one engine build in another, `tools/where.py` names the functions in a crash report

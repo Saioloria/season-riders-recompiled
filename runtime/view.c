@@ -30,6 +30,8 @@
 #define SHORT_TEXT 16
 #define OBJECT_PLACE 0x5C
 #define PLACE_SCALE 0x0C
+#define VIEW_TEXT_PLACE 0xB4
+#define TEXT_CENTERED 0x0A
 #define FLAG_MOVED 0x0008
 #define FLAG_SCALED 0x0040
 #define VIEW_AREA 0x74
@@ -254,6 +256,11 @@ static void move_if_needed(uint32_t object, float x, float y)
 {
     if (fabsf(place_of(object, 0) - x) > 0.5f || fabsf(place_of(object, 1) - y) > 0.5f)
         view_move(object, x, y);
+}
+
+void view_center_text(uint32_t object)
+{
+    MEM32(object + VIEW_TEXT_PLACE) = TEXT_CENTERED;
 }
 
 void view_place_part(uint32_t part, float x, float y, float width, float height)

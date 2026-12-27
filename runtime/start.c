@@ -69,7 +69,7 @@ void start_update(bool in_world)
     if (!options.load || stage == DONE || !root || now - last < STEP)
         return;
     last = now;
-    if (stage == OPEN_LIST && click(root, "MainMenu", "LoadGame"))
+    if (stage == OPEN_LIST && !view_find(root, "Intro") && click(root, "MainMenu", "LoadGame"))
         stage = CHOOSE;
     else if (stage == CHOOSE && choose_row(root))
         stage = LOAD;

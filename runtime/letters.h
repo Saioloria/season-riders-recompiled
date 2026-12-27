@@ -7,6 +7,8 @@
 #define LETTER_KEYS 40
 
 bool letters_open(void);
+bool letters_has(uint32_t object);
+uint32_t letters_first(void);
 void letters_start(uint32_t window, uint32_t pattern, float width);
 void letters_stop(void);
 int letters_keys(uint32_t *keys);
