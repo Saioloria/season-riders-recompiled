@@ -19,16 +19,24 @@ There is never translated code or a file of a game in it. `package.py` stops whe
 
 ### The small Clang
 
-`tools/small_clang.py` builds Clang and LLD 23.1.8 as one program for x86 alone, 70 MB instead of 133 MB. That takes about an hour, so `.github/workflows/compiler.yml` does it on GitHub whenever
-the recipe changes, and keeps the result in the cache, where the nightly finds it. Without it `player_tools.py` takes the larger one of llvm-mingw, so a package always works. To use the small one here,
-download "small clang windows" from the last run into `build/small-clang/output`.
+`tools/small_clang.py` builds Clang and LLD 23.1.8 as one program that knows only the processor it runs on, on Windows 70 MB instead of 133 MB. That takes about an hour, so
+`.github/workflows/compiler.yml` does it on GitHub for every system whenever the recipe changes, and keeps the results in the cache, where the nightly finds them. If the cache is empty, start the
+workflow "Compiler" by hand and then the build again. On Windows a package works without the small one too: `player_tools.py` takes the larger one of llvm-mingw, so a package always works. To use the small one here,
+download "small clang windows-x86_64" from the last run into `build/small-clang/output`.
 
 It compiles an engine in about 13 seconds instead of 7 on the development PC. The code it makes was compared with the original in Autumn and Winter, without a difference.
 
 ## Linux and macOS
 
-There `package.py` makes an AppImage or a disk image, one for each processor (`tools/package_elsewhere.py`). They hold no compiler yet: reading a disc needs an installed `clang` or `gcc`. Whether the game
-runs there is not known, see [the handoff](handoff-linux.md). The app is not signed by Apple.
+There `package.py` makes an AppImage or a disk image, one for each processor (`tools/package_elsewhere.py`). They hold the small Clang too, so nothing has to be
+installed to read a disc. Whether the game runs there is not known, see [the handoff](handoff-linux.md). The app is not signed by Apple.
+
+A fresh Linux or macOS has no headers of C, and those of Apple may not be passed on. `runtime/bare/` holds our own, with just what the translated code uses. The size of `jmp_buf` in there has to be
+that of the system, `code_host.c` does not compile otherwise. `libSystem.tbd` only tells the linker the name of the library of macOS. The functions themselves come from `season-riders-game` when it
+loads `code.so`. Without a small Clang the recompiler takes an installed `clang` or `gcc` with the headers of the system.
+
+`tools/try_compiler.py` tries a package without a game: its compiler builds the made-up program of `tests/test_recomp.c`, with no other compiler in reach, and `season-riders-game --version` has to take
+the result. GitHub does this on every system.
 
 ## On the player's computer
 

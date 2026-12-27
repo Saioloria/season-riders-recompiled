@@ -5,7 +5,18 @@
 
 #include "files.h"
 
+#if defined(_WIN32)
 #define TARGET "--target=x86_64-w64-mingw32"
+#elif defined(__APPLE__) && defined(__aarch64__)
+#define TARGET "--target=arm64-apple-macos11.0"
+#define PROCESSOR "arm64"
+#elif defined(__APPLE__)
+#define TARGET "--target=x86_64-apple-macos11.0"
+#define PROCESSOR "x86_64"
+#else
+#define TARGET "--target=x86_64-unknown-linux-gnu"
+#endif
+#define OLDEST_MACOS "11.0"
 #define BASE "0x60000000"
 #define KEY "code.key"
 #define JOBS 32
@@ -29,7 +40,7 @@ typedef struct {
 
 typedef struct {
     char *path;
-    bool all_in_one;
+    bool all_in_one, own;
 } compiler_t;
 
 typedef struct {
@@ -125,15 +136,15 @@ static compiler_t find_compiler(const char *folder)
     for (size_t i = 0; i < SDL_arraysize(names); i++) {
         char *path = files_program(files_path("%s/bin/%s", folder, names[i]));
         if (files_exist(path))
-            return (compiler_t){path, i < 2};
+            return (compiler_t){path, i < 2, true};
         SDL_free(path);
     }
     for (size_t i = 0; SDL_strcmp(SDL_GetPlatform(), "Windows") && i < SDL_arraysize(installed); i++) {
         char *path = find_program(installed[i]);
         if (path)
-            return (compiler_t){path, false};
+            return (compiler_t){path, false, false};
     }
-    return (compiler_t){files_program(files_path("%s/bin/clang", folder)), false};
+    return (compiler_t){files_program(files_path("%s/bin/clang", folder)), false, true};
 }
 
 static bool start(running_t *running, const compiler_t *compiler, const char *tool, const char *const *options, problem_t *problem)
@@ -239,7 +250,7 @@ static unit_t *list_units(const compile_t *job, int *count)
 static bool compile_units(const compile_t *job, const compiler_t *compiler, const unit_t *units, int count, problem_t *problem)
 {
     running_t running[JOBS] = {0};
-    char *headers = files_path("-I%s/runtime/recomp32", job->toolkit), *native = files_path("-I%s/runtime/native32", job->toolkit), *own = files_path("-I%s", job->runtime);
+    char *headers = files_path("-I%s/runtime/recomp32", job->toolkit), *native = files_path("-I%s/runtime/native32", job->toolkit), *own = files_path("-I%s", job->runtime), *bare = files_path("%s/bare", job->runtime);
     char stamp[40];
     int jobs = SDL_clamp(job->jobs, 1, JOBS), next = 0, done = 0, busy = 0;
     SDL_snprintf(stamp, sizeof stamp, "-DSR_HOST_STAMP=0x%08xu", (unsigned)files_stamp(job->host));
@@ -266,6 +277,11 @@ static bool compile_units(const compile_t *job, const compiler_t *compiler, cons
                 const char *const more[] = {headers, native, own, stamp, "-c", units[next].source, "-o", units[next].object};
                 for (size_t k = 0; k < SDL_arraysize(more); k++)
                     arguments[used++] = more[k];
+#ifndef _WIN32
+                const char *const alone[] = {TARGET, "-nostdlibinc", "-isystem", bare};
+                for (size_t k = 0; compiler->own && k < SDL_arraysize(alone); k++)
+                    arguments[used++] = alone[k];
+#endif
                 ok = start(&running[i], compiler, "clang", arguments, problem);
                 busy += ok;
                 next++;
@@ -278,6 +294,7 @@ static bool compile_units(const compile_t *job, const compiler_t *compiler, cons
     SDL_free(headers);
     SDL_free(native);
     SDL_free(own);
+    SDL_free(bare);
     return ok;
 }
 
@@ -451,12 +468,18 @@ static bool link_units(const compile_t *job, const compiler_t *compiler, const u
     for (int i = 0; out && i < count; i++)
         SDL_IOprintf(out, "\"%s\"\n", units[i].object);
     bool ok = out && SDL_CloseIO(out);
+    char *system = files_path("%s/bare/libSystem.tbd", job->runtime);
 #ifdef __APPLE__
     const char *const link[] = {"-bundle", "-undefined", "dynamic_lookup", "-o", output, list, "-lm", NULL};
+    const char *const alone[] = {"-bundle", "-arch", PROCESSOR, "-platform_version", "macos", OLDEST_MACOS, OLDEST_MACOS, "-undefined", "dynamic_lookup", "-o", output, list, system, NULL};
+    const char *const linker = "ld64.lld";
 #else
     const char *const link[] = {"-shared", "-o", output, list, "-lm", NULL};
+    const char *const alone[] = {"-shared", "-z", "now", "-o", output, list, NULL};
+    const char *const linker = "ld.lld";
 #endif
-    ok = ok ? run(compiler, "clang", link, problem) : known_problem(problem, "build", "%s", SDL_GetError());
+    ok = ok ? run(compiler, compiler->own ? linker : "clang", compiler->own ? alone : link, problem) : known_problem(problem, "build", "%s", SDL_GetError());
+    SDL_free(system);
     SDL_free(listing);
     SDL_free(list);
     SDL_free(output);

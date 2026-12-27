@@ -16,7 +16,7 @@ GitHub builds all systems in one matrix. If one fails, there is no nightly. So a
 | Part | Windows | Linux and macOS |
 |---|---|---|
 | Launcher | runs | runs, tried by the owner on Linux |
-| Recompiler | runs | reads and translates a disc, tried on Linux. Compiling with an installed `clang` or `gcc` is new and has not been tried |
+| Recompiler | runs | reads and translates a disc, tried on Linux. The package brings its own Clang, see [packages](packages.md#linux-and-macos). GitHub compiles and loads a made-up program with it. The code of a game was compiled for Linux and macOS on Windows, without an error, but never loaded |
 | Game | all four run as 64-bit programs | the same code compiles and links. It has never been started |
 | Package | setup and ZIP | AppImage and one disk image for each processor, now with the game |
 
@@ -42,8 +42,7 @@ macOS draws with Metal (`runtime/api.c`). `runtime/four.h` replaces the instruct
 3. The first village, then sound, controllers, saving, all four games and both forms. The form from the CD wants a disc: `--disc FOLDER` shows a folder as one, and
    `paths.c` finds discs that the system has mounted
 4. Wayland, high resolution screens, fullscreen
-5. A small compiler for the package, as [on Windows](packages.md#the-small-clang)
-6. macOS
+5. macOS
 
 The tests `launcher`, `settings`, `texts`, `device`, `discord`, `prompts`, `game-fixes` and `tools` still use folders and functions of Windows and run only there.
 

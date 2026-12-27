@@ -18,6 +18,7 @@ endif()
 
 add_executable(test-recomp ${PROJECT_SOURCE_DIR}/tests/test_recomp.c)
 target_link_libraries(test-recomp PRIVATE recomp)
+target_include_directories(test-recomp PRIVATE ${PROJECT_SOURCE_DIR}/runtime)
 if(MSVC)
   target_compile_options(test-recomp PRIVATE /W4 /WX /utf-8)
 endif()

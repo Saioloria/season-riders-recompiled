@@ -126,7 +126,7 @@ owner says so.
 - [x] The programs need no Visual C++ libraries
 - [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push
 - [x] Packages for Linux (AppImage) and macOS
-- [ ] A compiler in them. So far reading a disc there needs an installed one
+- [x] A compiler in them, so that nothing has to be installed
 
 ## M8: Better than before
 

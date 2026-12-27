@@ -113,7 +113,7 @@ their computer:
 - `season-riders-game.exe` is finished and the same for all four games. It holds the runtime and no code of a game.
 - `season-riders-recomp.exe` reads a disc, translates the engine and compiles it with Clang into `code.dll`. Nothing else is needed, no Windows SDK and no C
   library. On Windows program and code lie at fixed addresses, and `compile.c` links the code against the names the program exports (`runtime/code_names.def`). On Linux and macOS the system does that,
-  with the installed compiler.
+  when it loads the code.
 - The program loads the code with `--code FILE`. `code_host.c` is its side, `code_part.c` the side of the code.
 
 ```powershell

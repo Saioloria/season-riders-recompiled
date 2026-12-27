@@ -77,8 +77,12 @@ def build_compiler():
 
 
 def headers(clang, recomp):
-    command = [clang / "bin" / "clang-23.exe", TARGET, "-msse2", *(f"-D{name}" for name in DEFINITIONS),
-               f"-I{recomp / 'runtime' / 'recomp32'}", f"-I{recomp / 'runtime' / 'native32'}", f"-I{ROOT / 'runtime'}", "-M", ROOT / "runtime" / "code_part.c"]
+    return headers_of([clang / "bin" / "clang-23.exe", TARGET, "-msse2"], recomp)
+
+
+def headers_of(compiler, recomp):
+    command = [*compiler, *(f"-D{name}" for name in DEFINITIONS), f"-I{recomp / 'runtime' / 'recomp32'}", f"-I{recomp / 'runtime' / 'native32'}", f"-I{ROOT / 'runtime'}",
+               "-M", ROOT / "runtime" / "code_part.c"]
     listed = subprocess.run([str(part) for part in command], capture_output=True, text=True, check=True).stdout.replace("\\\n", " ").split(":", 1)[1]
     return [Path(re.sub(r"\\(.)", r"\1", name) if "\\ " in name else name).resolve() for name in re.findall(r"(?:\\ |\S)+", listed)]
 

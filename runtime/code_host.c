@@ -111,6 +111,12 @@ static void prepare(void)
     code_setjmp = (void *)(uintptr_t)_setjmp;
 }
 #else
+#include <setjmp.h>
+
+#include "bare/jump_size.h"
+
+_Static_assert(sizeof(jmp_buf) == sizeof(bare_jump_t) && _Alignof(jmp_buf) == _Alignof(bare_jump_t), "bare/jump_size.h is wrong");
+
 static bool is_in_place(const void *library)
 {
     return library != NULL;

@@ -5,6 +5,7 @@
 
 #include "digest.h"
 #include "disk.h"
+#include "hook_list.h"
 #include "json.h"
 #include "translate.h"
 
@@ -23,6 +24,8 @@
 #define FLOATS 0x401100u
 #define POINTED 0x401140u
 #define ARMS 0x4010C0u
+#define EVERY 0x401180u
+#define EVERY_STEP 16u
 
 static uint8_t file[FILE_SIZE];
 static char folder[1024], exe[1100], config[1100];
@@ -93,17 +96,24 @@ static void make_program(void)
     put_number(DATA_PLACE + 0x10, POINTED, 4);
 }
 
-static void save_files(const char *hook)
+static void save_hooks(const char *hooks)
 {
     digest_t digest;
-    char hash[65], text[1000];
+    char hash[65], text[4000];
     sha256_start(&digest);
     sha256_add(&digest, file, sizeof file);
     sha256_end(&digest, hash);
     snprintf(text, sizeof text,
         "{\"exe_sha256\": {\"cd\": \"%s\"}, \"image_base\": \"0x00400000\", \"entry_point\": \"0x00401000\", \"extra_entries\": [], "
-        "\"addresses\": {\"pointer\": \"0x00402020\"}, \"hooks\": {\"%s\": \"0x00401140\"}}", hash, hook);
+        "\"addresses\": {\"pointer\": \"0x00402020\"}, \"hooks\": {%s}}", hash, hooks);
     expect("the files of the test can be written", disk_write(exe, (const char *)file, sizeof file) && disk_write(config, text, strlen(text)));
+}
+
+static void save_files(const char *hook)
+{
+    char hooks[100];
+    snprintf(hooks, sizeof hooks, "\"%s\": \"0x00401140\"", hook);
+    save_hooks(hooks);
 }
 
 static void follow(float part, void *data)
@@ -207,6 +217,30 @@ static void test_again(void)
     free(old);
 }
 
+static void test_every_hook(void)
+{
+    static const char *const names[] = {
+#define NAME(name) #name,
+        HOOK_LIST(NAME)
+    };
+    char hooks[3000] = "", error[300], own[sizeof folder];
+    uint32_t address = EVERY;
+    snprintf(own, sizeof own, "%s", folder);
+    snprintf(folder, sizeof folder, "%s/hooks", own);
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++, address += EVERY_STEP) {
+        size_t used = strlen(hooks);
+        put_code(address, "\x33\xC0\x40\xC3", 4);
+        put_number(DATA_PLACE + 0x40 + i * 4, address, 4);
+        snprintf(hooks + used, sizeof hooks - used, "%s\"%s\": \"0x%08x\"", i ? ", " : "", names[i], (unsigned)address);
+    }
+    save_hooks(hooks);
+    bool right = disk_make_folder(folder) && run("cd", error, sizeof error);
+    if (!right)
+        printf("the message is: %s\n", error);
+    expect("a program with every hook can be translated", right);
+    snprintf(folder, sizeof folder, "%s", own);
+}
+
 static void expect_error(const char *what, const char *form, const char *part)
 {
     char error[300];
@@ -264,6 +298,7 @@ int main(int argc, char **argv)
     test_json();
     test_translation();
     test_again();
+    test_every_hook();
     test_errors();
     if (!failures)
         printf("the translator is right\n");

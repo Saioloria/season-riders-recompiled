@@ -2,7 +2,8 @@
 
 python tools/package_elsewhere.py --build FOLDER [--version NAME]     writes to build/package
 
-The package holds the launcher, the recompiler, the program that runs the games and the headers for the translated code. It never holds a file of a game.
+The package holds the launcher, the recompiler, the program that runs the games, the small Clang of tools/small_clang.py and the headers for the translated code.
+It never holds a file of a game.
 """
 import argparse
 import hashlib
@@ -17,10 +18,12 @@ import urllib.request
 from pathlib import Path
 
 import package
+import player_tools
 import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER, RECOMP, GAME, NAME = "season-riders-launcher", "season-riders-recomp", "season-riders-game", "Season Riders Recompiled"
+COMPILER = Path("clang") / "bin" / "llvm"
 IDENTIFIER = "io.github.saioloria.season-riders-recompiled"
 TOOL = "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage"
 TOOL_SUM = "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1"
@@ -49,6 +52,7 @@ def put_data(folder):
     files |= {f"config/{path.name}": path for path in sorted((ROOT / "config").glob("*.json"))}
     files |= {"runtime/code_part.c": ROOT / "runtime" / "code_part.c"}
     files |= {f"runtime/{path.name}": path for path in sorted((ROOT / "runtime").glob("*.h"))}
+    files |= {f"runtime/bare/{path.name}": path for path in sorted((ROOT / "runtime" / "bare").iterdir())}
     recomp = toolkit.folder()
     files |= {f"pcrecomp/{path.relative_to(recomp).as_posix()}": path for part in ("recomp32", "native32") for path in sorted((recomp / "runtime" / part).glob("*.h"))}
     files |= {"pcrecomp/LICENSE": recomp / "LICENSE"}
@@ -60,6 +64,20 @@ def put_data(folder):
     for name, path in files.items():
         put(path, folder / name)
     (folder / "package.txt").write_text("The launcher finds its files here and keeps the games in the folder of the user.\n", encoding="utf-8")
+
+
+def put_compiler(folder):
+    small = player_tools.SMALL.resolve()
+    program = small / "bin" / "llvm"
+    if not program.is_file():
+        print(f"there is no {program}: this package needs an installed clang or gcc", flush=True)
+        return False
+    put(program, folder / COMPILER, True)
+    put(small / "LICENSE.TXT", folder / "clang" / "LICENSE.TXT")
+    for path in player_tools.headers_of([program, "clang", "-nostdlibinc", "-isystem", ROOT / "runtime" / "bare"], toolkit.folder()):
+        if path.is_relative_to(small):
+            put(path, folder / "clang" / path.relative_to(small))
+    return True
 
 
 def fetch_tool(folder):
@@ -76,6 +94,7 @@ def make_appimage(build, work, output, name):
     app = work / "AppDir"
     programs = app / "usr" / "bin"
     put_data(programs)
+    put_compiler(programs)
     for program in (LAUNCHER, RECOMP, GAME):
         put(build / program, programs / program, True)
     (app / "season-riders.desktop").write_text(DESKTOP, encoding="utf-8")
@@ -90,6 +109,7 @@ def make_disk_image(build, work, output, name, version):
     app = work / "image" / f"{NAME}.app"
     programs, data = app / "Contents" / "MacOS", app / "Contents" / "Resources"
     put_data(data)
+    tools = (RECOMP, GAME, *([COMPILER] if put_compiler(data) else []))
     put(build / LAUNCHER, programs / LAUNCHER, True)
     for program in (RECOMP, GAME):
         put(build / program, data / program, True)
@@ -101,7 +121,7 @@ def make_disk_image(build, work, output, name, version):
     with open(app / "Contents" / "Info.plist", "wb") as file:
         plistlib.dump({"CFBundleName": NAME, "CFBundleDisplayName": NAME, "CFBundleIdentifier": IDENTIFIER, "CFBundleExecutable": LAUNCHER, "CFBundleIconFile": "season-riders",
                        "CFBundlePackageType": "APPL", "CFBundleShortVersionString": version, "CFBundleVersion": version, "LSMinimumSystemVersion": "11.0", "NSHighResolutionCapable": True}, file)
-    for program in (RECOMP, GAME):
+    for program in tools:
         run("codesign", "--force", "--sign", "-", data / program)
     run("codesign", "--force", "--sign", "-", app)
     run("codesign", "--verify", "--strict", app)
