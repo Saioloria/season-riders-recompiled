@@ -170,6 +170,12 @@ static void close_window(void)
     closing = true;
 }
 
+static float density(void)
+{
+    float found = SDL_GetWindowPixelDensity(window);
+    return found > 0.0f ? found : 1.0f;
+}
+
 static void pass_on(const SDL_Event *event)
 {
     static const UINT buttons[4][2] = {{0, 0}, {WM_LBUTTONUP, WM_LBUTTONDOWN}, {WM_MBUTTONUP, WM_MBUTTONDOWN}, {WM_RBUTTONUP, WM_RBUTTONDOWN}};
@@ -192,20 +198,20 @@ static void pass_on(const SDL_Event *event)
         break;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        if (!options.seconds && key_of(event->key.scancode))
+        if (!options.simulated && key_of(event->key.scancode))
             host_PostMessageA(WINDOW, (event->key.mod & SDL_KMOD_ALT ? WM_SYSKEYDOWN : WM_KEYDOWN) + (event->key.down ? 0 : 1), key_of(event->key.scancode), event->key.down ? 1 : (LPARAM)0xC0000001);
         break;
     case SDL_EVENT_TEXT_INPUT:
-        if (!options.seconds)
+        if (!options.simulated)
             type(event->text.text);
         break;
     case SDL_EVENT_MOUSE_MOTION:
-        host_PostMessageA(WINDOW, WM_MOUSEMOVE, 0, pixels((int)event->motion.x, (int)event->motion.y));
+        host_PostMessageA(WINDOW, WM_MOUSEMOVE, 0, pixels((int)(event->motion.x * density()), (int)(event->motion.y * density())));
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (options.original && !options.seconds && event->button.button <= SDL_BUTTON_RIGHT)
-            host_PostMessageA(WINDOW, buttons[event->button.button][event->button.down], 0, pixels((int)event->button.x, (int)event->button.y));
+        if (options.original && !options.simulated && event->button.button <= SDL_BUTTON_RIGHT)
+            host_PostMessageA(WINDOW, buttons[event->button.button][event->button.down], 0, pixels((int)(event->button.x * density()), (int)(event->button.y * density())));
         break;
     default:
         break;
@@ -230,12 +236,6 @@ static bool is_full(void)
     return (style & WS_POPUP) != 0;
 }
 
-static float density(void)
-{
-    float found = SDL_GetWindowPixelDensity(window);
-    return found > 0.0f ? found : 1.0f;
-}
-
 static void place(int x, int y, int width, int height)
 {
     if (is_full()) {
@@ -244,7 +244,7 @@ static void place(int x, int y, int width, int height)
         SDL_SetWindowFullscreen(window, false);
         SDL_SyncWindow(window);
         SDL_SetWindowSize(window, (int)((float)width / density()), (int)((float)height / density()));
-        SDL_SetWindowPosition(window, x, y);
+        SDL_SetWindowPosition(window, (int)((float)x / density()), (int)((float)y / density()));
     }
     SDL_SyncWindow(window);
 }
@@ -290,6 +290,8 @@ BOOL WINAPI host_GetWindowRect(HWND handle, RECT *area)
 {
     int x = 0, y = 0;
     bool ok = host_GetClientRect(handle, area) && SDL_GetWindowPosition(window, &x, &y);
+    x = (int)((float)x * density());
+    y = (int)((float)y * density());
     *area = (RECT){x, y, x + area->right, y + area->bottom};
     return ok;
 }
@@ -334,7 +336,10 @@ BOOL WINAPI host_GetMonitorInfoA(HMONITOR monitor, MONITORINFO *info)
 {
     SDL_Rect bounds = {0};
     bool ok = SDL_GetDisplayBounds((SDL_DisplayID)(uintptr_t)monitor, &bounds);
-    info->rcMonitor = info->rcWork = (RECT){bounds.x, bounds.y, bounds.x + bounds.w, bounds.y + bounds.h};
+    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode((SDL_DisplayID)(uintptr_t)monitor);
+    float dense = mode && mode->pixel_density > 0.0f ? mode->pixel_density : 1.0f;
+    LONG x = (LONG)((float)bounds.x * dense), y = (LONG)((float)bounds.y * dense);
+    info->rcMonitor = info->rcWork = (RECT){x, y, x + (LONG)((float)bounds.w * dense + 0.5f), y + (LONG)((float)bounds.h * dense + 0.5f)};
     return ok;
 }
 
@@ -353,7 +358,7 @@ LONG_PTR WINAPI host_SetWindowLongPtrA(HWND handle, int index, LONG_PTR value)
 
 static bool has_focus(void)
 {
-    return window && !closing && (options.seconds || (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS));
+    return window && !closing && (options.simulated || (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS));
 }
 
 static LRESULT usual_answer(UINT message)
@@ -500,7 +505,8 @@ FUNCTION(GetSystemMetrics, 1)
 {
     SDL_InitSubSystem(SDL_INIT_VIDEO);
     const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
-    RETURN(!mode ? 0 : A32(0) == SM_CXSCREEN ? mode->w : A32(0) == SM_CYSCREEN ? mode->h : 0);
+    float size = !mode ? 0.0f : A32(0) == SM_CXSCREEN ? (float)mode->w : A32(0) == SM_CYSCREEN ? (float)mode->h : 0.0f;
+    RETURN((uint32_t)(size * (mode && mode->pixel_density > 0.0f ? mode->pixel_density : 1.0f) + 0.5f));
 }
 
 FUNCTION(GetClientRect, 2)

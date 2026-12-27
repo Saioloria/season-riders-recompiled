@@ -36,7 +36,7 @@ static void read_keyboard(bool *pressed)
     memset(pressed, 0, SDL_SCANCODE_COUNT);
     if (state)
         memcpy(pressed, state, (size_t)count);
-    for (int i = 0; !options.seconds && i <= LAST_MOUSE_KEY - FIRST_MOUSE_KEY; i++)
+    for (int i = 0; !options.simulated && i <= LAST_MOUSE_KEY - FIRST_MOUSE_KEY; i++)
         pressed[MOUSE_KEY + FIRST_MOUSE_KEY + i] = (mouse_buttons() & SDL_BUTTON_MASK(side_buttons[i])) != 0;
     for (int i = 0; options.seconds && i < SDL_SCANCODE_COUNT; i++)
         pressed[i] |= test_keys[i];

@@ -22,14 +22,15 @@ There is never translated code or a file of a game in it. `package.py` stops whe
 `tools/small_clang.py` builds Clang and LLD 23.1.8 as one program that knows only the processor it runs on, on Windows 70 MB instead of 133 MB. That takes about an hour, so
 `.github/workflows/compiler.yml` does it on GitHub for every system whenever the recipe changes, and keeps the results in the cache, where the nightly finds them. If the cache is empty, start the
 workflow "Compiler" by hand and then the build again. On Windows a package works without the small one too: `player_tools.py` takes the larger one of llvm-mingw, so a package always works. To use the small one here,
-download "small clang windows-x86_64" from the last run into `build/small-clang/output`.
+download "small clang" with the name of your system from the last run into `build/small-clang/output`. On Linux make `bin/llvm` executable afterwards.
 
 It compiles an engine in about 13 seconds instead of 7 on the development PC. The code it makes was compared with the original in Autumn and Winter, without a difference.
 
 ## Linux and macOS
 
 There `package.py` makes an AppImage or a disk image, one for each processor (`tools/package_elsewhere.py`). They hold the small Clang too, so nothing has to be
-installed to read a disc. Whether the game runs there is not known, see [the handoff](handoff-linux.md). The app is not signed by Apple.
+installed to read a disc. That matters on Bazzite, SteamOS and other systems that cannot be changed. The AppImage has read Winter in an empty Ubuntu without a compiler, and that game runs. On macOS
+nobody has tried it, see [the handoff](handoff-linux.md). The app is not signed by Apple.
 
 A fresh Linux or macOS has no headers of C, and those of Apple may not be passed on. `runtime/bare/` holds our own, with just what the translated code uses. The size of `jmp_buf` in there has to be
 that of the system, `code_host.c` does not compile otherwise. `libSystem.tbd` only tells the linker the name of the library of macOS. The functions themselves come from `season-riders-game` when it

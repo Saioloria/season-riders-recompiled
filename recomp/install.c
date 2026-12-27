@@ -2,6 +2,12 @@
 
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <io.h>
+#define read _read
+#else
+#include <unistd.h>
+#endif
 
 #include "compile.h"
 #include "files.h"
@@ -78,9 +84,9 @@ static int fail(const problem_t *problem)
 
 static int SDLCALL wait_for_stop(void *unused)
 {
-    char line[16];
+    char letter;
     (void)unused;
-    (void)!fgets(line, sizeof line, stdin);
+    (void)!read(0, &letter, 1);
     known_stop();
     return 0;
 }

@@ -8,7 +8,6 @@
 #define _strnicmp strncasecmp
 #define _strdup strdup
 #define strtok_s strtok_r
-#define sscanf_s sscanf
 #define _fseeki64 fseeko
 #define _ftelli64 ftello
 

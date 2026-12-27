@@ -96,7 +96,7 @@ Besides the tools, the tests check four parts of the runtime. `tests/test_settin
 lets keys and buttons change places. `tests/test_texts.c` replaces names of keys in made-up texts of each language. `tests/test_device.c` checks when the controller gives way to
 mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where our renderer finds no graphics card.
-`tests/first_start.cmake` runs it once more as a file that Windows has never seen.
+`tests/first_start.cmake` runs it once more as a file that Windows has never seen. These four still use functions of Windows and run only there, and so do `launcher`, `discord`, `game-fixes` and `tools`.
 
 ## The layer between game and system
 
@@ -176,7 +176,7 @@ The patches so far:
 | Patch | State |
 |---|---|
 | `0001-present-with-sdl3.patch` | drawing, keyboard, mouse and gamepad tested with SDL's dummy driver |
-| `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. It compiles, but has not run yet, because that needs one of these systems |
+| `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. All four games run with it on Linux, macOS only compiles it |
 | `0003-release-every-level.patch` | our own functions no longer stop the threads of the game, tested with 45 starts in which two of fifteen hung before |
 | `0004-read-nan-of-msvc.patch` | `make check` can compare functions whose result is not a number |
 
@@ -199,6 +199,23 @@ one, and with each `shot` it lists them with their places.
 
 `tools/play.py --sound` saves everything a run would play as `sound.wav`, without playing it. `tests/test_mixer.c` checks where
 a sound is heard, how loud it is and that nothing clicks when that changes.
+
+On Linux a test run gets a display of its own from `tools/screen.py`. Nothing of it appears on the desktop, and it knows neither the desktop's address nor its settings.
+
+| `--screen` of `tools/play.py` | What it is |
+|---|---|
+| `gamescope` | X11 on the real graphics card. It is taken first |
+| `xvfb` | X11 without a graphics card, for computers without gamescope. Vulkan needs lavapipe there |
+| `kwin` | Wayland on the real graphics card, with the window manager of KDE |
+
+Simulated input hides faults: a simulated window always has the focus. So `--hand FILE` moves a real mouse and presses real keys inside the hidden KWin (`tools/hand.py` lists the commands), and
+`--scale 1.5` makes everything larger as a high resolution screen does. This turns the camera and rides a few steps:
+
+```sh
+.venv/bin/python tools/play.py --screen kwin --scale 1.5 --hand tests/hands/turn-camera.txt --release --load --saves FOLDER --seconds 32
+```
+
+It needs `kscreen-doctor`, libei and the Python package `dbus` of the system, which a KDE desktop has.
 
 ### Try something in a window
 

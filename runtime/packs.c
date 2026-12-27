@@ -111,8 +111,10 @@ static void read_known(void)
         return;
     while (fgets(line, sizeof line, file)) {
         known_t entry = {0};
-        if (sscanf_s(line, "%llx %87[^\t\r\n]", &entry.key, entry.name, (unsigned)sizeof entry.name) != 2)
+        unsigned long long key;
+        if (sscanf(line, "%llx %87[^\t\r\n]", &key, entry.name) != 2)
             continue;
+        entry.key = key;
         if (known_count == room) {
             known_t *more = realloc(known, (size_t)(room += 1024) * sizeof *known);
             if (!more)

@@ -85,7 +85,7 @@ Very wide screens work too, here Spring Riders in 21:9:
 </table>
 
 There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is the newest state of the
-work for Windows 10 and 11, with packages for Linux and macOS that nobody has played with yet. It is replaced with every change and may break things that worked.
+work for Windows 10 and 11 and for Linux, with a package for macOS that nobody has played with yet. It is replaced with every change and may break things that worked.
 
 ## What is there
 
@@ -147,7 +147,7 @@ Most controller tests used a simulated controller, so please [tell us](https://g
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Linux and macOS</b><br>The packages are there, but whether the games run in them has not been tried. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
+<td><b>macOS</b><br>The package is there, but whether the games run in it has not been tried. On Linux all four start, and Autumn can be ridden and saved. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
 </tr>
 </table>
 

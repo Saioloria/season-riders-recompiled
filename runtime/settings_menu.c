@@ -238,11 +238,6 @@ static void show_rows(uint32_t menu)
     }
 }
 
-static bool is_own(uint32_t part)
-{
-    return !strncmp(view_name(part), "Settings", 8);
-}
-
 static bool game_waits(uint32_t menu)
 {
     uint32_t resume = child_of(menu, "ResumeGame");

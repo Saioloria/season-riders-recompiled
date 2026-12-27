@@ -136,7 +136,7 @@ each of them switchable.
 ## M9: Linux and macOS
 
 - [x] One [layer](development.md#the-layer-between-game-and-system) between game and system for Windows, Linux and macOS. On Windows all four games run on it
-- [ ] It runs on Linux
+- [x] It runs on Linux. All four games start and walk, Autumn also rides and saves. Real controllers and the sound have not been checked by a person
 - [ ] It runs on macOS
-- [x] Our own [renderer](graphics.md#our-own-renderer) instead of Direct3D 9. It runs on Windows, Linux and macOS come next
+- [x] Our own [renderer](graphics.md#our-own-renderer) instead of Direct3D 9. It runs on Windows and Linux, macOS comes next
 - [x] A 64-bit program

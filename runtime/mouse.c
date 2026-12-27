@@ -64,6 +64,7 @@ void mouse_prepare(HWND window)
     game_window = window;
     SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
     SDL_SetHint(SDL_HINT_MOUSE_EMULATE_WARP_WITH_RELATIVE, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
     if (!options.original)
         game_procedure = (WNDPROC)(LONG_PTR)SetWindowLongPtrA(window, GWLP_WNDPROC, (LONG_PTR)filter);
 }
@@ -90,6 +91,12 @@ void mouse_press(int button, bool down)
         PostMessageA(game_window, message_of(button, down), 0, 0);
 }
 
+static float scale_of_picture(void)
+{
+    float density = SDL_GetWindowPixelDensity(sdl_window);
+    return display_scale() * (density > 0.0f ? density : 1.0f);
+}
+
 bool mouse_place(POINT *client, bool *inside)
 {
     float x, y;
@@ -98,21 +105,47 @@ bool mouse_place(POINT *client, bool *inside)
         !SDL_GetWindowSize(sdl_window, &width, &height))
         return false;
     SDL_GetGlobalMouseState(&x, &y);
-    client->x = (LONG)x - left;
-    client->y = (LONG)y - top;
-    *inside = SDL_GetMouseFocus() == sdl_window && client->x >= 0 && client->y >= 0 && client->x < width &&
-              client->y < height;
-    float scale = display_scale();
-    client->x = (LONG)SDL_floorf((float)client->x * scale);
-    client->y = (LONG)SDL_floorf((float)client->y * scale);
+    x -= (float)left;
+    y -= (float)top;
+    *inside = SDL_GetMouseFocus() == sdl_window && x >= 0.0f && y >= 0.0f && x < (float)width && y < (float)height;
+    float scale = scale_of_picture();
+    client->x = (LONG)SDL_floorf(x * scale);
+    client->y = (LONG)SDL_floorf(y * scale);
     return true;
 }
 
 void mouse_warp(POINT client)
 {
-    float scale = display_scale();
-    if (sdl_window)
-        SDL_WarpMouseInWindow(sdl_window, SDL_ceilf((float)client.x / scale), SDL_ceilf((float)client.y / scale));
+    if (!sdl_window)
+        return;
+    float scale = scale_of_picture();
+    SDL_WarpMouseInWindow(sdl_window, SDL_ceilf((float)client.x / scale), SDL_ceilf((float)client.y / scale));
+}
+
+bool mouse_hold(float *x, float *y)
+{
+    *x = *y = 0.0f;
+#ifdef _WIN32
+    return false;
+#else
+    if (!sdl_window)
+        return false;
+    if (!SDL_GetWindowRelativeMouseMode(sdl_window)) {
+        if (!SDL_SetWindowRelativeMouseMode(sdl_window, true))
+            return false;
+        SDL_GetRelativeMouseState(NULL, NULL);
+    }
+    float scale = scale_of_picture();
+    SDL_GetRelativeMouseState(x, y);
+    *x *= scale;
+    *y *= scale;
+    return true;
+#endif
+}
+
+bool mouse_let_go(void)
+{
+    return sdl_window && SDL_GetWindowRelativeMouseMode(sdl_window) && SDL_SetWindowRelativeMouseMode(sdl_window, false);
 }
 
 SDL_MouseButtonFlags mouse_buttons(void)

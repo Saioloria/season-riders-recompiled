@@ -1,31 +1,30 @@
-15 move 505 180
-15.5 click
-23 move 412 428
-23.5 click
-24 type Testa
-25.3 move 514 477
-26 click
-40.5 move 742 536
-41 click
-53 move 390 440
-53.5 click
-55 click
-56.5 click
-58 click
-59.5 click
-61.5 shot start
-62 press 0x11
-63.5 shot W1
-64.5 shot W2
-65 release 0x11
-65.2 press 0x20
-66.2 shot D
-66.4 release 0x20
-66.6 press 0x11
-68.5 shot W3
-70 release 0x11
-70.2 key 0x39
-70.5 shot jump
-71 press 0x1F
-72.5 shot S
-73 release 0x1F
+14 object NewGame
+19 type Testa
+20 object StartGameButton
+33 move 764 578
+33.5 click
+35.5 move 390 440
+36 click
+37.5 click
+39 click
+40.5 click
+42 click
+43.5 click
+45 click
+46.5 click
+48.5 shot start
+49 press 0x11
+50.5 shot W1
+51.5 shot W2
+52 release 0x11
+52.2 press 0x20
+53.2 shot D
+53.4 release 0x20
+53.6 press 0x11
+55.5 shot W3
+57 release 0x11
+57.2 key 0x39
+57.5 shot jump
+58 press 0x1F
+59.5 shot S
+60 release 0x1F

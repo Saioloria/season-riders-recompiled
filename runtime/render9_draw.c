@@ -968,6 +968,18 @@ bool render9_show(device_t *device)
     return ok;
 }
 
+static void show_nothing(void)
+{
+    SDL_GPUTexture *screen = NULL;
+    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(render9_gpu);
+    if (!commands)
+        return;
+    if (SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, NULL, NULL) && screen)
+        SDL_EndGPURenderPass(SDL_BeginGPURenderPass(commands, &(SDL_GPUColorTargetInfo){.texture = screen, .clear_color = {0, 0, 0, 1}, .load_op = SDL_GPU_LOADOP_CLEAR,
+                                                                                       .store_op = SDL_GPU_STOREOP_STORE}, 1, NULL));
+    SDL_SubmitGPUCommandBuffer(commands);
+}
+
 bool render9_window(HWND handle, bool wait)
 {
     SDL_Window *found = window_of(handle);
@@ -975,10 +987,14 @@ bool render9_window(HWND handle, bool wait)
         return false;
     if (found != window && !SDL_ClaimWindowForGPUDevice(render9_gpu, found))
         return false;
+    bool is_new = found != window;
     window = found;
     SDL_GPUPresentMode mode = wait ? SDL_GPU_PRESENTMODE_VSYNC : SDL_WindowSupportsGPUPresentMode(render9_gpu, window, SDL_GPU_PRESENTMODE_IMMEDIATE) ? SDL_GPU_PRESENTMODE_IMMEDIATE
                               : SDL_WindowSupportsGPUPresentMode(render9_gpu, window, SDL_GPU_PRESENTMODE_MAILBOX) ? SDL_GPU_PRESENTMODE_MAILBOX : SDL_GPU_PRESENTMODE_VSYNC;
-    return SDL_SetGPUSwapchainParameters(render9_gpu, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+    bool ok = SDL_SetGPUSwapchainParameters(render9_gpu, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+    if (ok && is_new)
+        show_nothing();
+    return ok;
 }
 
 int render9_samples(int wanted)

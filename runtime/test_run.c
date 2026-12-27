@@ -62,8 +62,7 @@ static bool read_script(const char *path)
     while (fgets(line, sizeof line, file)) {
         step_t step = {0};
         number++;
-        int count = sscanf_s(line, "%lf %15s %127[^\n]", &step.seconds, step.command, (unsigned)sizeof step.command,
-                             step.text, (unsigned)sizeof step.text);
+        int count = sscanf(line, "%lf %15s %127[^\n]", &step.seconds, step.command, step.text);
         if (count <= 0)
             continue;
         if (count < 2 || step_count == MAX_STEPS || !is_command(step.command) ||
@@ -72,7 +71,7 @@ static bool read_script(const char *path)
             fclose(file);
             return false;
         }
-        sscanf_s(step.text, "%i %i", &step.values[0], &step.values[1]);
+        sscanf(step.text, "%i %i", &step.values[0], &step.values[1]);
         steps[step_count++] = step;
     }
     fclose(file);
@@ -200,7 +199,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "pad")) {
         char name[32] = "";
         float amount = 0.0f;
-        sscanf_s(step->text, "%31s %f", name, (unsigned)sizeof name, &amount);
+        sscanf(step->text, "%31s %f", name, &amount);
         if (!input_test_pad(name, amount))
             log_line("unknown button or axis: %s", name);
     } else if (!strcmp(command, "window_key")) {

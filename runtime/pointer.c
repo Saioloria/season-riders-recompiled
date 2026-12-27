@@ -30,7 +30,7 @@ void pointer_use_window(HWND window)
 
 bool pointer_focused(void)
 {
-    if (options.seconds)
+    if (options.simulated)
         return test_focused != 0;
     return mouse_window() && SDL_GetKeyboardFocus() == mouse_window();
 }
@@ -38,7 +38,7 @@ bool pointer_focused(void)
 static bool read_cursor(POINT *client, bool *inside)
 {
     RECT area;
-    if (options.seconds) {
+    if (options.simulated) {
         static LONG side;
         side = test_trembles ? !side : 0;
         client->x = test_x + side;
@@ -54,7 +54,7 @@ static void warp(POINT client)
 {
     warps++;
     background_warps += !pointer_focused();
-    if (options.seconds) {
+    if (options.simulated) {
         InterlockedExchange(&test_x, client.x);
         InterlockedExchange(&test_y, client.y);
         return;
@@ -80,6 +80,15 @@ void pointer_camera(bool held)
     camera_asked = GetTickCount();
 }
 
+static bool let_go(void)
+{
+    if (options.simulated || !mouse_let_go())
+        return false;
+    if (pointer_focused())
+        warp(anchor);
+    return true;
+}
+
 void pointer_check_buttons(void)
 {
     static const int buttons[2] = {SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT};
@@ -89,7 +98,9 @@ void pointer_check_buttons(void)
     POINT cursor;
     bool inside = true;
     last_frame = GetTickCount();
-    if (options.seconds || !read_cursor(&cursor, &inside))
+    if (last_frame - camera_asked >= CAMERA_TIMEOUT)
+        let_go();
+    if (options.simulated || !read_cursor(&cursor, &inside))
         return;
     for (int i = 0; i < 2; i++) {
         bool now = (mouse_buttons() & SDL_BUTTON_MASK(buttons[i])) != 0;
@@ -101,7 +112,7 @@ void pointer_check_buttons(void)
 
 bool pointer_right_button(void)
 {
-    return options.seconds ? test_right != 0 : (mouse_buttons() & SDL_BUTTON_RMASK) != 0;
+    return options.simulated ? test_right != 0 : (mouse_buttons() & SDL_BUTTON_RMASK) != 0;
 }
 
 static POINT game_base(void)
@@ -119,16 +130,26 @@ static LONG away_from_edge(LONG position, LONG size)
     return max(EDGE, min(position, size - EDGE)) - position;
 }
 
-static POINT camera_move(LONG x, LONG y)
+static POINT camera_move(float x, float y)
 {
     static float rest_x, rest_y;
     float factor = settings_mouse_factor() / display_scale();
-    rest_x += (float)x * factor;
-    rest_y += (float)y * factor * (settings.invert_camera ? -1.0f : 1.0f);
+    rest_x += x * factor;
+    rest_y += y * factor * (settings.invert_camera ? -1.0f : 1.0f);
     POINT move = {(LONG)rest_x, (LONG)rest_y};
     rest_x -= (float)move.x;
     rest_y -= (float)move.y;
     return move;
+}
+
+static POINT turned(POINT cursor)
+{
+    float x, y;
+    if (!options.simulated && mouse_hold(&x, &y))
+        return camera_move(x, y);
+    if (cursor.x != anchor.x || cursor.y != anchor.y)
+        warp(anchor);
+    return camera_move((float)(cursor.x - anchor.x), (float)(cursor.y - anchor.y));
 }
 
 BOOL WINAPI pointer_get(POINT *point)
@@ -151,6 +172,8 @@ BOOL WINAPI pointer_get(POINT *point)
     turn = turn && !pad_state.in_use;
     if (turn && !turning)
         anchor = cursor;
+    if (!turn && let_go())
+        cursor = anchor;
     if (pad_state.in_use) {
         RECT area;
         display_area(&area);
@@ -158,9 +181,7 @@ BOOL WINAPI pointer_get(POINT *point)
         move.y = aiming ? aim.y - pointer.y : away_from_edge(pointer.y, area.bottom);
         seen = false;
     } else if (turn) {
-        move = camera_move(cursor.x - anchor.x, cursor.y - anchor.y);
-        if (cursor.x != anchor.x || cursor.y != anchor.y)
-            warp(anchor);
+        move = turned(cursor);
         seen = false;
     } else if (focused && inside && (!seen || cursor.x != last_seen.x || cursor.y != last_seen.y)) {
         move.x = cursor.x - pointer.x;

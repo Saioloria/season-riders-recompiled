@@ -10,9 +10,11 @@ import wave
 import zlib
 from pathlib import Path
 
+import screen
 import unpack
 
 ROOT = Path(__file__).resolve().parent.parent
+PROGRAM, CODE = (".exe", "code.dll") if os.name == "nt" else ("", "code.so")
 
 
 def program(game, form, configuration):
@@ -21,8 +23,8 @@ def program(game, form, configuration):
     folder = ROOT / "build" / os.environ.get("SR_BUILD", "x64") / configuration
     name = engine + ("-patched" if form == "patched" else "")
     if os.environ.get("SR_PLAYER"):
-        return [folder / "season-riders-game.exe", "--code", ROOT / "gen" / name / "code.dll"]
-    return [folder / f"season-riders-{name}.exe"]
+        return [folder / f"season-riders-game{PROGRAM}", "--code", ROOT / "gen" / name / CODE]
+    return [folder / f"season-riders-{name}{PROGRAM}"]
 
 
 def convert_picture(path):
@@ -59,6 +61,11 @@ def convert_sound(path, log):
     path.unlink()
 
 
+def room_for(size):
+    wanted = tuple(map(int, size.split("x"))) if size else screen.DEFAULT_SIZE
+    return tuple(map(max, wanted, screen.DEFAULT_SIZE))
+
+
 def with_language(source, language):
     if not language:
         return source
@@ -76,7 +83,7 @@ def with_language(source, language):
 
 
 def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
-         saves=None, fullscreen=False, language=None, settings=()):
+         saves=None, fullscreen=False, language=None, settings=(), display=None, rate=60, room=None, scale=None, hand=None):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
@@ -93,11 +100,11 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         command += ["--script", script]
     if disc:
         command += ["--disc", source]
+    if hand:
+        command += ["--display-input"]
     command += extra
-    environment = {name: value for name, value in os.environ.items() if not name.startswith("SDL_")}
     try:
-        code = subprocess.run([str(part) for part in command], capture_output=True, timeout=seconds + 60,
-                              env=environment).returncode
+        code = screen.run(command, seconds + 60, display, room, rate, scale, hand)
     except subprocess.TimeoutExpired:
         code = None
     log = folder / "log.txt"
@@ -129,6 +136,9 @@ def main():
     parser.add_argument("--fullscreen", action="store_true", help="fill the hidden screen")
     parser.add_argument("--size", help="size of the window's inside, such as 1920x1080")
     parser.add_argument("--sound", action="store_true", help="save everything the run would play as sound.wav")
+    parser.add_argument("--screen", choices=screen.SCREENS, help="on Linux, the display server around the game")
+    parser.add_argument("--scale", type=float, help="with --screen kwin, how large the desktop shows everything, such as 1.5")
+    parser.add_argument("--hand", type=Path, help="with --screen kwin, a file for tools/hand.py: a real mouse and keyboard instead of simulated input")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
@@ -148,7 +158,8 @@ def main():
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
                                "Release" if arguments.release else "Debug", arguments.keep_user,
                                extra, arguments.saves, arguments.fullscreen,
-                               arguments.language, arguments.setting)
+                               arguments.language, arguments.setting, arguments.screen, arguments.frame_rate,
+                               room_for(arguments.size), arguments.scale, arguments.hand and arguments.hand.resolve())
     if arguments.sound:
         convert_sound(folder / "sound.raw", log)
     print(log)

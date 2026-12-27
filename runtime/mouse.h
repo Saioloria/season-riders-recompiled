@@ -11,6 +11,8 @@ SDL_Window *mouse_window(void);
 void mouse_press(int button, bool down);
 bool mouse_place(POINT *client, bool *inside);
 void mouse_warp(POINT client);
+bool mouse_hold(float *x, float *y);
+bool mouse_let_go(void);
 SDL_MouseButtonFlags mouse_buttons(void);
 
 #endif

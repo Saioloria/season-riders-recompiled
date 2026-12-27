@@ -47,6 +47,7 @@ void options_usage(void)
           "  --sound     file for everything a test run would play, as raw numbers of 32 bits\n"
           "  --verify    run both versions in a test run and compare the results\n"
           "  --frame-rate  frames a second of a test run, 60 without it\n"
+          "  --display-input  a test run reads mouse and keyboard of its hidden display instead of the script\n"
           "  --version   print the version\n",
           stderr);
 }
@@ -91,6 +92,9 @@ bool options_parse(int argc, char **argv)
         } else if (!strcmp(name, "--verify")) {
             options.verify = true;
             test_option = name;
+        } else if (!strcmp(name, "--display-input")) {
+            options.display_input = true;
+            test_option = name;
         } else if (!strcmp(name, "--trace-graphics")) {
             options.trace = true;
             test_option = name;
@@ -131,6 +135,7 @@ bool options_parse(int argc, char **argv)
         fprintf(stderr, "%s works only in a test run\n", test_option);
         return false;
     }
+    options.simulated = options.seconds && !options.display_input;
     if (!options.game[0]) {
         fputs("--game is missing\n", stderr);
         return false;

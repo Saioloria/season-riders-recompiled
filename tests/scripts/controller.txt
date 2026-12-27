@@ -1,37 +1,39 @@
-15 move 505 180
-15.5 click
-23 move 412 428
-23.5 click
-24 type Testa
-25.3 move 514 477
-26 click
-40.5 move 742 536
-41 click
-50 pad a 0
-53 move 390 440
-53.5 pad a 1
-53.7 pad a 0
-55 pad a 1
-55.2 pad a 0
-56.5 pad a 1
-56.7 pad a 0
-58 pad a 1
-58.2 pad a 0
-59.5 pad a 1
-59.7 pad a 0
-61.5 shot b0
-62 pad lefty -1
-63.5 shot b1
-63.6 pad lefttrigger 1
-64.4 shot b2
-64.5 pad lefttrigger -1
-64.6 pad rightx 0.6
-65.3 shot b3
-65.5 pad rightx 0
-65.7 pad b 1
-66 shot b4
-66.1 pad b 0
-67 pad lefty 0
-69.2 pad start 1
-69.5 pad start 0
-70.5 shot b5
+14 object NewGame
+19 type Testa
+20 object StartGameButton
+33 move 764 578
+33.5 click
+35 pad a 0
+35.5 move 390 440
+36 pad a 1
+36.2 pad a 0
+37.5 pad a 1
+37.7 pad a 0
+39 pad a 1
+39.2 pad a 0
+40.5 pad a 1
+40.7 pad a 0
+42 pad a 1
+42.2 pad a 0
+43.5 pad a 1
+43.7 pad a 0
+45 pad a 1
+45.2 pad a 0
+46.5 pad a 1
+46.7 pad a 0
+48.5 shot b0
+49 pad lefty -1
+50.5 shot b1
+50.6 pad lefttrigger 1
+51.4 shot b2
+51.5 pad lefttrigger -1
+51.6 pad rightx 0.6
+52.3 shot b3
+52.5 pad rightx 0
+52.7 pad b 1
+53 shot b4
+53.1 pad b 0
+54 pad lefty 0
+56.2 pad start 1
+56.5 pad start 0
+57.5 shot b5
