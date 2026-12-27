@@ -7,7 +7,7 @@ endorsed by Star Stable Entertainment AB.
 | System | Take |
 |---|---|
 | Windows 10 and 11 | `-windows-setup.exe`, or the ZIP, which runs from any folder |
-| Linux and macOS | not yet, see the [roadmap](docs/roadmap.md) |
+| Linux and macOS | a first look for testers: the launcher opens and reads a disc, the game cannot be played there yet. See the [roadmap](docs/roadmap.md) |
 
 The programs are not signed. If Windows warns you, choose "More info" and then "Run anyway".
 

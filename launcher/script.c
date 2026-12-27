@@ -146,7 +146,7 @@ bool script_wants_picture(char *path, size_t size)
 {
     if (!wanted[0] || !options.shots[0])
         return false;
-    SDL_snprintf(path, size, "%s\\%s.bmp", options.shots, wanted);
+    SDL_snprintf(path, size, "%s/%s.bmp", options.shots, wanted);
     wanted[0] = 0;
     return true;
 }

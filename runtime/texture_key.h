@@ -1,6 +1,7 @@
 #ifndef SR_TEXTURE_KEY_H
 #define SR_TEXTURE_KEY_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define TEXTURE_DXT1 0x31545844u

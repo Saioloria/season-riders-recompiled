@@ -23,12 +23,12 @@ static const download_t shaders[] = {
 static const text_file_t settings_files[] = {
     {"ReShade.ini", "[GENERAL]\nEffectSearchPaths=.\\Shaders\\**\nTextureSearchPaths=.\\Textures\\**\nPresetPath=.\\Presets\\1 Clear.ini\n\n"
                     "[INPUT]\nKeyOverlay=36,0,0,0\nKeyNextPreset=118,0,0,0\nKeyEffects=121,0,0,0\n\n[OVERLAY]\nTutorialProgress=4\n"},
-    {"Presets\\1 Clear.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx\nTechniqueSorting=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx\n\n"
+    {"Presets/1 Clear.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx\nTechniqueSorting=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx\n\n"
                              "[CAS.fx]\nContrast=0.000000\nSharpening=0.700000\n\n[Vibrance.fx]\nVibrance=0.200000\n"},
-    {"Presets\\2 Rich.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx,HDR@FakeHDR.fx\n"
+    {"Presets/2 Rich.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx,HDR@FakeHDR.fx\n"
                             "TechniqueSorting=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx,HDR@FakeHDR.fx\n\n"
                             "[CAS.fx]\nContrast=0.000000\nSharpening=0.700000\n\n[Vibrance.fx]\nVibrance=0.350000\n\n[FakeHDR.fx]\nHDRPower=1.120000\nradius1=0.793000\nradius2=0.870000\n"},
-    {"Presets\\3 Evening.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,LiftGammaGain@LiftGammaGain.fx,Vignette@Vignette.fx\n"
+    {"Presets/3 Evening.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,LiftGammaGain@LiftGammaGain.fx,Vignette@Vignette.fx\n"
                                "TechniqueSorting=ContrastAdaptiveSharpen@CAS.fx,LiftGammaGain@LiftGammaGain.fx,Vignette@Vignette.fx\n\n"
                                "[CAS.fx]\nContrast=0.000000\nSharpening=0.600000\n\n[LiftGammaGain.fx]\nRGB_Lift=1.010000,1.000000,1.005000\nRGB_Gamma=1.020000,0.990000,0.950000\n"
                                "RGB_Gain=1.080000,1.000000,0.900000\n\n[Vignette.fx]\nAmount=-0.600000\nRadius=2.000000\n"},
@@ -41,7 +41,7 @@ static char folder[1024];
 
 static void path_of(char *path, size_t size, const char *name)
 {
-    SDL_snprintf(path, size, "%s\\%s", folder, name);
+    SDL_snprintf(path, size, "%s/%s", folder, name);
 }
 
 static bool keep_library(void *data, const entry_t *entry, const void *bytes)
@@ -61,9 +61,6 @@ static bool keep_shader(void *data, const entry_t *entry, const void *bytes)
     if (!inside || (strncmp(inside, "/Shaders/", 9) && strncmp(inside, "/Textures/", 10) && strcmp(inside, "/LICENSE")))
         return true;
     path_of(path, sizeof path, strcmp(inside, "/LICENSE") ? inside + 1 : "SweetFX LICENSE");
-    for (char *c = path; *c; c++)
-        if (*c == '/')
-            *c = '\\';
     return download_write(path, bytes, entry->size);
 }
 
@@ -102,7 +99,7 @@ static int SDLCALL work(void *unused)
 
 static void find_folder(void)
 {
-    SDL_snprintf(folder, sizeof folder, "%s\\" RESHADE_FOLDER, games_settings_folder());
+    SDL_snprintf(folder, sizeof folder, "%s/" RESHADE_FOLDER, games_settings_folder());
 }
 
 reshade_state_t reshade_setup_state(void)

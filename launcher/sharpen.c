@@ -1,8 +1,17 @@
 #include "sharpen.h"
 
-#include <immintrin.h>
-#include <intrin.h>
 #include <string.h>
+
+#if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
+#define HAS_SSE
+#include <immintrin.h>
+#endif
+#ifdef _MSC_VER
+#include <intrin.h>
+#define WITH_AVX2
+#elif defined(HAS_SSE)
+#define WITH_AVX2 __attribute__((target("avx2,fma")))
+#endif
 
 #include "log.h"
 
@@ -80,6 +89,7 @@ float sharpen_weight(const sharpen_layer_t *layer, int output, int near, int inp
     return layer->weights[((output / BLOCK * NEAR + near) * layer->inputs + input) * BLOCK + output % BLOCK];
 }
 
+#ifdef HAS_SSE
 static void row_everywhere(const layer_t *layer, int block, const float *const rows[3], int width, float *line)
 {
     const float *weights = layer->weights + (size_t)block * NEAR * layer->inputs * BLOCK, *bias = layer->bias + block * BLOCK, *slope = layer->slope + block * BLOCK;
@@ -111,7 +121,7 @@ static void row_everywhere(const layer_t *layer, int block, const float *const r
     }
 }
 
-static void row_fast(const layer_t *layer, int block, const float *const rows[3], int width, float *line)
+WITH_AVX2 static void row_fast(const layer_t *layer, int block, const float *const rows[3], int width, float *line)
 {
     const float *weights = layer->weights + (size_t)block * NEAR * layer->inputs * BLOCK, *bias = layer->bias + block * BLOCK, *slope = layer->slope + block * BLOCK;
     const int inputs = layer->inputs;
@@ -145,13 +155,43 @@ static void row_fast(const layer_t *layer, int block, const float *const rows[3]
         row_everywhere(layer, block, rest, width - x, line + (size_t)x * CHANNELS);
     }
 }
+#else
+static void row_everywhere(const layer_t *layer, int block, const float *const rows[3], int width, float *line)
+{
+    const float *weights = layer->weights + (size_t)block * NEAR * layer->inputs * BLOCK, *bias = layer->bias + block * BLOCK, *slope = layer->slope + block * BLOCK;
+    for (int x = 0; x < width; x++) {
+        const float *w = weights;
+        float sum[BLOCK], *to = line + (size_t)x * CHANNELS + block * BLOCK;
+        memcpy(sum, bias, sizeof sum);
+        for (int near = 0; near < NEAR; near++) {
+            const float *in = rows[near / 3] + (x + near % 3) * CHANNELS;
+            for (int i = 0; i < layer->inputs; i++, w += BLOCK)
+                for (int out = 0; out < BLOCK; out++)
+                    sum[out] += in[i] * w[out];
+        }
+        for (int out = 0; out < BLOCK; out++)
+            to[out] = sum[out] > 0.0f ? sum[out] : sum[out] * slope[out];
+    }
+}
+#endif
+
+static row_t best_row(void)
+{
+#if defined(_MSC_VER)
+    int features[4];
+    __cpuid(features, 1);
+    return SDL_HasAVX2() && features[2] & 1 << 12 ? row_fast : row_everywhere;
+#elif defined(HAS_SSE)
+    return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") ? row_fast : row_everywhere;
+#else
+    return row_everywhere;
+#endif
+}
 
 bool sharpen_start(const void *network, size_t size)
 {
     const Uint8 *at = network;
-    int features[4];
-    __cpuid(features, 1);
-    row = SDL_HasAVX2() && features[2] & 1 << 12 ? row_fast : row_everywhere;
+    row = best_row();
     ready = true;
     for (int i = 0; i < LAYERS; i++)
         ready = ready && read_layer(&layers[i], i, &at, &size);

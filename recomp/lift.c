@@ -7,7 +7,7 @@
 typedef struct {
     unsigned reg;
     const char *name, *value, *assignment;
-} register_t;
+} place_t;
 
 typedef struct {
     const char *suffix, *compare, *test, *code;
@@ -17,7 +17,7 @@ typedef struct {
     const char *setter, *kind, *sign, *note;
 } setter_t;
 
-static const register_t registers[] = {
+static const place_t registers[] = {
     {X86_REG_EAX, "eax", "eax", "eax = %s"}, {X86_REG_ECX, "ecx", "ecx", "ecx = %s"}, {X86_REG_EDX, "edx", "edx", "edx = %s"},
     {X86_REG_EBX, "ebx", "ebx", "ebx = %s"}, {X86_REG_ESP, "esp", "esp", "esp = %s"}, {X86_REG_EBP, "ebp", "ebp", "ebp = %s"},
     {X86_REG_ESI, "esi", "esi", "esi = %s"}, {X86_REG_EDI, "edi", "edi", "edi = %s"},
@@ -69,7 +69,7 @@ void line(lifter_t *lifter, const char *format, ...)
     va_end(arguments);
 }
 
-static const register_t *find_register(lifter_t *lifter, unsigned reg)
+static const place_t *find_register(lifter_t *lifter, unsigned reg)
 {
     for (size_t i = 0; i < sizeof registers / sizeof registers[0]; i++)
         if (registers[i].reg == reg)

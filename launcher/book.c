@@ -382,13 +382,14 @@ static void draw_general(void)
 static void open_inside(const char *folder, const char *name)
 {
     char path[700], url[720];
-    SDL_snprintf(path, sizeof path, "%s\\%s", folder, name);
+    SDL_snprintf(path, sizeof path, "%s/%s", folder, name);
     SDL_CreateDirectory(path);
     SDL_snprintf(url, sizeof url, "file:///%s", path);
     if (!SDL_OpenURL(url))
         log_line("%s does not open: %s", path, SDL_GetError());
 }
 
+#ifdef _WIN32
 static void draw_reshade(void)
 {
     char text[64];
@@ -412,6 +413,7 @@ static void draw_reshade(void)
     if (state == RESHADE_THERE && link(SAY_RESHADE_FOLDER))
         open_inside(games_settings_folder(), RESHADE_FOLDER);
 }
+#endif
 
 static bool setting(phrase_t name, int *value, int count, const char *text)
 {
@@ -529,7 +531,9 @@ static void draw_picture_page(void)
     if (toggle(SAY_MOOD, &settings.winter_mood, SAY_ON, SAY_OFF))
         controls_save();
     paragraph(phrase(SAY_MOOD_WHAT));
+#ifdef _WIN32
     draw_reshade();
+#endif
 }
 
 static void draw_sound(void)
@@ -789,7 +793,7 @@ static void draw_pack_files(const char *folder)
             paragraph(phrase(result > 0 ? SAY_DELETED : SAY_NOT_DELETED));
         return;
     }
-    SDL_snprintf(path, sizeof path, "%s\\%s\\%s", folder, TEXTURE_PACKS, settings.pack);
+    SDL_snprintf(path, sizeof path, "%s/%s/%s", folder, TEXTURE_PACKS, settings.pack);
     if (strcmp(path, counted)) {
         count = pack_files_count(path, &megabytes);
         SDL_strlcpy(counted, path, sizeof counted);

@@ -2,7 +2,6 @@
 #define SR_PROMPTS_H
 
 #include <SDL3/SDL.h>
-#include <d3d9.h>
 
 void prompts_clear(void);
 void prompts_add(const char *input, float x, float y, float size);
@@ -12,11 +11,16 @@ void prompts_add_lines(const char *text, float left, float top, float line);
 void prompts_add_faint(const char *input, float x, float y, float size);
 SDL_Surface *prompts_picture(const char *name);
 void prompts_forget(void);
-void prompts_draw(IDirect3DDevice9 *device);
 void prompts_report(void);
+
+#ifdef _WIN32
+#include <d3d9.h>
+
+void prompts_draw(IDirect3DDevice9 *device);
 IDirect3DDevice9 *prompts_device(void);
 void prompts_set_states(IDirect3DDevice9 *device);
 IDirect3DTexture9 *prompts_texture(IDirect3DDevice9 *device, const char *name);
 IDirect3DTexture9 *prompts_upload(IDirect3DDevice9 *device, SDL_Surface *surface);
+#endif
 
 #endif

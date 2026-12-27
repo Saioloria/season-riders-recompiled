@@ -1,10 +1,9 @@
 #include "pack_files.h"
 
 #include <SDL3/SDL.h>
-#include <windows.h>
-#include <shellapi.h>
 
 #include "log.h"
+#include "platform.h"
 
 #define PATH 700
 
@@ -40,15 +39,10 @@ int pack_files_count(const char *folder, double *megabytes)
 
 bool pack_files_delete(const char *folder, bool for_good)
 {
-    WCHAR path[PATH] = {0}, whole[PATH] = {0};
     SDL_PathInfo info;
     if (!SDL_GetPathInfo(folder, &info) || info.type != SDL_PATHTYPE_DIRECTORY)
         return false;
-    if (!MultiByteToWideChar(CP_UTF8, 0, folder, -1, path, PATH) || !GetFullPathNameW(path, PATH - 1, whole, NULL))
-        return false;
-    SHFILEOPSTRUCTW work = {
-        .wFunc = FO_DELETE, .pFrom = whole, .fFlags = (FILEOP_FLAGS)(FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | (for_good ? 0 : FOF_ALLOWUNDO))};
-    int result = SHFileOperationW(&work);
-    log_line("texture pack %s: %s", folder, result || work.fAnyOperationsAborted ? "not deleted" : for_good ? "deleted" : "in the recycle bin");
-    return !result && !work.fAnyOperationsAborted;
+    bool ok = platform_delete_folder(folder, for_good);
+    log_line("texture pack %s: %s", folder, !ok ? "not deleted" : for_good ? "deleted" : "in the recycle bin");
+    return ok;
 }

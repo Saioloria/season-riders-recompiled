@@ -5,12 +5,26 @@ is done, change this page, and delete it when the port is finished.
 
 ## What the owner wants, in this order
 
-1. A port to Linux and macOS. The owner sets up a computer with Linux first, the Mac comes after that and may have an ARM processor
-2. A nightly build, made by GitHub Actions. No official release and no version tag yet
-3. The repository becomes public. The owner has said yes to that for the time after the port. Before it, run
-   `python pcrecomp/tools/audit_repo.py .`, which also checks the history, and tell the owner what it finds
+1. The port to Linux, in a session of its own on the computer with Linux. The owner tries the package there first and says what does not work
+2. The port to macOS. The nightly makes a package for it meanwhile, so the Mac can be tried while the work on Linux goes on. It may have an ARM processor
+3. Then the rest of the open issues, mods first
 
-Later: a modern interface as an option ([#39](https://github.com/Saioloria/season-riders-recompiled/issues/39)).
+The repository is public, and the nightly for Windows must never wait for the other two. No official release yet.
+
+## Where it stands
+
+| Part | Windows | Linux and macOS |
+|---|---|---|
+| Recompiler `recomp/` | runs | compiles as 64-bit, reads and translates a disc. `code.dll` is not built there |
+| Launcher | runs | compiles. It reads discs and then says that the game cannot be played yet |
+| Game | runs | not begun, see below |
+| Package | setup and ZIP | AppImage and disk image, made by `tools/package_elsewhere.py`. The app is not signed by Apple, so a Mac asks before it opens it |
+
+`cmake/Elsewhere.cmake` builds what works off Windows. `.github/workflows/build.yml` has the jobs `linux` and `macos`, and `nightly-more` adds their packages to the nightly when they succeed. Both jobs
+start the launcher for some seconds and keep its pictures and its log as "look linux" and "look macos".
+
+What a part takes from the system stands in one place: `launcher/platform.h` with `platform_windows.c` and `platform_posix.c`, and `runtime/system.h` with the few names of Windows that our C code uses.
+`launcher/alone.c` answers for the parts of the runtime that need the game.
 
 ## What is where
 
@@ -61,22 +75,22 @@ those of `win32hle`.
   `hook_animate`, `hook_controls`, `hud`, `imports`, `input`, `interact`, `letters`, `log`, `main`, `menu_extras`, `notice`, `original`, `pace`, `pages`, `pointer`, `profile`, `quality`, `reshade`, `saving`,
   `settings_menu`, `sound`, `sound_device`, `start`, `steady_heap`, `test_run`, `view`, `vtable`, `wheel`. Many only want `GetTickCount`, `min` or `MAX_PATH`, others get them through our headers
 - Not needed off Windows: `api`, `reshade`, `steady_heap`, `original` (`--verify` runs the machine code of the original), `trace9`, and `profile` in its present form
-- `launcher/`: `downloads` (WinHTTP), `games`, `main`, `pack_files` (recycle bin), `pack_maker`, `window`, `work`. `setup/`: `main`, `system_windows`
-- `recomp/` is portable C and SDL3, also as 64-bit. It has not been compiled on Linux yet. Taking `d3dx9_28.dll` from the disc is only for Windows
+- `setup/`: `main`, `system_windows`. Only Windows needs it
+- `recomp/` and `launcher/` are portable. Taking `d3dx9_28.dll` from the disc is only for Windows
 - `tools/`: `.exe` in the names of `build.py`, `play.py`, `match.py`, `package.py`. `lift.py`, `toolkit.py`, `smoke.py`, `story.py` have nothing of Windows in them. None of them has been
   run on Linux
-- `CMakeLists.txt` stops when pointers are not 4 bytes wide and uses options of Visual Studio
+- `CMakeLists.txt` is for Windows, `cmake/Elsewhere.cmake` for the others. It has no target for the game yet
 
 ## Suggested order
 
-1. `recomp/` first: read a disc and translate it, then compile the generated C with Clang or GCC
+1. Read a disc with the launcher and look at its log. Then compile the generated C with Clang or GCC
 2. A **32-bit** program first (`-m32`, `RECOMP_FLAT_MEMORY`). There an address of the game is an address of the program, as on Windows, so the pointers in `runtime/` stay
    right. Get to the first log lines, then to a window
 3. The renderer on Linux, until the main menu is there, then the first village
 4. Sound, controllers, saving, all four games
 5. A **64-bit** program with the game's memory as one block (`RECOMP_MEM_BASE`). Every `(uintptr_t)MEM32(...)` in `runtime/` has to go through `ADDR` for that. macOS runs only 64-bit
    programs and ARM needs it too, so this step is the Mac port, made and tested on Linux
-6. The launcher, the packages, and the jobs for Linux and macOS in `.github/workflows/build.yml`
+6. A compiler for the package, as [on Windows](packages.md#the-small-clang), and the game in both packages
 
 ## Set up the computer
 
@@ -106,5 +120,4 @@ on Windows. Say what is missing before installing it.
 ## Known and open
 
 - `--verify` crashes now and then ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37)), only the tool for developers
-- [Packages](packages.md) and the nightly work for Windows. Linux gets an AppImage, macOS a disk image
 - Tested on one computer only, with a graphics card of NVIDIA. Real controllers and the sound have not been checked by a person

@@ -1,10 +1,14 @@
 #ifndef SR_API_H
 #define SR_API_H
 
-#include <d3d9.h>
 #include <stdbool.h>
 
+#ifdef _WIN32
+#include <d3d9.h>
+
 IDirect3D9Ex *api_create(UINT version);
+#endif
+
 const char *api_name(void);
 bool api_is_plain(void);
 void api_frame(bool shown);

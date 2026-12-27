@@ -367,7 +367,7 @@ static void test_package(const char *folder)
         SDL_RemovePath(path);
     }
     write_program(root, 5);
-    expect("the package is found", games_find_root(root) && games_is_packed() && strstr(games_orig(), "\\user\\games\\orig"));
+    expect("the package is found", games_find_root(root) && games_is_packed() && strstr(games_orig(), "/games/orig"));
     games_refresh();
     expect("without its code a game has to be built", spring->state == GAME_READ && games_find_outdated() == 2);
     write(options.user, "games\\gen\\2008-11\\code.dll", "x");

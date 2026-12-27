@@ -53,7 +53,7 @@ void preferences_window_size(int *width, int *height)
 
 static void path_of(char *path, size_t size)
 {
-    SDL_snprintf(path, size, "%s\\launcher.ini", games_settings_folder());
+    SDL_snprintf(path, size, "%s/launcher.ini", games_settings_folder());
 }
 
 static void read_line(const char *name, const char *value)

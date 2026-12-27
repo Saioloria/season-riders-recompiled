@@ -8,6 +8,11 @@
 #include "source.h"
 #include "translate.h"
 
+#ifdef _WIN32
+#define HOST "season-riders-game.exe"
+#else
+#define HOST "season-riders-game"
+#endif
 #define TEMPORARY ".unpack-*"
 #define STEP 0.004f
 
@@ -45,7 +50,7 @@ static bool take(int argc, char **argv, choices_t *choices)
     const char *base = SDL_GetBasePath(), *data = choices->data ? choices->data : ".";
     const struct {
         const char **value, *folder, *name;
-    } usual[] = {{&choices->orig, data, "/orig"}, {&choices->gen, data, "/gen"}, {&choices->host, base, "season-riders-game.exe"}, {&choices->config, base, "config"},
+    } usual[] = {{&choices->orig, data, "/orig"}, {&choices->gen, data, "/gen"}, {&choices->host, base, HOST}, {&choices->config, base, "config"},
                  {&choices->compiler, base, "clang"}, {&choices->toolkit, base, "pcrecomp"}, {&choices->runtime, base, "runtime"}};
     for (size_t i = 0; i < SDL_arraysize(usual); i++)
         if (!*usual[i].value)
@@ -115,11 +120,21 @@ static bool compile_engine(const choices_t *choices, const char *folder, problem
     return compile_library(&job, problem);
 }
 
+static bool can_play(const choices_t *choices)
+{
+#ifdef _WIN32
+    (void)choices;
+    return true;
+#else
+    return files_exist(choices->host);
+#endif
+}
+
 static bool build_code(const choices_t *choices, const known_t *known, problem_t *problem)
 {
     const char *form = known->patched ? "patched" : "cd";
     char *folder = files_path("%s/%s%s", choices->gen, known->engine, known->patched ? "-patched" : ""), *source = files_path("%s/src", folder);
-    bool ok = compile_is_current(folder, choices->host) || (translate_engine(choices, known, form, folder, problem) && !known_stopped() && compile_engine(choices, folder, problem));
+    bool ok = compile_is_current(folder, choices->host) || (translate_engine(choices, known, form, folder, problem) && !known_stopped() && (!can_play(choices) || compile_engine(choices, folder, problem)));
     if (ok)
         files_remove_tree(source);
     SDL_free(folder);
@@ -176,6 +191,6 @@ int install_disc(int argc, char **argv)
     printf("game %s\n", known.game);
     if (known.translatable && !build_code(&choices, &known, &problem))
         return fail(&problem);
-    printf("done %s\n", known.translatable ? "playable" : "read");
+    printf("done %s\n", known.translatable && can_play(&choices) ? "playable" : "read");
     return 0;
 }

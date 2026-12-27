@@ -9,7 +9,13 @@ options_t options;
 
 static bool take_path(const char *text, char *out)
 {
+#ifdef _WIN32
     DWORD length = GetFullPathNameA(text, MAX_PATH, out, NULL);
+#else
+    char *here = text[0] == '/' ? NULL : SDL_GetCurrentDirectory();
+    DWORD length = (DWORD)snprintf(out, MAX_PATH, "%s%s", here ? here : "", text);
+    SDL_free(here);
+#endif
     if (length == 0 || length >= MAX_PATH) {
         fprintf(stderr, "bad path: %s\n", text);
         return false;
@@ -99,7 +105,7 @@ bool options_parse(int argc, char **argv)
             test_option = name;
             i++;
         } else if (value && !strcmp(name, "--size")) {
-            if (sscanf_s(value, "%dx%d", &options.width, &options.height) != 2 || options.width < 320 ||
+            if (sscanf(value, "%dx%d", &options.width, &options.height) != 2 || options.width < 320 ||
                 options.height < 240) {
                 fprintf(stderr, "bad size: %s, it looks like 1280x720\n", value);
                 return false;
@@ -131,7 +137,7 @@ bool options_parse(int argc, char **argv)
 
 bool options_find_executable(const char *name)
 {
-    int length = snprintf(options.exe, sizeof options.exe, "%s\\%s", options.game, name);
+    int length = snprintf(options.exe, sizeof options.exe, "%s" FOLDER_MARK "%s", options.game, name);
     if (length < 0 || length >= (int)sizeof options.exe) {
         fputs("the path of the game folder is too long\n", stderr);
         return false;

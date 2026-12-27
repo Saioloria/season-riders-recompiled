@@ -2,15 +2,20 @@
 
 #include <SDL3/SDL.h>
 #include <string.h>
-#include <windows.h>
 
 #include "games.h"
 #include "log.h"
+#include "platform.h"
 
 work_t work;
 char work_program[1024];
 
-#define PROGRAM "season-riders-recomp.exe"
+#ifdef _WIN32
+#define PASSES_FOLDERS false
+#else
+#define PASSES_FOLDERS true
+#endif
+#define PROGRAM "season-riders-recomp" PROGRAM_ENDING
 
 static SDL_Process *process;
 static char line[512], source[1024];
@@ -54,10 +59,10 @@ static bool run_tool(const char *option, const char *from, int game)
     arguments[count++] = games_orig();
     arguments[count++] = "--gen";
     arguments[count++] = games_code();
-    if (!games_is_packed()) {
-        static const char *const folders[][2] = {{"--config", "config"}, {"--runtime", "runtime"}, {"--toolkit", "build\\pcrecomp"}, {"--compiler", "build\\player\\clang"}};
+    if (!games_is_packed() || PASSES_FOLDERS) {
+        static const char *const folders[][2] = {{"--config", "config"}, {"--runtime", "runtime"}, {"--toolkit", "build/pcrecomp"}, {"--compiler", "build/player/clang"}};
         for (size_t i = 0; i < SDL_arraysize(folders); i++) {
-            SDL_snprintf(places[i], sizeof places[i], "%s\\%s", games_root(), folders[i][1]);
+            SDL_snprintf(places[i], sizeof places[i], "%s/%s", games_root(), folders[i][1]);
             arguments[count++] = folders[i][0];
             arguments[count++] = places[i];
         }
@@ -172,18 +177,5 @@ float work_progress(void)
 
 int work_drives(drive_t *drives)
 {
-    int count = 0;
-    DWORD letters = GetLogicalDrives();
-    UINT mode = SetErrorMode(SEM_FAILCRITICALERRORS);
-    for (int i = 0; i < 26 && count < DRIVES; i++) {
-        char path[] = {(char)('A' + i), ':', '\\', 0};
-        if (!(letters & 1u << i) || GetDriveTypeA(path) != DRIVE_CDROM)
-            continue;
-        drive_t *drive = &drives[count++];
-        SDL_strlcpy(drive->path, path, sizeof drive->path);
-        if (!GetVolumeInformationA(path, drive->label, sizeof drive->label, NULL, NULL, NULL, NULL, 0))
-            drive->label[0] = 0;
-    }
-    SetErrorMode(mode);
-    return count;
+    return platform_drives(drives, DRIVES);
 }

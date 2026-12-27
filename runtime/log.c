@@ -3,7 +3,11 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
-#include <windows.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
+#include "system.h"
 
 static char kept[LOG_KEPT][256];
 static volatile LONG lines;
@@ -20,14 +24,23 @@ static void keep_last_log(const char *path)
     const char *end = strrchr(path, '.');
     if (!end || snprintf(before, sizeof before, "%.*s-previous%s", (int)(end - path), path, end) >= (int)sizeof before)
         return;
+#ifdef _WIN32
     MoveFileExA(path, before, MOVEFILE_REPLACE_EXISTING);
+#else
+    rename(path, before);
+#endif
 }
 
 bool log_open(const char *path)
 {
-    FILE *file = NULL;
     keep_last_log(path);
-    if (freopen_s(&file, path, "wN", stderr)) {
+#ifdef _WIN32
+    FILE *file = NULL;
+    bool ok = !freopen_s(&file, path, "wN", stderr);
+#else
+    bool ok = freopen(path, "we", stderr) != NULL;
+#endif
+    if (!ok) {
         fprintf(stdout, "cannot write the log %s\n", path);
         return false;
     }
@@ -40,8 +53,8 @@ static void write_line(const char *format, va_list arguments)
     char text[1024];
     vsnprintf(text, sizeof text, format, arguments);
     LONG number = InterlockedIncrement(&lines) - 1;
-    snprintf(kept[number % LOG_KEPT], sizeof kept[0], "[%8lu] %s", GetTickCount(), text);
-    fprintf(stderr, "[%8lu] %s\n", GetTickCount(), text);
+    snprintf(kept[number % LOG_KEPT], sizeof kept[0], "[%8lu] %s", (unsigned long)GetTickCount(), text);
+    fprintf(stderr, "[%8lu] %s\n", (unsigned long)GetTickCount(), text);
     fflush(stderr);
 }
 
@@ -59,7 +72,11 @@ void log_fatal(const char *format, ...)
     va_start(arguments, format);
     write_line(format, arguments);
     va_end(arguments);
+#ifdef _WIN32
     TerminateProcess(GetCurrentProcess(), 3);
     for (;;)
         Sleep(INFINITE);
+#else
+    _exit(3);
+#endif
 }

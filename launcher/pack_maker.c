@@ -3,12 +3,12 @@
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
-#include <windows.h>
 
 #include "downloads.h"
 #include "enlarge.h"
 #include "games.h"
 #include "log.h"
+#include "platform.h"
 #include "packs.h"
 #include "texture_file.h"
 #include "textures.h"
@@ -86,10 +86,7 @@ static bool fail(maker_problem_t what)
 
 static void tool_path(char *path, size_t size, const char *name)
 {
-    SDL_snprintf(path, size, "%s\\" FOLDER "\\%s", games_settings_folder(), name);
-    for (char *c = path; *c; c++)
-        if (*c == '/')
-            *c = '\\';
+    SDL_snprintf(path, size, "%s/" FOLDER "/%s", games_settings_folder(), name);
 }
 
 static void model_path(char *path, size_t size, int which, int part)
@@ -189,16 +186,6 @@ static bool empty_work(void)
     return true;
 }
 
-static void step_back(SDL_Process *process)
-{
-    DWORD number = (DWORD)SDL_GetNumberProperty(SDL_GetProcessProperties(process), SDL_PROP_PROCESS_PID_NUMBER, 0);
-    HANDLE handle = OpenProcess(PROCESS_SET_INFORMATION, FALSE, number);
-    if (handle) {
-        SetPriorityClass(handle, IDLE_PRIORITY_CLASS);
-        CloseHandle(handle);
-    }
-}
-
 static SDL_Process *start_upscaler(void)
 {
     char exe[1024], in[1024], out[1024], models[1024], size[16];
@@ -214,7 +201,7 @@ static SDL_Process *start_upscaler(void)
     SDL_Process *process = SDL_CreateProcessWithProperties(options);
     SDL_DestroyProperties(options);
     if (process)
-        step_back(process);
+        platform_step_back(process);
     else
         log_line("texture pack: the upscaler does not start: %s", SDL_GetError());
     return process;
@@ -224,11 +211,7 @@ static SDL_Surface *finished_picture(int number)
 {
     char path[1024];
     work_path(path, sizeof path, "out", number);
-    HANDLE alone = CreateFileA(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
-    if (alone == INVALID_HANDLE_VALUE)
-        return NULL;
-    CloseHandle(alone);
-    return SDL_LoadPNG(path);
+    return platform_is_written(path) ? SDL_LoadPNG(path) : NULL;
 }
 
 static bool save_job(const job_t *job, const SDL_Surface *large)
@@ -239,7 +222,7 @@ static bool save_job(const job_t *job, const SDL_Surface *large)
     Uint8 *pixels = enlarge_finish(large, job->pixels, job->width, job->height, job->see_through, &width, &height);
     Uint8 *file = pixels ? texture_file_make(pixels, (Uint32)width, (Uint32)height, job->see_through, &size) : NULL;
     free(pixels);
-    SDL_snprintf(path, sizeof path, "%s\\%s.dds", pack, job->name);
+    SDL_snprintf(path, sizeof path, "%s/%s.dds", pack, job->name);
     SDL_snprintf(part, sizeof part, "%s.part", path);
     bool ok = file && SDL_SaveFile(part, file, size) && SDL_RenamePath(part, path);
     free(file);
@@ -316,7 +299,7 @@ static bool finish_batch(void)
 static bool is_made(const char *name)
 {
     char path[1024];
-    SDL_snprintf(path, sizeof path, "%s\\%s.dds", pack, name);
+    SDL_snprintf(path, sizeof path, "%s/%s.dds", pack, name);
     return SDL_GetPathInfo(path, NULL);
 }
 
@@ -355,8 +338,7 @@ static bool make_texture(void *data, const game_texture_t *texture)
 
 static bool enough_space(void)
 {
-    ULARGE_INTEGER left;
-    return !GetDiskFreeSpaceExA(game, &left, NULL, NULL) || left.QuadPart > SPACE;
+    return platform_has_space(game, SPACE);
 }
 
 static double test_difference(const Uint8 *pixels, const SDL_Surface *large)
@@ -472,7 +454,7 @@ void maker_test(int which, const char *game_folder)
         return;
     model = which;
     SDL_strlcpy(game, game_folder, sizeof game);
-    SDL_snprintf(pack, sizeof pack, "%s\\" TEXTURE_PACKS "\\%s", game, maker_models[which].name);
+    SDL_snprintf(pack, sizeof pack, "%s/" TEXTURE_PACKS "/%s", game, maker_models[which].name);
     run(prepare, MAKER_LOADING);
 }
 

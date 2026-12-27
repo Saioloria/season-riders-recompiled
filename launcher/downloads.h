@@ -6,15 +6,12 @@
 #include <stddef.h>
 
 #include "package.h"
+#include "platform.h"
 
 typedef struct {
     const char *url, *sha256;
     int size;
 } download_t;
-
-typedef struct {
-    SDL_AtomicInt stop, bytes;
-} transfer_t;
 
 typedef bool (*unpack_t)(void *data, const entry_t *entry, const void *bytes);
 

@@ -182,8 +182,8 @@ static bool draw_pictures(int game, const char *folder, drawn_t *drawn)
     drawn_t raw = {0};
     bool ok = false, kept = false;
     Uint64 since = SDL_GetTicks();
-    SDL_snprintf(archive_path, sizeof archive_path, "%s\\data.csa", folder);
-    SDL_snprintf(kept_path, sizeof kept_path, "%s\\" KEPT, folder);
+    SDL_snprintf(archive_path, sizeof archive_path, "%s/data.csa", folder);
+    SDL_snprintf(kept_path, sizeof kept_path, "%s/" KEPT, folder);
     SDL_LockMutex(files_lock);
     kept_t wanted = describe(archive_path);
     if (!is_dropped(game)) {

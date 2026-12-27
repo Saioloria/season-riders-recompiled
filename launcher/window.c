@@ -2,11 +2,11 @@
 
 #include <string.h>
 
-#include <windows.h>
 
 #include "log.h"
 #include "options.h"
 #include "pictures.h"
+#include "platform.h"
 #include "preferences.h"
 #include "ui.h"
 
@@ -139,9 +139,7 @@ SDL_FRect window_stage(int width, int height)
 
 bool window_wants_calm(void)
 {
-    BOOL animated = TRUE;
-    SystemParametersInfoA(SPI_GETCLIENTAREAANIMATION, 0, &animated, 0);
-    return !animated;
+    return platform_wants_calm();
 }
 
 float window_steady(SDL_Window *window, float seconds)

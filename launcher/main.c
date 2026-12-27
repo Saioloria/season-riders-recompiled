@@ -2,8 +2,8 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-#include <windows.h>
 
 #include "api.h"
 #include "artwork.h"
@@ -13,10 +13,10 @@
 #include "gamepad.h"
 #include "games.h"
 #include "log.h"
-#include "native32.h"
 #include "options.h"
 #include "menu.h"
 #include "phrases.h"
+#include "platform.h"
 #include "pictures.h"
 #include "preferences.h"
 #include "ribbon.h"
@@ -62,7 +62,7 @@ static bool take_options(int argc, char **argv)
         for (size_t k = 0; k < SDL_arraysize(paths) && i + 1 < argc && !known; k++) {
             if (strcmp(argv[i], paths[k].name))
                 continue;
-            known = GetFullPathNameA(argv[++i], MAX_PATH, paths[k].value, NULL) != 0;
+            known = platform_full_path(argv[++i], paths[k].value, MAX_PATH);
         }
         if (!known && !strcmp(argv[i], "--version")) {
             options.version = known = true;
@@ -331,13 +331,9 @@ int main(int argc, char **argv)
         return 0;
     }
     if (options.seconds) {
-        int code = native32_headless();
+        int code = platform_headless();
         if (code != -1)
             return code;
-        if (!GetEnvironmentVariableA("NATIVE32_HEADLESS", NULL, 0)) {
-            log_line("no hidden desktop for the test run, not starting it on the visible one");
-            return 1;
-        }
     }
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
@@ -345,7 +341,7 @@ int main(int argc, char **argv)
         return fail("SDL does not start");
     games_find_root(root);
     if (!options.log[0])
-        SDL_snprintf(options.log, sizeof options.log, "%s\\launcher.log", games_settings_folder());
+        SDL_snprintf(options.log, sizeof options.log, "%s/launcher.log", games_settings_folder());
     log_open(options.log);
     log_line(TITLE " " SR_VERSION ", launcher");
     log_line("project folder %s", games_root()[0] ? games_root() : "not found");

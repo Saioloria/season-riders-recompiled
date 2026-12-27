@@ -91,23 +91,6 @@ static ULONG WINAPI mark_release(IUnknown *self)
 
 static IUnknownVtbl mark_table = {mark_query, mark_add, mark_release};
 
-int packs_find(const char *game, char names[PACKS][PACK_NAME])
-{
-    char pattern[MAX_PATH];
-    WIN32_FIND_DATAA found;
-    int count = 0;
-    snprintf(pattern, sizeof pattern, "%s\\" TEXTURE_PACKS "\\*", game);
-    HANDLE search = FindFirstFileA(pattern, &found);
-    if (search == INVALID_HANDLE_VALUE)
-        return 0;
-    do {
-        if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY && found.cFileName[0] != '.' && strlen(found.cFileName) < PACK_NAME && count < PACKS)
-            strcpy_s(names[count++], PACK_NAME, found.cFileName);
-    } while (FindNextFileA(search, &found));
-    FindClose(search);
-    return count;
-}
-
 static int by_name(const void *a, const void *b)
 {
     return _stricmp(((const known_t *)a)->name, ((const known_t *)b)->name);

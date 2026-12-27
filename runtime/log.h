@@ -8,6 +8,6 @@
 bool log_open(const char *path);
 void log_line(const char *format, ...);
 const char *log_kept(int number);
-__declspec(noreturn) void log_fatal(const char *format, ...);
+_Noreturn void log_fatal(const char *format, ...);
 
 #endif

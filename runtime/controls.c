@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include <windows.h>
+#include "system.h"
 
 #include "device.h"
 #include "gamepad.h"
@@ -172,7 +172,7 @@ bool controls_folder(char *folder, size_t size)
     SDL_strlcpy(folder, own, size);
     SDL_free(own);
     size_t length = strlen(folder);
-    if (length && folder[length - 1] == '\\')
+    if (length && (folder[length - 1] == '\\' || folder[length - 1] == '/'))
         folder[length - 1] = 0;
     return true;
 }
@@ -181,7 +181,7 @@ static bool settings_path(char *path, size_t size)
 {
     if (!controls_folder(path, size))
         return false;
-    SDL_strlcat(path, "\\controls.ini", size);
+    SDL_strlcat(path, "/controls.ini", size);
     return true;
 }
 

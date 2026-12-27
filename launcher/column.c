@@ -376,11 +376,11 @@ static menu_action_t draw_crash(int *row)
     float top = paragraph(SAY_CRASHED_WHAT, "") + 6.0f;
     title(phrase(SAY_CRASHED));
     if (icon_entry(ENTRY_FIRST, &top, ICON_ABOUT, phrase(SAY_OPEN_REPORT), NULL)) {
-        SDL_snprintf(folder, sizeof folder, "%s\\" CRASH_FOLDER, games_settings_folder());
+        SDL_snprintf(folder, sizeof folder, "%s/" CRASH_FOLDER, games_settings_folder());
         report[0] = 0;
         SDL_EnumerateDirectory(folder, take_newest, report);
         if (!report[0])
-            SDL_snprintf(report, sizeof report, "%s\\%s.log", games_settings_folder(), games[preferences.game].id);
+            SDL_snprintf(report, sizeof report, "%s/%s.log", games_settings_folder(), games[preferences.game].id);
         open_folder(report);
     }
     if (icon_entry(ENTRY_SAVES, &top, ICON_PLAY, phrase(SAY_RIDE_AGAIN), NULL)) {

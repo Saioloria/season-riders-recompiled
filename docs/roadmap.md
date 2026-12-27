@@ -125,7 +125,7 @@ owner says so.
   - [ ] Tried on a computer without any tools for developers
 - [x] The programs need no Visual C++ libraries
 - [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push
-- [ ] Packages for Linux (AppImage) and macOS
+- [ ] Packages for Linux (AppImage) and macOS. They hold the launcher so far, not the game
 
 ## M8: Better than before
 

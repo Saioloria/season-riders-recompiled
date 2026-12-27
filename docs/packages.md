@@ -25,6 +25,10 @@ download "small clang windows" from the last run into `build/small-clang/output`
 
 It compiles an engine in about 13 seconds instead of 7 on the development PC. The code it makes was compared with the original in Autumn and Winter, without a difference.
 
+## Linux and macOS
+
+`tools/package_elsewhere.py` makes an AppImage or a disk image with the launcher and the recompiler. The game does not run there yet, see [the handoff](handoff-linux.md). The app is not signed by Apple.
+
 ## On the player's computer
 
 When the folder `clang/` lies next to the launcher, it is a package, otherwise it uses the project folder. Then:
@@ -38,7 +42,7 @@ When the folder `clang/` lies next to the launcher, it is a package, otherwise i
 ## Nightly
 
 `.github/workflows/build.yml` builds, tests and packs with every push. A push to `main` then replaces the pre-release `nightly` on GitHub. It holds the setup, the
-ZIP and the source with the submodule. It shows its date and commit as version, in the launcher under "About".
+ZIP and the source with the submodule. The packages for Linux and macOS come after them when they were built, and never hold them up. It shows its date and commit as version, in the launcher under "About".
 
 GitHub has no game, so a translation is never tested there. That is what `make smoke` is for, before a push.
 

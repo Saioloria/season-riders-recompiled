@@ -2,7 +2,7 @@
 #define SR_OPTIONS_H
 
 #include <stdbool.h>
-#include <windows.h>
+#include "system.h"
 
 typedef struct {
     char game[MAX_PATH];

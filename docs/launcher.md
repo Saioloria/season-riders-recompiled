@@ -138,6 +138,8 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
+| `platform_windows.c`, `platform_posix.c` | what differs between Windows and the others: folders, drives, downloads, other programs |
+| `alone.c` | off Windows, answers for the parts of the runtime that need the game |
 
 Our landscapes are painted live by one shader. The files `autumn.png` to `summer.png` only hold black and white shapes: what
 stands in front, leaves and snow, and the line of hills. They were drawn from free models, see [credits](../CREDITS.md).

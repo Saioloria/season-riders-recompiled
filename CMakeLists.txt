@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 project(SeasonRidersRecompiled VERSION 0.1.0 LANGUAGES C)
 
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "The game is a 32-bit program. Configure with: cmake --preset x86")
 endif()
 
@@ -18,6 +18,11 @@ set(SR_DISCORD_APPLICATION "1586786951799902260" CACHE STRING "Number of our app
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
+if(NOT WIN32)
+  include(cmake/Elsewhere.cmake)
+  return()
+endif()
+
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 if(EXISTS "${PROJECT_SOURCE_DIR}/.venv/Scripts/python.exe")
@@ -49,7 +54,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
 add_library(runtime STATIC
   runtime/api.c runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/discord.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_math.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/menu_extras.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
-  runtime/profile.c runtime/prompts.c runtime/quality.c runtime/quest_log.c runtime/render9.c runtime/render9_resource.c runtime/render9_draw.c runtime/reshade.c runtime/window.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/hud.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/trace9.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/bar.c runtime/paint.c runtime/snow.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
+  runtime/profile.c runtime/prompts.c runtime/prompt_pictures.c runtime/quality.c runtime/quest_log.c runtime/render9.c runtime/render9_resource.c runtime/render9_draw.c runtime/reshade.c runtime/window.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/hud.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/pack_names.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/trace9.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/bar.c runtime/paint.c runtime/snow.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
 target_include_directories(runtime PUBLIC runtime)
 target_include_directories(runtime SYSTEM PRIVATE ${STB_DIR})
 target_compile_definitions(runtime PRIVATE SR_VERSION="${SR_VERSION}" SR_DISCORD_APPLICATION="${SR_DISCORD_APPLICATION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
@@ -92,7 +97,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/shader_files.c"
 
 add_library(launcher STATIC
   launcher/archive.c launcher/artwork.c launcher/book.c launcher/column.c launcher/downloads.c launcher/draw.c launcher/engine_none.c launcher/enlarge.c launcher/events.c launcher/games.c launcher/gl.c
-  launcher/grid.c launcher/medals.c launcher/menu.c launcher/pack_files.c launcher/pack_maker.c launcher/package.c launcher/parts.c launcher/phrases.c launcher/pictures.c launcher/preferences.c
+  launcher/grid.c launcher/medals.c launcher/menu.c launcher/pack_files.c launcher/pack_maker.c launcher/package.c launcher/parts.c launcher/phrases.c launcher/pictures.c launcher/platform_windows.c launcher/preferences.c
   launcher/reshade_setup.c launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/textures.c launcher/ui.c launcher/updates.c launcher/window.c launcher/work.c
   "${PROJECT_BINARY_DIR}/shader_files.c")
 target_include_directories(launcher PUBLIC launcher)

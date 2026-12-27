@@ -14,7 +14,13 @@
 
 #define RELEASES "https://api.github.com/repos/Saioloria/season-riders-recompiled/releases/"
 #define FILES "https://github.com/Saioloria/season-riders-recompiled/"
+#if defined(_WIN32)
 #define ENDING "-windows-setup.exe"
+#elif defined(__APPLE__)
+#define ENDING "-macos.dmg"
+#else
+#define ENDING "-linux-x86_64.AppImage"
+#endif
 #define SETUP "season-riders-setup.exe"
 #define LIST "installed.txt"
 #define TEST "SR_UPDATE_TEST"
@@ -154,7 +160,7 @@ bool updates_read(const char *answer, offer_t *found)
 
 static void path_of(char *path, const char *name)
 {
-    SDL_snprintf(path, PATH, "%s\\update\\%s", games_settings_folder(), name);
+    SDL_snprintf(path, PATH, "%s/update/%s", games_settings_folder(), name);
 }
 
 static bool fetch(const char *url, const char *name, const char *sha256, int size, const char *path)
@@ -163,7 +169,7 @@ static bool fetch(const char *url, const char *name, const char *sha256, int siz
     const download_t what = {url, sha256, size};
     if (!test_folder())
         return download(&what, path, &transfer);
-    SDL_snprintf(from, sizeof from, "%s\\%s", test_folder(), name);
+    SDL_snprintf(from, sizeof from, "%s/%s", test_folder(), name);
     return SDL_CopyFile(from, path) && (!sha256 || download_is_right(&what, path));
 }
 
@@ -286,8 +292,8 @@ bool updates_install(void)
     char folder[PATH], path[PATH], log[PATH], user[PATH];
     can_replace(folder, sizeof folder);
     path_of(path, offer.name);
-    SDL_snprintf(log, sizeof log, "%s\\setup.log", games_settings_folder());
-    SDL_snprintf(user, sizeof user, "%s\\setup", options.user);
+    SDL_snprintf(log, sizeof log, "%s/setup.log", games_settings_folder());
+    SDL_snprintf(user, sizeof user, "%s/setup", options.user);
     const char *command[] = {path, "--update", folder, "--log", log, options.seconds ? "--seconds" : NULL, TEST_TIME, "--user", user, NULL};
     SDL_PropertiesID properties = SDL_CreateProperties();
     SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)command);

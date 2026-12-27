@@ -65,7 +65,7 @@ int textures_each(const char *folder, bool only_scenery, textures_each_t each, v
     archive_t archive;
     int count = 0, key_count = 0;
     Uint64 *keys = SDL_malloc(MOST_KEYS * sizeof *keys);
-    SDL_snprintf(path, sizeof path, "%s\\data.csa", folder);
+    SDL_snprintf(path, sizeof path, "%s/data.csa", folder);
     if (!keys || !archive_open(&archive, path)) {
         SDL_free(keys);
         return -1;
@@ -100,7 +100,7 @@ int textures_each(const char *folder, bool only_scenery, textures_each_t each, v
 bool textures_have_names(const char *folder)
 {
     char path[700];
-    SDL_snprintf(path, sizeof path, "%s\\" TEXTURE_NAMES, folder);
+    SDL_snprintf(path, sizeof path, "%s/" TEXTURE_NAMES, folder);
     return SDL_GetPathInfo(path, NULL);
 }
 
@@ -109,10 +109,10 @@ bool textures_write_names(const char *folder)
     char path[700], part[700];
     archive_t archive;
     int count = 0;
-    SDL_snprintf(path, sizeof path, "%s\\data.csa", folder);
+    SDL_snprintf(path, sizeof path, "%s/data.csa", folder);
     if (!archive_open(&archive, path))
         return false;
-    SDL_snprintf(path, sizeof path, "%s\\" TEXTURE_NAMES, folder);
+    SDL_snprintf(path, sizeof path, "%s/" TEXTURE_NAMES, folder);
     SDL_snprintf(part, sizeof part, "%s.part", path);
     SDL_IOStream *list = SDL_IOFromFile(part, "wb");
     for (int i = 0; list && i < archive.count; i++) {
@@ -146,7 +146,7 @@ static bool save_one(void *data, const game_texture_t *texture)
 {
     char path[900];
     (void)data;
-    SDL_snprintf(path, sizeof path, "%s\\" TEXTURES_FOLDER "\\%s.png", save_folder, texture->name);
+    SDL_snprintf(path, sizeof path, "%s/" TEXTURES_FOLDER "/%s.png", save_folder, texture->name);
     SDL_Surface *picture = SDL_CreateSurfaceFrom((int)texture->width, (int)texture->height, SDL_PIXELFORMAT_ABGR8888, (void *)texture->pixels, (int)texture->width * 4);
     if (picture && !SDL_GetPathInfo(path, NULL) && !SDL_SavePNG(picture, path))
         log_line("cannot write %s: %s", path, SDL_GetError());
@@ -159,7 +159,7 @@ static int SDLCALL save_all(void *unused)
 {
     char path[700];
     (void)unused;
-    SDL_snprintf(path, sizeof path, "%s\\" TEXTURES_FOLDER, save_folder);
+    SDL_snprintf(path, sizeof path, "%s/" TEXTURES_FOLDER, save_folder);
     SDL_CreateDirectory(path);
     textures_each(save_folder, false, count_one, NULL);
     textures_each(save_folder, false, save_one, NULL);
