@@ -22,7 +22,8 @@ add_executable(season-riders-launcher ${launcher_sources} "${PROJECT_BINARY_DIR}
 target_include_directories(season-riders-launcher PRIVATE launcher runtime recomp)
 target_include_directories(season-riders-launcher SYSTEM PRIVATE ${STB_DIR})
 target_compile_definitions(season-riders-launcher PRIVATE SR_VERSION="${SR_VERSION}" SR_COMMITTED=${SR_COMMITTED}LL GL_SILENCE_DEPRECATION)
-target_compile_options(season-riders-launcher PRIVATE -Wall -Wextra -Werror -Wno-missing-field-initializers -Wno-unknown-pragmas)
+target_compile_options(season-riders-launcher PRIVATE -Wall -Wextra -Werror -Wno-missing-field-initializers -Wno-unknown-pragmas
+  $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>)
 target_link_libraries(season-riders-launcher PRIVATE recomp SDL3::SDL3 OpenGL::GL Threads::Threads m)
 set_target_properties(season-riders-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/$<CONFIG>" C_EXTENSIONS ON)
 add_custom_command(TARGET season-riders-launcher POST_BUILD

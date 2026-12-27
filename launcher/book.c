@@ -383,13 +383,6 @@ static void open_inside(const char *folder, const char *name)
 }
 
 #ifdef _WIN32
-static void later(phrase_t name)
-{
-    name_row(0, phrase(name));
-    draw_text(FONT_TEXT, 19.0f, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 6.5f, ALIGN_CENTER, draw_color("#7d89a6", 1.0f), phrase(SAY_COMING));
-    top += ROW;
-}
-
 static void draw_reshade(void)
 {
     char text[64];
