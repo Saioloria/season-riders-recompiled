@@ -26,8 +26,16 @@ Settings, page "Textures". The first time needs the internet, 44 to 76 MB for ea
 | Real-ESRGAN by Xintao Wang | BSD-3-Clause |
 
 Every texture becomes four times as wide and high, but at most 2048 pixels. Left out are fonts, buttons, the masks that mix the ground, and the sky, because
-all models turn soft clouds into steps. On a GeForce RTX 4070 SUPER the 928 textures of Autumn take about seven minutes with
-UltraSharp, and the pack has 1.2 GB. The other three models have not been run on a whole game yet.
+all models turn soft clouds into steps. On a GeForce RTX 4070 SUPER with UltraSharp:
+
+| Game | Textures | Minutes | Size |
+|---|---|---|---|
+| Autumn | 928 | 7 | 1.2 GB |
+| Winter | 1181 | 10 | 1.9 GB |
+| Spring | 1295 | 10 | 2.0 GB |
+| Summer | 1435 | 11 | 2.2 GB |
+
+The other three models have not been run on a whole game yet.
 
 The upscaler is `realesrgan-ncnn-vulkan`, `pack_maker.c` runs it on 64 textures at a time. `enlarge.c` gives each picture a border
 first, taken from the opposite side if the texture repeats, so that no seams appear. Transparency is enlarged on its own.
