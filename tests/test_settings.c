@@ -7,6 +7,7 @@
 #include "gamepad.h"
 #include "native32.h"
 #include "options.h"
+#include "saving.h"
 #include "settings.h"
 #include "sound.h"
 
@@ -37,7 +38,7 @@ static bool button_is(const char *function, const char *button)
 
 static void test_file(void)
 {
-    const settings_t changed = {true, true, true, true, false, true, 8, 3, 0};
+    const settings_t changed = {true, true, true, true, false, true, false, 8, 3, 0, LOOK_SWITCH, 3};
     controls_load();
     settings = changed;
     gamepad_vibration = false;
@@ -53,7 +54,8 @@ static void test_file(void)
     controls_load();
     expect("settings come back from the file",
            settings.classic && settings.controls_chosen && settings.invert_camera && settings.swap_sticks && !settings.fullscreen && settings.white_buttons &&
-               settings.camera_speed == 8 && settings.music == 3 && settings.effects == 0);
+               settings.camera_speed == 8 && settings.music == 3 && settings.effects == 0 && !settings.autosave &&
+               settings.look == LOOK_SWITCH && settings.language == 3);
     expect("vibration comes back from the file", !gamepad_vibration);
     expect("a changed key comes back from the file", key_is("jump", "G"));
 }
@@ -89,6 +91,16 @@ static void test_loudness(void)
         expect("each step is louder", sound_loudness(level, 0) < sound_loudness(level + 1, 0));
 }
 
+static void test_save_names(void)
+{
+    char changed[MAX_PATH];
+    const char *own = "C:\\user\\SaveGame\\Lisa.sav", *other = "C:\\user\\notes.txt";
+    expect("a save of the player keeps its name", !strcmp(saving_path(own, changed, sizeof changed), own));
+    expect("the player never writes into the place of the autosave",
+           !strcmp(saving_path("C:\\user\\SaveGame\\Lisa (auto).sav", changed, sizeof changed), own));
+    expect("other files keep their names", saving_path(other, changed, sizeof changed) == other);
+}
+
 int main(int count, char **arguments)
 {
     char file[MAX_PATH];
@@ -102,6 +114,7 @@ int main(int count, char **arguments)
     test_changes();
     test_mouse_buttons();
     test_loudness();
+    test_save_names();
     printf("%d failures\n", failures);
     return failures != 0;
 }

@@ -23,6 +23,7 @@
 
 #define ITEMS 160
 #define CALM 400
+#define FADE 2800
 #define WINDOWS 24
 #define WINDOW_DEPTH 4
 #define SCREEN_HEIGHT 768.0f
@@ -660,10 +661,12 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         interact_stop();
         return false;
     }
-    bool was_full = full_menu;
+    bool was_full = full_menu, was_covered = covered;
     collect();
     type_letter();
-    static DWORD left_menu;
+    static DWORD left_menu, uncovered;
+    if (was_covered && !covered)
+        uncovered = GetTickCount();
     if (was_full && !full_menu) {
         active = false;
         left_menu = GetTickCount();
@@ -712,7 +715,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!active) {
         focused = 0;
         press.frame = 0;
-        if (in_world && !on_page && !covered)
+        if (in_world && !on_page && !covered && GetTickCount() - uncovered > FADE)
             return !use_sign(navigation) &&
                    interact_update(navigation->confirm && GetTickCount() - left_menu > CALM);
         interact_stop();

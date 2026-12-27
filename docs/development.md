@@ -145,7 +145,24 @@ saves.
 It needs a game in which the horse can be ridden. The command `script global/E1_Quest_L00_009.SetQuestState(2);` starts a
 single quest, here a jumping competition.
 
-The saved games are read from and written to `user` in that folder. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
+`tools/story.py` makes six more, each with all earlier chapters done, the first quest of the next one taken and the horse at
+another place. They are in `build/story/`, for `--saves`:
+
+| Folder | Chapter | Place |
+|---|---|---|
+| `hillcrest` | 2 | Hillcrest |
+| `valdale` | 4 | Valdale |
+| `lighthouse` | 6 | first lighthouse |
+| `marsh` | 8 | island in the marsh lake |
+| `firgrove` | 10 | Firgrove |
+| `end` | 11 | Jorvik stables |
+
+```powershell
+.venv\Scripts\python tools\story.py                 # those that are missing, about a minute each
+.venv\Scripts\python tools\play.py SCRIPT --release --load --saves build\story\marsh
+```
+
+The saved games are read from and written to `user` in that folder. `--row 2` loads the second one of the list. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
 `--fullscreen`. `--language de` plays a copy of the game with the texts of another language.
 Test runs do not ask how to play unless they have `--first-start`.
 
@@ -197,6 +214,8 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
 | `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
 | `pages.c` | opens the game's windows as pages for a controller |
+| `saving.c` | saving from the menu and by itself |
+| `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |
 | `settings.c`, `settings_menu.c` | the settings, and their pages in the main menu, made of copies of the entry "Credits" |
 | `words.c` | our own words in the seven languages, and the game's words from `Data\Word.pxw` |

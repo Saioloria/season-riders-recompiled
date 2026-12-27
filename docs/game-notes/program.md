@@ -131,6 +131,18 @@ a constant. The game saves with the script function `SaveHack` of `/Mission`, al
 A new game removes the whole world at once, and things in it can disappear at any time. Never keep the address of an object
 of the world from one frame to the next. Looking through the whole tree takes 0.2 ms on the development PC.
 
+The words are a table at `+0x3B8` of the engine object. `0x0041BCA0`, a method of it, throws the old ones away and reads a file, so
+the language can change while the game runs. A view replaces the key of its text at once and forgets it. `engine_translate_views`
+therefore asks every view for its text with message `0x2756`, looks it up among the old words and sets the new one.
+
+### Places
+
+`global/WarpPoints` holds 20 places all over the island, for the developers' hidden menu `WarpToLocation`. The script
+`global/Horse.SetOrientationByObject("global/WarpPoints/Valdale");` takes the horse with its rider there. Right after it the camera
+is below the ground, in the saved game everything is in its place.
+
+`global/CompetitionWindow` is started while a competition runs, and `global/RaceResultWindow` after it.
+
 ### People and things
 
 | What (2007-12) | Where |

@@ -35,6 +35,7 @@ static prompt_t shown[SHOWN];
 static int count;
 static IDirect3DDevice9 *owner;
 static IDirect3DTexture9 *textures[TEXTURES];
+static bool forgotten;
 
 void prompts_clear(void)
 {
@@ -195,6 +196,20 @@ static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const char *input)
     return NULL;
 }
 
+void prompts_forget(void)
+{
+    forgotten = true;
+}
+
+static void forget_textures(void)
+{
+    for (int i = 0; i < TEXTURES; i++)
+        if (textures[i])
+            IDirect3DTexture9_Release(textures[i]);
+    memset(textures, 0, sizeof textures);
+    forgotten = false;
+}
+
 static void set_states(IDirect3DDevice9 *device)
 {
     static const DWORD states[][2] = {
@@ -249,6 +264,8 @@ void prompts_draw(IDirect3DDevice9 *device)
     if (owner != device)
         memset(textures, 0, sizeof textures);
     owner = device;
+    if (forgotten)
+        forget_textures();
     if (!count || FAILED(IDirect3DDevice9_CreateStateBlock(device, D3DSBT_ALL, &before)))
         return;
     if (SUCCEEDED(IDirect3DDevice9_BeginScene(device))) {

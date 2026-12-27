@@ -1,0 +1,21 @@
+10 move 390 300
+24 shot loaded
+25 key 0x01
+27 shot menu
+27.5 object SettingsSave
+28 shot saving
+30 object SettingsEntry
+30.6 shot settings
+31 object SettingsRow00
+31.6 shot controls
+32 object SettingsRow05
+32.4 object SettingsRow05
+32.8 shot look
+33.2 object SettingsRow09
+33.6 object SettingsRow03
+34.2 shot language
+34.8 object SettingsRow05
+35.4 shot back
+36 object ResumeGame
+38 shot world
+50 shot later

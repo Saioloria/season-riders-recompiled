@@ -9,12 +9,15 @@
 #include "options.h"
 #include "pad_state.h"
 #include "view.h"
+#include "words.h"
 
 #define METHOD_MESSAGE 0x08
 #define METHOD_EVENT 0x90
 #define METHOD_ACCEPTS 0xBC
 #define MESSAGE_ICON 0x1AF
 #define MESSAGE_SET_TEXT 0x2755
+#define MESSAGE_GET_TEXT 0x2756
+#define TRANSLATED 2048
 #define MESSAGE_SET_ACTIVE 0xFE
 #define NO_ICON 0xFFFFFFFFu
 #define PERSON_IN_REACH 0x130
@@ -25,6 +28,7 @@
 #define EVENT_BUTTON_CLICK 0x2914
 #define OBJECT_NAME 0x08
 #define FILLED 3072
+#define TEXT_TABLE 0x3B8
 #define SCRIPT_LENGTH 1024
 #define MESSAGE_ENTER_TRANSPORT 0x44B7
 #define MESSAGE_ROW_COUNT 0x2E12
@@ -32,6 +36,15 @@
 #define EVENT_ROW_CHOSEN 0x2E11
 #define LIST_OWNER 0x240
 #define LIST_SELECTED 0x434
+
+typedef struct {
+    uint32_t unused;
+    union {
+        char letters[16];
+        const char *pointer;
+    } text;
+    uint32_t length, capacity;
+} string_t;
 
 bool engine_text_is_utf8;
 static char queued[256];
@@ -168,16 +181,50 @@ void engine_fill_text(char *text, size_t size)
         WideCharToMultiByte(CP_UTF8, 0, filled, -1, text, (int)size, NULL, NULL);
 }
 
+static void translate_views(uint32_t object, int *changed)
+{
+    char now[TRANSLATED];
+    for (uint32_t i = 0; i < view_child_count(object); i++) {
+        uint32_t child = view_child(object, i);
+        if (!child)
+            continue;
+        if (view_is_view(child)) {
+            string_t string = {0, {{0}}, 0, 15};
+            engine_text_is_utf8 = true;
+            engine_message(child, MESSAGE_GET_TEXT, (uint32_t)(uintptr_t)&string, 0);
+            engine_text_is_utf8 = false;
+            const char *text = string.capacity > 15 ? string.text.pointer : string.text.letters;
+            if (string.length && words_translate(text, now, sizeof now)) {
+                engine_set_text(child, now);
+                ++*changed;
+            }
+        }
+        translate_views(child, changed);
+    }
+}
+
+void engine_translate_views(void)
+{
+    int changed = 0;
+    translate_views(MEM32(engine_info.engine_object), &changed);
+    log_line("words: %d labels in the other language", changed);
+}
+
+void engine_load_texts(const char *path)
+{
+    uint32_t engine = MEM32(engine_info.engine_object), table = engine ? MEM32(engine + TEXT_TABLE) : 0;
+    uint32_t place = (uint32_t)(uintptr_t)path;
+    if (!engine_info.load_texts || !table)
+        return;
+    mach_enter();
+    g_ecx = table;
+    native32_call_guest(engine_info.load_texts, 1, &place);
+    mach_leave();
+}
+
 void engine_set_text(uint32_t object, const char *text)
 {
-    struct {
-        uint32_t unused;
-        union {
-            char letters[16];
-            const char *pointer;
-        } text;
-        uint32_t length, capacity;
-    } string = {0, {{0}}, (uint32_t)strlen(text), 15};
+    string_t string = {0, {{0}}, (uint32_t)strlen(text), 15};
     if (string.length < sizeof string.text.letters) {
         strcpy_s(string.text.letters, sizeof string.text.letters, text);
     } else {

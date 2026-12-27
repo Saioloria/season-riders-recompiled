@@ -5,6 +5,7 @@
 
 #include "log.h"
 #include "options.h"
+#include "settings.h"
 
 #define PADS 8
 #define AXIS_PRESSED 0.4f
@@ -111,6 +112,8 @@ const char *gamepad_input_name(int input)
 
 const char *gamepad_family(void)
 {
+    if (settings.look != LOOK_AUTOMATIC)
+        return settings_looks[settings.look];
     for (int k = 0; k < PADS; k++) {
         int i = (latest + k) % PADS;
         if (!pads[i])

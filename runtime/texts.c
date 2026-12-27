@@ -188,7 +188,8 @@ HANDLE texts_open(const char *name)
     size_t length = strlen(name), size;
     if (options.original || length < strlen(FILE_NAME) || _stricmp(name + length - strlen(FILE_NAME), FILE_NAME))
         return INVALID_HANDLE_VALUE;
-    Uint8 *data = SDL_LoadFile(name, &size);
+    char chosen[MAX_PATH];
+    Uint8 *data = SDL_LoadFile(words_file(name, chosen, sizeof chosen), &size);
     HANDLE file = INVALID_HANDLE_VALUE;
     if (data && size > HEADER && GetTempPathA(sizeof folder, folder) && GetTempFileNameA(folder, "sr", 0, path))
         file = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,

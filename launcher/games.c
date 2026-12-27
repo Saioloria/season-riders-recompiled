@@ -3,9 +3,11 @@
 #include <string.h>
 #include <windows.h>
 
+#include "controls.h"
 #include "log.h"
 #include "options.h"
 #include "preferences.h"
+#include "settings.h"
 
 #define ARCHIVE "data.csa"
 #define EXE "PXStudioEngine.exe"
@@ -331,6 +333,8 @@ static bool same_file(const char *first, const char *second)
 
 int games_language(void)
 {
+    if (settings.language)
+        return settings.language - 1;
     char used[1024], offered[1024];
     for (int i = 0; i < GAMES; i++) {
         if (games[i].state == GAME_MISSING)
@@ -356,5 +360,7 @@ void games_set_language(int language)
                 log_line("language of %s: %s", games[i].id, SDL_GetError());
         }
     }
+    settings.language = language + 1;
+    controls_save();
     log_line("language of the games: %s", game_languages[language]);
 }

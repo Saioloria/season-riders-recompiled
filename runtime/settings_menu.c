@@ -13,6 +13,9 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "prompts.h"
+#include "quest_log.h"
+#include "saving.h"
 #include "settings.h"
 #include "sound.h"
 #include "view.h"
@@ -21,7 +24,10 @@
 #define ROWS 12
 #define PARTS 24
 #define ENTRY "SettingsEntry"
+#define SAVE_ENTRY "SettingsSave"
 #define ROW "SettingsRow"
+#define ROW_NAME ROW "%02d"
+#define SAID 1500
 #define ROW_LEFT 525.0f
 #define ROW_WIDTH 430.0f
 #define ROW_TOP 118.0f
@@ -31,9 +37,9 @@
 #define QUESTION_LINE 2
 #define QUESTION_WIDER 32.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION } page_t;
-typedef enum { ROW_CONTROLS, ROW_SPEED, ROW_INVERT, ROW_STICKS, ROW_VIBRATION, ROW_SCREEN, ROW_MUSIC, ROW_EFFECTS,
-               ROW_KEYBOARD, ROW_CONTROLLER, ROW_BACK } main_row_t;
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_CONTROLS, PAGE_PICTURE, PAGE_SOUND, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION, PAGES } page_t;
+typedef enum { ITEM_BACK, ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_CLASSIC,
+               ITEM_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_MUSIC, ITEM_EFFECTS } item_t;
 typedef enum { ROW_HEADING, ROW_MODERN, ROW_ORIGINAL, QUESTION_ROWS } question_row_t;
 
 typedef struct {
@@ -42,6 +48,19 @@ typedef struct {
     const char *game_word;
 } binding_t;
 
+static const item_t rows[PAGES][ROWS] = {
+    [PAGE_MAIN] = {ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_LANGUAGE, ITEM_AUTOSAVE},
+    [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_KEYBOARD, ITEM_CONTROLLER},
+    [PAGE_PICTURE] = {ITEM_SCREEN},
+    [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
+};
+static const struct {
+    page_t page, above;
+    item_t item;
+} branches[] = {
+    {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_PICTURE, PAGE_MAIN, ITEM_PICTURE}, {PAGE_SOUND, PAGE_MAIN, ITEM_SOUND},
+    {PAGE_KEYBOARD, PAGE_CONTROLS, ITEM_KEYBOARD}, {PAGE_CONTROLLER, PAGE_CONTROLS, ITEM_CONTROLLER},
+};
 static const binding_t keyboard[] = {
     {"forward", WORD_FORWARD, NULL}, {"back", WORD_BACKWARD, NULL}, {"left", WORD_LEFT, NULL},
     {"right", WORD_RIGHT, NULL},     {"jump", WORD_JUMP, NULL},     {"brake", WORD_STOP, NULL},
@@ -58,7 +77,7 @@ static page_t page;
 static bool asked;
 static int waiting = -1;
 static bool released;
-static DWORD waiting_since;
+static DWORD waiting_since, saved_at;
 
 static uint32_t find_menu(void)
 {
@@ -76,7 +95,7 @@ static uint32_t child_of(uint32_t menu, const char *name)
 static uint32_t row_object(uint32_t menu, int number)
 {
     char name[24];
-    SDL_snprintf(name, sizeof name, ROW "%02d", number);
+    SDL_snprintf(name, sizeof name, ROW_NAME, number);
     return child_of(menu, name);
 }
 
@@ -86,12 +105,32 @@ static int bindings_of_page(const binding_t **bindings)
     return page == PAGE_KEYBOARD ? (int)SDL_arraysize(keyboard) : (int)SDL_arraysize(controller);
 }
 
+static bool has_items(void)
+{
+    return page < PAGES && page != PAGE_CLOSED && rows[page][0] != ITEM_BACK;
+}
+
 static int row_count(void)
 {
     const binding_t *bindings;
     if (page == PAGE_QUESTION)
         return QUESTION_ROWS;
-    return page == PAGE_MAIN ? ROW_BACK + 1 : bindings_of_page(&bindings) + 1;
+    if (!has_items())
+        return bindings_of_page(&bindings) + 1;
+    int count = 0;
+    while (rows[page][count] != ITEM_BACK)
+        count++;
+    return count + 1;
+}
+
+static const char *row_name(page_t of, item_t item)
+{
+    static char name[24];
+    int number = 0;
+    while (rows[of][number] != ITEM_BACK && rows[of][number] != item)
+        number++;
+    SDL_snprintf(name, sizeof name, ROW_NAME, number);
+    return name;
 }
 
 static const char *on_off(bool on)
@@ -99,42 +138,33 @@ static const char *on_off(bool on)
     return word(on ? WORD_ON : WORD_OFF);
 }
 
-static void main_text(int row, char *text, size_t size)
+static const char *look_name(void)
 {
-    switch (row) {
-    case ROW_CONTROLS:
-        SDL_snprintf(text, size, "%s: %s", word(WORD_CONTROLS), word(settings.classic ? WORD_ORIGINAL : WORD_MODERN));
-        break;
-    case ROW_SPEED:
-        SDL_snprintf(text, size, "%s: %d", word(WORD_CAMERA_SPEED), settings.camera_speed);
-        break;
-    case ROW_INVERT:
-        SDL_snprintf(text, size, "%s: %s", word(WORD_INVERT_CAMERA), on_off(settings.invert_camera));
-        break;
-    case ROW_STICKS:
-        SDL_snprintf(text, size, "%s: %s", word(WORD_SWAP_STICKS), on_off(settings.swap_sticks));
-        break;
-    case ROW_VIBRATION:
-        SDL_snprintf(text, size, "%s: %s", word(WORD_VIBRATION), on_off(gamepad_vibration));
-        break;
-    case ROW_SCREEN:
-        SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), on_off(display_is_fullscreen()));
-        break;
-    case ROW_MUSIC:
-        SDL_snprintf(text, size, "%s: %d", word_of_game("MUSIC_VOLUME", "Music Volume"), settings.music);
-        break;
-    case ROW_EFFECTS:
-        SDL_snprintf(text, size, "%s: %d", word_of_game("EFFECT_VOLUME", "Effects Volume"), settings.effects);
-        break;
-    case ROW_KEYBOARD:
-        SDL_strlcpy(text, word(WORD_KEYBOARD), size);
-        break;
-    case ROW_CONTROLLER:
-        SDL_strlcpy(text, word(WORD_CONTROLLER), size);
-        break;
-    default:
-        SDL_strlcpy(text, word(WORD_BACK), size);
-        break;
+    static const char *const names[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
+    return settings.look == LOOK_AUTOMATIC ? word(WORD_AUTOMATIC) : names[settings.look];
+}
+
+static void item_text(item_t item, char *text, size_t size)
+{
+    switch (item) {
+    case ITEM_CONTROLS: SDL_strlcpy(text, word(WORD_CONTROLS), size); break;
+    case ITEM_PICTURE: SDL_strlcpy(text, word(WORD_PICTURE), size); break;
+    case ITEM_SOUND: SDL_strlcpy(text, word(WORD_SOUND), size); break;
+    case ITEM_KEYBOARD: SDL_strlcpy(text, word(WORD_KEYBOARD), size); break;
+    case ITEM_CONTROLLER: SDL_strlcpy(text, word(WORD_CONTROLLER), size); break;
+    case ITEM_LANGUAGE: SDL_snprintf(text, size, "%s: %s", word(WORD_LANGUAGE), words_language_name()); break;
+    case ITEM_AUTOSAVE: SDL_snprintf(text, size, "%s: %s", word(WORD_AUTOSAVE), on_off(settings.autosave)); break;
+    case ITEM_CLASSIC: SDL_snprintf(text, size, "%s: %s", word(WORD_CONTROLS), word(settings.classic ? WORD_ORIGINAL : WORD_MODERN)); break;
+    case ITEM_SPEED: SDL_snprintf(text, size, "%s: %d", word(WORD_CAMERA_SPEED), settings.camera_speed); break;
+    case ITEM_INVERT: SDL_snprintf(text, size, "%s: %s", word(WORD_INVERT_CAMERA), on_off(settings.invert_camera)); break;
+    case ITEM_STICKS: SDL_snprintf(text, size, "%s: %s", word(WORD_SWAP_STICKS), on_off(settings.swap_sticks)); break;
+    case ITEM_VIBRATION: SDL_snprintf(text, size, "%s: %s", word(WORD_VIBRATION), on_off(gamepad_vibration)); break;
+    case ITEM_LOOK: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_LOOK), look_name()); break;
+    case ITEM_COLOR: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_COLOR), word(settings.white_buttons ? WORD_WHITE : WORD_COLORED)); break;
+    case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), on_off(display_is_fullscreen())); break;
+    case ITEM_MUSIC: SDL_snprintf(text, size, "%s: %d", word_of_game("MUSIC_VOLUME", "Music Volume"), settings.music); break;
+    case ITEM_EFFECTS: SDL_snprintf(text, size, "%s: %d", word_of_game("EFFECT_VOLUME", "Effects Volume"), settings.effects); break;
+    default: SDL_strlcpy(text, word(WORD_BACK), size); break;
     }
 }
 
@@ -146,8 +176,8 @@ static void row_text(int row, char *text, size_t size)
         SDL_strlcpy(text, word(WORD_QUESTION + row), size);
         return;
     }
-    if (page == PAGE_MAIN) {
-        main_text(row, text, size);
+    if (has_items()) {
+        item_text(rows[page][row], text, size);
         return;
     }
     if (row >= count) {
@@ -185,9 +215,15 @@ static bool is_own(uint32_t part)
     return !strncmp(view_name(part), "Settings", 8);
 }
 
+static bool game_waits(uint32_t menu)
+{
+    uint32_t resume = child_of(menu, "ResumeGame");
+    return resume && view_enabled(resume);
+}
+
 static void show_menu_entries(uint32_t menu, bool shown)
 {
-    static const char *const entries[] = {"NewGame", "LoadGame", "Credits", "ResumeGame", "Quit", ENTRY};
+    static const char *const entries[] = {"NewGame", "LoadGame", "Credits", "ResumeGame", "Quit", ENTRY, SAVE_ENTRY};
     for (size_t i = 0; i < SDL_arraysize(entries); i++) {
         uint32_t entry = child_of(menu, entries[i]);
         if (entry)
@@ -216,8 +252,13 @@ static void build(uint32_t menu)
         return;
     engine_set_text(entry, word_of_game("OPTIONS", "Options"));
     engine_set_active(entry, true);
+    uint32_t save = add_part(menu, pattern, SAVE_ENTRY, "recomp settings save");
+    if (save) {
+        engine_set_text(save, word_of_game("SAVE", "Save"));
+        engine_set_active(save, false);
+    }
     for (int i = 0; i < ROWS; i++) {
-        SDL_snprintf(name, sizeof name, ROW "%02d", i);
+        SDL_snprintf(name, sizeof name, ROW_NAME, i);
         SDL_snprintf(command, sizeof command, "recomp settings row %d", i);
         uint32_t row = add_part(menu, pattern, name, command);
         if (row)
@@ -243,11 +284,24 @@ static int line_of(int row)
 
 static void place_parts(uint32_t menu)
 {
-    uint32_t above = child_of(menu, "LoadGame"), first = child_of(menu, "NewGame"), entry = child_of(menu, ENTRY);
+    static const char *const below[] = {SAVE_ENTRY, ENTRY, "Credits", "ResumeGame", "Quit"};
+    static float usual[SDL_arraysize(below)];
+    uint32_t above = child_of(menu, "LoadGame"), first = child_of(menu, "NewGame"), save = child_of(menu, SAVE_ENTRY);
     float shift = view_menu_shift(), wider = page == PAGE_QUESTION ? QUESTION_WIDER : 0.0f;
-    if (above && first && entry) {
+    bool waits = game_waits(menu);
+    if (save && page == PAGE_CLOSED && view_active(save) != (waits && saving_possible()))
+        engine_set_active(save, waits && saving_possible());
+    if (above && first) {
         rect_t load = view_local_rect(above), start = view_local_rect(first);
-        place(entry, load.x, load.y + load.y - start.y, load.width, load.height);
+        for (size_t i = 0; i < SDL_arraysize(below); i++) {
+            uint32_t entry = child_of(menu, below[i]);
+            float even = load.y + (load.y - start.y) * (float)(i + 1);
+            if (!entry)
+                continue;
+            if (usual[i] == 0.0f)
+                usual[i] = i > 1 ? view_local_rect(entry).y : load.y + load.y - start.y;
+            place(entry, load.x, waits ? even : usual[i], load.width, load.height);
+        }
     }
     for (int i = 0; page != PAGE_CLOSED && i < ROWS; i++) {
         uint32_t row = row_object(menu, i);
@@ -292,6 +346,10 @@ void settings_menu_update(void)
         focus_choose(ROW "01");
     }
     place_parts(menu);
+    if (saved_at && GetTickCount() - saved_at > SAID) {
+        saved_at = 0;
+        engine_set_text(child_of(menu, SAVE_ENTRY), word_of_game("SAVE", "Save"));
+    }
     if (waiting >= 0 && GetTickCount() - waiting_since > CAPTURE_TIME) {
         waiting = -1;
         show_rows(menu);
@@ -346,10 +404,16 @@ void settings_menu_back(void)
     page_t from = page;
     if (from == PAGE_CLOSED)
         return;
-    open_page(from == PAGE_MAIN || from == PAGE_QUESTION ? PAGE_CLOSED : PAGE_MAIN);
-    if (from == PAGE_QUESTION)
+    for (size_t i = 0; i < SDL_arraysize(branches); i++) {
+        if (branches[i].page != from)
+            continue;
+        open_page(branches[i].above);
+        focus_choose(row_name(branches[i].above, branches[i].item));
         return;
-    focus_choose(from == PAGE_MAIN ? ENTRY : from == PAGE_KEYBOARD ? ROW "08" : ROW "09");
+    }
+    open_page(PAGE_CLOSED);
+    if (from != PAGE_QUESTION)
+        focus_choose(ENTRY);
 }
 
 static int stepped(int value, int step, int lowest, bool around)
@@ -360,35 +424,52 @@ static int stepped(int value, int step, int lowest, bool around)
     return SDL_max(value, lowest);
 }
 
-static void change_main(int row, int step, bool around)
+static void change_item(item_t item, int step, bool around)
 {
-    switch (row) {
-    case ROW_CONTROLS:
+    switch (item) {
+    case ITEM_LANGUAGE:
+        if (words_next_language(step)) {
+            engine_load_texts(WORDS_FILE);
+            engine_translate_views();
+            quest_log_name();
+        }
+        break;
+    case ITEM_AUTOSAVE:
+        settings.autosave = !settings.autosave;
+        break;
+    case ITEM_CLASSIC:
         settings.classic = !settings.classic;
         break;
-    case ROW_SPEED:
+    case ITEM_SPEED:
         settings.camera_speed = stepped(settings.camera_speed, step, 1, around);
         break;
-    case ROW_INVERT:
+    case ITEM_INVERT:
         settings.invert_camera = !settings.invert_camera;
         break;
-    case ROW_STICKS:
+    case ITEM_STICKS:
         settings.swap_sticks = !settings.swap_sticks;
         break;
-    case ROW_VIBRATION:
+    case ITEM_VIBRATION:
         gamepad_vibration = !gamepad_vibration;
         gamepad_vibrate(0.5f, 0.5f, 200);
         break;
-    case ROW_SCREEN:
+    case ITEM_LOOK:
+        settings.look = (settings.look + step + LOOKS) % LOOKS;
+        break;
+    case ITEM_COLOR:
+        settings.white_buttons = !settings.white_buttons;
+        prompts_forget();
+        break;
+    case ITEM_SCREEN:
         settings.fullscreen = !display_is_fullscreen();
         display_change(settings.fullscreen);
-        focus_choose(ROW "05");
+        focus_choose(row_name(page, ITEM_SCREEN));
         break;
-    case ROW_MUSIC:
+    case ITEM_MUSIC:
         settings.music = stepped(settings.music, step, 0, around);
         sound_settings_changed();
         break;
-    case ROW_EFFECTS:
+    case ITEM_EFFECTS:
         settings.effects = stepped(settings.effects, step, 0, around);
         sound_settings_changed();
         break;
@@ -397,6 +478,18 @@ static void change_main(int row, int step, bool around)
     }
     controls_save();
     show_rows(find_menu());
+}
+
+static bool open_branch(item_t item)
+{
+    for (size_t i = 0; i < SDL_arraysize(branches); i++) {
+        if (branches[i].item != item)
+            continue;
+        open_page(branches[i].page);
+        focus_choose(ROW "00");
+        return true;
+    }
+    return false;
 }
 
 static void choose_controls(bool classic)
@@ -417,12 +510,10 @@ static void choose_row(int row)
     }
     if (row == row_count() - 1)
         settings_menu_back();
-    else if (page == PAGE_MAIN && row == ROW_KEYBOARD)
-        open_page(PAGE_KEYBOARD);
-    else if (page == PAGE_MAIN && row == ROW_CONTROLLER)
-        open_page(PAGE_CONTROLLER);
-    else if (page == PAGE_MAIN)
-        change_main(row, 1, true);
+    else if (has_items()) {
+        if (!open_branch(rows[page][row]))
+            change_item(rows[page][row], 1, true);
+    }
     else {
         waiting = row;
         waiting_since = GetTickCount();
@@ -434,8 +525,15 @@ static void choose_row(int row)
 void settings_menu_command(const char *command)
 {
     int row;
-    if (!strcmp(command, "open"))
+    if (!strcmp(command, "open")) {
         open_page(PAGE_MAIN);
+    } else if (!strcmp(command, "save")) {
+        uint32_t entry = child_of(find_menu(), SAVE_ENTRY);
+        if (entry && saving_now()) {
+            engine_set_text(entry, word_of_game("SAVING_GAME", "Saving Game"));
+            saved_at = GetTickCount();
+        }
+    }
     else if (page != PAGE_CLOSED && SDL_sscanf(command, "row %d", &row) == 1)
         choose_row(row);
 }
@@ -453,7 +551,7 @@ bool settings_menu_is_heading(const char *name)
 bool settings_menu_has_value(const char *name)
 {
     int row = row_number(name);
-    return row >= 0 && page == PAGE_MAIN && row < ROW_KEYBOARD;
+    return row >= 0 && has_items() && row < row_count() - 1 && rows[page][row] >= ITEM_LANGUAGE;
 }
 
 bool settings_menu_change(const char *name, int step)
@@ -461,7 +559,7 @@ bool settings_menu_change(const char *name, int step)
     int row = row_number(name);
     if (!settings_menu_has_value(name))
         return false;
-    change_main(row, step, false);
+    change_item(rows[page][row], step, false);
     return true;
 }
 

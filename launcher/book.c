@@ -211,6 +211,8 @@ static void draw_general(void)
         phrases_speech = phrases_speech == SPEECH_GERMAN ? SPEECH_ENGLISH : SPEECH_GERMAN;
         preferences_save();
     }
+    if (toggle(SAY_AUTOSAVE, &settings.autosave, SAY_ON, SAY_OFF))
+        controls_save();
     if (toggle(SAY_IMPROVEMENTS, &better, SAY_ON, SAY_OFF)) {
         preferences.original = !better;
         preferences_save();
@@ -323,6 +325,12 @@ static void draw_controls(void)
     change |= toggle(SAY_INVERT, &settings.invert_camera, SAY_ON, SAY_OFF);
     change |= toggle(SAY_SWAP, &settings.swap_sticks, SAY_ON, SAY_OFF);
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);
+    static const char *const looks[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
+    int turn = choice(SAY_BUTTON_LOOK, settings.look == LOOK_AUTOMATIC ? phrase(SAY_AUTOMATIC) : looks[settings.look]);
+    if (turn) {
+        settings.look = (settings.look + turn + LOOKS) % LOOKS;
+        change = true;
+    }
     if (toggle(SAY_BUTTON_PICTURES, &settings.white_buttons, SAY_WHITE, SAY_COLORED)) {
         change = true;
         draw_forget_prompts();

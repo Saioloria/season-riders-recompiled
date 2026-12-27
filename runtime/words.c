@@ -4,11 +4,13 @@
 #include <string.h>
 
 #include "log.h"
+#include "settings.h"
 
 #define LANGUAGES 7
-#define TEXTS "Data\\Word.pxw"
 #define HEADER 16
 #define ENTRY 8
+#define MAX_FILE 512
+#define LONGEST_KEY 128
 
 static const char *const names[LANGUAGES] = {"Options", "Optionen", "Alternativ", "Valg", "Valinnat", "Nastaven\xc3\xad", "Be\xc3\xa1ll\xc3\xadt\xc3\xa1sok"};
 static const char *const words[WORDS][LANGUAGES] = {
@@ -46,17 +48,40 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Original: as it used to be", "Original: so wie fr\xc3\xbcher", "Original: som f\xc3\xb6rr", "Original: som f\xc3\xb8r", "Alkuper\xc3\xa4inen: kuten ennen", "P\xc5\xafvodn\xc3\xad: jako d\xc5\x99\xc3\xadve", "Eredeti: mint r\xc3\xa9gen"},
     {"Mouse", "Maus", "Mus", "Mus", "Hiiri", "My\xc5\xa1", "Eg\xc3\xa9r"},
     {"Back", "Zur\xc3\xbc""ck", "Tillbaka", "Tilbake", "Takaisin", "Zp\xc4\x9bt", "Vissza"},
+    {"Picture", "Bild", "Bild", "Bilde", "Kuva", "Obraz", "Kép"},
+    {"Sound", "Ton", "Ljud", "Lyd", "Ääni", "Zvuk", "Hang"},
+    {"Language", "Sprache", "Språk", "Språk", "Kieli", "Jazyk", "Nyelv"},
+    {"Autosave", "Automatisch speichern", "Spara automatiskt", "Lagre automatisk", "Automaattitallennus", "Automatické ukládání", "Automatikus mentés"},
+    {"Buttons", "Knopfbilder", "Knappbilder", "Knappebilder", "Painikkeet", "Tlačítka", "Gombképek"},
+    {"automatic", "automatisch", "automatiskt", "automatisk", "automaattinen", "automaticky", "automatikus"},
+    {"Button colours", "Knopffarben", "Knappfärger", "Knappefarger", "Painikkeiden värit", "Barvy tlačítek", "Gombok színe"},
+    {"white", "weiß", "vita", "hvite", "valkoiset", "bílé", "fehér"},
+    {"coloured", "farbig", "färgade", "fargede", "värilliset", "barevné", "színes"},
 };
-static Uint8 *table;
-static size_t table_size;
+static Uint8 *table, *table_before;
+static size_t table_size, size_before;
 static int language;
+static bool loaded;
+static const char *const own_names[LANGUAGES] = {"English", "Deutsch", "Svenska", "Norsk", "Suomi", "Čeština", "Magyar"};
+
+const char *words_file(const char *name, char *path, size_t size)
+{
+    const char *file = strrchr(name, '\\');
+    SDL_snprintf(path, size, "languages\\%s\\%s", settings_languages[settings.language], file ? file + 1 : name);
+    return settings.language && SDL_GetPathInfo(path, NULL) ? path : name;
+}
+
+static Uint32 number_in(const Uint8 *data, size_t size, size_t place)
+{
+    Uint32 number = 0;
+    if (place + sizeof number <= size)
+        memcpy(&number, data + place, sizeof number);
+    return number;
+}
 
 static Uint32 number_at(size_t place)
 {
-    Uint32 number = 0;
-    if (place + sizeof number <= table_size)
-        memcpy(&number, table + place, sizeof number);
-    return number;
+    return number_in(table, table_size, place);
 }
 
 static bool find(const char *key, char *text, size_t size)
@@ -78,12 +103,13 @@ static bool find(const char *key, char *text, size_t size)
 
 static void load(void)
 {
-    static bool loaded;
-    char options[64];
+    char options[64], path[MAX_FILE];
     if (loaded)
         return;
     loaded = true;
-    table = SDL_LoadFile(TEXTS, &table_size);
+    SDL_free(table);
+    language = 0;
+    table = SDL_LoadFile(words_file(WORDS_FILE, path, sizeof path), &table_size);
     if (!find("OPTIONS", options, sizeof options))
         return;
     for (int i = 0; i < LANGUAGES; i++)
@@ -96,6 +122,49 @@ int words_language(void)
 {
     load();
     return language;
+}
+
+const char *words_language_name(void)
+{
+    return own_names[words_language()];
+}
+
+bool words_next_language(int step)
+{
+    char path[MAX_FILE];
+    int before = words_language(), next = before;
+    do {
+        next = (next + step + LANGUAGES) % LANGUAGES;
+        SDL_snprintf(path, sizeof path, "languages\\%s\\Word.pxw", settings_languages[next + 1]);
+    } while (next != before && !SDL_GetPathInfo(path, NULL));
+    if (next == before)
+        return false;
+    settings.language = next + 1;
+    SDL_free(table_before);
+    table_before = table;
+    size_before = table_size;
+    table = NULL;
+    loaded = false;
+    load();
+    return true;
+}
+
+bool words_translate(const char *before, char *now, size_t size)
+{
+    char key[LONGEST_KEY];
+    size_t place = HEADER, length = strlen(before);
+    while (length && table_before && place + ENTRY + sizeof(Uint32) < size_before) {
+        size_t key_size = number_in(table_before, size_before, place + ENTRY), start = place + ENTRY + sizeof(Uint32);
+        size_t text_size = number_in(table_before, size_before, start + key_size), text_start = start + key_size + sizeof(Uint32);
+        if (start + key_size > size_before || text_start + text_size > size_before)
+            return false;
+        if (text_size == length && key_size < sizeof key && !memcmp(table_before + text_start, before, length)) {
+            SDL_strlcpy(key, (const char *)table_before + start, key_size + 1);
+            return find(key, now, size);
+        }
+        place = text_start + text_size;
+    }
+    return false;
 }
 
 const char *word(word_t number)

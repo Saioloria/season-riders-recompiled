@@ -79,6 +79,13 @@ void quest_log_update(void)
     log_line("quest log: switch added");
 }
 
+void quest_log_name(void)
+{
+    uint32_t window = engine_find(WINDOW), button = window ? view_find(window, QUEST_LOG_SWITCH) : 0;
+    if (button)
+        set_label(button);
+}
+
 uint32_t quest_log_button(void)
 {
     uint32_t window = engine_find(WINDOW);

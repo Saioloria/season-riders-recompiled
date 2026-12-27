@@ -15,6 +15,7 @@
 #include "native32.h"
 #include "options.h"
 #include "pointer.h"
+#include "saving.h"
 #include "sound.h"
 #include "texts.h"
 
@@ -51,7 +52,9 @@ static UINT WINAPI drive_type(LPCSTR root)
 static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security,
                                  DWORD disposition, DWORD flags, HANDLE template_file)
 {
-    char buffer[MAX_PATH];
+    char buffer[MAX_PATH], save[MAX_PATH];
+    if (access & GENERIC_WRITE)
+        name = saving_path(name, save, sizeof save);
     HANDLE file = access & GENERIC_WRITE ? INVALID_HANDLE_VALUE : texts_open(name);
     if (file == INVALID_HANDLE_VALUE)
         file = CreateFileA(disc_path(name, buffer), access, share, security, disposition, flags, template_file);

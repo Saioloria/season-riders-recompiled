@@ -13,6 +13,7 @@
 #define STATE_DONE 4
 
 void quest_log_update(void);
+void quest_log_name(void);
 uint32_t quest_log_button(void);
 void quest_log_switch(void);
 bool quest_log_shows_done(void);

@@ -5,13 +5,18 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .white_buttons = true, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .camera_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+
+const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
+const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
 
 typedef struct {
     const char *name;
     bool *flag;
     int *number;
     const char *on, *off;
+    const char *const *names;
+    int count;
 } entry_t;
 
 static const entry_t entries[] = {
@@ -21,9 +26,20 @@ static const entry_t entries[] = {
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
     {"button_pictures", &settings.white_buttons, NULL, "white", "coloured"},
+    {"buttons", NULL, &settings.look, NULL, NULL, settings_looks, LOOKS},
+    {"language", NULL, &settings.language, NULL, NULL, settings_languages, SETTING_LANGUAGES},
+    {"autosave", &settings.autosave, NULL, "on", "off"},
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},
 };
+
+static int find_name(const entry_t *entry, const char *value)
+{
+    for (int i = 0; i < entry->count; i++)
+        if (!strcmp(entry->names[i], value))
+            return i;
+    return 0;
+}
 
 bool settings_read(const char *name, const char *value)
 {
@@ -33,6 +49,8 @@ bool settings_read(const char *name, const char *value)
             continue;
         if (entry->flag)
             *entry->flag = !strcmp(value, entry->on);
+        else if (entry->names)
+            *entry->number = find_name(entry, value);
         else
             *entry->number = SDL_clamp(SDL_atoi(value), 0, SETTING_STEPS);
         return true;
@@ -47,6 +65,8 @@ void settings_write(void (*line)(void *file, const char *name, const char *value
         char number[16];
         if (entry->number)
             SDL_snprintf(number, sizeof number, "%d", *entry->number);
+        if (entry->names)
+            SDL_strlcpy(number, entry->names[*entry->number], sizeof number);
         line(file, entry->name, entry->flag ? (*entry->flag ? entry->on : entry->off) : number);
     }
 }

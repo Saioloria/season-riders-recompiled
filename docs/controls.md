@@ -88,14 +88,18 @@ The first start asks whether to play with modern or original controls. What that
 
 "Options" in the main menu, also out of a running game:
 
-| Setting | Values |
-|---|---|
-| Controls | modern or original: walking and the camera on foot, see below |
-| Camera speed | 1 to 10, for the mouse and the stick |
-| Invert camera, swap sticks, vibration | on or off |
-| Fullscreen | on or off, the same as Alt and Enter |
-| Music volume, effects volume | 0 to 10. Effects are everything but music |
-| Keyboard, Controller | a page with every function that can be changed |
+| Page | Setting | Values |
+|---|---|---|
+| Controls | Controls | modern or original: walking and the camera on foot, see below |
+| | Camera speed | 1 to 10, for the mouse and the stick |
+| | Invert camera, swap sticks, vibration | on or off |
+| | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
+| | Button colours | white or coloured |
+| | Keyboard, Controller | a page with every function that can be changed |
+| Picture | Fullscreen | on or off, the same as Alt and Enter |
+| Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
+| | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
+| | Autosave | on or off, see below |
 
 Left and right change a value, a click or the bottom button takes the next one. On the pages for keys and buttons, choose a
 function and then press the new key or button. The middle and side buttons of the mouse count as keys. If another function had it, the two change places. Without an answer the
@@ -103,6 +107,15 @@ choice ends after eight seconds, and Escape ends it at once.
 
 Every change is saved at once in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.
+
+## Saving
+
+- The menu of a running game has "Save". It writes the same saved game as a save point.
+- Autosave writes every five minutes, for the first time ten seconds after arriving in the world at the earliest. It waits
+  while a menu, a window or a dialogue is open and while the horse jumps.
+- An autosave has a place of its own in the list, named after the rider with "(auto)" behind it. It never replaces a save of
+  the player. Whoever loads it and then saves writes into the usual place again.
+- During a competition neither of them saves, and the entry is hidden.
 
 ## Different from the original
 
@@ -132,7 +145,8 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   changes its gait.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `invert_camera`,
-  `fullscreen`, `button_pictures` (`white` or `coloured`, chosen in the launcher), `music` and `effects`.
+  `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
+  (`installed` or a code such as `de`), `autosave`, `music` and `effects`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

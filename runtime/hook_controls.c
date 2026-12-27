@@ -291,6 +291,7 @@ void hook_horse_input(void)
     turning = 0.0f;
     pad_state.ridden_seen = GetTickCount();
     pad_state.standing = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
+    pad_state.jumping = MEM32(horse + HORSE_STATE) == HORSE_JUMPS;
     if (options.original) {
         lifted_horse_input();
         return;

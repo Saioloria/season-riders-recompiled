@@ -61,4 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - A logo, icons and a pointer of our own. `tools/icons.py` draws the icons
 - Button pictures in white or in colour, for the launcher and the game
 - The launcher can unload a game and put it back, to try the loading of a disc
+- "Save" in the menu of a running game, and an autosave every five minutes in a place of its own
+- The language can be changed inside the game, and the look of the button pictures chosen
+- `tools/story.py` makes saved games at six points of the story
 - `--row` loads another save of the list than the first one

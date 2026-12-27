@@ -8,7 +8,7 @@ typedef struct {
     float move_x, move_y;
     float camera_x, camera_y;
     unsigned jump, brake, menu, behind;
-    bool sprint, mount, in_use, standing;
+    bool sprint, mount, in_use, standing, jumping;
     uint32_t world_seen, ridden_seen;
 } pad_state_t;
 

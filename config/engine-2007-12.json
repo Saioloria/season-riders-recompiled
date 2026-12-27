@@ -34,6 +34,7 @@
     "camera_angle": "0x0043C1D0",
     "quest_text": "0x005BA5A8",
     "fill_text": "0x0040DBC0",
+    "load_texts": "0x0041BCA0",
     "pointer": "0x005BA040",
     "pointer_base": "0x005B72E0",
     "pointer_area": "0x005BA084",
