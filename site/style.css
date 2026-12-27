@@ -1,0 +1,26 @@
+@font-face { font-family: Sansita; src: url(fonts/Sansita-Regular.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: Sansita; src: url(fonts/Sansita-ExtraBold.ttf); font-weight: 800; font-display: swap; }
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: #000; color: #ccd4e4; font: 400 1.125rem/1.5 Sansita, system-ui, sans-serif; }
+header, main, footer { width: min(100% - 2rem, 80rem); margin-inline: auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.5rem; }
+header img { width: min(100%, 20rem); height: auto; }
+a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-underline-offset: .25em; }
+a:hover { color: #b4bccb; }
+h1, h2 { margin: 0; color: #fff; font-weight: 800; line-height: 1.1; }
+h1 { padding-top: 2.5rem; font-size: clamp(2.25rem, 6vw, 4rem); }
+h1 + p { max-width: 44rem; margin: 1rem 0 0; }
+code { font: 1em ui-monospace, Consolas, monospace; font-size: .9em; color: #fff; }
+section { padding-top: 3.5rem; }
+h2 { width: fit-content; padding-bottom: .5rem; margin-bottom: 1rem; border-bottom: 4px solid var(--season); font-size: clamp(1.5rem, 3vw, 2.25rem); }
+.compare { --at: 50%; position: relative; aspect-ratio: 16 / 9; overflow: hidden; touch-action: pan-y; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.compare .old { clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.compare::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 var(--at); width: 4px; margin-left: -2px; background: #fff; }
+.compare::after { content: "\25C0\FE0E\2002\25B6\FE0E"; position: absolute; z-index: 1; top: 78%; left: var(--at); display: grid; place-items: center; width: 60px; height: 44px; translate: -50% -50%; background: #fff; color: #000; font: 1rem/1 system-ui, sans-serif; clip-path: polygon(8% 0, 100% 6%, 94% 100%, 0 92%); }
+.compare:focus-within::after { background: var(--season); }
+.compare input { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.compare:has(input:focus-visible) { outline: 4px solid var(--season); outline-offset: 4px; }
+footer { padding-block: 4rem 3rem; color: #98a3ba; font-size: 1rem; }
+footer p { max-width: 44rem; margin: 0; }

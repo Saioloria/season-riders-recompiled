@@ -52,7 +52,8 @@ Made by the owner. They replace the proposals in `KICKSTART.md`, section 1.
 
 - Never commit the games or anything made from them: `work/`, `orig/`, `gen/`, `build/`, scripts from `.pxo` files,
   textures, sounds, screenshots, recordings. Not through Git LFS either. The only exceptions, by the owner on 2026-12-27, are
-  four pictures for the README in `docs/images/`: `launcher.jpg`, `then-now.jpg`, `ultrawide.jpg` and `covers.jpg`.
+  the pictures for the README in `docs/images/`: `launcher.svg`, `compare.svg`, `compare-*.svg` and `ultrawide.jpg`, and the eight pictures
+  `site/pictures/*-old.jpg` and `*-new.jpg` for the page where they can be compared.
 - Never upload a program that contains translated game code, neither in a release nor in CI. Packages for players hold only
   the launcher, the recompiler and the runtime. The translation runs on the player's computer.
 - Never paste translated or decompiled code, game scripts or assets into issues, pull requests, docs, gists or other AI
@@ -83,6 +84,7 @@ Planned. Create a folder when its first file exists.
 | `assets/` | pictures that go into the program | yes |
 | `cmake/` | downloads of libraries and patches | yes |
 | `packaging/`, `.github/workflows/` | text for the downloads, and what GitHub builds with every push | yes |
+| `site/` | the page on GitHub Pages where old and new can be compared | yes |
 | `docs/` | architecture, development, game notes, roadmap, [style](docs/design/style.md) of what we draw | yes |
 | `.claude/memory/`, `.claude/skills/` | decisions of the owner and our own skills for Claude Code | yes |
 | `pcrecomp/` | submodule, pinned to `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | submodule |
@@ -189,7 +191,7 @@ Every item lives in one place:
 - Everything in the repository is in English, except `KICKSTART.md`. Talk to the owner in German.
 - `README.md` is the overview and stays short: what this is, that it is an unofficial fan project and needs your own
   copy of the game, a status table per game, how to build, links to `docs/`, licence. Details go into `docs/`.
-- No game logos or images except the four pictures named above, no invented numbers, no claims about things that were not tested, no em dashes.
+- No game logos or images except the pictures named above, no invented numbers, no claims about things that were not tested, no em dashes.
 - A page describes how things are now. The history is in Git.
 
 ## Third-party code

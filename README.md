@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Saioloria/season-riders-recompiled/releases"><img src="docs/images/download-soon.svg" alt="Download, comes with the first release" width="300" height="76"></a>
+  <a href="https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly"><img src="docs/images/download.svg" alt="Download the nightly for Windows" width="300" height="76"></a>
 </p>
 
 <p align="center">
@@ -27,21 +27,43 @@
 > **This is an unofficial fan project.** It is not affiliated with or endorsed by Star Stable Entertainment AB
 > ([legal notes](LEGAL.md)).
 
-## Four seasons, one launcher
+## Four games, one launcher
 
-![The launcher after all four discs were read: the title picture of Autumn Riders is open with its medal and the entry Ride, beside it the strips of Winter, Spring and Summer](docs/images/launcher.jpg)
+![The launcher opens the title pictures of Autumn, Winter, Spring and Summer Riders one after the other, each with its medal and the entry Ride](docs/images/launcher.svg)
 
-Autumn Riders can be played and is still being tested. Winter, Spring and Summer Riders start, and their first steps work, on foot and
-on the horse. How far they go beyond that is not known yet.
-The title pictures and the medal belong to the games. The launcher does not bring them along, it takes them from your disc. Until then it
+All four games start, and their first steps work, on foot and on the horse. Autumn has been tested the most: a script has completed all of
+its quests and competitions. Nobody has played any of the four from beginning to end by hand yet.
+
+The title pictures and medals belong to the games. The launcher does not bring them along, it takes them from your disc. Until then it
 shows landscapes of our own.
+
+## Old and new
+
+Autumn Riders at the same place, once as the original in its small window and once recompiled in widescreen.
+
+![Autumn Riders in a small, coarse picture on the left and in a wide, sharp one on the right. The line between them moves](docs/images/compare.svg)
+
+From close up, in all four games:
+
+| Autumn | Winter |
+|---|---|
+| ![The rider next to a dappled horse, coarse on the left, sharp on the right](docs/images/compare-autumn.svg) | ![The rider in front of a red barn in the snow, coarse on the left, sharp on the right](docs/images/compare-winter.svg) |
+| **Spring** | **Summer** |
+| ![The rider in front of a long red barn, coarse on the left, sharp on the right](docs/images/compare-spring.svg) | ![The rider on a farm, coarse on the left, sharp on the right](docs/images/compare-summer.svg) |
+
+**[Move the line yourself](https://saioloria.github.io/season-riders-recompiled/)**
+
+The new pictures use smooth edges and a [texture pack](docs/textures.md) that an AI made from the disc, on the player's own computer.
+Very wide screens work too, here Spring Riders in 21:9:
+
+![The rider in front of the barn of Spring Riders in a very wide picture](docs/images/ultrawide.jpg)
 
 ## From your disc to the game
 
 <table>
 <tr>
 <td width="76"><img src="docs/images/icons/download.svg" width="56" height="56" alt=""></td>
-<td><b>Get the launcher</b><br>One download, with no game in it.</td>
+<td><b>Get the launcher</b><br>One download, with no game in it. Nothing else has to be installed.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/disc.svg" width="56" height="56" alt=""></td>
@@ -57,8 +79,8 @@ shows landscapes of our own.
 </tr>
 </table>
 
-There is no release yet, so there is nothing to download today. Until then the third step still needs the tools of a
-developer, see [development](docs/development.md).
+There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is the newest state of the
+work for Windows 10 and 11. It is replaced with every change and may break things that worked.
 
 ## What is there
 
@@ -105,8 +127,7 @@ developer, see [development](docs/development.md).
 </tr>
 </table>
 
-A script has completed every quest and competition of Autumn. Nobody has played it from beginning to end by hand yet, and
-most controller tests used a simulated one.
+Most controller tests used a simulated controller, so please [tell us](https://github.com/Saioloria/season-riders-recompiled/issues) what yours does.
 
 ## What is coming
 
@@ -120,24 +141,6 @@ most controller tests used a simulated one.
 <td><b>Linux and macOS</b><br>After the first version for Windows. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
 </tr>
 </table>
-
-## Old and new
-
-Winter Riders at the same place. On the left as in 2008, with `--original` in a window of 800 x 600. On the right in widescreen, with smooth edges and
-a ground that stays clear.
-
-![The rider in front of the red barn in the snow, twice. The left picture is 4:3 with steps on its edges, the right one is wider and smooth, and shows more of the barn](docs/images/then-now.jpg)
-
-Very wide screens work too. This is Spring Riders in 21:9.
-
-![The rider in front of the barn of Spring Riders in a very wide picture](docs/images/ultrawide.jpg)
-
-The title pictures on the discs have only 512 x 512 pixels. The launcher makes them four times as large on your computer. Above as on
-the disc, below as the launcher shows them.
-
-![Details from the title pictures of all four games in two rows. The upper row is blurred, the lower one is sharp](docs/images/covers.jpg)
-
-An AI can do the same for the [textures of the games](docs/textures.md) if you want.
 
 ## How it works
 

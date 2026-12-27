@@ -27,7 +27,7 @@ sentences, in German, what comes first. Then begin, without waiting for an answe
 - Push every finished commit to `main`. The owner allowed that for this list. Before each push: `git status`, the audit from
   `AGENTS.md`, no game files. The audit always names
   `assets/prompts/` (Kenney, CC0), `assets/launcher/` (our own renders), `docs/design/launcher-sketch.png` (drawn by the
-  owner) and `docs/images/` (four pictures there show the games, `AGENTS.md` names them, the owner allowed them). These are fine, anything else is not. Tags, releases and making the repository public still need their word.
+  owner) and `docs/images/` and `site/pictures/` (some show the games, `AGENTS.md` names them, the owner allowed them). These are fine, anything else is not. Tags, releases and making the repository public still need their word.
 - Decide small things yourself and name them in the report. Ask only when the work cannot go on otherwise, and go on with the
   next item meanwhile.
 - When an item takes too long, write down in its issue what is known, take the next one and come back at the end.
