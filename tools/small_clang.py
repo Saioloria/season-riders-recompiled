@@ -21,7 +21,7 @@ VERSION = "23.1.8"
 SOURCE = f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{VERSION}/llvm-project-{VERSION}.src.tar.xz"
 CHECKSUM = "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
 PARTS = {"cmake", "llvm", "clang", "lld", "libc", "libunwind", "third-party"}
-LEFT_OUT = {"test", "unittests", "docs"}
+LEFT_OUT = {"test", "unittests"}
 SETTINGS = {
     "CMAKE_BUILD_TYPE": "MinSizeRel",
     "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
@@ -37,7 +37,7 @@ OFF = ("LLVM_ENABLE_ZLIB", "LLVM_ENABLE_ZSTD", "LLVM_ENABLE_LIBXML2", "LLVM_ENAB
        "CLANG_INCLUDE_TESTS", "CLANG_INCLUDE_DOCS", "LLVM_APPEND_VC_REV")
 OTHER_TOOLS = ("DSYMUTIL", "LLVM_AR", "LLVM_CGDATA", "LLVM_CXXFILT", "LLVM_DEBUGINFOD_FIND", "LLVM_DWP", "LLVM_GSYMUTIL", "LLVM_IFS", "LLVM_LIBTOOL_DARWIN",
                "LLVM_LIPO", "LLVM_ML", "LLVM_MT", "LLVM_NM", "LLVM_OBJCOPY", "LLVM_OBJDUMP", "LLVM_OFFLOAD_BINARY", "LLVM_PROFDATA", "LLVM_RC", "LLVM_READOBJ",
-               "LLVM_READTAPI", "LLVM_SIZE", "LLVM_SYMBOLIZER", "LLVM_COV", "SANCOV")
+               "LLVM_READTAPI", "LLVM_SHLIB", "LLVM_SIZE", "LLVM_SYMBOLIZER", "LLVM_COV", "SANCOV")
 
 
 def fetch(work):
