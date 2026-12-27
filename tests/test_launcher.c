@@ -414,7 +414,7 @@ static void test_updates(void)
     expect("update: a name with a folder is refused", !updates_read(ANSWER(FILE_AT(PLACE, "../x-windows-setup.exe", SUM), MARK), &offer));
     expect("update: a release without its build is refused", !updates_read(ANSWER(FILE_AT(PLACE, SETUP_FILE, SUM), "text"), &offer));
     expect("update: half an answer is refused", !updates_read("{\"body\":\"build sha=a time=1 version=b", &offer) && !updates_read("", &offer) && !updates_read("[]", &offer));
-    expect("update: a program built at home never looks", !updates_packaged() && updates_channel() == CHANNEL_OFF);
+    expect("update: only a package looks", (updates_channel() == CHANNEL_OFF) == !updates_packaged());
 }
 
 int main(int argc, char **argv)
