@@ -157,7 +157,8 @@ jobs:
       - name: Start
         run: |
           mkdir -p build/look && printf '4 shot start\n4.2 key Down\n4.4 key Down\n4.6 key Down\n4.8 key Return\n6.5 shot settings\n' > build/look/script.txt
-          "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" --seconds 8 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt
+          mkdir -p build/look/user && printf 'display = 1\ngame_window = 1\n' > build/look/user/launcher.ini
+          "build/package-work/image/Season Riders Recompiled.app/Contents/MacOS/season-riders-launcher" --seconds 90 --script build/look/script.txt --shots build/look --user build/look/user --log build/look/log.txt
           cat build/look/log.txt
       - uses: actions/upload-artifact@v7
         if: always()
