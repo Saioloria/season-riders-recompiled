@@ -34,6 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
   the game
 - Button pictures no longer lie on each other or on a word, wait until a menu has faded in, and stand next to the chosen saved
   game. The keys I, R, H, J, K and F5 work again after a menu was used with the controller
+- `--verify` also compares the physics with the machine code of the original. There is no difference
 - Mouse and sound go through SDL3 as well. The sound follows when another device is chosen in Windows, and uses all
   speakers. `--original` keeps DirectSound
 - Getting on and off the horse with a controller

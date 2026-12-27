@@ -244,6 +244,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
 | `profile.c` | measures where the time goes |
+| `original.c`, `hook_physics.c`, `steady_heap.c` | runs the original machine code beside ours and compares what both write, for `--verify`. For that the game gets memory whose addresses do not depend on chance |
 | `test_run.c` | scripts and the end of a test run |
 | `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |
 

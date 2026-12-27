@@ -221,6 +221,19 @@ pictures of keys and buttons. It replaces the font's texture with one of twice t
 lower half, in the size they have on the screen. In the texts they are the letters U+0531 to U+0539. `texts.c` puts them
 there while the game reads `Data\Word.pxw`, by handing it a changed copy that Windows deletes when it is closed.
 
+## Physics
+
+The game uses the Open Dynamics Engine 0.7 with its OPCODE for meshes. `0x00407FA0` moves the world on by one step, `0x00513C80`
+or `0x00513C10` behind it are the engine's two ways to do that. `0x004080D0` and `0x004080E0` look for collisions, and
+`0x004ABBC0` takes every contact. The world update around them ends at `0x004D92FF`.
+
+In a test run with `--verify` every fifth of these calls runs twice from the same state: once our translation, once the machine code of the
+original, which lies at its old addresses in the same process. Then every number both of them wrote is compared. At three
+places of the story, riding, jumping, sprinting and walking, 2,832 calls wrote 60,690 numbers, and none was different, down to
+the last bit. Calls during which another thread of the game wrote something do not count.
+
+What the game itself calculates around that, such as the way the horse steers, is only covered by `make check`.
+
 ## Graphics and sound
 
 - The game sets its texture filters once at the start, for eight stages, and never again. A reset of Direct3D forgets them, so our

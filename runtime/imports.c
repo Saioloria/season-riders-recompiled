@@ -17,6 +17,7 @@
 #include "pointer.h"
 #include "saving.h"
 #include "sound.h"
+#include "steady_heap.h"
 #include "texts.h"
 
 #define TEST_DRIVE "R:\\"
@@ -126,6 +127,8 @@ static void redirect(const char *name, FARPROC function)
 void imports_install(void)
 {
     native32_set_command_line(engine_info.exe_name);
+    if (options.verify)
+        steady_heap_install();
     redirect("CreateFileA", (FARPROC)create_file);
     redirect("GetLogicalDriveStringsA", (FARPROC)logical_drives);
     redirect("GetDriveTypeA", (FARPROC)drive_type);

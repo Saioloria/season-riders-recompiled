@@ -15,6 +15,12 @@ extern const recomp_func_t lifted_draw_text;
 extern const recomp_func_t lifted_measure_line;
 extern const recomp_func_t lifted_measure_text;
 extern const recomp_func_t lifted_quest_message;
+extern const recomp_func_t lifted_step_world;
+extern const recomp_func_t lifted_collide_two;
+extern const recomp_func_t lifted_collide_all;
+extern const uint32_t address_step_world;
+extern const uint32_t address_collide_two;
+extern const uint32_t address_collide_all;
 
 void hook_animate(void);
 void hook_action_value(void);
@@ -28,6 +34,10 @@ void hook_draw_text(void);
 void hook_measure_line(void);
 void hook_measure_text(void);
 void hook_quest_message(void);
+void hook_step_world(void);
+void hook_collide_two(void);
+void hook_collide_all(void);
+void hook_physics_report(void);
 void hooks_report(void);
 
 #endif

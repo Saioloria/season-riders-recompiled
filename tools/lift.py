@@ -20,7 +20,7 @@ ADDRESSES = ("fullscreen", "engine_object", "find_object", "copy_object", "run_s
              "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer")
 HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
          "walk_input", "pointer_shown", "run_script", "draw_text", "measure_line",
-         "measure_text", "quest_message")
+         "measure_text", "quest_message", "step_world", "collide_two", "collide_all")
 
 sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 
@@ -173,6 +173,7 @@ def install_hooks(source, hooks):
     lines = ['#include "hooks.h"', '#include "recomp_funcs.h"', ""]
     for name in HOOKS:
         lines.append(f"const recomp_func_t lifted_{name} = {f'lifted_{name}_body' if name in functions else '0'};")
+        lines.append(f"const uint32_t address_{name} = {hooks.get(name, '0')};")
         if name in functions:
             lines.append(f"void {functions[name]}(void) {{ hook_{name}(); }}")
     (source / "hooks.c").write_text("\n".join(lines) + "\n", newline="\n")

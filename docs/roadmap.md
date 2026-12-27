@@ -81,10 +81,10 @@ In this order, set by the owner on 2026-12-26:
 - [ ] Controllers work everywhere in the game ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9))
 - [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end. A script has gone through all of
   it, nobody has played it by hand yet
-- [ ] The open points of [SDL3](#sdl3-for-input-and-sound)
+- [ ] The open points of [SDL3](#sdl3-for-input-and-sound): real controllers
 - [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
 - [x] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
-- [ ] A comparison with the original shows no difference in the physics
+- [x] A comparison with the original shows no difference in the physics, see [program](game-notes/program.md)
 - [x] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
 
 Added by the owner on 2026-12-27, in this order:

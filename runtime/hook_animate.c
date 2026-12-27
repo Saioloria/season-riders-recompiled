@@ -167,6 +167,7 @@ void hook_animate(void)
 
 void hooks_report(void)
 {
+    hook_physics_report();
     if (options.verify)
         log_line("animation: %u values compared, %u different, largest accepted difference %g", checked, different,
                  largest);
