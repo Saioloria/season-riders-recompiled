@@ -290,6 +290,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
 | `code_host.c`, `code_part.c`, `code_static.c`, `hook_list.h` | the [program for players](#the-program-for-players) and the code it loads |
 | `api.c` | chooses [DirectX 9, DirectX 12 or Vulkan](graphics.md) and falls back to DirectX 9 |
+| `render9.c`, `render9_resource.c`, `render9_draw.c`, `window.c` | [our own renderer](graphics.md#our-own-renderer) on top of SDL3 |
 | `hook_math.c` | matrices, distances and the list sorted by depth, calculated faster |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
 | `discord.c` | shows the game on the player's [Discord](discord.md) profile |

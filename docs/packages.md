@@ -10,7 +10,7 @@ This makes a [setup](setup.md) and a ZIP with the same content, which runs from 
 
 | Part | Content |
 |---|---|
-| `season-riders-launcher.exe`, `launcher/` | the launcher with its pictures, and DXVK |
+| `season-riders-launcher.exe`, `launcher/` | the launcher with its pictures |
 | `season-riders-game.exe`, `.map` | the [program for players](development.md#the-program-for-players), and the addresses the translated code is linked against |
 | `season-riders-recomp.exe`, `config/` | reads and translates a disc, and what is known about the games |
 | `clang/`, `runtime/`, `pcrecomp/` | a part of Clang, by address and checksum in `tools/player_tools.py`, and the headers for the translated code |

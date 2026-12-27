@@ -6,32 +6,43 @@ Launcher, Settings, page "Picture", "Graphics API". It counts from the next star
 
 | Choice | What draws |
 |---|---|
-| automatic | Vulkan if this computer can do it, otherwise DirectX 9. With [ReShade](reshade.md) always DirectX 9 |
+| automatic | our renderer with Vulkan, if that does not work with DirectX 12, and if that does not work either DirectX 9. With [ReShade](reshade.md) always DirectX 9 |
 | DirectX 9 | the graphics card's own driver for DirectX 9, as in the original |
-| DirectX 12 | a layer of Windows 10 and 11 that turns DirectX 9 into DirectX 12 |
-| Vulkan | [DXVK](https://github.com/doitsujin/dxvk) 3.2.1, which turns DirectX 9 into Vulkan. It comes with the launcher |
+| DirectX 12, Vulkan | our renderer |
 
-The game itself only speaks DirectX 9. A renderer of our own on top of SDL3, without a layer in between, is planned for Linux and macOS, where
-only Vulkan will be offered.
+`--original` and `--verify` always use DirectX 9.
 
-## When Vulkan does not work
+## Our own renderer
 
-`runtime/api.c` decides at every start of the game. It never leaves the player without a picture:
+The game only speaks Direct3D 9. On Windows its driver can answer. Our renderer answers instead: it offers the same objects and draws with
+[SDL_GPU](https://wiki.libsdl.org/SDL3/CategoryGPU), so the same code runs with Vulkan, DirectX 12 and later with Metal.
 
-1. Before the first use a second, invisible process draws a small picture with Vulkan and reads it back. DXVK ends its whole process when there is
-   no Vulkan, so this must not happen inside the game. If it fails, the game uses DirectX 9 in the same start.
-2. If the game shows fewer than 60 frames after that and does not end by itself, the next start uses DirectX 9 and stays with it.
+| File in `runtime/` | Content |
+|---|---|
+| `render9.c` | Direct3D and the device: takes every call and keeps the state |
+| `render9_resource.c` | textures, surfaces, buffers, the ground's pixel shaders, kept states |
+| `render9_draw.c` | collects the draws of a frame and gives them to the graphics card |
+| `shaders/scene.vert`, `shaders/scene.frag` | one pair of shaders for everything the games draw. `tools/shaders.py` compiles them into `scene_shaders.h` |
+| `window.c` | the game's window for SDL, shared with keyboard and mouse |
+| `api.c` | the choice above, and the way back to DirectX 9 |
 
-The result is kept in the folder `DXVK` next to the settings, together with the name of the graphics card, its driver and the version of DXVK. A new
-driver or another card is tried again. So does choosing "Vulkan" again in the launcher.
+It knows only [what the games ask for](game-notes/graphics.md). Anything else stops the program with a message in the log and a
+[crash report](launcher.md#when-the-game-crashes), and the next start takes DirectX 9. A new version of the program tries again.
 
-Tested by making Vulkan fail on purpose: no driver, a card that DXVK does not accept, a missing `vulkan-1.dll`, a library that creates no
-device, and a game that was stopped before its first picture. All five end in DirectX 9.
+- Draws are collected and handed over at the end of a frame, because loading has to happen before drawing starts. A buffer that changes after it was drawn goes into a second
+  one for this frame. A texture that changes after it was drawn sends off what was collected so far.
+- What is loaded passes through three sets of buffers in turn. SDL would make new ones for every frame and never give them back, which fills the memory of a 32-bit program within seconds.
+- Our functions lie in a section of their own (`.r9`), so that `direct3d_is_quick` recognises them and the game calls them without giving up its lock.
 
-## Shader cache
+Compared with DirectX 9 on 2026-12-27 in all four games at the same place at 1920x1080, with 8 samples: the mean difference of a colour is 0.7 to 2.3 of 255. Two runs of DirectX 9 differ by
+0.8, because flowers, clouds, snow and breathing are never the same. Windows, map, riding, fullscreen, other resolutions, a texture pack and about 70 seconds of quests in each game were looked at too.
+Tested on one computer with a card of NVIDIA only.
 
-On a first start with an empty cache loading takes about 0.7 seconds longer. In a gallop through the first village no frame took more than 25 ms,
-neither in the first nor in the second run. Measured on a GeForce RTX 4070 SUPER.
+## When it does not work
+
+`runtime/api.c` decides at every start of the game. If SDL finds no driver, it takes the next way in the same start. If the game shows fewer than 60 frames after that and does not
+end by itself, or if the renderer stops, a note in the folder `graphics` next to the settings names the graphics card, its driver and our version, and the next starts take another way. A new driver,
+another card, a new version or choosing the entry again in the launcher tries it once more.
 
 ## Speed
 
@@ -45,10 +56,11 @@ The game is held back by the processor, hardly by the graphics card. Measured in
 | vertex buffers are found in a table and handed over whole (`runtime/shadow.c`) | 266 |
 | matrices calculate four numbers at once (`runtime/hook_math.c`) | 319 |
 
-With two processor cores and the lowest quality DirectX 9 reaches 420 FPS, DirectX 12 362 and Vulkan 474.
+Our renderer reaches 366 FPS with Vulkan and 332 with DirectX 12 at the same place where DirectX 9 reaches 384, all with the code compiled by Clang. The slowest hundredth of the frames is faster with it, 256
+against 231, and it takes less of the processor, 2.9 ms a frame against 4.0.
 
 Nothing of this changes a result. With `--verify` every matrix, every animated vertex and every fifth step of the physics is compared with the game's own
-code. In all four games there was no difference, down to the last bit. That comparison needs the room that Vulkan takes, so it always runs with DirectX 9.
+code. In all four games there was no difference, down to the last bit.
 
 ## Measure
 

@@ -25,7 +25,6 @@ Later: a modern interface as an option ([#39](https://github.com/Saioloria/seaso
 
 - All four games run on Windows. The translated code also compiles with Clang without an error and calculates like the original.
 - `runtime/shaders/` and `runtime/scene_shaders.h`: one pair of shaders of our own for everything the games draw, compiled for Vulkan, Metal and Direct3D 12.
-  **Nothing uses them yet, and no picture has been drawn with them.**
 - [What the games ask of Direct3D 9](game-notes/graphics.md). It is little.
 
 ## What is missing
@@ -49,21 +48,12 @@ those of `win32hle`.
 
 ### The renderer
 
-Plan, not written yet, for `runtime/render9.c`:
+[It is there](graphics.md#our-own-renderer) and draws all four games on Windows. What it still takes from Windows:
 
-- It implements the interfaces of Direct3D 9 that the games and our own hooks use (`IDirect3D9Ex`, device, texture, surface, vertex and index buffer, state block) on
-  top of SDL_GPU. Our `prompts.c`, `packs.c`, `caption.c` and `direct3d.c` then keep working.
-- Textures and buffers keep a copy in memory that the game can write into. Changed parts are uploaded before the next draw that needs them.
-- SDL_GPU wants uploads outside of a render pass. So the draws of a frame are collected with their state and recorded at `Present`, at a change of target, or when a
-  picture is read back. A buffer that changes after it was drawn in the same frame goes into a stream buffer.
-- Pipelines are kept by vertex format, blending, depth, culling, samples and target format.
-- The ground's pixel shaders are recognised by a hash of what the game passes in and become the numbers 1 to 4 in `scene.frag`. The shader text of the game never
-  goes into the repository.
-- Direct3D 9 puts the middle of a pixel half a pixel away from where SDL_GPU has it. `screen.xy` in `scene.vert` is there for that.
-- Whatever it does not know stops the program with a message. No silent guess.
-
-It can be written and compared on Windows, as a fourth choice of "Graphics API", picture by picture against DirectX 9. On Linux and macOS it is the only way to a
-picture, there the setting offers only Vulkan or Metal.
+- the interfaces come from `d3d9.h`. Another system needs a small header of our own with the same structures and numbers
+- the game calls them as `stdcall` through tables of functions. A 64-bit host needs a layer that turns the guest's arguments into calls of these functions
+- `CRITICAL_SECTION`, `Interlocked...`, `HWND` and the modes of the screen, all of which SDL has too
+- the 15 functions of D3DX from the list above, which come from Microsoft's library on Windows
 
 ### Our own code that still needs Windows
 
@@ -82,7 +72,7 @@ picture, there the setting offers only Vulkan or Metal.
 1. `recomp/` first: read a disc and translate it, then compile the generated C with Clang or GCC
 2. A **32-bit** program first (`-m32`, `RECOMP_FLAT_MEMORY`). There an address of the game is an address of the program, as on Windows, so the pointers in `runtime/` stay
    right. Get to the first log lines, then to a window
-3. The renderer, until the main menu is there, then the first village
+3. The renderer on Linux, until the main menu is there, then the first village
 4. Sound, controllers, saving, all four games
 5. A **64-bit** program with the game's memory as one block (`RECOMP_MEM_BASE`). Every `(uintptr_t)MEM32(...)` in `runtime/` has to go through `ADDR` for that. macOS runs only 64-bit
    programs and ARM needs it too, so this step is the Mac port, made and tested on Linux

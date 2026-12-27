@@ -18,3 +18,9 @@ Races, shops, the ends of the games and effects such as heavy snow were not part
 | Never | stencil, scissor, vertex shaders, cube and volume textures, point sprites, sRGB, separate alpha blending |
 
 The calls of our own hooks are in the recording too, such as `StretchRect` for screenshots.
+
+## Fewer trees without NVIDIA or AMD
+
+From engine `2008-06` on, the game asks for the maker of the graphics card before it creates the device (0x004103DC). Unless it is `0x10DE` (NVIDIA) or `0x1002` (ATI, now AMD),
+the game turns its detail down: large trees are missing, and the reflection in the water has 512x256 points instead of 512x512. `2007-12` does not ask. So cards of Intel still get the poorer
+picture with Direct3D 9. Our own renderer names itself NVIDIA, so that everybody gets the full one.

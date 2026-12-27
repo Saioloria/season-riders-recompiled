@@ -23,6 +23,7 @@
 #include "pad_state.h"
 #include "prompts.h"
 #include "quality.h"
+#include "render9.h"
 #include "reshade.h"
 #include "start.h"
 #include "trace9.h"
@@ -172,6 +173,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         picture_path = NULL;
     }
     if (options.seconds && !options.speed) {
+        render9_finish();
         pace_test_run();
     } else {
         result = real_present(device, source, target, window, region);
@@ -226,7 +228,7 @@ static HRESULT WINAPI create_vertices(IDirect3DDevice9 *device, UINT length, DWO
     replace_managed(&usage, &pool);
     HRESULT result = check("vertex buffer", real_create_vertices(device, length, usage, format, pool, buffer, shared),
                            pool, usage);
-    if (SUCCEEDED(result) && managed)
+    if (SUCCEEDED(result) && managed && !render9_active())
         shadow_attach(*buffer, length, (usage & D3DUSAGE_DYNAMIC) != 0);
     return result;
 }
@@ -377,7 +379,7 @@ static uint32_t library_start, library_size, own_start, own_size;
 
 int direct3d_is_quick(uint32_t address)
 {
-    if (address - library_start < library_size)
+    if (address - library_start < library_size || render9_is_quick(address))
         return 1;
     if (address - own_start >= own_size)
         return 0;
@@ -475,7 +477,8 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
         api_no_device();
     if (SUCCEEDED(result)) {
         hooked = *device;
-        find_library(hooked);
+        if (!render9_active())
+            find_library(hooked);
         if (options.trace)
             trace9_start(hooked);
         install(hooked, hook_count());

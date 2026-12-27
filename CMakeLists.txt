@@ -43,7 +43,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/prompt_files.c"
 add_library(runtime STATIC
   runtime/api.c runtime/controls.c runtime/crash.c runtime/device.c runtime/direct3d.c runtime/discord.c runtime/display.c runtime/engine.c runtime/focus.c runtime/font_pictures.c runtime/game_fixes.c runtime/gamepad.c runtime/hash.c runtime/hook_controls.c runtime/hook_math.c runtime/hook_physics.c runtime/original.c runtime/steady_heap.c runtime/hook_animate.c runtime/hook_quest.c runtime/hook_script.c runtime/hook_text.c runtime/imports.c runtime/input.c runtime/interact.c runtime/letters.c runtime/log.c
   runtime/main.c runtime/menu_extras.c runtime/options.c runtime/pages.c runtime/pointer.c runtime/view.c
-  runtime/profile.c runtime/prompts.c runtime/quality.c runtime/quest_log.c runtime/reshade.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/hud.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/trace9.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
+  runtime/profile.c runtime/prompts.c runtime/quality.c runtime/quest_log.c runtime/render9.c runtime/render9_resource.c runtime/render9_draw.c runtime/reshade.c runtime/window.c runtime/saving.c runtime/settings.c runtime/settings_menu.c runtime/words.c "${PROJECT_BINARY_DIR}/prompt_files.c" runtime/shadow.c runtime/mixer.c runtime/mouse.c runtime/hud.c runtime/notice.c runtime/pace.c runtime/packs.c runtime/texture_file.c runtime/images.c runtime/sound.c runtime/sound_device.c runtime/start.c runtime/test_run.c runtime/texts.c runtime/trace9.c runtime/vtable.c runtime/caption.c runtime/wheel.c runtime/texture_key.c runtime/graphics.c runtime/shortcuts.c)
 target_include_directories(runtime PUBLIC runtime)
 target_include_directories(runtime SYSTEM PRIVATE ${STB_DIR})
 target_compile_definitions(runtime PRIVATE SR_VERSION="${SR_VERSION}" SR_DISCORD_APPLICATION="${SR_DISCORD_APPLICATION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
@@ -101,8 +101,7 @@ target_compile_definitions(season-riders-launcher PRIVATE SR_VERSION="${SR_VERSI
 target_compile_options(season-riders-launcher PRIVATE $<$<COMPILE_LANGUAGE:C>:/W4 /WX /utf-8 /external:W0 /external:I ${PCRECOMP_DIR}/runtime>)
 target_link_options(season-riders-launcher PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 add_custom_target(launcher-files COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/assets/launcher"
-  "$<TARGET_FILE_DIR:season-riders-launcher>/launcher"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DXVK_LIBRARY}" "$<TARGET_FILE_DIR:season-riders-launcher>/launcher/dxvk/d3d9.dll")
+  "$<TARGET_FILE_DIR:season-riders-launcher>/launcher")
 add_dependencies(season-riders-launcher launcher-files)
 
 add_library(setup STATIC setup/install.c setup/front.c setup/system_windows.c setup/words.c)

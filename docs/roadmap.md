@@ -134,5 +134,5 @@ each of them switchable.
 ## M9: Linux and macOS
 
 - [ ] pcrecomp's layer for Linux and macOS runs with SDL3 (`patches/pcrecomp/0002`)
-- [ ] Our own layer for Direct3D 9
+- [x] Our own [renderer](graphics.md#our-own-renderer) instead of Direct3D 9. It runs on Windows, Linux and macOS come next
 - [ ] A 64-bit program

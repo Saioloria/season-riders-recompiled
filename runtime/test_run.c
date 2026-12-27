@@ -75,22 +75,29 @@ static bool read_script(const char *path)
     return true;
 }
 
+typedef struct {
+    HWND window;
+    LONG size;
+} largest_t;
+
 static BOOL CALLBACK find_window(HWND window, LPARAM result)
 {
+    largest_t *largest = (largest_t *)result;
     DWORD process;
     RECT area;
     GetWindowThreadProcessId(window, &process);
     if (process != GetCurrentProcessId() || !IsWindowVisible(window) || !GetClientRect(window, &area) || !area.right)
         return TRUE;
-    *(HWND *)result = window;
-    return FALSE;
+    if (area.right * area.bottom > largest->size)
+        *largest = (largest_t){window, area.right * area.bottom};
+    return TRUE;
 }
 
 static HWND game_window(void)
 {
-    HWND window = NULL;
-    EnumWindows(find_window, (LPARAM)&window);
-    return window;
+    largest_t largest = {0};
+    EnumWindows(find_window, (LPARAM)&largest);
+    return largest.window;
 }
 
 static void wait_until(double seconds)

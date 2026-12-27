@@ -26,6 +26,7 @@
 #include "shortcuts.h"
 #include "start.h"
 #include "vtable.h"
+#include "window.h"
 
 static HRESULT(WINAPI *real_create_device)(IDirectInput8A *, REFGUID, IDirectInputDevice8A **, IUnknown *);
 static HRESULT(WINAPI *real_state)(IDirectInputDevice8A *, DWORD, void *);
@@ -115,18 +116,9 @@ static void start_sdl(HWND handle)
     mouse_prepare(handle);
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     gamepad_start();
-    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
-        log_line("SDL video: %s", SDL_GetError());
+    window = window_of(handle);
+    if (!window)
         return;
-    }
-    SDL_PropertiesID properties = SDL_CreateProperties();
-    SDL_SetPointerProperty(properties, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, handle);
-    window = SDL_CreateWindowWithProperties(properties);
-    SDL_DestroyProperties(properties);
-    if (!window) {
-        log_line("SDL cannot use the game's window: %s", SDL_GetError());
-        return;
-    }
     SDL_HideCursor();
     mouse_use_window(window);
     log_line("SDL reads keyboard and mouse of the game's window (%s)", SDL_GetCurrentVideoDriver());

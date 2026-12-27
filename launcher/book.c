@@ -109,7 +109,7 @@ static const struct {
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
     {SAY_PACK, "KI AI upscaling HD Mods"},
     {SAY_MODEL, "KI AI upscaling HD"},
-    {SAY_GRAPHICS, "DirectX 9 12 DX9 DX12 D3D Vulkan DXVK renderer FPS"},
+    {SAY_GRAPHICS, "DirectX 9 12 DX9 DX12 D3D Vulkan renderer FPS"},
     {SAY_RESHADE, "Shader Filter Effekte effects"},
     {SAY_VIBRATION, "Rumble Controller"},
     {SAY_MUSIC, "Lautstärke volume Ton sound"},
@@ -421,7 +421,7 @@ static SDL_AtomicInt vulkan;
 static int SDLCALL ask_for_vulkan(void *unused)
 {
     (void)unused;
-    SDL_SetAtomicInt(&vulkan, api_can_vulkan() ? VULKAN_WORKS : VULKAN_NOT_HERE);
+    SDL_SetAtomicInt(&vulkan, api_works(GRAPHICS_VULKAN) || api_works(GRAPHICS_DIRECTX12) ? VULKAN_WORKS : VULKAN_NOT_HERE);
     return 0;
 }
 
@@ -434,12 +434,12 @@ static void draw_graphics(void)
     static bool failed;
     static Uint64 next;
     if (SDL_GetTicks() >= next)
-        failed = api_vulkan_failed();
+        failed = api_failed(settings.graphics == GRAPHICS_DIRECTX12 ? GRAPHICS_DIRECTX12 : GRAPHICS_VULKAN);
     next = SDL_GetTicks() >= next ? SDL_GetTicks() + LOOK_AGAIN : next;
     bool works = state == VULKAN_WORKS && !failed;
     if (setting(SAY_GRAPHICS, &settings.graphics, SETTING_GRAPHICS,
                 settings.graphics ? names[settings.graphics] : by_itself(names[works && !settings.reshade ? GRAPHICS_VULKAN : GRAPHICS_DIRECTX9])) &&
-        settings.graphics == GRAPHICS_VULKAN) {
+        settings.graphics != GRAPHICS_DIRECTX9) {
         api_forget_failure();
         failed = false;
     }

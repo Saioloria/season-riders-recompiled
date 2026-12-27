@@ -2,7 +2,7 @@
 
 python tools/package.py [--build FOLDER] [--version NAME]     writes to build/package
 
-The package holds our own files, the library of DXVK and the tools from tools/player_tools.py, which read and translate the player's own disc.
+The package holds our own files and the tools from tools/player_tools.py, which read and translate the player's own disc.
 It never takes a program with translated code of a game.
 """
 import argparse
@@ -21,13 +21,12 @@ RECOMP = "season-riders-recomp.exe"
 ADDRESSES = "season-riders-game.map"
 SETUP = "season-riders-setup.exe"
 TEXTS = ("LICENSE", "LEGAL.md", "CREDITS.md")
-DXVK = "launcher/dxvk/d3d9.dll"
 PLAYER = ROOT / "build" / "player"
 NEVER = ("season-riders-20*", "code.dll", "*.pxo", "*.csa", "*.pxw", "*.sav", "PXStudio*", "d3dx9_*", "recomp_[0-9]*")
 
 
 def contents(folder, root=ROOT, player=PLAYER):
-    files = {name: folder / name for name in (PROGRAM, GAME, RECOMP, ADDRESSES, DXVK)}
+    files = {name: folder / name for name in (PROGRAM, GAME, RECOMP, ADDRESSES)}
     files |= {path.relative_to(player).as_posix(): path for path in sorted(player.rglob("*")) if path.is_file()}
     files |= {name: root / name for name in TEXTS}
     pictures = root / "assets" / "launcher"

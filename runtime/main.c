@@ -73,8 +73,6 @@ static DWORD WINAPI run_game(LPVOID unused)
 
 int main(int argc, char **argv)
 {
-    if (api_is_probe(argc, argv))
-        return api_probe();
     if (!options_parse(argc, argv)) {
         options_usage();
         return 2;
