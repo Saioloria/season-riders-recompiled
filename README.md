@@ -66,6 +66,10 @@ developer, see [development](docs/development.md).
 <td><b>Controllers</b><br>Xbox, PlayStation 4 and 5 and Switch, with the matching buttons on the screen. Vibration where it fits.</td>
 </tr>
 <tr>
+<td width="76"><img src="docs/images/icons/wheel.svg" width="56" height="56" alt=""></td>
+<td><b>Wheel menu</b><br>Map, quests, clothes and saving under one stick, while you ride on.</td>
+</tr>
+<tr>
 <td width="76"><img src="docs/images/icons/key.svg" width="56" height="56" alt=""></td>
 <td><b>Your own controls</b><br>Every key and every button can be changed, in the launcher and in the game.</td>
 </tr>
@@ -76,6 +80,14 @@ developer, see [development](docs/development.md).
 <tr>
 <td width="76"><img src="docs/images/icons/save.svg" width="56" height="56" alt=""></td>
 <td><b>Saves</b><br>Continue the newest one from the launcher, choose another or back one up.</td>
+</tr>
+<tr>
+<td width="76"><img src="docs/images/icons/clock.svg" width="56" height="56" alt=""></td>
+<td><b>Autosave</b><br>Every five minutes, in a place of its own next to your saves. You can also save from the menu at any time.</td>
+</tr>
+<tr>
+<td width="76"><img src="docs/images/icons/globe.svg" width="56" height="56" alt=""></td>
+<td><b>Seven languages</b><br>Change the language while you play.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/book.svg" width="56" height="56" alt=""></td>
@@ -98,20 +110,8 @@ most controller tests used a simulated one.
 <td><b>Winter, Spring and Summer</b><br>Their discs can be read already. Playing them comes after Autumn.</td>
 </tr>
 <tr>
-<td width="76"><img src="docs/images/icons/wheel-soon.svg" width="56" height="56" alt=""></td>
-<td><b>A wheel menu for controllers</b><br>Map, clothes, quests and the rest under one stick (<a href="https://github.com/Saioloria/season-riders-recompiled/issues/28">#28</a>).</td>
-</tr>
-<tr>
-<td width="76"><img src="docs/images/icons/clock-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Saving by itself, and from the menu while you play</b><br><a href="https://github.com/Saioloria/season-riders-recompiled/issues/30">#30</a> and <a href="https://github.com/Saioloria/season-riders-recompiled/issues/29">#29</a>.</td>
-</tr>
-<tr>
 <td width="76"><img src="docs/images/icons/picture-soon.svg" width="56" height="56" alt=""></td>
 <td><b>Sharper pictures inside the games</b><br>Made on your computer from your own disc (<a href="https://github.com/Saioloria/season-riders-recompiled/issues/7">#7</a>).</td>
-</tr>
-<tr>
-<td width="76"><img src="docs/images/icons/globe-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Another language without leaving the game</b><br><a href="https://github.com/Saioloria/season-riders-recompiled/issues/31">#31</a>.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>

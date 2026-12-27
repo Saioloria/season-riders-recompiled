@@ -11,6 +11,7 @@ typedef struct {
 } page_buttons_t;
 
 void pages_update(const page_buttons_t *buttons, bool in_world);
+void pages_show(int number);
 bool pages_open(void);
 bool pages_settled(void);
 int pages_windows(uint32_t *windows);

@@ -83,6 +83,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Vorige Seite", "Previous page"},
     {"Nächste Seite", "Next page"},
     {"Kamera nach hinten", "Camera behind"},
+    {"Radmenü", "Wheel menu"},
     {"Hier schaltest du später Mods an und aus, zum Beispiel eigene Texturen, Szenen oder Klänge.",
      "Later you switch mods on and off here, such as textures, scenes or sounds of your own."},
     {"Das kommt mit einer späteren Fassung.", "This comes with a later version."},

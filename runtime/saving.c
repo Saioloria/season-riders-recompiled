@@ -26,6 +26,7 @@
 #define LOOK 500
 
 static bool by_itself;
+static DWORD last;
 
 static bool runs(const char *window)
 {
@@ -54,6 +55,7 @@ bool saving_now(void)
     if (!saving_possible())
         return false;
     save();
+    last = GetTickCount();
     return true;
 }
 
@@ -78,7 +80,7 @@ static bool is_quiet(void)
 
 void saving_update(bool in_world)
 {
-    static DWORD last, calm_since, looked;
+    static DWORD calm_since, looked;
     static bool was_in_world;
     DWORD now = GetTickCount(), interval = options.seconds ? TEST_INTERVAL : INTERVAL;
     if (in_world && !was_in_world && (!last || now - last > interval - ARRIVED))

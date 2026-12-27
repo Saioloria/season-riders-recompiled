@@ -19,6 +19,10 @@ EDGE = ((0.0, "ffffff"), (1.0, "e8ecf4"))
 SILVER = ((0.0, "ffffff"), (0.36, "b3bccb"), (0.495, "6f7990"), (0.53, "7b859b"), (0.70, "b4bccb"), (1.0, "f6f8fb"))
 FROM, TO = GRID * 0.08, GRID * 0.94
 
+WHEELS = ROOT / "assets" / "wheel"
+WHEEL_ORDER = ("map", "book", "shoe", "rosette", "menu", "question", "save", "helmet")
+WHEEL, WHEEL_INNER, WHEEL_OUTER, WHEEL_CHOSEN, WHEEL_GAP, WHEEL_ICON = 512, 98, 206, 224, 3.5, 66
+
 PLATE = 96
 PLATE_SHAPE = ((9, 0), (96, 0), (96, 87), (87, 96), (0, 96), (0, 9))
 PLATE_COLOR = "05070d"
@@ -254,8 +258,37 @@ def switch():
     return icon.draw(ring(8, 9.6, 45, 32, 0.5))
 
 
+def map():
+    icon = Icon().draw([(3, 12), (21, 6), (21, 52), (3, 58)], [(24, 6), (40, 12), (40, 58), (24, 52)], [(43, 12), (61, 6), (61, 52), (43, 58)])
+    return icon.cut_line([(8, 46), (16, 32), (30, 36), (34, 24)], 3.2).cut_line([(47, 17), (56, 28)], 3.4).cut_line([(56, 16), (47, 29)], 3.4)
+
+
+def helmet():
+    icon = Icon().draw([(6, 38), (8, 24), (17, 12), (31, 7), (45, 11), (54, 22), (57, 36), (63, 41), (62, 46), (45, 43), (6, 44)])
+    icon.draw([(12, 47), (20, 47), (27, 60), (22, 62)], [(36, 46), (43, 46), (31, 62), (25, 62)])
+    return icon.cut_line([(31, 8), (29, 24), (30, 40)], 2.8)
+
+
+def shoe():
+    icon = Icon().draw([(6, 6), (18, 4), (20, 11), (18, 25), (20, 37), (26, 44), (37, 44), (43, 37), (45, 25), (43, 11), (45, 4), (57, 6),
+                        (60, 25), (56, 43), (45, 57), (37, 61), (26, 61), (18, 57), (7, 43), (3, 25)])
+    for points in ([(11, 15), (11, 22)], [(11.5, 30), (13.5, 37)], [(20, 47), (25, 52)], [(43, 47), (38, 52)], [(51.5, 30), (49.5, 37)], [(52, 15), (52, 22)]):
+        icon.cut_line(points, 3)
+    return icon
+
+
+def question():
+    icon = Icon().draw([(13, 20), (15, 9), (25, 2), (40, 2), (50, 9), (52, 21), (47, 30), (38, 36), (38, 43), (26, 43), (26, 31), (36, 25),
+                        (40, 19), (37, 13), (28, 13), (25, 20)])
+    return icon.draw([(26, 48), (38, 48), (38, 61), (26, 61)])
+
+
+def menu():
+    return Icon().draw([(5, 9), (59, 9), (59, 20), (5, 20)], [(5, 27), (59, 27), (59, 38), (5, 38)], [(5, 45), (59, 45), (59, 56), (5, 56)])
+
+
 ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, download,
-                                 pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch)}
+                                 pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu)}
 
 
 def coverage(points, size, scale):
@@ -334,6 +367,56 @@ def write_atlas(path, names, size):
     write_png(path, [b"".join(picture[y] for picture in pictures) for y in range(size)])
 
 
+def blend(rows, polygon, color):
+    size = len(rows)
+    low, high = min(p[1] for p in polygon), max(p[1] for p in polygon)
+    for y, row in coverage(polygon, size, 1).items():
+        red, green, blue, strength = color((y + 0.5 - low) / (high - low))
+        for x, part in enumerate(row):
+            if part:
+                mix(rows[y], x, (red, green, blue), min(part, 1.0) * strength)
+
+
+def mix(row, x, color, alpha):
+    under = row[x * 4 + 3] / 255 * (1 - alpha)
+    total = alpha + under
+    for i in range(3):
+        row[x * 4 + i] = round((color[i] * alpha + row[x * 4 + i] * under) / total)
+    row[x * 4 + 3] = round(total * 255)
+
+
+def stamp(rows, icon, left, top, size, color=None, strength=1.0):
+    for y, source in enumerate(paint(icon, size)):
+        for x in range(size):
+            if source[x * 4 + 3]:
+                mix(rows[top + y], left + x, color or source[x * 4:x * 4 + 3], source[x * 4 + 3] / 255 * strength)
+
+
+def segment(number, outer):
+    points, wide, middle = [], math.tau / len(WHEEL_ORDER) / 2, (number / len(WHEEL_ORDER) - 0.25) * math.tau
+    for angle, reach in ((-wide, WHEEL_INNER), (-wide, outer), (wide, outer), (wide, WHEEL_INNER)):
+        angle -= math.copysign(WHEEL_GAP / reach, angle)
+        points.append((WHEEL / 2 + math.cos(middle + angle) * reach, WHEEL / 2 + math.sin(middle + angle) * reach))
+    return points, middle
+
+
+def write_wheel():
+    WHEELS.mkdir(parents=True, exist_ok=True)
+    dark, bright = (lambda part: (10, 13, 24, 0.88)), (lambda part: (255 - 57 * part, 255 - 49 * part, 255 - 36 * part, 1.0))
+    base = [bytearray(WHEEL * 4) for _ in range(WHEEL)]
+    blend(base, ring(16, WHEEL_INNER - WHEEL_GAP * 2, WHEEL / 2, WHEEL / 2, 0.5), dark)
+    for number, name in enumerate(WHEEL_ORDER):
+        chosen = [bytearray(WHEEL * 4) for _ in range(WHEEL)]
+        for rows, outer, color in ((base, WHEEL_OUTER, dark), (chosen, WHEEL_CHOSEN, bright)):
+            polygon, middle = segment(number, outer)
+            blend(rows, polygon, color)
+            reach = (WHEEL_INNER + outer * math.cos(math.pi / len(WHEEL_ORDER))) / 2
+            left, top = (round(WHEEL / 2 + f(middle) * reach - WHEEL_ICON / 2) for f in (math.cos, math.sin))
+            stamp(rows, ICONS[name](), left, top, WHEEL_ICON, *(() if rows is base else ((11, 14, 24), 1.0)))
+        write_png(WHEELS / f"wheel_{number}.png", chosen)
+    write_png(WHEELS / "wheel_base.png", base)
+
+
 def outline(points):
     return "M" + "L".join(f"{x:.2f} {y:.2f}".replace(".00", "") for x, y in points) + "z"
 
@@ -374,6 +457,7 @@ def main():
         print(f"{len(ICONS)} icons: {', '.join(ICONS)}")
         return 0
     write_atlas(ATLAS, LAUNCHER, 128)
+    write_wheel()
     PLATES.mkdir(parents=True, exist_ok=True)
     for name in ICONS:
         write_plate(PLATES / f"{name}.svg", name, False)

@@ -41,7 +41,7 @@ py tools\icons.py --sheet build\icons.png     # all icons in one picture, to loo
 py tools\icons.py                             # write them for the launcher and the docs
 ```
 
-It writes `assets/launcher/icons.png` for the launcher and `docs/images/icons/` for the docs, there on a black plate, and with
+It writes `assets/launcher/icons.png` for the launcher, the wheel menu of the game into `assets/wheel/`, and `docs/images/icons/` for the docs, there on a black plate, and with
 `-soon` in the name faded.
 
 For a new icon add a function that draws and cuts shapes, put it into `ICONS`, and look at it large and at 28 pixels next to

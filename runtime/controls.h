@@ -7,6 +7,7 @@
 
 #include "focus.h"
 #include "pages.h"
+#include "wheel.h"
 
 #define MOUSE_KEY 480
 #define FIRST_MOUSE_KEY 3
@@ -21,6 +22,7 @@ typedef struct {
     bool in_world, menu;
     navigation_t navigation;
     page_buttons_t pages;
+    wheel_input_t wheel;
 } controls_state_t;
 
 void controls_load(void);

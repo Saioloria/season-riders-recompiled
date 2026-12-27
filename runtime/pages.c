@@ -167,6 +167,12 @@ void pages_update(const page_buttons_t *buttons, bool in_world)
     }
 }
 
+void pages_show(int number)
+{
+    if (page == NONE && number >= 0 && number < PAGES)
+        open_page(number);
+}
+
 bool pages_open(void)
 {
     return page != NONE;

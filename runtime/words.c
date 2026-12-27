@@ -57,6 +57,10 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Button colours", "Knopffarben", "Knappfärger", "Knappefarger", "Painikkeiden värit", "Barvy tlačítek", "Gombok színe"},
     {"white", "weiß", "vita", "hvite", "valkoiset", "bílé", "fehér"},
     {"coloured", "farbig", "färgade", "fargede", "värilliset", "barevné", "színes"},
+    {"Wheel menu", "Radmenü", "Hjulmeny", "Hjulmeny", "Pyörävalikko", "Kruhové menu", "Körmenü"},
+    {"Rider", "Reiterin", "Ryttare", "Rytter", "Ratsastaja", "Jezdkyně", "Lovas"},
+    {"Horse", "Pferd", "Häst", "Hest", "Hevonen", "Kůň", "Ló"},
+    {"Help", "Hilfe", "Hjälp", "Hjelp", "Ohje", "Nápověda", "Súgó"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

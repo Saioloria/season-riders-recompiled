@@ -21,7 +21,7 @@
 #include "view.h"
 #include "words.h"
 
-#define ROWS 12
+#define ROWS 13
 #define PARTS 24
 #define ENTRY "SettingsEntry"
 #define SAVE_ENTRY "SettingsSave"
@@ -70,7 +70,7 @@ static const binding_t controller[] = {
     {"click", WORD_USE, NULL},       {"cancel", WORD_CLOSE, NULL},      {"jump", WORD_JUMP, NULL},
     {"brake", WORD_STOP, NULL},      {"sprint", WORD_SPRINT, NULL},     {"menu", WORDS, "MAIN_MENU"},
     {"map", WORDS, "MAP"},           {"windows", WORD_WINDOWS, NULL},   {"previous", WORD_PREVIOUS, NULL},
-    {"next", WORD_NEXT, NULL},       {"behind", WORD_BEHIND, NULL},
+    {"next", WORD_NEXT, NULL},       {"behind", WORD_BEHIND, NULL},     {"wheel", WORD_WHEEL, NULL},
 };
 
 static page_t page;

@@ -24,6 +24,7 @@
 #define EVERYWHERE 7u
 #define REPEAT_NEXT 130
 #define RIDING 500
+#define STICK_RESTS 0.25f
 
 typedef struct {
     const char *name;
@@ -39,7 +40,7 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, FUNCTIONS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FUNCTIONS };
 
 pad_state_t pad_state;
 
@@ -55,6 +56,7 @@ static function_t functions[FUNCTIONS] = {
     {"cancel", 0, "", "east", {0}, {0}},          {"map", 0x32, "M", "back", {0}, {0}},
     {"windows", 0, "", "north", {0}, {0}},        {"previous", 0, "", "left_shoulder", {0}, {0}},
     {"next", 0, "", "right_shoulder", {0}, {0}},  {"behind", 0, "", "right_stick", {0}, {0}},
+    {"wheel", 0, "", "left_shoulder", {0}, {0}},
 };
 
 static bool has_button(int function)
@@ -393,6 +395,21 @@ static void read_pad(controls_state_t *state)
         pad_state.behind = 0;
     }
     state->pad_click = any_input(&functions[CLICK]);
+    int across = gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"));
+    int down = gamepad_pressed(gamepad_input("dpad_down")) - gamepad_pressed(gamepad_input("dpad_up"));
+    state->wheel = (wheel_input_t){any_input(&functions[WHEEL]), any_input(&functions[CANCEL]),
+                                   across || down ? (float)across : right_x, across || down ? (float)down : right_y};
+    static bool used_for_wheel;
+    used_for_wheel = wheel_open() || (used_for_wheel && hypotf(right_x, right_y) > STICK_RESTS);
+    if (used_for_wheel)
+        pad_state.camera_x = pad_state.camera_y = 0.0f;
+    if (!wheel_open())
+        return;
+    pad_state.jump = pad_state.jump ? 2 : 0;
+    pad_state.behind = 0;
+    state->navigation = (navigation_t){0};
+    state->pages = (page_buttons_t){0};
+    state->pad_click = false;
 }
 
 void controls_read(const bool *pressed, bool focused, controls_state_t *state)
@@ -429,7 +446,7 @@ static const struct {
     {"map", MAP, EVERYWHERE},            {"click", CLICK, EVERYWHERE},
     {"cancel", CANCEL, IN_MENUS},        {"windows", WINDOWS, EVERYWHERE},
     {"previous", PREVIOUS, IN_MENUS},    {"next", NEXT, IN_MENUS},
-    {"behind", BEHIND, ON_FOOT | ON_HORSE},
+    {"behind", BEHIND, ON_FOOT | ON_HORSE}, {"wheel", WHEEL, ON_FOOT | ON_HORSE},
 };
 
 static int find_changeable(const char *name)

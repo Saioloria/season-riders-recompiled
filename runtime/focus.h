@@ -14,6 +14,7 @@ typedef struct {
 bool focus_active(void);
 bool focus_fills_screen(void);
 void focus_choose(const char *name);
+void focus_open_menu(void);
 void focus_menu_key(bool down, bool in_world);
 bool focus_update(const navigation_t *navigation, bool in_world);
 

@@ -101,6 +101,13 @@ static void test_save_names(void)
     expect("other files keep their names", saving_path(other, changed, sizeof changed) == other);
 }
 
+static void test_wheel(void)
+{
+    expect("a stick at rest chooses nothing", wheel_direction(0.2f, -0.3f) == -1);
+    expect("up is the first field, then clockwise", wheel_direction(0, -1) == 0 && wheel_direction(0.8f, -0.8f) == 1 && wheel_direction(1, 0) == 2 &&
+                                                        wheel_direction(0, 1) == 4 && wheel_direction(-1, 0) == 6 && wheel_direction(-0.8f, -0.8f) == 7);
+}
+
 int main(int count, char **arguments)
 {
     char file[MAX_PATH];
@@ -115,6 +122,7 @@ int main(int count, char **arguments)
     test_mouse_buttons();
     test_loudness();
     test_save_names();
+    test_wheel();
     printf("%d failures\n", failures);
     return failures != 0;
 }

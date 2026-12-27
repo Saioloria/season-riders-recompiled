@@ -216,6 +216,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pages.c` | opens the game's windows as pages for a controller |
 | `saving.c` | saving from the menu and by itself |
 | `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
+| `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |
 | `settings.c`, `settings_menu.c` | the settings, and their pages in the main menu, made of copies of the entry "Credits" |
 | `words.c` | our own words in the seven languages, and the game's words from `Data\Word.pxw` |

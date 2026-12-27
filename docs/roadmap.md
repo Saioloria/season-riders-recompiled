@@ -90,7 +90,7 @@ In this order, set by the owner on 2026-12-26:
 Added by the owner on 2026-12-27, in this order:
 
 - [x] Jump to different points of the story for testing ([#34](https://github.com/Saioloria/season-riders-recompiled/issues/34))
-- [ ] A wheel menu for the controller ([#28](https://github.com/Saioloria/season-riders-recompiled/issues/28))
+- [x] A wheel menu for the controller ([#28](https://github.com/Saioloria/season-riders-recompiled/issues/28))
 - [x] Save from the menu while playing ([#29](https://github.com/Saioloria/season-riders-recompiled/issues/29))
 - [x] Autosave ([#30](https://github.com/Saioloria/season-riders-recompiled/issues/30))
 - [x] Change the language inside the game ([#31](https://github.com/Saioloria/season-riders-recompiled/issues/31))

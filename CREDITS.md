@@ -17,7 +17,7 @@ and look at them:
 | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | 1.5A | CC0 | `assets/prompts/` |
 | [stb](https://github.com/nothings/stb): stb_image, stb_truetype | `21866938dc8288aec83f31bb02e655a0d3847cd7` | MIT or public domain | downloaded by CMake, compiled into the launcher |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), copyright (c) 2021 Xintao Wang | network `realesr-animevideov3-x4`, release 0.2.5.0 | BSD-3-Clause | `assets/launcher/realesr-animevideov3-x4.ncnn`, licence next to it. `launcher/sharpen.c` runs it and is our own code |
-| [Sansita](https://github.com/Omnibus-Type/Sansita) by Omnibus-Type | 1.006, from Google Fonts | OFL-1.1 | `assets/launcher/`, licence next to it. The letters of the logo are cut out of it |
+| [Sansita](https://github.com/Omnibus-Type/Sansita) by Omnibus-Type | 1.006, from Google Fonts | OFL-1.1 | `assets/launcher/`, licence next to it. The letters of the logo are cut out of it, and the program of the game holds the bold one for its wheel menu |
 | [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | Python package, not in the repository |
 | [pefile](https://github.com/erocarrera/pefile) | 2024.8.26 | MIT | Python package, not in the repository |
 | [Unicorn](https://www.unicorn-engine.org/) | 2.1.4 | GPL-2.0 | Python package for tests only, never shipped |

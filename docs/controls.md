@@ -18,6 +18,7 @@ plugged in while the game runs.
 | Go back, close | `cancel` | | right button: B, Circle or A |
 | Map | `map` | M | View, Create or - |
 | Windows: rider, horse, quests, medals, help | `windows` | | top button: Y, Triangle or X |
+| Wheel menu | `wheel` | | hold the left shoulder button |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -50,6 +51,12 @@ window at any time and is only held while the right mouse button turns the camer
   opens it at once.
 - A window with nothing but OK can be closed with the right button too. For a moment after a window has closed the bottom
   button does nothing, so that pressing through a dialogue does not end on the horse.
+
+## Wheel menu
+
+Holding the left shoulder button shows a wheel with the map, quests, horse, medals, main menu, help, saving and the rider, from
+the top clockwise. The right stick or the directional pad chooses, letting go of the shoulder button opens. Without a choice, or
+with the right button, nothing happens. The left stick goes on walking and riding meanwhile.
 
 ## Windows with a controller
 

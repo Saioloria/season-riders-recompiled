@@ -761,6 +761,13 @@ static bool resume_game(void)
     return true;
 }
 
+void focus_open_menu(void)
+{
+    uint32_t button = view_find(MEM32(engine_info.engine_object), "MainMenuButton");
+    if (button)
+        engine_click(button);
+}
+
 void focus_menu_key(bool down, bool in_world)
 {
     static bool was_down;

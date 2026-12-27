@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "caption.h"
 #include "gamepad.h"
 #include "log.h"
 #include "prompt_files.h"
@@ -18,12 +19,22 @@
 #define DARK 24
 #define UNUSED 110
 #define LARGEST 128
+#define OWN_PICTURE "wheel_"
+
+typedef enum { KIND_BUTTON, KIND_PICTURE, KIND_CAPTION } kind_t;
 
 typedef struct {
+    kind_t kind;
     char input[24];
-    float x, y, size;
+    float x, y, size, height;
     D3DCOLOR color;
 } prompt_t;
+
+typedef struct {
+    char text[96];
+    int width, height;
+    bool plate;
+} caption_t;
 
 typedef struct {
     float x, y, z, w;
@@ -36,6 +47,8 @@ static int count;
 static IDirect3DDevice9 *owner;
 static IDirect3DTexture9 *textures[TEXTURES];
 static bool forgotten;
+static caption_t wanted, drawn;
+static IDirect3DTexture9 *caption;
 
 void prompts_clear(void)
 {
@@ -47,10 +60,11 @@ static void add(const char *input, float x, float y, float size, D3DCOLOR color)
     if (count == SHOWN)
         return;
     prompt_t *prompt = &shown[count++];
+    prompt->kind = KIND_BUTTON;
     SDL_strlcpy(prompt->input, input, sizeof prompt->input);
     prompt->x = x;
     prompt->y = y;
-    prompt->size = size;
+    prompt->size = prompt->height = size;
     prompt->color = color;
 }
 
@@ -62,6 +76,28 @@ void prompts_add(const char *input, float x, float y, float size)
 void prompts_add_faint(const char *input, float x, float y, float size)
 {
     add(input, x, y, size, FAINT);
+}
+
+void prompts_add_picture(const char *name, float x, float y, float size, float strength)
+{
+    if (count == SHOWN)
+        return;
+    add(name, x, y, size, ((D3DCOLOR)(strength * 255.0f + 0.5f) << 24) | 0xFFFFFF);
+    shown[count - 1].kind = KIND_PICTURE;
+}
+
+void prompts_add_caption(const char *text, float x, float y, float width, float height, bool plate)
+{
+    if (count == SHOWN)
+        return;
+    memset(&wanted, 0, sizeof wanted);
+    SDL_strlcpy(wanted.text, text, sizeof wanted.text);
+    wanted.width = (int)width;
+    wanted.height = (int)height;
+    wanted.plate = plate;
+    add("", x, y, (float)wanted.width, 0xFFFFFFFF);
+    shown[count - 1].kind = KIND_CAPTION;
+    shown[count - 1].height = (float)wanted.height;
 }
 
 static SDL_Surface *half(SDL_Surface *source)
@@ -145,9 +181,9 @@ static SDL_Surface *read_picture(const prompt_file_t *file)
     SDL_Surface *loaded = SDL_LoadPNG_IO(SDL_IOFromConstMem(file->data, file->size), true);
     SDL_Surface *surface = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888) : NULL;
     SDL_DestroySurface(loaded);
-    if (surface)
+    if (surface && strncmp(file->name, OWN_PICTURE, strlen(OWN_PICTURE)))
         make_solid(surface, settings.white_buttons, strstr(file->name, "dpad") != NULL);
-    else
+    else if (!surface)
         log_line("picture %s: %s", file->name, SDL_GetError());
     return surface;
 }
@@ -161,14 +197,13 @@ SDL_Surface *prompts_picture(const char *name)
     return NULL;
 }
 
-static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const prompt_file_t *file)
+static IDirect3DTexture9 *upload(IDirect3DDevice9 *device, SDL_Surface *surface)
 {
-    SDL_Surface *surface = read_picture(file);
     IDirect3DTexture9 *texture = NULL;
     UINT levels = 1;
     if (!surface)
         return NULL;
-    for (int size = surface->w; size > SMALLEST; size /= 2)
+    for (int size = SDL_min(surface->w, surface->h); size > SMALLEST; size /= 2)
         levels++;
     IDirect3DDevice9_CreateTexture(device, (UINT)surface->w, (UINT)surface->h, levels, 0, D3DFMT_A8R8G8B8,
                                    D3DPOOL_MANAGED, &texture, NULL);
@@ -182,15 +217,18 @@ static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const prompt_file_t *fi
     return texture;
 }
 
-static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const char *input)
+static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const prompt_t *prompt)
 {
     char name[48];
-    snprintf(name, sizeof name, "%s_%s", gamepad_family(), input);
+    if (prompt->kind == KIND_PICTURE)
+        SDL_strlcpy(name, prompt->input, sizeof name);
+    else
+        snprintf(name, sizeof name, "%s_%s", gamepad_family(), prompt->input);
     for (int i = 0; i < TEXTURES && prompt_files[i].name; i++) {
         if (strcmp(prompt_files[i].name, name))
             continue;
         if (!textures[i])
-            textures[i] = load(device, &prompt_files[i]);
+            textures[i] = upload(device, read_picture(&prompt_files[i]));
         return textures[i];
     }
     return NULL;
@@ -199,6 +237,17 @@ static IDirect3DTexture9 *find(IDirect3DDevice9 *device, const char *input)
 void prompts_forget(void)
 {
     forgotten = true;
+}
+
+static IDirect3DTexture9 *find_caption(IDirect3DDevice9 *device)
+{
+    if (caption && !memcmp(&wanted, &drawn, sizeof wanted))
+        return caption;
+    if (caption)
+        IDirect3DTexture9_Release(caption);
+    drawn = wanted;
+    caption = upload(device, caption_draw(drawn.text, drawn.width, drawn.height, drawn.plate));
+    return caption;
 }
 
 static void forget_textures(void)
@@ -245,14 +294,14 @@ static void set_states(IDirect3DDevice9 *device)
 
 static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
 {
-    IDirect3DTexture9 *texture = find(device, prompt->input);
-    float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->size / 2) - 0.5f;
+    IDirect3DTexture9 *texture = prompt->kind == KIND_CAPTION ? find_caption(device) : find(device, prompt);
+    float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->height / 2) - 0.5f;
     vertex_t corners[4];
     if (!texture)
         return;
     for (int i = 0; i < 4; i++) {
         float u = (float)(i % 2), v = (float)(i / 2);
-        corners[i] = (vertex_t){left + u * prompt->size, top + v * prompt->size, 0, 1, prompt->color, u, v};
+        corners[i] = (vertex_t){left + u * prompt->size, top + v * prompt->height, 0, 1, prompt->color, u, v};
     }
     IDirect3DDevice9_SetTexture(device, 0, (IDirect3DBaseTexture9 *)texture);
     IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLESTRIP, 2, corners, sizeof corners[0]);
@@ -261,8 +310,10 @@ static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
 void prompts_draw(IDirect3DDevice9 *device)
 {
     IDirect3DStateBlock9 *before;
-    if (owner != device)
+    if (owner != device) {
         memset(textures, 0, sizeof textures);
+        caption = NULL;
+    }
     owner = device;
     if (forgotten)
         forget_textures();

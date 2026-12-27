@@ -58,6 +58,7 @@ static const binding_t bindings[] = {
     {SAY_CANCEL, NULL, "cancel", NULL, NULL},              {SAY_WINDOWS, NULL, "windows", NULL, NULL},
     {SAY_PREVIOUS, NULL, "previous", NULL, NULL},          {SAY_NEXT, NULL, "next", NULL, NULL},
     {SAY_BEHIND, NULL, "behind", NULL, NULL},
+    {SAY_WHEEL, NULL, "wheel", NULL, NULL},
 };
 
 static tab_t tab;
