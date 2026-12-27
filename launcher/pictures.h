@@ -13,6 +13,9 @@ typedef struct {
 bool pictures_load(picture_t *pictures, int count);
 SDL_Surface *pictures_decode(const char *file);
 void pictures_free(SDL_Surface *surface);
+typedef void *(*pictures_source_t)(const char *file, size_t *size);
+
+void pictures_from(pictures_source_t source);
 void *pictures_read(const char *file, size_t *size);
 
 #endif

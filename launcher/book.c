@@ -254,15 +254,15 @@ static void draw_sharper(void)
 static void draw_picture_page(void)
 {
     char size[32];
-    bool whole = !preferences.windowed;
     SDL_snprintf(size, sizeof size, "%d x %d", window_sizes[preferences.size][0], window_sizes[preferences.size][1]);
-    if (toggle(SAY_LAUNCHER_FULLSCREEN, &whole, SAY_ON, SAY_OFF)) {
-        preferences.windowed = !whole;
+    int step = choice(SAY_LAUNCHER_DISPLAY, phrase((phrase_t)(SAY_BORDERLESS + preferences.display)));
+    if (step) {
+        preferences.display = (preferences.display + step + DISPLAYS) % DISPLAYS;
         action = MENU_WINDOW;
     }
-    if (toggle(SAY_FULLSCREEN, &settings.fullscreen, SAY_ON, SAY_OFF))
+    if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
         controls_save();
-    int step = choice(SAY_WINDOW_SIZE, size);
+    step = choice(SAY_WINDOW_SIZE, size);
     if (step) {
         preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
         preferences_save();

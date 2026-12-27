@@ -1,0 +1,144 @@
+#include "window.h"
+
+#include <windows.h>
+
+#include "log.h"
+#include "options.h"
+#include "pictures.h"
+#include "preferences.h"
+#include "ui.h"
+
+#define STEP 16
+#define POINTER_SIZE 27.0f
+#define UNSEEN_ROW 1
+
+static SDL_Surface *pointer_picture;
+static SDL_Cursor *pointer;
+static int pointer_size;
+
+int window_good_width(int smallest, int largest)
+{
+    SDL_Rect desktop = {0, 0, 1920, 1080};
+    int width = smallest;
+    SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &desktop);
+    for (int wanted = smallest; wanted <= largest; wanted += 320)
+        if (wanted <= desktop.w * 3 / 4 && wanted * 9 / 16 <= desktop.h * 3 / 4)
+            width = wanted;
+    return width;
+}
+
+SDL_Window *window_open(const char *title, int width, SDL_WindowFlags flags)
+{
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+    SDL_Window *window = SDL_CreateWindow(title, width, width * 9 / 16, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY | flags);
+    if (!window || !SDL_GL_CreateContext(window) || !gl_load())
+        return NULL;
+    SDL_GL_SetSwapInterval(options.seconds ? 0 : 1);
+    return window;
+}
+
+void window_show_as(SDL_Window *window, int display)
+{
+    static SDL_Rect place;
+    SDL_Rect screen;
+    bool borderless = display == DISPLAY_BORDERLESS;
+    if (!(SDL_GetWindowFlags(window) & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_FULLSCREEN))) {
+        SDL_GetWindowPosition(window, &place.x, &place.y);
+        SDL_GetWindowSize(window, &place.w, &place.h);
+    }
+    SDL_SetWindowAspectRatio(window, 0.0f, 0.0f);
+    SDL_SetWindowFullscreen(window, false);
+    SDL_SyncWindow(window);
+    SDL_SetWindowBordered(window, !borderless);
+    SDL_SetWindowSize(window, place.w, place.h);
+    SDL_SetWindowPosition(window, place.x, place.y);
+    if (borderless && SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window), &screen)) {
+        SDL_SetWindowPosition(window, screen.x, screen.y);
+        SDL_SetWindowSize(window, screen.w, screen.h + UNSEEN_ROW);
+    } else if (display == DISPLAY_FULLSCREEN) {
+        SDL_SetWindowFullscreen(window, true);
+    } else if (!options.seconds) {
+        SDL_SetWindowAspectRatio(window, 16.0f / 9.0f, 16.0f / 9.0f);
+    }
+    SDL_SyncWindow(window);
+}
+
+void window_set_icon(SDL_Window *window)
+{
+    SDL_Surface *icon = pictures_decode("window.png");
+    if (icon)
+        SDL_SetWindowIcon(window, icon);
+    pictures_free(icon);
+}
+
+void window_set_pointer(float scale)
+{
+    int size = (int)(POINTER_SIZE * scale + 0.5f);
+    if (input.device == DEVICE_MOUSE)
+        SDL_ShowCursor();
+    else
+        SDL_HideCursor();
+    if (!pointer_picture || size == pointer_size || size < 8)
+        return;
+    SDL_Surface *surface = SDL_ScaleSurface(pointer_picture, size, size * pointer_picture->h / pointer_picture->w, SDL_SCALEMODE_LINEAR);
+    SDL_Cursor *made = surface ? SDL_CreateColorCursor(surface, (int)((float)size * 0.095f), (int)((float)size * 0.105f)) : NULL;
+    SDL_DestroySurface(surface);
+    pointer_size = size;
+    if (!made) {
+        log_line("the pointer stays the one of Windows: %s", SDL_GetError());
+        return;
+    }
+    SDL_SetCursor(made);
+    SDL_DestroyCursor(pointer);
+    pointer = made;
+}
+
+void window_prepare_pointer(void)
+{
+    SDL_Surface *picture = pictures_decode("pointer.png");
+    pointer_picture = picture ? SDL_ConvertSurface(picture, SDL_PIXELFORMAT_ARGB8888) : NULL;
+    pictures_free(picture);
+    while (pointer_picture && pointer_picture->w > 128) {
+        SDL_Surface *half = SDL_ScaleSurface(pointer_picture, pointer_picture->w / 2, pointer_picture->h / 2, SDL_SCALEMODE_LINEAR);
+        if (!half)
+            break;
+        SDL_DestroySurface(pointer_picture);
+        pointer_picture = half;
+    }
+}
+
+SDL_FRect window_stage(int width, int height)
+{
+    float w = SDL_min((float)width, (float)height * 16.0f / 9.0f);
+    w = (float)((int)w / STEP * STEP);
+    float h = w * 9.0f / 16.0f;
+    return (SDL_FRect){(float)(int)(((float)width - w) / 2), (float)(int)(((float)height - h) / 2), w, h};
+}
+
+bool window_wants_calm(void)
+{
+    BOOL animated = TRUE;
+    SystemParametersInfoA(SPI_GETCLIENTAREAANIMATION, 0, &animated, 0);
+    return !animated;
+}
+
+float window_steady(SDL_Window *window, float seconds)
+{
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    float frame = mode && mode->refresh_rate > 1.0f ? 1.0f / mode->refresh_rate : 0.0f, count = frame > 0.0f ? SDL_roundf(seconds / frame) : 0.0f;
+    return count >= 1.0f && count <= 4.0f && SDL_fabsf(seconds - count * frame) < frame * 0.3f ? count * frame : seconds;
+}
+
+void window_save_picture(int width, int height, const char *path)
+{
+    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ABGR8888);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, gl_window);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, surface->pixels);
+    SDL_FlipSurface(surface, SDL_FLIP_VERTICAL);
+    log_line("picture %s: %s", path, SDL_SaveBMP(surface, path) ? "ok" : SDL_GetError());
+    SDL_DestroySurface(surface);
+}

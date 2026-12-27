@@ -23,6 +23,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Vibration", "Vibration", "Vibration", "Vibrasjon", "V\xc3\xa4rin\xc3\xa4", "Vibrace", "Rezg\xc3\xa9s"},
     {"on", "an", "p\xc3\xa5", "p\xc3\xa5", "p\xc3\xa4\xc3\xa4ll\xc3\xa4", "zapnuto", "be"},
     {"off", "aus", "av", "av", "pois", "vypnuto", "ki"},
+    {"borderless", "randlos", "utan kant", "uten kant", "reunaton", "bez okraj\xc5\xaf", "keret n\xc3\xa9lk\xc3\xbcl"},
     {"Fullscreen", "Vollbild", "Helsk\xc3\xa4rm", "Fullskjerm", "Koko n\xc3\xa4ytt\xc3\xb6", "Cel\xc3\xa1 obrazovka", "Teljes k\xc3\xa9perny\xc5\x91"},
     {"Keyboard", "Tastatur", "Tangentbord", "Tastatur", "N\xc3\xa4pp\xc3\xa4imist\xc3\xb6", "Kl\xc3\xa1vesnice", "Billenty\xc5\xb1zet"},
     {"Controller", "Controller", "Handkontroll", "H\xc3\xa5ndkontroll", "Ohjain", "Ovlada\xc4\x8d", "Kontroller"},

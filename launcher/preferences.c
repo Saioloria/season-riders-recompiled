@@ -18,7 +18,7 @@ static const struct {
     int *number, limit;
 } entries[] = {
     {"original", &preferences.original, NULL, 0},
-    {"windowed", &preferences.windowed, NULL, 0},
+    {"display", NULL, &preferences.display, DISPLAYS - 1},
     {"window_size", NULL, &preferences.size, WINDOW_SIZES - 1},
     {"game", NULL, &preferences.game, GAMES - 1},
 };
@@ -33,6 +33,8 @@ static void read_line(const char *name, const char *value)
     for (int i = 0; i < SPEECHES && !strcmp(name, "language"); i++)
         if (!strcmp(value, speeches[i]))
             phrases_speech = (speech_t)i;
+    if (!strcmp(name, "windowed") && !strcmp(value, "on"))
+        preferences.display = DISPLAY_WINDOW;
     for (size_t i = 0; i < SDL_arraysize(entries); i++) {
         if (strcmp(name, entries[i].name))
             continue;

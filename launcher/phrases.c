@@ -45,8 +45,8 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Verbesserungen", "Improvements"},
     {"Verbesserungen aus heißt: Das Spiel läuft wie auf der Disc, ohne Controller und mit 800 x 600.",
      "Improvements off means: the game runs as on the disc, without controllers and in 800 x 600."},
-    {"Launcher im Vollbild", "Launcher in fullscreen"},
-    {"Spiel im Vollbild", "Game in fullscreen"},
+    {"Launcher", "Launcher"},
+    {"Spiel", "Game"},
     {"Größe im Fenster", "Size in a window"},
     {"Schärfere Texturen", "Sharper textures"},
     {"erstellen", "make them"},
@@ -161,6 +161,9 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Spiel wechseln", "Change game"},
     {"Seite wechseln", "Change page"},
     {"Ändern", "Change"},
+    {"randlos", "borderless"},
+    {"im Fenster", "in a window"},
+    {"im Vollbild", "in fullscreen"},
 };
 
 const char *phrase(phrase_t number)

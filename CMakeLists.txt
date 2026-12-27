@@ -72,9 +72,9 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/shader_files.c"
   DEPENDS ${shaders} cmake/EmbedText.cmake)
 
 add_library(launcher STATIC
-  launcher/archive.c launcher/artwork.c launcher/book.c launcher/column.c launcher/draw.c launcher/engine_none.c launcher/games.c launcher/gl.c
+  launcher/archive.c launcher/artwork.c launcher/book.c launcher/column.c launcher/draw.c launcher/engine_none.c launcher/events.c launcher/games.c launcher/gl.c
   launcher/grid.c launcher/medals.c launcher/menu.c launcher/parts.c launcher/phrases.c launcher/pictures.c launcher/preferences.c
-  launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/sharpen_gpu.c launcher/sharpening.c launcher/textures.c launcher/ui.c launcher/work.c
+  launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/sharpen_gpu.c launcher/sharpening.c launcher/textures.c launcher/ui.c launcher/window.c launcher/work.c
   "${PROJECT_BINARY_DIR}/shader_files.c")
 target_include_directories(launcher PUBLIC launcher)
 target_compile_definitions(launcher PRIVATE SR_VERSION="${PROJECT_VERSION}" WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)

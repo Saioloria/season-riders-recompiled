@@ -18,8 +18,17 @@ typedef struct {
     SDL_AtomicInt next, failed;
 } job_t;
 
+static pictures_source_t source;
+
+void pictures_from(pictures_source_t wanted)
+{
+    source = wanted;
+}
+
 void *pictures_read(const char *file, size_t *size)
 {
+    if (source)
+        return source(file, size);
     char path[1024];
     SDL_snprintf(path, sizeof path, "%slauncher/%s", SDL_GetBasePath(), file);
     void *data = SDL_LoadFile(path, size);

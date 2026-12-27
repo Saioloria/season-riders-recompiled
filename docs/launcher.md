@@ -10,7 +10,7 @@ make launcher                     # build and open it
 ```
 
 The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to it in the folder `launcher/`, copied from
-`assets/launcher/` by the build. It starts in fullscreen.
+`assets/launcher/` by the build. It starts without a border over the whole screen.
 
 ## What it does
 
@@ -31,7 +31,7 @@ The strip of a game tells its state:
 | Page in the settings | Content |
 |---|---|
 | General | language of the games and of the launcher (German or English), our improvements on or off (`--original`) |
-| Picture | launcher and game in fullscreen, size of the game's window, smooth edges, sharper textures |
+| Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window, smooth edges, sharper textures |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
 | Mods | nothing yet, only says what will come |
@@ -56,6 +56,10 @@ ignored, because programs such as Steam double it.
 | Fullscreen | | F11, Alt and Enter | |
 
 If Windows is set to show no animations, the launcher does not move either.
+
+In fullscreen the graphics card may send the picture straight to the screen, past Windows. A tool for screenshots then only sees
+the first picture. So borderless is the usual choice, and its window is one row higher than the screen, which keeps the graphics card
+from treating it as fullscreen.
 
 ## Settings
 
@@ -119,7 +123,8 @@ It loads the larger one in the background, and until then the old one is drawn.
 
 | File in `launcher/` | Content |
 |---|---|
-| `main.c` | window, pointer, input, the way to the game and back |
+| `main.c` | the way to the game and back |
+| `window.c`, `events.c` | window, pointer, mouse, keys and controller |
 | `scene.c`, `shaders/sky.frag` | the four strips, our landscapes, painting while a disc is read, unfolding |
 | `ribbon.c` | the medal that falls in and swings |
 | `menu.c`, `column.c`, `book.c` | the way through the pages, the menu, the settings |
@@ -149,7 +154,7 @@ season-riders-launcher.exe --seconds 10 --script FILE --shots FOLDER --user FOLD
 ```
 
 Each line of a script has the time in seconds, a command and its values. X and Y count from 0 to 1280 and 720, whatever the
-size of the window is. `size` needs `windowed = on` in `launcher.ini`.
+size of the window is. `size` needs `display = 1` in `launcher.ini`.
 
 | Command | Effect |
 |---|---|

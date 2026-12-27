@@ -105,7 +105,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
-| Picture | Fullscreen | on or off, the same as Alt and Enter |
+| Picture | Fullscreen | borderless or off, the same as Alt and Enter |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can. Automatic is the standard: 4x with at least 1.8 GB of memory of its own, otherwise 2x |
 | | Sharper textures | on or off, once the launcher has made them |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |

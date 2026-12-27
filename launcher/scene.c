@@ -62,6 +62,7 @@ static float opened[GAMES], reveal[GAMES], wake[GAMES], painting[GAMES], edges[G
 static float passed, away, leaving, wait_for_fall;
 static bool gone, first = true, had_medal;
 static int shown_game;
+static const float *preview;
 
 static float ease(float value)
 {
@@ -101,19 +102,26 @@ SDL_FColor scene_color(int game)
     return draw_color(seasons[game].stroke, 1.0f);
 }
 
+void scene_preview(const float *parts)
+{
+    preview = parts;
+}
+
 static bool is_read(int game)
 {
+    if (preview)
+        return preview[game] > 0.0f && preview[game] < 1.0f;
     return work.state == WORK_RUNNING && work.game == game;
 }
 
 static void update_game(int game, float seconds, bool calm)
 {
-    bool here = games[game].state != GAME_MISSING;
+    bool here = preview ? preview[game] >= 1.0f : games[game].state != GAME_MISSING;
     float fast = calm ? 60.0f : 1.0f;
     opened[game] = nearer(opened[game], game == preferences.game ? 1.0f : 0.0f, 8.0f * fast, seconds);
     if (is_read(game)) {
         painting[game] = SDL_max(painting[game], 0.0f);
-        painting[game] = nearer(painting[game], 0.02f + 0.96f * work_progress(), 1.4f * fast, seconds);
+        painting[game] = nearer(painting[game], 0.02f + 0.96f * (preview ? preview[game] : work_progress()), 1.4f * fast, seconds);
     } else if (painting[game] >= 0.0f) {
         painting[game] += seconds * fast * (here ? 0.7f : -1.3f);
         if (painting[game] >= 1.0f || painting[game] < 0.0f) {
@@ -327,7 +335,9 @@ static void draw_names(void)
     int over = input.device == DEVICE_MOUSE ? scene_strip(input.pointer) : -1;
     for (int i = 0; i < GAMES; i++) {
         float shown = 1.0f - ease((edges[i + 1] - edges[i] - CLOSED) / 90.0f), middle = (edges[i] + edges[i + 1]) / 2.0f;
-        if (is_read(i))
+        if (preview)
+            state[0] = 0;
+        else if (is_read(i))
             SDL_snprintf(state, sizeof state, "%d %%", (int)(work_progress() * 100.0f));
         else
             SDL_strlcpy(state, phrase(games[i].state == GAME_MISSING ? SAY_NO_DISC_SHORT : games[i].state == GAME_READ ? SAY_LATER : SAY_RIDERS), sizeof state);

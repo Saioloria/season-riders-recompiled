@@ -234,19 +234,19 @@ static void test_sharpening(const char *network_path)
 
 static void test_preferences(void)
 {
-    preferences = (preferences_t){.size = 2, .game = 3, .original = true, .windowed = true};
+    preferences = (preferences_t){.size = 2, .game = 3, .original = true, .display = DISPLAY_WINDOW};
     phrases_speech = SPEECH_ENGLISH;
     preferences_save();
     preferences = (preferences_t){0};
     phrases_speech = SPEECH_GERMAN;
     preferences_load();
     expect("preferences come back from the file",
-           preferences.size == 2 && preferences.game == 3 && preferences.original && preferences.windowed);
+           preferences.size == 2 && preferences.game == 3 && preferences.original && preferences.display == DISPLAY_WINDOW);
     expect("the language comes back from the file", phrases_speech == SPEECH_ENGLISH);
     preferences = (preferences_t){0};
     write(games_settings_folder(), "launcher.ini", "lamp = on\nfullscreen = off\n");
     preferences_load();
-    expect("the first launcher's settings do not open a window", !preferences.windowed);
+    expect("the first launcher's settings do not open a window", preferences.display == DISPLAY_BORDERLESS);
     write(games_settings_folder(), "launcher.ini", "window_size = 99\ngame = 7\nnonsense\nlanguage = xx\n");
     preferences_load();
     expect("values out of range are limited", preferences.size == WINDOW_SIZES - 1 && preferences.game == GAMES - 1);

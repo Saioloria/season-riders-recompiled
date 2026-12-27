@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "assets" / "launcher" / "icons.png"
 PLATES = ROOT / "docs" / "images" / "icons"
-LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross")
+LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder")
 
 GRID = 64
 TURN = math.radians(-7)
@@ -171,6 +171,12 @@ def disc():
     return icon.cut_line([(43, 14.5), (48, 19), (51, 25)], 3).cut_line([(21, 49.5), (16, 45), (13, 39)], 3)
 
 
+def folder():
+    icon = Icon().draw([(4, 11), (25, 11), (30, 18), (59, 18), (59, 25), (4, 25)])
+    icon.draw([(4, 28), (60, 28), (60, 56), (4, 56)])
+    return icon.cut(ring(8, 9.5, 32, 42, 0.4)).draw(ring(8, 6.6, 32, 42, 0.4)).cut([(28.5, 34), (35.5, 34), (34, 43), (30, 43)])
+
+
 def download():
     icon = Icon().draw([(25, 2), (39, 2), (39.5, 23), (52.5, 23), (32, 45), (11.5, 23), (24.5, 23)])
     return icon.draw([(3, 41), (11.5, 41), (12.5, 52), (51.5, 52), (52.5, 41), (61, 41), (60, 61), (4, 61)])
@@ -287,7 +293,7 @@ def menu():
     return Icon().draw([(5, 9), (59, 9), (59, 20), (5, 20)], [(5, 27), (59, 27), (59, 38), (5, 38)], [(5, 45), (59, 45), (59, 56), (5, 56)])
 
 
-ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, download,
+ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, download, folder,
                                  pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu)}
 
 
@@ -456,7 +462,7 @@ def main():
         write_atlas(options.sheet, ICONS, options.size)
         print(f"{len(ICONS)} icons: {', '.join(ICONS)}")
         return 0
-    write_atlas(ATLAS, LAUNCHER, 128)
+    write_atlas(ATLAS, LAUNCHER, 256)
     write_wheel()
     PLATES.mkdir(parents=True, exist_ok=True)
     for name in ICONS:

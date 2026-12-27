@@ -5,9 +5,11 @@
 
 #define WINDOW_SIZES 4
 
+typedef enum { DISPLAY_BORDERLESS, DISPLAY_WINDOW, DISPLAY_FULLSCREEN, DISPLAYS } display_t;
+
 typedef struct {
-    int size, game;
-    bool original, windowed;
+    int size, game, display;
+    bool original;
 } preferences_t;
 
 extern preferences_t preferences;
