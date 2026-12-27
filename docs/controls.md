@@ -162,7 +162,7 @@ the settings and does not reach ReShade.
 |---|---|---|
 | Walking | turns into running after 0.8 seconds | stays a walk, sprinting has its own key |
 | Camera on foot | swings behind the rider with every step | stays where the player turned it, and the rider walks as seen from it |
-| Camera on the horse | swings back at once after turning it | waits a second first |
+| Camera on the horse | swings back at once after turning it | waits a second first, or four, or until a key asks for it |
 
 The original finds people and things with a narrow feeler in front of the rider. With a controller everything within one
 and a half metres counts too, because turning exactly is harder than with a mouse.
@@ -183,7 +183,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - `vibration = off` turns vibration off. The controller vibrates when the horse jumps, lands and brakes, and briefly when it
   changes its gait.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
-  the next start), `camera_speed`, `mouse_speed`, `invert_camera`,
+  the next start), `camera_speed`, `mouse_speed`, `camera_return` (`soon`, `later` or `never`), `invert_camera`,
   `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`

@@ -12,6 +12,7 @@
 #include "preferences.h"
 #include "settings.h"
 #include "crash.h"
+#include "pack_files.h"
 #include "pack_maker.h"
 #include "quality.h"
 #include "reshade.h"
@@ -48,6 +49,7 @@
 #define FIRST_KEY 100
 #define FIRST_BUTTON 130
 #define WAIT_TIME 8.0f
+#define ASK_TIME 6000
 #define WAIT_LEAST 0.35f
 
 typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_SOUND, TAB_CONTROLS, TAB_MODS, TAB_EXTRAS, TAB_ABOUT, TABS } tab_t;
@@ -438,6 +440,12 @@ static void draw_controls(void)
     }
     change |= slider(SAY_CAMERA_SPEED, &settings.camera_speed, 1);
     change |= slider(SAY_MOUSE_SPEED, &settings.mouse_speed, 1);
+    static const phrase_t returns[SETTING_RETURNS] = {SAY_RETURN_SOON, SAY_RETURN_LATER, SAY_RETURN_NEVER};
+    int later = choice(SAY_CAMERA_RETURN, phrase(returns[settings.camera_return]));
+    if (later) {
+        settings.camera_return = (settings.camera_return + later + SETTING_RETURNS) % SETTING_RETURNS;
+        change = true;
+    }
     change |= toggle(SAY_INVERT, &settings.invert_camera, SAY_ON, SAY_OFF);
     change |= toggle(SAY_SWAP, &settings.swap_sticks, SAY_ON, SAY_OFF);
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);
@@ -592,6 +600,47 @@ static void draw_model(void)
     top += 8.0f;
 }
 
+static void draw_pack_files(const char *folder)
+{
+    static char counted[700];
+    static double megabytes;
+    static int count, result;
+    static Uint64 asked;
+    char path[700], size[32], text[96];
+    if (!*settings.pack) {
+        *counted = '\0';
+        if (result)
+            paragraph(phrase(result > 0 ? SAY_DELETED : SAY_NOT_DELETED));
+        return;
+    }
+    SDL_snprintf(path, sizeof path, "%s\\%s\\%s", folder, TEXTURE_PACKS, settings.pack);
+    if (strcmp(path, counted)) {
+        count = pack_files_count(path, &megabytes);
+        SDL_strlcpy(counted, path, sizeof counted);
+        asked = 0;
+        result = 0;
+    }
+    if (maker_is_busy()) {
+        *counted = '\0';
+        return;
+    }
+    SDL_snprintf(size, sizeof size, megabytes < 1000.0 ? "%.0f MB" : "%.1f GB", megabytes < 1000.0 ? megabytes : megabytes / 1024.0);
+    SDL_snprintf(text, sizeof text, phrase(SAY_PACK_SIZE), count, size);
+    bool sure = asked && SDL_GetTicks() - asked < ASK_TIME, pressed = act(sure ? SAY_DELETE_REALLY : SAY_DELETE_PACK, text);
+    if (result < 0)
+        paragraph(phrase(SAY_NOT_DELETED));
+    if (!pressed)
+        return;
+    asked = sure ? 0 : SDL_GetTicks();
+    if (!sure)
+        return;
+    result = pack_files_delete(path, false) ? 1 : -1;
+    if (result > 0) {
+        *settings.pack = '\0';
+        controls_save();
+    }
+}
+
 static void draw_textures(void)
 {
     const game_t *game = &games[preferences.game];
@@ -611,6 +660,7 @@ static void draw_textures(void)
         SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
         open_inside(game->folder, text);
     }
+    draw_pack_files(game->folder);
     done = textures_saved(&whole);
     if (!whole && link(SAY_SAVE_TEXTURES)) {
         textures_save_all(game->folder);

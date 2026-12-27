@@ -7,6 +7,7 @@
 #include "grid.h"
 #include "medals.h"
 #include "options.h"
+#include "pack_files.h"
 #include "phrases.h"
 #include "preferences.h"
 #include "settings.h"
@@ -76,6 +77,22 @@ static void show_rows(int x, int y, bool confirm, int *pressed)
             *pressed = 40;
         ui_end();
     }
+}
+
+static void test_pack_files(const char *root)
+{
+    char pack[1100];
+    double megabytes = 0.0;
+    SDL_PathInfo info;
+    SDL_snprintf(pack, sizeof pack, "%s\\packs\\One", root);
+    write(root, "packs\\One\\a.dds", "12345678");
+    write(root, "packs\\One\\deeper\\b.dds", "12345678");
+    write(root, "packs\\Two\\c.dds", "12345678");
+    expect("the pictures of a pack are counted", pack_files_count(pack, &megabytes) == 2 && SDL_fabs(megabytes * 1048576.0 - 16.0) < 0.01);
+    expect("a pack is deleted", pack_files_delete(pack, true) && !SDL_GetPathInfo(pack, &info));
+    expect("a pack that is not there is not deleted", !pack_files_delete(pack, true));
+    SDL_snprintf(pack, sizeof pack, "%s\\packs\\Two\\c.dds", root);
+    expect("the pack beside it stays", SDL_GetPathInfo(pack, &info));
 }
 
 static void test_lists(void)
@@ -343,6 +360,7 @@ int main(int argc, char **argv)
     write(root, "tools\\install.py", tool);
     expect("the project folder is found", games_find_root(root));
     test_phrases();
+    test_pack_files(root);
     test_lists();
     test_archive(root);
     test_medal();

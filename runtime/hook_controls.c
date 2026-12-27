@@ -54,6 +54,7 @@
 #define SPEED_RATE 70.0f
 #define CAMERA_TILT 0.35f
 #define CAMERA_RESTED 4.0f
+#define CAMERA_LATER 3.0f
 #define TURN_TIME 2500
 #define TURN_RATE 3.0f
 #define TURNED 0.02f
@@ -305,6 +306,24 @@ void hook_draw_picture(void)
     lifted_draw_picture();
 }
 
+static void hold_camera(float *rest, float seconds)
+{
+    static float before, held;
+    static bool moved;
+    if (*rest < before) {
+        moved = true;
+        held = 0.0f;
+    }
+    if (moved && settings.camera_return != RETURN_SOON && *rest < CAMERA_RESTED) {
+        held += seconds;
+        if (settings.camera_return == RETURN_NEVER || held < CAMERA_LATER)
+            *rest = 0.0f;
+    }
+    if (*rest >= CAMERA_RESTED)
+        moved = false;
+    before = *rest;
+}
+
 void hook_horse_input(void)
 {
     static bool riding_by_stick;
@@ -351,6 +370,7 @@ void hook_horse_input(void)
         *field(horse, HORSE_CAMERA_REST) = 0.0f;
     else if (wants_camera_behind())
         *field(horse, HORSE_CAMERA_REST) = CAMERA_RESTED;
+    hold_camera(field(horse, HORSE_CAMERA_REST), seconds);
     vibrate(horse);
     if (options.seconds)
         report(horse);

@@ -73,7 +73,7 @@ add_custom_command(OUTPUT "${PROJECT_BINARY_DIR}/shader_files.c"
 
 add_library(launcher STATIC
   launcher/archive.c launcher/artwork.c launcher/book.c launcher/column.c launcher/downloads.c launcher/draw.c launcher/engine_none.c launcher/enlarge.c launcher/events.c launcher/games.c launcher/gl.c
-  launcher/grid.c launcher/medals.c launcher/menu.c launcher/pack_maker.c launcher/package.c launcher/parts.c launcher/phrases.c launcher/pictures.c launcher/preferences.c
+  launcher/grid.c launcher/medals.c launcher/menu.c launcher/pack_files.c launcher/pack_maker.c launcher/package.c launcher/parts.c launcher/phrases.c launcher/pictures.c launcher/preferences.c
   launcher/reshade_setup.c launcher/ribbon.c launcher/scene.c launcher/script.c launcher/sharpen.c launcher/textures.c launcher/ui.c launcher/window.c launcher/work.c
   "${PROJECT_BINARY_DIR}/shader_files.c")
 target_include_directories(launcher PUBLIC launcher)

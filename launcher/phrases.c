@@ -226,6 +226,15 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Altes und neues Bild", "Old and new picture"},
     {"Logos beim Start überspringen", "Skip the logos at the start"},
     {"Vertikale Synchronisation (VSync)", "Vertical synchronisation (VSync)"},
+    {"Kamera hinters Pferd", "Camera behind the horse"},
+    {"nach 1 Sekunde", "after 1 second"},
+    {"nach 4 Sekunden", "after 4 seconds"},
+    {"nur per Taste", "only with a key"},
+    {"%d Bilder, %s", "%d pictures, %s"},
+    {"Paket löschen", "Delete the pack"},
+    {"Wirklich löschen?", "Really delete it?"},
+    {"Das Paket liegt jetzt im Papierkorb.", "The pack is in the recycle bin now."},
+    {"Das Paket ließ sich nicht löschen. Vielleicht ist es gerade geöffnet.", "The pack could not be deleted. It may be open somewhere."},
 };
 
 const char *phrase(phrase_t number)

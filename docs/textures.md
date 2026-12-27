@@ -9,6 +9,9 @@ on the player's graphics card, and everybody can make their own.
 | F8 | loads the pack again, for example after changing a picture |
 | Options, Picture | the same two as entries |
 
+"Delete the pack" in the launcher shows how many pictures and how much space the chosen pack has. It asks once more and puts the
+pack into the recycle bin.
+
 ## Make a pack in the launcher
 
 Settings, page "Textures". The first time needs the internet, 44 to 76 MB for each model.
@@ -30,10 +33,10 @@ all models turn soft clouds into steps. On a GeForce RTX 4070 SUPER with UltraSh
 
 | Game | Textures | Minutes | Size |
 |---|---|---|---|
-| Autumn | 928 | 7 | 1.2 GB |
-| Winter | 1181 | 10 | 1.9 GB |
-| Spring | 1295 | 10 | 2.0 GB |
-| Summer | 1435 | 11 | 2.2 GB |
+| Autumn | 928 | 7 | 1.5 GB |
+| Winter | 1181 | 10 | 1.8 GB |
+| Spring | 1295 | 10 | 1.9 GB |
+| Summer | 1435 | 11 | 2.1 GB |
 
 The other three models have not been run on a whole game yet.
 

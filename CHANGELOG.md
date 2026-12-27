@@ -78,6 +78,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - People call the rider by the right name again after an autosave was loaded, without "(auto)"
 - A stick that is still held from walking no longer moves the choice in the bottom row
 - Continuing from the launcher skips the logos and is in the game in half the time. A setting skips them always
+- The camera on the horse can return after one second, after four, or only with a key
+- The launcher shows the size of a texture pack and deletes it into the recycle bin
 - Vertical synchronisation can be combined with a fixed frame rate
 - Mistakes of the original games are corrected: Steeplechase Training in Autumn can be ridden, medals and trainings in Autumn,
   Spring and Summer give what was won, and three competitions in Summer no longer give gold for any number of points.
