@@ -105,6 +105,7 @@ owner says so.
 
 ## M6: All four games
 
+- [x] All four start, a new game begins, and the rider walks, saves and rides
 - [ ] Winter runs like the original
 - [ ] Spring runs like the original
 - [ ] Summer runs like the original

@@ -45,7 +45,6 @@
 #define WALKER_CAMERA_Y 0xB8
 #define WALKER_WALK_TIME 0xC8
 #define WALKER_CAMERA 0x124
-#define WALKER_CAMERA_FOLLOWS 0x3E8
 #define HORSE_CAMERA_REST 0x210
 
 #define WALK_STICK 0.5f
@@ -111,7 +110,7 @@ static void report_walk(void)
     last = GetTickCount();
     log_line("walk: move %.2f %.2f, sprint %d, time %.2f, follows %u, camera %.2f %.2f, controller %d",
              *field(walker, WALKER_SIDE), *field(walker, WALKER_FORWARD), pad_state.sprint,
-             *field(walker, WALKER_WALK_TIME), MEM32(walker + WALKER_CAMERA_FOLLOWS), *field(walker, WALKER_CAMERA_X),
+             *field(walker, WALKER_WALK_TIME), MEM32(walker + engine_info.camera_follows), *field(walker, WALKER_CAMERA_X),
              *field(walker, WALKER_CAMERA_Y), pad_state.in_use);
 }
 
@@ -132,7 +131,7 @@ void hook_action_value(void)
 static void release_camera(uint32_t object, uint32_t action)
 {
     if (!options.original && !settings.classic && walker && object == walker && action == ACTION_CAMERA_ON)
-        MEM32(walker + WALKER_CAMERA_FOLLOWS) = 0;
+        MEM32(walker + engine_info.camera_follows) = 0;
 }
 
 void hook_action_pressed(void)

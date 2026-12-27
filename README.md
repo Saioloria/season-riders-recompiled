@@ -29,9 +29,10 @@
 
 ## Four seasons, one launcher
 
-![The launcher after all four discs were read: the title picture of Autumn Riders is open in colour with its medal and the entry Ride, while Winter, Spring and Summer are grey and say coming](docs/images/launcher.jpg)
+![The launcher after all four discs were read: the title picture of Autumn Riders is open with its medal and the entry Ride, beside it the strips of Winter, Spring and Summer](docs/images/launcher.jpg)
 
-Autumn Riders can be played and is still being tested. The grey seasons are coming: their discs can be read, but not played yet.
+Autumn Riders can be played and is still being tested. Winter, Spring and Summer Riders start, and their first steps work, on foot and
+on the horse. How far they go beyond that is not known yet.
 The title pictures and the medal belong to the games. The launcher does not bring them along, it takes them from your disc. Until then it
 shows landscapes of our own.
 
@@ -112,7 +113,7 @@ most controller tests used a simulated one.
 <table>
 <tr>
 <td width="76"><img src="docs/images/icons/snow-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Winter, Spring and Summer</b><br>Their discs can be read already. Playing them comes after Autumn.</td>
+<td><b>Winter, Spring and Summer from beginning to end</b><br>They start already. Every quest, competition and window still has to be tried.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>

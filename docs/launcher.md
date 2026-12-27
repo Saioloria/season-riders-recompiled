@@ -3,7 +3,7 @@
 One program for all four games: four landscapes side by side, one for each season. The chosen one opens, the menu stands
 to the right of them.
 
-![All four discs are read: Autumn is open in colour with its medal, the other three are grey, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
+![All four discs are read: Autumn is open with its medal, the other three stand beside it, the menu has Ride, Saves, Disc, Settings and Quit](images/launcher.jpg)
 
 ```powershell
 make launcher                     # build and open it
@@ -99,8 +99,7 @@ and touches nothing else: saves, the translation and the program stay. Until the
 back" brings it back at once. After loading, the old copy is deleted. While a game is unloaded, the other tools do not find it
 either.
 
-Steps 2 and 3 happen only for engines whose config has `addresses`, so for Autumn at the moment. The other games are read
-and then wait for their program. All of this needs the project folder after `make setup`. For players it will be done by
+Spring and Summer share an engine, so the second of them needs only the first step. All of this needs the project folder after `make setup`. For players it will be done by
 our own recompiler (M1 and M7).
 
 The [setup](setup.md) installs the launcher.

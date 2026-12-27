@@ -18,6 +18,7 @@ DEFAULT_ENGINE = "2007-12"
 ADDRESSES = ("fullscreen", "engine_object", "find_object", "copy_object", "run_script", "assign_text", "horse_obeys", "facing",
              "vector_angle", "camera_angle", "quest_text", "fill_text", "load_texts", "pointer",
              "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer")
+OFFSETS = ("buffer_vertices", "skin_source", "skin_vertices", "texture_image", "camera_follows", "missing_messages")
 HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
          "walk_input", "pointer_shown", "draw_picture", "run_script", "draw_text", "measure_line",
          "measure_text", "quest_message", "step_world", "collide_two", "collide_all")
@@ -182,7 +183,8 @@ def install_hooks(source, hooks):
 def write_engine_info(source, engine, form, data):
     digest = ", ".join(f"0x{byte:02x}" for byte in bytes.fromhex(data["exe_sha256"][form]))
     name = unpack.EXE if form == "cd" else unpack.PATCHED_EXE
-    addresses = "\n".join(f"    .{field} = {data['addresses'].get(field, '0')}," for field in ADDRESSES)
+    places = data["addresses"] | data.get("offsets", {})
+    addresses = "\n".join(f"    .{field} = {places.get(field, '0')}," for field in ADDRESSES + OFFSETS)
     (source / "engine_info.c").write_text(f'''#include "engine_info.h"
 
 const engine_info_t engine_info = {{

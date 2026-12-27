@@ -31,8 +31,16 @@ typedef struct {
     uint32_t carried;
     uint32_t screen_size;
     uint32_t renderer;
+    uint32_t buffer_vertices;
+    uint32_t skin_source;
+    uint32_t skin_vertices;
+    uint32_t texture_image;
+    uint32_t camera_follows;
+    uint32_t missing_messages;
 } engine_info_t;
 
 extern const engine_info_t engine_info;
+
+#define BASIC_MESSAGE(number) ((number) - engine_info.missing_messages)
 
 #endif

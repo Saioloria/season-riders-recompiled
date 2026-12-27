@@ -71,6 +71,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - The launcher can unload a game and put it back, to try the loading of a disc
 - "Save" in the menu of a running game, and an autosave every five minutes in a place of its own
 - The saved game before the last one is kept as a copy
+- Winter, Spring and Summer start. A new game begins, the rider walks and rides, saving, settings and all improvements work as in
+  Autumn. Nobody has played them through yet
+- `tools/match.py` finds the addresses of one engine build in another, `tools/where.py` names the functions in a crash report
 - Texture packs. The launcher makes them on the graphics card from the player's disc, with one of four AI models. Own packs with
   pictures of your own work too. F6 changes the pack in the game, F8 loads it again
 - The frame rate can be set, up to unlimited, and shown

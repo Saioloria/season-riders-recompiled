@@ -59,7 +59,7 @@ foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
     target_compile_options(season-riders-${name} PRIVATE /MP /bigobj)
     target_compile_definitions(season-riders-${name} PRIVATE RECOMP_X87_PC)
     target_link_options(season-riders-${name} PRIVATE
-      /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO)
+      /BASE:0x20000000 /DYNAMICBASE:NO /NXCOMPAT /STACK:262144 /SAFESEH:NO /MAP)
     add_test(NAME start-${name} COMMAND season-riders-${name} --version)
     set_tests_properties(start-${name} PROPERTIES PASS_REGULAR_EXPRESSION "Season Riders Recompiled ${PROJECT_VERSION}")
   endforeach()

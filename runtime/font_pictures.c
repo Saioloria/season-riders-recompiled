@@ -22,7 +22,6 @@
 #define FONT_GLYPHS 0xA4
 #define FONT_MATERIAL 0xBC
 #define MATERIAL_TEXTURES 0x90
-#define TEXTURE_IMAGE 0x88
 
 #define SYMBOLS 9
 #define FIRST_SYMBOL 0x531
@@ -234,7 +233,7 @@ static uint32_t image_of(uint32_t font)
 {
     uint32_t material = MEM32(font + FONT_MATERIAL), textures = material ? MEM32(material + MATERIAL_TEXTURES) : 0;
     uint32_t texture = textures ? MEM32(textures) : 0;
-    return texture ? texture + TEXTURE_IMAGE : 0;
+    return texture ? texture + engine_info.texture_image : 0;
 }
 
 static bool is_atlas(IDirect3DTexture9 *texture)

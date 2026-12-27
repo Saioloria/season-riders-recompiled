@@ -1,5 +1,8 @@
 # From Autumn to the next game
 
+**State:** Winter, Spring and Summer start in every form. In each of them a new game begins, the rider walks, saves, sits on the horse and
+rides. Quests, competitions, shops and the pages for controllers have not been tried there yet.
+
 How engine build `2007-12` became playable, as a path for `2008-06` (Winter) and `2008-11` (Spring and Summer). What is
 known about the program itself is in [program](game-notes/program.md), the tools are in [development](development.md).
 
@@ -20,37 +23,25 @@ known about the program itself is in [program](game-notes/program.md), the tools
 
 `config/engine-<build>.json` holds them. A field that is missing is 0, and most of the code then leaves its feature out.
 
-Most functions did not change between the builds. This compares the first 40 instructions, with addresses and jump targets
-left open and everything else exact, so a hit also means the same offsets inside that function:
+`tools/match.py` finds the addresses of one build in another one:
 
-| Name | 2007-12 | 2008-06 | 2008-11 |
-|---|---|---|---|
-| `find_object` | `0x00427000` | `0x00427110` | `0x00427100` |
-| `copy_object` | `0x0041CC20` | `0x0041CD20` | `0x0041CD10` |
-| `run_script` | `0x00428560` | `0x00428670` | `0x00428660` |
-| `walk_input` | `0x00480FA0` | `0x00481500` | `0x004814F0` |
-| `pointer_shown` | `0x00410B50` | `0x00410B70` | `0x00410B60` |
-| `draw_picture` | `0x004196D0` | open | open |
-| `horse_obeys` | `0x00450160` | `0x00450350` | `0x00450340` |
-| `facing` | `0x00424DE0` | `0x00424EF0` | `0x00424EE0` |
-| `vector_angle` | `0x004070E0` | `0x004070D0` | `0x004070D0` |
-| `camera_angle` | `0x0043C1D0` | `0x0043C2E0` | `0x0043C2D0` |
-| `draw_text` | `0x004DED80` | `0x004E0040` | `0x004E00D0` |
-| `measure_line` | `0x004DE230` | `0x004DF4F0` | `0x004DF580` |
-| `measure_text` | `0x004DE570` | `0x004DF830` | `0x004DF8C0` |
-| `fill_text` | `0x0040DBC0` | `0x0040DB90` | `0x0040DB90` |
+```powershell
+.venv\Scripts\python tools\match.py 2008-11                       # everything in the config of 2007-12
+.venv\Scripts\python tools\match.py 2008-11 --old 2008-06 --offsets  # also distances inside objects that moved
+```
 
-These are candidates. Nothing of the other two builds has run with them yet.
+It pairs functions that are the same except for addresses, follows their calls and tables of methods from there, and lets every pair
+vote on where the data went. Of Autumn's 5456 functions it finds 4996 in `2008-06` and 4986 in `2008-11`. A line says how alike two
+functions are and how often the address was seen.
 
-Still to be found:
+What it cannot see:
 
-| Name | Why, and how it was found in Autumn |
-|---|---|
-| `action_value`, `action_pressed`, `action_released` | methods of nearly every object, in about 97 tables. Each only jumps on to the engine, so the pattern has four hits. `walk_input` calls `action_value` as method `0x94` of the rider |
-| `assign_text` | two hits. In Autumn 208 places call it, the other one can be told apart by that |
-| `horse_input`, `quest_message`, `animate` | they changed. `horse_input` calls `horse_obeys` and asks for the actions 0 and 1. `quest_message` is the message function of the class named `Quest`. `animate` was found by measuring, as the function that takes the most time |
-| `engine_object`, `renderer`, `screen_size`, `fullscreen` | data. Find the same instruction in a function both builds share and read its address |
-| `pointer`, `pointer_base`, `pointer_area`, `hovered`, `carried`, `modal_window`, `quest_text` | data, in the same way |
+- Functions that only a list in the data names. Both later builds have 25 or 26 of them, called at the very start, and `2008-11` has a
+  method right behind a table of jumps, `0x00414E60`. They are in `extra_entries`.
+- Numbers of messages. In both later builds the ones above `0x100` are one lower, up to about `0x1FF`. That is
+  `missing_messages`. The program registers each script function with its number, which shows it.
+- Fields of objects in functions that changed. `offsets` in the config holds those we use: the picture of a texture, the vertices
+  of a skin and of a buffer, and whether the camera follows the rider. A crash report names the place, see `tools/where.py`.
 
 Helpful ways that worked:
 
@@ -69,8 +60,8 @@ buttons. Sharper textures are recognised by their content, so the launcher can m
 
 ## Offsets in the code
 
-The distances inside the game's objects stand as `#define` in the runtime. They are those of `2007-12`. For the next build
-each one is either confirmed or moves into the config.
+The distances inside the game's objects stand as `#define` in the runtime. All of them are the same in the three builds, except those in
+`offsets`.
 
 | File | Objects |
 |---|---|

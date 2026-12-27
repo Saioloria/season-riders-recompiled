@@ -4,6 +4,7 @@
 
 #include "display.h"
 #include "engine.h"
+#include "engine_info.h"
 #include "focus.h"
 #include "log.h"
 #include "options.h"
@@ -11,8 +12,8 @@
 #include "pointer.h"
 #include "view.h"
 
-#define MESSAGE_START 0x13F
-#define MESSAGE_STOP 0x140
+#define MESSAGE_START BASIC_MESSAGE(0x13F)
+#define MESSAGE_STOP BASIC_MESSAGE(0x140)
 #define MAP 5
 #define PAGES 10
 #define GAP 12.0f
@@ -66,7 +67,7 @@ static void send(int number, uint32_t message)
 {
     for (int i = 0; i < PAGE_WINDOWS; i++) {
         uint32_t window = window_of(number, i);
-        bool started = is_started(window) || (message == MESSAGE_STOP && is_opening());
+        bool started = is_started(window) || (message == (uint32_t)MESSAGE_STOP && is_opening());
         if (window && started != (message == MESSAGE_START))
             engine_message(window, message, 0, 0);
     }

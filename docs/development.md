@@ -255,6 +255,14 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `test_run.c` | scripts and the end of a test run |
 | `options.c`, `log.c`, `hash.c` | command line, log, SHA-256 |
 
+## Read a crash report
+
+```powershell
+.venv\Scripts\python tools\where.py "crash.txt" build\x86\Release\season-riders-2007-12-patched.map
+```
+
+The build writes a `.map` next to each program. With the one of the same build the tool puts the name of our function behind every call.
+
 ## Check the translation
 
 ```powershell
