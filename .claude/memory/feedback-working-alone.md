@@ -20,4 +20,4 @@ metadata:
   Each step begins when the owner says so.
 
 **Why:** said by the owner on 2026-12-26, at the end of the first long session.
-**How to apply:** use the skill `continue`. The order inside M5 is in `docs/roadmap.md`.
+**How to apply:** use the skill `continue`. The order of the work is in `docs/roadmap.md`.

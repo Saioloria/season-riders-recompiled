@@ -16,7 +16,7 @@ git log --oneline -8
 gh issue list --milestone "M5: Autumn playable" --state open
 ```
 
-Read the order of work in `docs/roadmap.md`, section M5, and the memory in `.claude/memory/`. Tell the owner in two or three
+Read the order of work in `docs/roadmap.md`, section "Next", and the memory in `.claude/memory/`. Tell the owner in two or three
 sentences, in German, what comes first. Then begin, without waiting for an answer.
 
 ## 2. Work
@@ -24,7 +24,7 @@ sentences, in German, what comes first. Then begin, without waiting for an answe
 - One issue at a time, in the order of the roadmap. Look for the cause before changing anything.
 - Test in hidden runs, look at the pictures, update the docs, commit with `Closes #NUMBER` left out of the message (the
   history stays short) and close the issue with a short comment on what was tested.
-- Push every finished commit to `main`. The owner allowed that for this list. Before each push: `git status`, the audit from
+- Push finished commits for milestone M5 to `main`, the owner allowed that. Everything else waits for their word. Before each push: `git status`, the audit from
   `AGENTS.md`, no game files. The audit always names
   `assets/prompts/` (Kenney, CC0), `assets/launcher/` (our own renders), `docs/design/launcher-sketch.png` (drawn by the
   owner) and `docs/images/` and `site/pictures/` (some show the games, `AGENTS.md` names them, the owner allowed them). These are fine, anything else is not. Tags, releases and making the repository public still need their word.

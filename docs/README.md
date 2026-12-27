@@ -5,7 +5,7 @@
 | [Packages](packages.md) | what players get, the nightly and releases |
 | [Discord](discord.md) | the game on the player's profile |
 | [Handoff to Linux](handoff-linux.md) | where the port to Linux and macOS stands, and how to go on there |
-| [Roadmap](roadmap.md) | milestones and when each one is done |
+| [Roadmap](roadmap.md) | the one list: what is next, what has to be tried, what is wished and what is there |
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |
 | [Texture packs](textures.md) | larger textures, with an AI or your own |

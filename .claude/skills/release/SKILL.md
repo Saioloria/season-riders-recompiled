@@ -62,7 +62,7 @@ Write the section for `CHANGELOG.md`, above all others:
 - New things first, then repairs. Several commits about one thing are one item.
 - Say what has to be done by hand or takes time.
 - Only what is true and was tested. No numbers that nobody measured. No praise, no dashes but the hyphen.
-- For the first release describe what the program does, from `README.md` and the ticked items of `docs/roadmap.md`. The notes that were kept
+- For the first release describe what the program does, from `README.md` and "What is there" in `docs/roadmap.md`. The notes that were kept
   until then are in `git show beb8544:CHANGELOG.md`.
 - The file is English. Show it to the owner with a German version below it.
 

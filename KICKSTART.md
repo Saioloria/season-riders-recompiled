@@ -730,21 +730,7 @@ Die Entscheidungen hier erst eintragen, wenn Lina sie bestätigt hat.
 
 ## 13. Ideen für später
 
-Nichts davon vor M5.
-
-| Idee | Ansatz |
-|---|---|
-| Moderne Auflösungen und Breitbild | `D3DPRESENT_PARAMETERS` vor `CreateDevice` ändern, Seitenverhältnis über `CameraAspect` und die Fundstellen von 3/4, Menüs und Anzeige getrennt behandeln |
-| Fenster und randloses Vollbild | dieselbe Stelle |
-| Hohe Bildraten | erst klären, wie Physik und Animation ihre Zeit messen. Danach Physik mit festem Schritt, Bild dazwischen interpoliert |
-| Kantenglättung, anisotrope Filterung, weitere Sicht | Zustände beim Zeichnen ändern, Werte aus der Kamera |
-| Controller | über SDL3 oder XInput, auf die Aktionen des Spiels gelegt. Entschieden, siehe unten |
-| Sprache im Launcher wählen | die passende `Word.pxw` laden |
-| Alle vier Spiele in einem Launcher | Spiel wählen, Spielstände je Spiel |
-| Mods | Dateien aus einem Mod-Ordner vor `data.csa` suchen. Weil Texturen, Szenen und Skripte einzelne Dateien sind, wäre fast alles austauschbar |
-| Szenen der Entwickler starten | Startparameter für eine andere Szene, hilft auch beim Testen |
-| AI Model für Upscaling |
-Eigene Mods dürfen keine Originaldateien enthalten.
+Alle Ideen stehen in [docs/roadmap.md](docs/roadmap.md#wishes), auch was davon schon da ist.
 
 ### Tastenbelegung und Tastenbilder
 

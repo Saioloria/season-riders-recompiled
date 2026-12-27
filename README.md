@@ -162,7 +162,7 @@ The translated code comes from the game, so it stays on your computer and is nev
 ## Take part
 
 Report a [bug](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Abug) or look through the
-[ideas](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Aidea). Please never attach game files,
+[wishes](docs/roadmap.md#wishes). Please never attach game files,
 screenshots or translated code. [Development](docs/development.md) explains how to build everything yourself, and the
 [rules](AGENTS.md) say how the project works.
 

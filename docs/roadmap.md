@@ -1,142 +1,133 @@
 # Roadmap
 
-The games are done in order. Up to M5 the work is on Autumn only, which runs on engine build `2007-12`. Each finished
-milestone becomes a version.
+The one list of this project: what is next, what has to be tried, what is wished and what is there. Everything stands here once. A number leads to the
+[issue](https://github.com/Saioloria/season-riders-recompiled/issues) with the details.
 
-| | Version | Goal |
-|---|---|---|
-| M0 | `v0.1.0` | Groundwork |
-| M1 | `v0.2.0` | Translate |
-| M2 | `v0.3.0` | Start |
-| M3 | `v0.4.0` | First picture |
-| M4 | `v0.5.0` | Controls and sound |
-| M5 | `v0.6.0` | Autumn playable |
-| M6 | `v0.7.0` | All four games |
-| M7 | `v0.8.0` | For players |
-| M8 | open | Better than before |
-| M9 | open | Linux and macOS |
+- A wish is not an order. It is built after the owner has planned it.
+- Whatever changes a game can be switched off, and the old look and mood stay. A sharper picture is fine, another style is not.
+- What is done moves to [What is there](#what-is-there) or is deleted here.
 
-## M0: Groundwork
+## Next
 
-- [x] pcrecomp is a submodule, pinned to one commit
-- [x] All four games unpack from `work/`, and the hashes match for both forms of the executable
-- [x] An empty program builds as x86
+In this order, set by the owner:
 
-## M1: Translate
+1. Linux: the owner plays and says what does not work. See [the handoff](handoff-linux.md)
+2. macOS: the first start of a game
+3. [Mods](#mods), then the other wishes
 
-- [x] pcrecomp turns the whole Autumn executable into C, and the C compiles
-- [x] Every instruction that is not translated is known and explained
-- [x] The translator is ported to C in `recomp/` and gives the same result as pcrecomp
+## Milestones
 
-## M2: Start
+Each finished one becomes a version. There is no release yet.
 
-- [x] The C library and `WinMain` run with both forms of the executable
-- [x] `init.txt` and `data.csa` are opened
-- [x] The window appears
+| | Version | Goal | Missing |
+|---|---|---|---|
+| M0 to M4 | `v0.1.0` to `v0.5.0` | Groundwork, translation, start, first picture, controls and sound | nothing |
+| M5 | `v0.6.0` | Autumn playable | a person who plays it, see [below](#to-be-tried-by-a-person) |
+| M6 | `v0.7.0` | All four games | in Winter, Spring and Summer the tasks of the quests, the competitions and the shops. So far a script has only set their quests to done, up to the closing scene. Then all seven languages |
+| M7 | `v0.8.0` | For players | a try on a Windows computer without tools for developers |
+| M8 | open | Better than before | the [wishes](#wishes) |
+| M9 | open | Linux and macOS | macOS |
 
-## M3: First picture
+## To be tried by a person
 
-- [x] The Direct3D device works
-- [x] The menu is visible
+Built and tested in hidden runs, but nobody has confirmed it on a real screen or with a real device:
 
-## M4: Controls and sound
+- [ ] Autumn from the beginning to the end by hand. A script has gone through all quests and competitions
+- [ ] Fullscreen, window and a wide or 4K screen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
+- [ ] Real controllers of the Xbox, the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)): button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
+  ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
+- [ ] The sound. It was only measured
+- [ ] The winter mood ([#40](https://github.com/Saioloria/season-riders-recompiled/issues/40))
+- [ ] Saves of an old installation, saves taken to another system, and saves after an update
+- [ ] Reading a disc that is interrupted, for example because the computer is switched off
+- [ ] An old computer, and a graphics card of AMD or Intel
+- [ ] Our texts in Swedish, Norwegian, Finnish, Czech and Hungarian, by somebody who speaks the language
 
-- [x] Mouse, keyboard and sound work like in the original
-- [x] A new game starts
+## Known faults
 
-## SDL3 for input and sound
+- [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
+- [ ] On Linux and macOS the launcher offers to make [texture packs](textures.md) with an AI, but what it loads for that is a program for Windows
 
-Decided by the owner: this comes before the rest of M5.
+## Wishes
 
-- [x] The keyboard comes from SDL3 instead of DirectInput
-- [x] The mouse comes from SDL3 instead of Windows
-- [x] Controllers through SDL3, tested with a simulated one
-- [ ] Tested with real controllers of the Xbox, the PlayStation 4 and 5 and the Switch
-- [x] Every key and every button of a controller can be changed in `controls.ini`
-- [x] The middle and side buttons of the mouse can be used like keys
-- [x] Every key and button can be changed in the launcher
-- [ ] Button pictures of the device in use, only where the game shows pictures of keys itself. Autumn seems to have none, it
-  names its keys in texts. Winter, Spring and Summer have not been checked
-- [x] Vibration where it fits
-- [x] Sound goes through SDL3 instead of DirectSound. Nobody has listened to it yet, only measured it
+"Partly" says what is there already. The rest has not been started.
 
-## M5: Autumn playable
+### Mods
 
-In this order, set by the owner on 2026-12-26:
+| Wish | There or to be known |
+|---|---|
+| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: textures, see [texture packs](textures.md). Missing: scenes, scripts, sounds and texts. Mods must not contain original files |
+| Models of one's own, for horses, clothes and people | the format of models is [partly known](game-notes/files.md#models-pme) |
+| Simple tools for new colours of horses, courses and whole quests | comes after the two above |
 
-- [ ] Button pictures are visible in the real window ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16))
-- [ ] Questions such as accepting a quest work with a controller ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17))
-- [x] A visit starts on the horse in the middle of the game ([#23](https://github.com/Saioloria/season-riders-recompiled/issues/23))
-- [x] The right trigger sprints ([#18](https://github.com/Saioloria/season-riders-recompiled/issues/18))
-- [ ] Fullscreen works in the menu and in the game ([#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
-- [ ] Window and borderless fullscreen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4))
-- [ ] Everything can be reached with a controller: bottom row, map, inventory, equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
-- [x] Settings inside the game, with every key and button ([#20](https://github.com/Saioloria/season-riders-recompiled/issues/20))
-- [x] Leaving the game asks to save ([#21](https://github.com/Saioloria/season-riders-recompiled/issues/21))
-- [x] The menu key works after loading by itself ([#13](https://github.com/Saioloria/season-riders-recompiled/issues/13))
-- [x] A game saved on the horse loads ([#14](https://github.com/Saioloria/season-riders-recompiled/issues/14))
-- [x] Texts show pictures of keys and buttons ([#22](https://github.com/Saioloria/season-riders-recompiled/issues/22))
-- [x] The current task and past dialogues can be seen again ([#10](https://github.com/Saioloria/season-riders-recompiled/issues/10))
-- [x] The first start asks for original or modern controls ([#11](https://github.com/Saioloria/season-riders-recompiled/issues/11))
-- [ ] Controllers work everywhere in the game ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9))
-- [ ] Quests, races, jumping, trading, saving and loading work from the beginning to the end. A script has gone through all of
-  it, nobody has played it by hand yet
-- [ ] The open points of [SDL3](#sdl3-for-input-and-sound): real controllers
-- [x] The animation of the characters no longer takes most of a frame, see [program](game-notes/program.md)
-- [x] The x87 precision follows Direct3D as in the original, see [program](game-notes/program.md)
-- [x] A comparison with the original shows no difference in the physics, see [program](game-notes/program.md)
-- [x] The way to a playable Autumn is written down for the other games ([#24](https://github.com/Saioloria/season-riders-recompiled/issues/24))
+### Playing
 
-Added by the owner on 2026-12-27, in this order:
+| Wish | There or to be known |
+|---|---|
+| Less repetition: more variety, and chores in the stable that can be made shorter | as a choice. New quests can come from mods |
+| The six races Autumn never got ([#36](https://github.com/Saioloria/season-riders-recompiled/issues/36)) | names, dialogues, rewards and medals are in the game. Courses and people are missing |
+| A ghost horse in races | |
+| Map with zoom and own waypoints, and quests and races that are easy to see | partly: the small round map of the game has a zoom |
+| Fast travel between stables that were found | must not skip anything a quest waits for |
+| One game with all four seasons, or the horse and the clothes taken along into the next one | not known: whether the games have the same horses and clothes, and how their saves differ |
+| Photo mode, music box, album of horses | partly: the launcher shows the medals |
+| The cheats of the game, and the test scenes of its developers ([#6](https://github.com/Saioloria/season-riders-recompiled/issues/6)) | partly: test runs use the hidden developer menu |
 
-- [x] Jump to different points of the story for testing ([#34](https://github.com/Saioloria/season-riders-recompiled/issues/34))
-- [x] A wheel menu for the controller ([#28](https://github.com/Saioloria/season-riders-recompiled/issues/28))
-- [x] Save from the menu while playing ([#29](https://github.com/Saioloria/season-riders-recompiled/issues/29))
-- [x] Autosave ([#30](https://github.com/Saioloria/season-riders-recompiled/issues/30))
-- [x] Change the language inside the game ([#31](https://github.com/Saioloria/season-riders-recompiled/issues/31))
-- [x] Choose the look of the button pictures ([#32](https://github.com/Saioloria/season-riders-recompiled/issues/32))
-- [x] Sharper textures, made on the player's computer ([#7](https://github.com/Saioloria/season-riders-recompiled/issues/7))
-- [x] Smooth edges and a ground that stays clear in the distance. The view distance is as in the original ([#8](https://github.com/Saioloria/season-riders-recompiled/issues/8))
-- [x] Good settings for the computer at the first start ([#33](https://github.com/Saioloria/season-riders-recompiled/issues/33))
-- [x] A modern bar as a choice, and the level also in Autumn ([#39](https://github.com/Saioloria/season-riders-recompiled/issues/39))
-- [ ] What else a player would miss, from the [collected ideas](https://github.com/Saioloria/season-riders-recompiled/issues/25)
+### Controls and camera
 
-The launcher came early, because the owner asked for it. After M5 the other three games follow, when the
-owner says so.
+| Wish | There or to be known |
+|---|---|
+| Riding that feels less stiff: smoother change between the gaits, above all the western competitions in Summer | the stick already sets the speed in fine steps. How the western competitions steer has not been looked at |
+| Softer collisions with fences and obstacles | changes the physics, which match the original exactly. Not in competitions, or times can no longer be compared |
+| The horse keeps its gait by itself, and returns to it after a sprint | |
+| The right trigger for the next gait and sprinting, the left one for slower and stop | |
+| Sprint by pressing once instead of holding | |
+| Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
+| Choose how far away the camera is, and how fast running and jumping are | |
+| Hide the bottom bar while a controller is used | partly: the [modern bar](controls.md#the-modern-bar) is smaller |
 
-## M6: All four games
+### Picture and sound
 
-- [x] All four start, a new game begins, and the rider walks, saves and rides
-- [ ] Winter runs like the original
-- [ ] Spring runs like the original
-- [ ] Summer runs like the original
-- [ ] All seven languages work
+| Wish | There or to be known |
+|---|---|
+| Younger faces for the rider and the people | made with AI, because nobody paints them by hand. A [texture pack](textures.md) of one's own can do it already. One to share must not come from the pictures of the game |
+| Longer view, fog further away, more detail in the distance, nothing that pops up | which objects appear late, and at which distance, has to be found first |
+| Moving shadows for horse and rider | |
+| Softer light, such as a sunset, and sharpness, glow and colours that leave the menus alone | partly: the winter mood does it for Winter. [ReShade](reshade.md), on Windows, lies over the menus too |
+| Better water | the games have reflections of their own to build on |
+| Thicker snowfall in Winter | |
+| Surround sound, and reverb that fits the place | |
+| Larger texts | |
 
-## M7: For players
+### Launcher and start
 
-- [ ] One [launcher](launcher.md) holds all four games. It is there and starts Autumn, the other games follow with M6
-- [ ] The translation runs on the player's computer, from their own copy
-  - [x] One finished program for all four games, which loads the translated code
-  - [x] The code is compiled with Clang, without Visual Studio, and calculates like the original
-  - [x] The compiler is in the package
-  - [x] The launcher uses them and needs no project folder
-  - [x] The recompiler in C instead of Python
-  - [x] A smaller compiler
-  - [ ] Tried on a computer without any tools for developers
-- [x] The programs need no Visual C++ libraries
-- [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push
-- [x] Packages for Linux (AppImage) and macOS
-- [x] A compiler in them, so that nothing has to be installed
+| Wish | There or to be known |
+|---|---|
+| Read more kinds of disc images: `.ccd` with `.img`, `.cue` with `.bin`, `.mdf` | partly: a drive, an ISO, a ZIP and a folder. The others hold larger sectors, and nothing reads those yet |
+| Settings for one game alone, with a way back | partly: one set for all four |
+| Choose how much the log holds | |
+| Set up and start the games through RecompLauncher | |
 
-## M8: Better than before
+## What is there
 
-Improvements from the [ideas](https://github.com/Saioloria/season-riders-recompiled/issues?q=is%3Aissue+label%3Aidea),
-each of them switchable.
+| Part | |
+|---|---|
+| Systems | 64-bit programs without an emulator or wrapper, on Windows 10 and 11 and on Linux. [Packages](packages.md) with everything in them, also for macOS, and a nightly with [updates](updates.md) |
+| Games | all four start in both forms, with a new game, walking, riding, saving and loading. On Linux riding and saving were only tried in Autumn. The form from the CD still asks for its disc, as in the original |
+| [Launcher](launcher.md) | all four games in one. It reads the disc, translates it on the player's computer and needs no virtual drive for an ISO. Continue, new game, medals, search in the settings, Discord |
+| Saves | autosave, saving from the menu and before leaving, backups, import and export for another computer |
+| [Picture](controls.md#quality) | any size and shape of the screen, borderless, 30 to 240 FPS or unlimited, smooth edges, a clear ground, a quality that fits the computer, the old picture at the press of a key. Riding speed and jumps were the same from 30 to 400 FPS |
+| [Textures](textures.md) | packs made with an AI (on Windows) or by hand, changed while playing |
+| [Controls](controls.md) | keyboard, mouse and controllers, every key can be changed, wheel menu, vibration, pictures of keys and buttons, separate speeds for mouse and stick, modern or original walking |
+| In the game | settings, seven languages, past dialogues, FPS display, modern bar, winter mood, turning the new rider |
+| Repairs | [mistakes of the originals](game-notes/bugs.md), such as races that could not be won |
+| The original | one switch turns every change off |
 
-## M9: Linux and macOS
+## Will not come
 
-- [x] One [layer](development.md#the-layer-between-game-and-system) between game and system for Windows, Linux and macOS. On Windows all four games run on it
-- [x] It runs on Linux. All four games start and walk, Autumn also rides and saves. Real controllers and the sound have not been checked by a person
-- [ ] It runs on macOS
-- [x] Our own [renderer](graphics.md#our-own-renderer) instead of Direct3D 9. It runs on Windows and Linux, macOS comes next
-- [x] A 64-bit program
+| Wish | Why |
+|---|---|
+| A download with the games in it, on Steam, GOG or here | the games belong to somebody else. Everybody needs their own copy |
+| The old regions and competitions in Star Stable Online | that is another game, and only its makers can change it |
+| DirectX 9, DXVK | our own [renderer](graphics.md#our-own-renderer) took their place |
+| Other places for getting on, using and jumping on the controller | the owner decided them. Every button can be changed |

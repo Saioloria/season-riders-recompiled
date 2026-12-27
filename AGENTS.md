@@ -13,8 +13,7 @@ All four games run on the same engine, `PXStudioEngine.exe` (32-bit x86, Visual 
 
 The machine code is translated to C, compiled as a 64-bit program and linked with our own runtime. The game keeps its 32-bit addresses in one block of memory.
 
-**State:** M0 and M2 to M4 are done: in Autumn a new game starts and the rider walks through the first village. Next is
-M5, everything else in Autumn. From M1 the port of the translator to C is still open.
+**State:** `docs/roadmap.md` is the one list of what is there, what is next and what is wished.
 
 ```powershell
 make verify     # unpacked games match the hashes in config/
@@ -165,7 +164,7 @@ The history should be short and readable. The model is
 - Every push to `main` replaces the pre-release `nightly` on GitHub. It is an early version, not a release, and needs no text.
 - The version number changes only with a release, not at the end of a session.
 
-**Push:** since 2026-12-26 the owner wants every finished and checked commit of the M5 list in `docs/roadmap.md` pushed to
+**Push:** since 2026-12-26 the owner wants every finished and checked commit for milestone M5 pushed to
 `main` without asking. Anything else is pushed only when the owner says so.
 
 **Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes
@@ -177,13 +176,14 @@ Every item lives in one place:
 
 | What | Where |
 |---|---|
-| Ideas | GitHub issue with the label `idea` |
+| Ideas, milestones, the order of the work, what is there | `docs/roadmap.md` |
 | Bugs | GitHub issue with the label `bug`, with game, engine build and executable form |
-| Planned work | issue assigned to a GitHub milestone (M0 to M9) |
-| Milestones and their "done when" | `docs/roadmap.md` |
+| Details of one piece of work that are too long for a line | GitHub issue. Its number stands in the roadmap |
+| Ideas of other people | GitHub issue with the label `idea`, until the owner takes it into the roadmap |
 | Knowledge about the games | `docs/game-notes/` |
 
-- When the owner mentions an idea, record it as an issue and carry on with the current task. Your own ideas are named in
+- When the owner mentions an idea or brings a list of them, look into the roadmap and the code first. What is there or already wished is not
+  written down again, the rest becomes a line under "Wishes". Then carry on with the current task. Your own ideas are named in
   the chat first and recorded only if the owner wants them.
 - An idea is not an order. Build it only after the owner has planned it.
 

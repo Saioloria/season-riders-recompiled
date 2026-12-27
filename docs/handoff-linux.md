@@ -3,11 +3,9 @@
 Written on 2026-12-27, changed on the same day after the first session on Linux. Read `AGENTS.md` first, its rules hold here too. When a step is done, change this page, and delete it when the
 port is finished.
 
-## What the owner wants, in this order
+## What the owner wants
 
-1. The games on Linux. The first session is done, see below. Now the owner plays there and says what does not work
-2. The games on macOS. Its processor may be ARM
-3. Then the rest of the open issues, mods first
+The order stands in the [roadmap](roadmap.md#next). The first session on Linux is done, see below. The processor of the Mac may be ARM.
 
 GitHub builds all systems in one matrix. If one fails, there is no nightly. So a push that breaks Windows, Linux or macOS is noticed at once. No official release yet.
 
