@@ -31,8 +31,9 @@ extern const char *const game_languages[GAME_LANGUAGES], *const game_language_na
 
 bool games_find_root(const char *asked);
 const char *games_root(void);
-const char *games_data(void);
-const char *games_packed_python(void);
+const char *games_orig(void);
+const char *games_code(void);
+bool games_is_packed(void);
 int games_find_outdated(void);
 const char *games_settings_folder(void);
 void games_refresh(void);

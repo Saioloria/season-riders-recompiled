@@ -12,20 +12,20 @@ This makes a [setup](setup.md) and a ZIP with the same content, which runs from 
 |---|---|
 | `season-riders-launcher.exe`, `launcher/` | the launcher with its pictures, and DXVK |
 | `season-riders-game.exe`, `.map` | the [program for players](development.md#the-program-for-players), and the addresses the translated code is linked against |
-| `tools/`, `config/`, `runtime/`, `pcrecomp/` | what reads and translates a disc, and the headers for the translated code |
-| `python/`, `clang/` | a part of Python and of Clang, by address and checksum in `tools/player_tools.py` |
+| `season-riders-recomp.exe`, `config/` | reads and translates a disc, and what is known about the games |
+| `clang/`, `runtime/`, `pcrecomp/` | a part of Clang, by address and checksum in `tools/player_tools.py`, and the headers for the translated code |
 
 There is never translated code or a file of a game in it. `package.py` stops when it sees one, and `tests/test_setup.py` checks that too.
 
 ## On the player's computer
 
-The launcher takes the packed tools when `python/python.exe` lies next to it, otherwise the project folder. Then:
+When the folder `clang/` lies next to the launcher, it is a package, otherwise it uses the project folder. Then:
 
-1. `tools/install.py` unpacks the disc, translates the engine and compiles it to `code.dll`. Everything goes to `%LOCALAPPDATA%\Season Riders Recompiled`, about
-   500 to 700 MB for each game. The folder of the launcher is never written to
+1. `season-riders-recomp.exe install` unpacks the disc, translates the engine and compiles it to `code.dll`. Everything goes to `%LOCALAPPDATA%\Season Riders Recompiled`, about
+   400 to 650 MB for each game. The folder of the launcher is never written to
 2. `d3dx9_28.dll`, which the games need and Windows does not have, is taken from the DirectX setup on the player's own disc
 3. `code.dll` fits exactly one build of `season-riders-game.exe`. It carries the time stamp of that program, and `code.key` next to it does too. After an update
-   the launcher sees that they differ and builds the games again by itself, with `install.py --again GAME`
+   the launcher sees that they differ and builds the games again by itself, with `install --again GAME`
 
 ## Nightly
 

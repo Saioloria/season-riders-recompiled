@@ -26,7 +26,7 @@ milestone becomes a version.
 
 - [x] pcrecomp turns the whole Autumn executable into C, and the C compiles
 - [x] Every instruction that is not translated is known and explained
-- [ ] The translator is ported to C in `recomp/` and gives the same result as pcrecomp
+- [x] The translator is ported to C in `recomp/` and gives the same result as pcrecomp
 
 ## M2: Start
 
@@ -117,9 +117,10 @@ owner says so.
 - [ ] The translation runs on the player's computer, from their own copy
   - [x] One finished program for all four games, which loads the translated code
   - [x] The code is compiled with Clang, without Visual Studio, and calculates like the original
-  - [x] Python and the compiler are in the package
+  - [x] The compiler is in the package
   - [x] The launcher uses them and needs no project folder
-  - [ ] The recompiler in C instead of Python, and a smaller compiler
+  - [x] The recompiler in C instead of Python
+  - [ ] A smaller compiler
   - [ ] Tried on a computer without any tools for developers
 - [x] The programs need no Visual C++ libraries
 - [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push

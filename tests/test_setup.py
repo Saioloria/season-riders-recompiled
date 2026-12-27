@@ -13,8 +13,8 @@ import package
 class PackageTest(unittest.TestCase):
     def test_holds_no_translated_program(self):
         files = package.contents(Path("made-up"))
-        own = [name for name in files if name.endswith((".exe", ".dll")) and not name.startswith(("python/", "clang/"))]
-        self.assertEqual(own, [package.PROGRAM, package.GAME, package.DXVK])
+        own = [name for name in files if name.endswith((".exe", ".dll")) and not name.startswith("clang/")]
+        self.assertEqual(own, [package.PROGRAM, package.GAME, package.RECOMP, package.DXVK])
         self.assertEqual(package.forbidden(files), [])
         for path in files.values():
             parts = path.relative_to(ROOT).parts if path.is_absolute() else path.parts

@@ -63,3 +63,17 @@ file(SHA256 "${DXVK_LIBRARY}" dxvk_hash)
 if(NOT dxvk_hash STREQUAL "a55b3977be2d0772acdecab9c8dd77737ca796482cc9153ebd98e4a915bcfa99")
   message(FATAL_ERROR "${DXVK_LIBRARY} is not the library of DXVK 3.2.1, delete ${DXVK_FOLDER} and configure again")
 endif()
+
+set(CAPSTONE_ARCHITECTURE_DEFAULT OFF CACHE INTERNAL "")
+set(CAPSTONE_X86_SUPPORT ON CACHE INTERNAL "")
+set(CAPSTONE_X86_ATT_DISABLE ON CACHE INTERNAL "")
+set(CAPSTONE_BUILD_DIET OFF CACHE INTERNAL "")
+set(CAPSTONE_BUILD_MACOS_THIN ON CACHE INTERNAL "")
+FetchContent_Declare(capstone
+  URL https://github.com/capstone-engine/capstone/releases/download/5.0.9/capstone-5.0.9.tar.xz
+  URL_HASH SHA256=1b70351879f6998998ebcbe09bd5f3c5e27127e985af14722cbe52c11c35178e
+  EXCLUDE_FROM_ALL SYSTEM)
+if(NOT EXISTS "${FETCHCONTENT_BASE_DIR}/capstone-src/CMakeLists.txt")
+  message(STATUS "Downloading Capstone")
+endif()
+FetchContent_MakeAvailable(capstone)

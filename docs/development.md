@@ -92,18 +92,37 @@ A download must not hold translated code, and players have no Visual Studio. So 
 their computer:
 
 - `season-riders-game.exe` is finished and the same for all four games. It holds the runtime and no code of a game.
-- `tools/compile.py ENGINE` compiles the translated code with Clang into `gen/<engine>/code.dll`. Nothing else is needed, no Windows SDK and no C
+- `season-riders-recomp.exe` reads a disc, translates the engine and compiles it with Clang into `code.dll`. Nothing else is needed, no Windows SDK and no C
   library. The program is always at the same address, so the code is linked against the addresses in its `.map` file.
 - The program loads the code with `--code FILE`. `code_host.c` is its side, `code_part.c` the side of the code.
 
 ```powershell
 .venv\Scripts\python tools\player_tools.py      # once, fetches the compiler to build/player
-.venv\Scripts\python tools\compile.py 2007-12
+build\x86\Release\season-riders-recomp.exe compile gen\2007-12-patched --compiler build\player\clang --toolkit build\pcrecomp --runtime runtime
 $env:SR_PLAYER = "1"      # tools/play.py then starts the game this way
 ```
 
 On the development PC compiling takes 9 seconds. In the first village of Autumn this code reaches 381 FPS, that of Visual Studio 319. The physics and all
 matrices were compared with the original, without a difference. [Packages](packages.md) says how this reaches players.
+
+## The recompiler in C
+
+`recomp/` is the translator of pcrecomp in C, with everything around it that a player's computer needs. It writes the same files as `tools/lift.py`, byte for byte, in
+less than a second instead of about 53. `tools/lift.py` stays the reference: a change to the translation is made in both, and this compares them for every engine and form:
+
+```powershell
+.venv\Scripts\python tools\compare_recomp.py
+```
+
+| Files in `recomp/` | Content |
+|---|---|
+| `program.c`, `decode.c`, `catalog.c`, `function.c`, `misplaced.c`, `tracer.c`, `frames.c` | read the executable and find its functions |
+| `body.c`, `lift*.c`, `output.c`, `translate.c` | write them as C |
+| `source.c`, `cabinet.c`, `inflate.c`, `digest.c`, `known.c` | read a ZIP, an ISO, a drive or a folder, take the game out of its installer and recognise it |
+| `compile.c` | compile and link with Clang |
+| `install.c`, `main.c` | the commands, see `season-riders-recomp` without options |
+
+What our engines never use, such as MMX or a program with exports, stops the translation with an address and a message.
 
 ## Libraries and patches
 

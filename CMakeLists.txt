@@ -51,6 +51,7 @@ target_compile_options(runtime PRIVATE /W4 /WX /utf-8 /external:W0 /external:I $
 target_link_libraries(runtime PUBLIC native32 SDL3::SDL3 bcrypt d3d9 dbghelp dxgi dinput8 dsound shell32 user32 winmm)
 
 enable_testing()
+add_subdirectory(recomp)
 include(${PCRECOMP_DIR}/cmake/pcrecomp_gen.cmake)
 foreach(engine IN ITEMS 2007-12 2008-06 2008-11)
   foreach(suffix IN ITEMS "" "-patched")
@@ -156,7 +157,7 @@ add_test(NAME texts COMMAND test-texts)
 add_executable(test-launcher tests/test_launcher.c)
 target_link_libraries(test-launcher PRIVATE launcher)
 target_compile_options(test-launcher PRIVATE /utf-8)
-add_test(NAME launcher COMMAND test-launcher "${PROJECT_BINARY_DIR}/test-launcher" "${Python3_EXECUTABLE}"
+add_test(NAME launcher COMMAND test-launcher "${PROJECT_BINARY_DIR}/test-launcher"
   "${PROJECT_SOURCE_DIR}/assets/launcher/realesr-animevideov3-x4.ncnn")
 
 add_test(NAME tools COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PROJECT_SOURCE_DIR}/tests)

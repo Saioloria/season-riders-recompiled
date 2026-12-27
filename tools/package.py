@@ -17,6 +17,7 @@ import player_tools
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = "season-riders-launcher.exe"
 GAME = "season-riders-game.exe"
+RECOMP = "season-riders-recomp.exe"
 ADDRESSES = "season-riders-game.map"
 SETUP = "season-riders-setup.exe"
 TEXTS = ("LICENSE", "LEGAL.md", "CREDITS.md")
@@ -26,7 +27,7 @@ NEVER = ("season-riders-20*", "code.dll", "*.pxo", "*.csa", "*.pxw", "*.sav", "P
 
 
 def contents(folder, root=ROOT, player=PLAYER):
-    files = {name: folder / name for name in (PROGRAM, GAME, ADDRESSES, DXVK)}
+    files = {name: folder / name for name in (PROGRAM, GAME, RECOMP, ADDRESSES, DXVK)}
     files |= {path.relative_to(player).as_posix(): path for path in sorted(player.rglob("*")) if path.is_file()}
     files |= {name: root / name for name in TEXTS}
     pictures = root / "assets" / "launcher"

@@ -1,0 +1,30 @@
+add_library(recomp STATIC base.c body.c catalog.c decode.c digest.c disk.c frames.c function.c json.c lift.c lift_integer.c lift_string.c lift_vector.c
+  lift_x87.c misplaced.c output.c program.c tracer.c translate.c)
+target_include_directories(recomp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(recomp PRIVATE capstone_static)
+
+add_library(prepare STATIC cabinet.c compile.c files.c inflate.c install.c known.c source.c)
+target_link_libraries(prepare PUBLIC recomp SDL3::SDL3)
+
+add_executable(season-riders-recomp main.c)
+target_link_libraries(season-riders-recomp PRIVATE prepare)
+set_target_properties(season-riders-recomp PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/$<CONFIG>")
+
+if(MSVC)
+  target_compile_options(recomp PRIVATE /W4 /WX /utf-8 /external:W0)
+  target_compile_options(prepare PRIVATE /W4 /WX /utf-8)
+  target_compile_options(season-riders-recomp PRIVATE /W4 /WX /utf-8)
+endif()
+
+add_executable(test-recomp ${PROJECT_SOURCE_DIR}/tests/test_recomp.c)
+target_link_libraries(test-recomp PRIVATE recomp)
+if(MSVC)
+  target_compile_options(test-recomp PRIVATE /W4 /WX /utf-8)
+endif()
+add_executable(test-prepare ${PROJECT_SOURCE_DIR}/tests/test_prepare.c)
+target_link_libraries(test-prepare PRIVATE prepare)
+if(MSVC)
+  target_compile_options(test-prepare PRIVATE /W4 /WX /utf-8)
+endif()
+add_test(NAME prepare COMMAND test-prepare "${CMAKE_CURRENT_BINARY_DIR}/test-prepare" "${PROJECT_SOURCE_DIR}/config")
+add_test(NAME recomp COMMAND test-recomp "${CMAKE_CURRENT_BINARY_DIR}/test-recomp")

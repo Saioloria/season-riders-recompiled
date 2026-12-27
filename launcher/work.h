@@ -22,7 +22,7 @@ typedef struct {
 } drive_t;
 
 extern work_t work;
-extern char work_python[1024];
+extern char work_program[1024];
 
 bool work_start(const char *source, int game);
 bool work_again(int game);

@@ -72,13 +72,14 @@ picture, there the setting offers only Vulkan or Metal.
   `settings_menu`, `sound`, `sound_device`, `start`, `steady_heap`, `test_run`, `view`, `vtable`, `wheel`. Many only want `GetTickCount`, `min` or `MAX_PATH`, others get them through our headers
 - Not needed off Windows: `api`, `reshade`, `steady_heap`, `original` (`--verify` runs the machine code of the original), `trace9`, and `profile` in its present form
 - `launcher/`: `downloads` (WinHTTP), `games`, `main`, `pack_files` (recycle bin), `pack_maker`, `window`, `work`. `setup/`: `main`, `system_windows`
-- `tools/`: `install.py` (`msvcrt`, `ctypes`, `taskkill`), and `.exe` in the names of `build.py`, `compile.py`, `play.py`, `match.py`, `package.py`. `lift.py`, `toolkit.py`, `smoke.py`,
-  `story.py` have nothing of Windows in them. `unpack.py` should work, it only names the game's `.exe`. None of them has been run on Linux
+- `recomp/` is portable C and SDL3, also as 64-bit. It has not been compiled on Linux yet. Taking `d3dx9_28.dll` from the disc is only for Windows
+- `tools/`: `.exe` in the names of `build.py`, `play.py`, `match.py`, `package.py`. `lift.py`, `toolkit.py`, `smoke.py`, `story.py` have nothing of Windows in them. None of them has been
+  run on Linux
 - `CMakeLists.txt` stops when pointers are not 4 bytes wide and uses options of Visual Studio
 
 ## Suggested order
 
-1. Tools and translation: `unpack.py`, `lift.py`, then compile the generated C with Clang or GCC
+1. `recomp/` first: read a disc and translate it, then compile the generated C with Clang or GCC
 2. A **32-bit** program first (`-m32`, `RECOMP_FLAT_MEMORY`). There an address of the game is an address of the program, as on Windows, so the pointers in `runtime/` stay
    right. Get to the first log lines, then to a window
 3. The renderer, until the main menu is there, then the first village

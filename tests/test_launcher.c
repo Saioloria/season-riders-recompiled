@@ -1,6 +1,7 @@
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <string.h>
+#include <windows.h>
 
 #include "archive.h"
 #include "games.h"
@@ -351,10 +352,10 @@ static void test_package(const char *folder)
     const game_t *spring = &games[2];
     SDL_snprintf(root, sizeof root, "%s\\packed", folder);
     SDL_strlcpy(user, options.user, sizeof user);
-    write(root, "tools\\install.py", "");
+    write(root, "runtime\\code_part.c", "");
     write(root, "config\\autumn.json", "\"engine-2007-12\"");
     write(root, "config\\spring.json", "\"engine-2008-11\"");
-    write(root, "python\\python.exe", "");
+    write(root, "clang\\LICENSE.TXT", "");
     write(options.user, "games\\orig\\spring\\data.csa", "x");
     write(options.user, "games\\orig\\spring\\PXStudioEngine.exe", "x");
     write(options.user, "games\\gen\\2008-11\\code.key", "00000005");
@@ -365,7 +366,7 @@ static void test_package(const char *folder)
         SDL_RemovePath(path);
     }
     write_program(root, 5);
-    expect("the package is found", games_find_root(root) && games_packed_python()[0] && strstr(games_data(), "\\games"));
+    expect("the package is found", games_find_root(root) && games_is_packed() && strstr(games_orig(), "\\user\\games\\orig"));
     games_refresh();
     expect("without its code a game has to be built", spring->state == GAME_READ && games_find_outdated() == 2);
     write(options.user, "games\\gen\\2008-11\\code.dll", "x");
@@ -381,18 +382,28 @@ static void test_package(const char *folder)
     SDL_strlcpy(options.user, user, sizeof options.user);
 }
 
+static int play_tool(const char *kind)
+{
+    char line[16];
+    printf("step read 0.5\n");
+    if (!strcmp(kind, "good"))
+        printf("game summer\nstep build 1.0\ndone playable\n");
+    if (!strcmp(kind, "bad"))
+        printf("error space too full\n");
+    fflush(stdout);
+    if (!strcmp(kind, "slow"))
+        fgets(line, sizeof line, stdin);
+    return strcmp(kind, "good") != 0;
+}
+
 int main(int argc, char **argv)
 {
     static const char *const configs[] = {"autumn", "winter", "spring", "summer"};
     static const char *const engines[] = {"2007-12", "2008-06", "2008-11", "2008-11"};
-    static const char tool[] = "import sys, time\n"
-                               "kind = sys.argv[-1]\n"
-                               "print('step read 0.5', flush=True)\n"
-                               "if kind == 'good': print('game summer\\nstep build 1.0\\ndone playable')\n"
-                               "if kind == 'bad': print('error space too full')\n"
-                               "if kind == 'slow': sys.stdin.readline()\n";
     char root[1024], text[128], name[64];
-    if (argc < 4)
+    if (argc > 2 && !strcmp(argv[1], "install"))
+        return play_tool(argv[2]);
+    if (argc < 3)
         return 2;
     SDL_snprintf(root, sizeof root, "%s\\project-%u", argv[1], (unsigned)SDL_GetPerformanceCounter());
     SDL_snprintf(options.user, sizeof options.user, "%s\\user", root);
@@ -401,17 +412,17 @@ int main(int argc, char **argv)
         SDL_snprintf(text, sizeof text, "{\n  \"title\": \"x\",\n  \"engine\": \"engine-%s\"\n}\n", engines[i]);
         write(root, name, text);
     }
-    write(root, "tools\\install.py", tool);
+    write(root, "runtime\\code_part.c", "");
     expect("the project folder is found", games_find_root(root));
     test_phrases();
     test_pack_files(root);
     test_lists();
     test_archive(root);
     test_medal();
-    test_sharpening(argv[3]);
+    test_sharpening(argv[2]);
     test_preferences();
     test_games(root);
-    SDL_strlcpy(work_python, argv[2], sizeof work_python);
+    GetModuleFileNameA(NULL, work_program, sizeof work_program);
     test_work();
     test_package(root);
     printf("%d failures\n", failures);

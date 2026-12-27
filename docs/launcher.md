@@ -92,20 +92,19 @@ The log of the last start is `<game>.log`, the one before `<game>-previous.log`.
 
 ## Reading a disc
 
-The launcher starts `tools/install.py` in the background, which prints one line for each step:
+The launcher starts `season-riders-recomp.exe install` in the background, which prints one line for each step:
 
-1. Read: unpack the disc with `tools/unpack.py` into `orig/`. A game that is there is only replaced once the new copy is
-   complete and known.
-2. Translate with `tools/lift.py`, if this engine is not translated yet.
-3. Build the program of that engine. In the package for players that is a library for one finished program, see [packages](packages.md).
+1. Read: take the game out of the disc into `orig/`. A game that is there is only replaced once the new copy is complete and known.
+2. Translate, if there is no code for this engine and this program yet.
+3. Build `code.dll` for `season-riders-game.exe`, see [packages](packages.md).
 
 **Unload** takes a game out of the launcher, to try how loading looks. It moves `orig/<game>/` to `orig/.unloaded/<game>/`
 and touches nothing else: saves, the translation and the program stay. Until the game is loaded again, "Put the unloaded one
 back" brings it back at once. After loading, the old copy is deleted. While a game is unloaded, the other tools do not find it
 either.
 
-Spring and Summer share an engine, so the second of them needs only the first step. Inside the project folder the tools of `make setup`
-do this, in the package for players the packed ones.
+Spring and Summer share an engine, so the second of them needs only the first step. Inside the project folder the
+code goes to `build/code/`, and the compiler comes from `tools/player_tools.py`.
 
 The [setup](setup.md) installs the launcher.
 
@@ -172,9 +171,9 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 | `shot NAME` | saves a picture |
 | `film SECONDS` | saves every picture for this long, as `film-0000.bmp` and so on. Between two of them always lies a sixtieth of a second, however long saving takes |
 
-`--root FOLDER` takes another project folder. It needs `config/`, `tools/install.py` and `.venv/`, so a made-up one can stand
+`--root FOLDER` takes another project folder. It needs `config/` and `runtime/code_part.c`, so a made-up one can stand
 in for discs and games. If its `data.csa` files hold nothing, the launcher shows only our landscapes. The pictures in
 `docs/images/` were made that way, except those that show the games.
 
 `tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
-`tests/test_install.py` checks the tool.
+`tests/test_prepare.c` checks reading a disc.

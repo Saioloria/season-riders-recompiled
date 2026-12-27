@@ -73,7 +73,6 @@ jobs:
         with:
           path: |
             build/deps/player/*.zip
-            build/deps/player/*.whl
           key: player-${{ hashFiles('tools/player_tools.py') }}
       - name: Packages
         run: python -m pip install --quiet --disable-pip-version-check -r requirements.txt
