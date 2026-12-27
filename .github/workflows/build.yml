@@ -74,6 +74,10 @@ jobs:
           path: |
             build/deps/player/*.zip
           key: player-${{ hashFiles('tools/player_tools.py') }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/small-clang/output
+          key: small-clang-windows-${{ hashFiles('tools/small_clang.py') }}
       - name: Packages
         run: python -m pip install --quiet --disable-pip-version-check -r requirements.txt
       - name: Build

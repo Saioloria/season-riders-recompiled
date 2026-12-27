@@ -20,7 +20,8 @@ and look at them:
 | [Sansita](https://github.com/Omnibus-Type/Sansita) by Omnibus-Type | 1.006, from Google Fonts | OFL-1.1 | `assets/launcher/` and `site/fonts/`, licence next to it. The letters of the logo are cut out of it, and the program of the game holds the bold one for its wheel menu |
 | [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | downloaded by CMake, its x86 part is linked into our recompiler. Also a Python package for the tools |
 | [pefile](https://github.com/erocarrera/pefile) | 2024.8.26 | MIT | Python package for the tools, not in the repository |
-| [LLVM](https://llvm.org/) with Clang and LLD, and headers of [mingw-w64](https://www.mingw-w64.org/), from [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | 20261215 | Apache-2.0 with LLVM exception, the headers see `COPYING.MinGW-w64-runtime.txt` | a small part, comes with the launcher in `clang/`, licences next to it |
+| [LLVM](https://llvm.org/) with Clang and LLD | 23.1.8 | Apache-2.0 with LLVM exception | built by `tools/small_clang.py`, comes with the launcher in `clang/`, licence next to it |
+| Headers of [mingw-w64](https://www.mingw-w64.org/) and helper functions of LLVM, from [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | 20261215 | see `COPYING.MinGW-w64-runtime.txt`, Apache-2.0 with LLVM exception | come with the launcher in `clang/`, licences next to them |
 | [Unicorn](https://www.unicorn-engine.org/) | 2.1.4 | GPL-2.0 | Python package for tests only, never shipped |
 
 ## Loaded by the player

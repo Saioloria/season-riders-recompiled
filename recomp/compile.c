@@ -10,6 +10,7 @@
 #define KEY "code.key"
 #define HOST "_season_riders_host"
 #define JOBS 32
+#define WORDS 40
 #define SHOWN 400
 #define WAIT 4
 #define SYMBOL 18
@@ -26,6 +27,11 @@ typedef struct {
     char output[SHOWN + 1];
     size_t length;
 } running_t;
+
+typedef struct {
+    char *path;
+    bool all_in_one;
+} compiler_t;
 
 typedef struct {
     char *source, *object;
@@ -99,8 +105,34 @@ bool compile_is_current(const char *folder, const char *host)
     return current;
 }
 
-static bool start(running_t *running, const char *const *arguments, problem_t *problem)
+static compiler_t find_compiler(const char *folder)
 {
+    static const char *const names[] = {"llvm.exe", "llvm", "clang.exe", "clang"};
+    for (size_t i = 0; i < SDL_arraysize(names); i++) {
+        char *path = files_program(files_path("%s/bin/%s", folder, names[i]));
+        if (files_exist(path))
+            return (compiler_t){path, i < 2};
+        SDL_free(path);
+    }
+    return (compiler_t){files_program(files_path("%s/bin/clang.exe", folder)), false};
+}
+
+static bool start(running_t *running, const compiler_t *compiler, const char *tool, const char *const *options, problem_t *problem)
+{
+    const char *arguments[WORDS] = {compiler->path, tool};
+    char *other = NULL;
+    int count = 2;
+    if (!compiler->all_in_one) {
+        count = 1;
+        if (SDL_strcmp(tool, "clang")) {
+            const char *name = files_name(compiler->path), *ending = SDL_strrchr(name, '.');
+            other = files_path("%.*s%s%s", (int)(name - compiler->path), compiler->path, tool, ending ? ending : "");
+            arguments[0] = other;
+        }
+    }
+    while (*options && count < WORDS - 1)
+        arguments[count++] = *options++;
+    arguments[count] = NULL;
     SDL_PropertiesID wanted = SDL_CreateProperties();
     SDL_SetPointerProperty(wanted, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
     SDL_SetNumberProperty(wanted, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
@@ -109,7 +141,8 @@ static bool start(running_t *running, const char *const *arguments, problem_t *p
     running->process = SDL_CreateProcessWithProperties(wanted);
     running->length = 0;
     SDL_DestroyProperties(wanted);
-    return running->process || known_problem(problem, "build", "%s does not start: %s", files_name(arguments[0]), SDL_GetError());
+    SDL_free(other);
+    return running->process || known_problem(problem, "build", "%s does not start: %s", tool, SDL_GetError());
 }
 
 static void listen(running_t *running)
@@ -143,10 +176,10 @@ static bool ended(running_t *running, bool *ok, problem_t *problem)
     return true;
 }
 
-static bool run(const char *const *arguments, problem_t *problem)
+static bool run(const compiler_t *compiler, const char *tool, const char *const *options, problem_t *problem)
 {
     running_t running = {0};
-    bool ok = start(&running, arguments, problem);
+    bool ok = start(&running, compiler, tool, options, problem);
     while (ok && !ended(&running, &ok, problem))
         SDL_Delay(WAIT);
     return ok;
@@ -184,7 +217,7 @@ static unit_t *list_units(const compile_t *job, int *count)
     return units;
 }
 
-static bool compile_units(const compile_t *job, const char *clang, const unit_t *units, int count, problem_t *problem)
+static bool compile_units(const compile_t *job, const compiler_t *compiler, const unit_t *units, int count, problem_t *problem)
 {
     running_t running[JOBS] = {0};
     char *headers = files_path("-I%s/runtime/recomp32", job->toolkit), *native = files_path("-I%s/runtime/native32", job->toolkit), *own = files_path("-I%s", job->runtime);
@@ -205,14 +238,14 @@ static bool compile_units(const compile_t *job, const char *clang, const unit_t 
                 job->progress((float)++done / (float)(count + 1), job->data);
             }
             if (!running[i].process && ok && next < count) {
-                const char *arguments[32] = {clang};
-                int used = 1;
+                const char *arguments[WORDS] = {0};
+                int used = 0;
                 for (size_t k = 0; k < SDL_arraysize(flags); k++)
                     arguments[used++] = flags[k];
                 const char *const more[] = {headers, native, own, "-c", units[next].source, "-o", units[next].object};
                 for (size_t k = 0; k < SDL_arraysize(more); k++)
                     arguments[used++] = more[k];
-                ok = start(&running[i], arguments, problem);
+                ok = start(&running[i], compiler, "clang", arguments, problem);
                 busy += ok;
                 next++;
                 idle = false;
@@ -339,11 +372,11 @@ static void write_slashes(SDL_IOStream *out, const char *path)
     SDL_IOprintf(out, "\"\n");
 }
 
-static bool link_units(const compile_t *job, const char *clang, const unit_t *units, int count, problem_t *problem)
+static bool link_units(const compile_t *job, const compiler_t *compiler, const unit_t *units, int count, problem_t *problem)
 {
     names_t wanted = {0}, own = {0}, inside = {0};
     char *helpers = files_path("%s/lib/libclang_rt.builtins-i386.a", job->compiler), *symbols = files_path("%s/objects/host.s", job->folder), *host = files_path("%s/objects/host.o", job->folder);
-    char *listing = files_path("%s/objects/link.txt", job->folder), *list = files_path("@%s", listing), *output = files_path("%s/code.dll", job->folder), *linker = files_program(files_path("%s/bin/ld.lld%s", job->compiler, strstr(clang, ".exe") ? ".exe" : ""));
+    char *listing = files_path("%s/objects/link.txt", job->folder), *list = files_path("@%s", listing), *output = files_path("%s/code.dll", job->folder);
     bool ok = read_helpers(helpers, &inside) || known_problem(problem, "build", "%s cannot be read", helpers);
     for (int i = 0; ok && i < count; i++)
         ok = read_symbols(units[i].object, &wanted, &own) || known_problem(problem, "build", "%s cannot be read", units[i].object);
@@ -351,8 +384,8 @@ static bool link_units(const compile_t *job, const char *clang, const unit_t *un
     names_sort(&own);
     names_sort(&inside);
     ok = ok && write_symbols(symbols, &wanted, &own, &inside, job->host, problem);
-    const char *const assemble[] = {clang, TARGET, "-c", symbols, "-o", host, NULL};
-    ok = ok && run(assemble, problem);
+    const char *const assemble[] = {TARGET, "-c", symbols, "-o", host, NULL};
+    ok = ok && run(compiler, "clang", assemble, problem);
     SDL_IOStream *out = ok ? SDL_IOFromFile(listing, "wb") : NULL;
     for (int i = 0; out && i < count; i++)
         write_slashes(out, units[i].object);
@@ -361,12 +394,12 @@ static bool link_units(const compile_t *job, const char *clang, const unit_t *un
         write_slashes(out, helpers);
     }
     ok = ok && SDL_CloseIO(out);
-    const char *const link[] = {linker, "-m", "i386pe", "-shared", "--image-base", BASE, "--disable-dynamicbase", "--entry", "_season_riders_start@12", "-o", output, list, NULL};
-    ok = ok && run(link, problem);
+    const char *const link[] = {"-m", "i386pe", "-shared", "--image-base", BASE, "--disable-dynamicbase", "--entry", "_season_riders_start@12", "-o", output, list, NULL};
+    ok = ok && run(compiler, "ld.lld", link, problem);
     names_free(&wanted);
     names_free(&own);
     names_free(&inside);
-    char *const paths[] = {helpers, symbols, host, listing, list, output, linker};
+    char *const paths[] = {helpers, symbols, host, listing, list, output};
     for (size_t i = 0; i < SDL_arraysize(paths); i++)
         SDL_free(paths[i]);
     return ok;
@@ -376,14 +409,13 @@ bool compile_library(const compile_t *job, problem_t *problem)
 {
     char text[16];
     int count = 0;
-    char *clang = files_program(files_path("%s/bin/clang.exe", job->compiler)), *key = files_path("%s/" KEY, job->folder), *objects = files_path("%s/objects", job->folder);
-    if (!files_exist(clang))
-        clang[strlen(clang) - 4] = 0;
+    compiler_t compiler = find_compiler(job->compiler);
+    char *key = files_path("%s/" KEY, job->folder), *objects = files_path("%s/objects", job->folder);
     SDL_RemovePath(key);
     SDL_CreateDirectory(objects);
     unit_t *units = list_units(job, &count);
     bool ok = count || known_problem(problem, "build", "there is no translated code in %s", job->folder);
-    ok = ok && compile_units(job, clang, units, count, problem) && link_units(job, clang, units, count, problem);
+    ok = ok && compile_units(job, &compiler, units, count, problem) && link_units(job, &compiler, units, count, problem);
     SDL_snprintf(text, sizeof text, "%08x", (unsigned)compile_stamp(job->host));
     ok = ok && (files_write(key, text) || known_problem(problem, "build", "%s", SDL_GetError()));
     if (ok) {
@@ -395,7 +427,7 @@ bool compile_library(const compile_t *job, problem_t *problem)
         SDL_free(units[i].object);
     }
     SDL_free(units);
-    SDL_free(clang);
+    SDL_free(compiler.path);
     SDL_free(key);
     SDL_free(objects);
     return ok;

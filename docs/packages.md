@@ -17,6 +17,14 @@ This makes a [setup](setup.md) and a ZIP with the same content, which runs from 
 
 There is never translated code or a file of a game in it. `package.py` stops when it sees one, and `tests/test_setup.py` checks that too.
 
+### The small Clang
+
+`tools/small_clang.py` builds Clang and LLD 23.1.8 as one program for x86 alone, 70 MB instead of 133 MB. That takes about an hour, so `.github/workflows/compiler.yml` does it on GitHub whenever
+the recipe changes, and keeps the result in the cache, where the nightly finds it. Without it `player_tools.py` takes the larger one of llvm-mingw, so a package always works. To use the small one here,
+download "small clang windows" from the last run into `build/small-clang/output`.
+
+It compiles an engine in about 13 seconds instead of 7 on the development PC. The code it makes was compared with the original in Autumn and Winter, without a difference.
+
 ## On the player's computer
 
 When the folder `clang/` lies next to the launcher, it is a package, otherwise it uses the project folder. Then:

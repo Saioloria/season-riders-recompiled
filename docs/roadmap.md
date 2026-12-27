@@ -120,7 +120,7 @@ owner says so.
   - [x] The compiler is in the package
   - [x] The launcher uses them and needs no project folder
   - [x] The recompiler in C instead of Python
-  - [ ] A smaller compiler
+  - [x] A smaller compiler
   - [ ] Tried on a computer without any tools for developers
 - [x] The programs need no Visual C++ libraries
 - [x] [Packages](packages.md) for Windows, and a nightly from GitHub with every push

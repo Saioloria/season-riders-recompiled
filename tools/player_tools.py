@@ -3,7 +3,7 @@
 python tools/player_tools.py [--output FOLDER]     writes build/player
 
 The folder holds a small part of Clang, the headers the translated code needs and what is known about the games. Clang is downloaded once, checked and kept in
-build/deps/player. Everything else is in season-riders-recomp.exe.
+build/deps/player. If tools/small_clang.py has made a small one in build/small-clang/output, that one goes into the package. Everything else is in season-riders-recomp.exe.
 """
 import argparse
 import hashlib
@@ -20,6 +20,7 @@ import toolkit
 
 ROOT = Path(__file__).resolve().parent.parent
 DOWNLOADS = ROOT / "build" / "deps" / "player"
+SMALL = ROOT / "build" / "small-clang" / "output"
 LLVM = "llvm-mingw-20261215-ucrt-x86_64"
 TARGET = "--target=i686-w64-mingw32"
 DEFINITIONS = ("RECOMP_FIXED_HOST", "RECOMP_X87_PC", "RECOMP_FLAT_MEMORY", "RECOMP_LOCAL_REGS", "RECOMP_X87_RING", "RECOMP_X87_LOCAL")
@@ -70,8 +71,12 @@ def headers(clang, recomp):
 
 
 def put_compiler(output, recomp):
-    clang = whole_clang()
-    for source, target in CLANG_PARTS.items():
+    clang, parts = whole_clang(), dict(CLANG_PARTS)
+    if (SMALL / "bin" / "llvm.exe").is_file():
+        parts = {source: target for source, target in parts.items() if not source.startswith("bin/") and source != "LICENSE.TXT"}
+        for name in ("bin/llvm.exe", "LICENSE.TXT"):
+            copy(SMALL / name, output / "clang" / name)
+    for source, target in parts.items():
         copy(clang / source, output / "clang" / target)
     places = ((clang.resolve(), output / "clang"), (recomp.resolve(), output / "pcrecomp"), (ROOT.resolve(), output))
     for path in headers(clang, recomp):
