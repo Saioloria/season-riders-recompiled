@@ -20,6 +20,7 @@
 #include "prompts.h"
 #include "saving.h"
 #include "settings.h"
+#include "start.h"
 #include "words.h"
 
 #define ENTRIES 8
@@ -32,7 +33,7 @@
 #define NAME_HEIGHT 0.082f
 #define APPEARS 110.0f
 #define HINT_AFTER 3000
-#define HINT_TIME 15000
+#define HINT_TIME 10000
 #define HINT_WIDTH 0.52f
 #define HINT_HEIGHT 0.062f
 #define HINT_AT 0.79f
@@ -67,6 +68,14 @@ bool wheel_open(void)
     return is_open;
 }
 
+static void remember_wheel(void)
+{
+    if (settings.wheel_known)
+        return;
+    settings.wheel_known = true;
+    controls_save();
+}
+
 static void act(int number)
 {
     if (options.seconds)
@@ -92,10 +101,7 @@ void wheel_update(const wheel_input_t *input, bool in_world)
         is_open = true;
         opened = film_ticks();
         chosen = NONE;
-        if (!settings.wheel_known) {
-            settings.wheel_known = true;
-            controls_save();
-        }
+        remember_wheel();
     }
     if (!possible || input->cancel) {
         is_open = false;
@@ -119,7 +125,7 @@ static void show_hint(float width, float height)
 {
     static DWORD shown_for, last;
     DWORD now = film_ticks();
-    if (settings.wheel_known || !in_reach || shown_for > HINT_TIME) {
+    if (settings.wheel_known || !in_reach || !start_is_new()) {
         last = now;
         return;
     }
@@ -127,6 +133,10 @@ static void show_hint(float width, float height)
     last = now;
     if (shown_for < HINT_AFTER)
         return;
+    if (shown_for > HINT_AFTER + HINT_TIME) {
+        remember_wheel();
+        return;
+    }
     float size = height * HINT_HEIGHT, wide = height * HINT_WIDTH;
     prompts_add_caption(word(WORD_HOLD), width / 2, height * HINT_AT, wide, size, true);
     prompts_add(controls_input(CONTROL_WHEEL), width / 2 - wide / 2 - size * 0.7f, height * HINT_AT, size * 1.15f);

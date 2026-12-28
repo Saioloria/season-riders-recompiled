@@ -18,6 +18,7 @@ typedef enum { OPEN_LIST, CHOOSE, LOAD, WAIT, DONE } stage_t;
 
 static stage_t stage;
 static DWORD last, world_since;
+static bool in_game, fresh;
 
 static uint32_t find_shown(uint32_t object, const char *window, const char *name)
 {
@@ -63,6 +64,37 @@ static void enter_world(bool in_world, DWORD now)
     }
 }
 
+bool start_in_game(void)
+{
+    return in_game;
+}
+
+bool start_is_new(void)
+{
+    return in_game && fresh;
+}
+
+static bool is_open(uint32_t root, const char *name)
+{
+    uint32_t window = view_find(root, name);
+    return window && view_is_started(window);
+}
+
+static void watch_game(uint32_t root)
+{
+    static const char *const outside[] = {"MainMenu", "NewGameMenu", "LoadGameMenu", "Loader"};
+    bool now = root && view_find(root, "GameUI");
+    for (size_t i = 0; now && i < sizeof outside / sizeof outside[0]; i++)
+        now = !is_open(root, outside[i]);
+    if (root && is_open(root, "NewGameMenu"))
+        fresh = true;
+    else if (root && (is_open(root, "MainMenu") || is_open(root, "LoadGameMenu")))
+        fresh = false;
+    if (now != in_game)
+        log_line("start: %s", now ? "in the game" : "outside the game");
+    in_game = now;
+}
+
 void start_skip_logos(void)
 {
     static bool over;
@@ -81,6 +113,7 @@ void start_update(bool in_world)
 {
     DWORD now = GetTickCount();
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
+    watch_game(root);
     if ((!options.load && !options.new_game) || stage == DONE || !root || now - last < STEP)
         return;
     last = now;

@@ -65,6 +65,9 @@ Holding the left shoulder button shows a wheel with the map, quests, horse, meda
 the top clockwise. The right stick or the directional pad chooses, letting go of the shoulder button opens. Without a choice, or
 with the right button, nothing happens. The left stick goes on walking and riding meanwhile.
 
+A line on the screen names the button for the wheel. It shows for ten seconds in the first new game with a controller, after the
+rider is made, and never again. It does not show in a loaded game, or once the wheel has been opened.
+
 ## Windows with a controller
 
 - The top button opens the windows, the shoulder buttons turn the pages, the right button closes. The rider stands still
