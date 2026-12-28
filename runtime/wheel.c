@@ -7,6 +7,7 @@
 #include "display.h"
 #include "controls.h"
 #include "engine_info.h"
+#include "film.h"
 #include "focus.h"
 #include "gamepad.h"
 #include "log.h"
@@ -89,7 +90,7 @@ void wheel_update(const wheel_input_t *input, bool in_world)
         if (!input->held || refused || !possible)
             return;
         is_open = true;
-        opened = GetTickCount();
+        opened = film_ticks();
         chosen = NONE;
         if (!settings.wheel_known) {
             settings.wheel_known = true;
@@ -117,7 +118,7 @@ void wheel_update(const wheel_input_t *input, bool in_world)
 static void show_hint(float width, float height)
 {
     static DWORD shown_for, last;
-    DWORD now = GetTickCount();
+    DWORD now = film_ticks();
     if (settings.wheel_known || !in_reach || shown_for > HINT_TIME) {
         last = now;
         return;
@@ -136,7 +137,7 @@ void wheel_show(void)
     RECT area;
     char picture[16];
     display_area(&area);
-    float width = (float)area.right, height = (float)area.bottom, now = (float)(GetTickCount() - opened);
+    float width = (float)area.right, height = (float)area.bottom, now = (float)(film_ticks() - opened);
     notice_show(width, height);
     if (!is_open) {
         show_hint(width, height);

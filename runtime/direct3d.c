@@ -11,6 +11,7 @@
 #include "api.h"
 #include "discord.h"
 #include "engine_info.h"
+#include "film.h"
 #include "graphics.h"
 #include "hud.h"
 #include "imports.h"
@@ -128,8 +129,9 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
         result = IDirect3DSurface9_LockRect(copy, &pixels, NULL, D3DLOCK_READONLY);
     if (SUCCEEDED(result)) {
         bool written = write_bmp(path, &description, &pixels);
-        log_line("picture %s: %s, %ux%u, format %u", path, written ? "ok" : "not written", description.Width,
-                 description.Height, description.Format);
+        if (!written || !film_runs())
+            log_line("picture %s: %s, %ux%u, format %u", path, written ? "ok" : "not written", description.Width,
+                     description.Height, description.Format);
         IDirect3DSurface9_UnlockRect(copy);
     } else {
         log_line("no picture: %08lX", result);
@@ -180,7 +182,11 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         save_picture(device, path);
         picture_path = NULL;
     }
-    if (options.seconds && !options.speed) {
+    if (film_runs()) {
+        save_picture(device, film_picture());
+        render9_finish();
+        film_next();
+    } else if (options.seconds && !options.speed) {
         render9_finish();
         pace_test_run();
     } else {
@@ -191,7 +197,8 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         else
             SDL_DelayNS(0);
     }
-    quality_watch();
+    if (!film_runs())
+        quality_watch();
     hud_frame();
     if (options.speed && frames % 1024 == 1023)
         hud_report_speed();

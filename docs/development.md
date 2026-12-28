@@ -306,6 +306,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
+| `film SECONDS` | saves every picture for this long into the folder `film` below the pictures. Between two of them always lies a sixtieth of a second, or what `--frame-rate` says, however long saving takes. The clock of the game and of our animations stands still meanwhile, `runtime/film.c` makes it. 64-bit program only |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
 | `slow MS` | makes every picture slower, to see the quality go down |
 | `crash` | crashes on purpose, to look at the report |
@@ -327,6 +328,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
+| `film.c` | the clock of a film for the script command `film` |
 | `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |

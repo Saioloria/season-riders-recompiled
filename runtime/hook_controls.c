@@ -4,6 +4,7 @@
 #include "bar.h"
 #include "display.h"
 #include "engine_info.h"
+#include "film.h"
 #include "guest.h"
 #include "view.h"
 #include "gamepad.h"
@@ -256,11 +257,11 @@ static void turn_camera_behind(void)
     uint32_t camera = MEM32(walker + WALKER_CAMERA);
     turning = 0.0f;
     if (wants_camera_behind() && !moves && camera && engine_info.camera_angle)
-        started = GetTickCount();
+        started = film_ticks();
     if (!started)
         return;
     float angle = camera ? angle_from_behind(walker, camera) : 0.0f;
-    if (moves || fabsf(angle) < TURNED || GetTickCount() - started > TURN_TIME) {
+    if (moves || fabsf(angle) < TURNED || film_ticks() - started > TURN_TIME) {
         started = 0;
         return;
     }
@@ -349,8 +350,7 @@ void hook_horse_input(void)
 {
     static bool riding_by_stick;
     static float ride_speed;
-    static LARGE_INTEGER frequency, last;
-    LARGE_INTEGER now;
+    static uint64_t last;
     uint32_t horse = g_ecx;
     turning = 0.0f;
     note_place(horse);
@@ -361,10 +361,8 @@ void hook_horse_input(void)
         lifted_horse_input();
         return;
     }
-    if (!frequency.QuadPart)
-        QueryPerformanceFrequency(&frequency);
-    QueryPerformanceCounter(&now);
-    float seconds = (float)min((double)(now.QuadPart - last.QuadPart) / (double)frequency.QuadPart, 0.1);
+    uint64_t now = film_nanoseconds();
+    float seconds = (float)min((double)(now - last) / 1e9, 0.1);
     last = now;
     float steering = *field(horse, HORSE_STEERING);
     if (pad_state.move_y != 0.0f && !riding_by_stick) {

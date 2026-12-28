@@ -6,6 +6,7 @@
 #include "display.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "guest.h"
 #include "log.h"
 #include "options.h"
@@ -46,7 +47,7 @@ static void turn_back(void)
 {
     static Uint64 last;
     static float whole;
-    Uint64 now = SDL_GetTicks();
+    Uint64 now = film_ticks();
     if (now - last > (Uint64)WAY_BACK)
         whole = turned;
     float part = whole * (float)SDL_min(now - last, 50) / WAY_BACK;

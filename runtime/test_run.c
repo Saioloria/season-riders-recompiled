@@ -12,6 +12,7 @@
 #include "direct3d.h"
 #include "display.h"
 #include "engine.h"
+#include "film.h"
 #include "focus.h"
 #include "guest.h"
 #include "hooks.h"
@@ -37,13 +38,13 @@ typedef struct {
 
 static step_t steps[MAX_STEPS];
 static int step_count;
-static LARGE_INTEGER started, frequency;
+static uint64_t started;
 static void *game_thread;
 
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "crash", "slow", "quality", "resolution"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "crash", "slow", "quality", "resolution", "film"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -80,11 +81,8 @@ static bool read_script(const char *path)
 
 static void wait_until(double seconds)
 {
-    LARGE_INTEGER now;
-    QueryPerformanceCounter(&now);
-    double left = seconds - (double)(now.QuadPart - started.QuadPart) / (double)frequency.QuadPart;
-    if (left > 0)
-        Sleep((DWORD)(left * 1000));
+    for (double left; (left = seconds - (double)(film_nanoseconds() - started) / 1e9) > 0;)
+        Sleep(film_runs() ? 1 : (DWORD)(left * 1000) + 1);
 }
 
 static void wait_frames(unsigned count)
@@ -183,6 +181,8 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "quality") || !strcmp(command, "resolution")) {
         *(command[0] == 'q' ? &settings.quality : &settings.resolution) = value;
         display_picture_changed();
+    } else if (!strcmp(command, "film")) {
+        film_start((float)atof(step->text));
     } else if (!strcmp(command, "mount")) {
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
@@ -220,8 +220,7 @@ static int SDLCALL run(void *unused)
 {
     RECT area = {0};
     (void)unused;
-    QueryPerformanceFrequency(&frequency);
-    QueryPerformanceCounter(&started);
+    started = film_nanoseconds();
     for (int i = 0; i < step_count && steps[i].seconds < options.seconds; i++) {
         wait_until(steps[i].seconds);
         log_line("step: %s %s", steps[i].command, steps[i].text);

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <windows.h>
 
+#include "film.h"
 #include "hud.h"
 #include "packs.h"
 #include "prompts.h"
@@ -24,7 +25,7 @@ static DWORD since;
 static void say(notice_t notice)
 {
     shown = notice;
-    since = GetTickCount();
+    since = film_ticks();
 }
 
 void notice_saved(void)
@@ -66,7 +67,7 @@ void notice_show(float width, float height)
 {
     char text[96];
     hud_show(width, height);
-    if (shown == NOTICE_NONE || GetTickCount() - since > (shown == NOTICE_SAVED ? SHORT : LONG)) {
+    if (shown == NOTICE_NONE || film_ticks() - since > (shown == NOTICE_SAVED ? SHORT : LONG)) {
         shown = NOTICE_NONE;
         return;
     }

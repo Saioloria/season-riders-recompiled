@@ -9,6 +9,7 @@
 #include "display.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -147,7 +148,7 @@ static void put_back(void)
 
 static float opening(void)
 {
-    float part = min((float)(GetTickCount() - changed) / UNFOLDS, 1.0f);
+    float part = min((float)(film_ticks() - changed) / UNFOLDS, 1.0f);
     part = part * part * (3.0f - 2.0f * part);
     return unfolded ? part : 1.0f - part;
 }
@@ -231,7 +232,7 @@ static void keep_others(void)
 void bar_turn(void)
 {
     unfolded = !unfolded;
-    changed = GetTickCount();
+    changed = film_ticks();
 }
 
 void bar_update(bool in_world)
@@ -310,7 +311,7 @@ static float filled(uint32_t meter)
 static void draw_meter(int number, float left, float top, float width, float height)
 {
     float part = filled(view_find(gui, meters[number].view)), length = width - ICON - 5.0f - SLANT * height / STEP_HEIGHT;
-    bool low = part < LOW && GetTickCount() % 1000 < 500;
+    bool low = part < LOW && film_ticks() % 1000 < 500;
     picture(meters[number].picture, false, left + ICON / 2.0f, top + height / 2.0f, ICON, low ? 0.45f : 1.0f);
     left += ICON + 5.0f;
     slanted(left, top, length, height, SLANT * height / STEP_HEIGHT, EMPTY);

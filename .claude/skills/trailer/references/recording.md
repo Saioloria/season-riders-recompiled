@@ -17,7 +17,7 @@ Paths to addresses, options and script commands are explained in `docs/developme
 |---|---|---|
 | Launcher | script command `film SECONDS` | works, frame by frame |
 | A game, single pictures | script command `shot NAME`, `tools/play.py` | works |
-| A game, every picture | see [below](#every-picture-of-a-game) | has to be built once |
+| A game, every picture | script command `film SECONDS`, see [below](#every-picture-of-a-game) | works |
 | Sound of a game | `tools/play.py --sound` | works, in a run of its own |
 | The old side | `--original` | works |
 | Places and points of the story | saved games of `tools/story.py` | Autumn only |
@@ -60,38 +60,21 @@ The log names the size of each picture. If it is smaller than asked for, the hid
 
 ## Every picture of a game
 
-`shot` cannot do it: it waits for each picture, and the game goes on by the real clock while a picture is saved. The film would stutter. What is needed is what the launcher has: while it films, time goes on by
-exactly one frame for each picture.
+`shot` cannot do it: it waits for each picture, and the game goes on by the real clock while a picture is saved. The script command `film SECONDS` can. While it runs, time goes on by exactly one frame for each picture, for the game and
+for our own animations (`runtime/film.c`). The pictures are in `shots/film/` as `film-00000.bmp` and so on, a second film of the same run goes on with the numbers. `tools/play.py` leaves them as they are:
 
-This changes the runtime. Ask the owner once, and recommend to put it into the repository as a command for test runs, as in the launcher. Then it is a feature like any other: docs, `verify`, one commit. Nothing of it may
-change a normal game.
+```powershell
+.venv\Scripts\python .claude\skills\trailer\scripts\clip.py build\film\NAME\new\shots\film build\film\NAME\clips\ride.mp4
+```
 
-| Where | What |
-|---|---|
-| a new file in `runtime/` | the clock of a film. Follows the real one until the film begins, then goes on by one frame for each picture shown, and continues from there without a jump when it ends |
-| `runtime/host/imports.c` | the game gets its time from here: own answers for `QueryPerformanceCounter`, `GetTickCount` and `timeGetTime`, entered in the list of `imports_install` like `CreateFileA`. `pcrecomp` stays as it is |
-| our own code that moves something in the picture by the real clock | `hook_controls.c` (riding, camera), `snow.c`, `wheel.c`, `bar.c`, `notice.c`, `figure.c`. Find all of them with `grep -nE "GetTickCount\|QueryPerformanceCounter\|SDL_GetTicks" runtime/*.c`, and leave alone what measures or logs |
-| `runtime/test_run.c` | the command `film SECONDS`. While it runs, the times of the steps count by the clock of the film |
-| `present` in `runtime/direct3d.c` | save every picture with `save_picture`, and leave out the waiting in `pace_test_run` |
-| `tools/play.py` | `convert_picture` turns every BMP into a PNG in Python, which takes ages here. So the pictures of a film go into a folder of their own, or their names are left out |
-
-What is known about the game's clock: it calls `QueryPerformanceCounter` at `0x0041B30E` (`2007-12`), `0x0041B43E` (`2008-06`) and `0x0041B42E` (`2008-11`), and takes `timeGetTime` where that is missing (`KICKSTART.md`, "Adressen").
-Look at the place in the listing before relying on it.
+Checked on 2026-12-28 in Autumn on macOS: five seconds are 300 pictures, and the horse ends where it ends without a film. Windows and `--verify` were not tried.
 
 Traps:
 
 - `key CODE MS` holds a key by the real clock. In a film use `press` and `release`.
 - A thread that loads something still works in real time. Film places where everything has been loaded, two seconds after arriving at the earliest.
 - `--frame-rate 240` with `clip.py --rate 240 --plays 60` is slow motion. Riding speed and jumps were the same from 30 to 400 FPS.
-
-It works when these agree:
-
-1. five seconds of film are 300 pictures, and none is missing
-2. at a gallop the horse covers the same way in a film of five seconds as in a run of five seconds without one. The log has its place
-3. the same script twice ends at the same place
-4. a run without `film` draws and logs what it did before
-
-**Until it is there**, the owner can ride themselves: open the game with the skill `visit`, they record the window with OBS or the recorder of the system. Two takes of each scene. Never record their screen without asking.
+- `quality=auto` does not change while a film runs, so set the quality anyway.
 
 ## A ride worth filming
 

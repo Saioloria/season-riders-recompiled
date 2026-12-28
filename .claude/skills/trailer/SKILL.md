@@ -67,8 +67,7 @@ Write a table before recording: time, what is seen, text, how it is recorded. Sh
 Read [recording](references/recording.md) before the first run. In short:
 
 - The launcher films by itself, every picture, with the script command `film`.
-- The games save single pictures. Filming every picture of a game needs a small addition to the test runs, described there. Look first whether it has been
-  made: `docs/development.md` then lists `film` among the script commands.
+- The games do the same with the script command `film` of the test runs, see `docs/development.md`.
 - Small first: 1280x720, a sheet of 16 pictures, correct the ride, then full size.
 - Look at the free space. A minute in 2560x1440 is 53 GB as single pictures and well below 1 GB as a clip.
 

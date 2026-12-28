@@ -4,6 +4,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "film.h"
 #include "log.h"
 #include "options.h"
 #include "render9.h"
@@ -80,7 +81,7 @@ static void fill_up(void)
 {
     static DWORD last;
     static int turn;
-    DWORD now = GetTickCount();
+    DWORD now = film_ticks();
     if (now - last < FILL_STEP / 16)
         return;
     last = now;
@@ -221,8 +222,8 @@ void snow_figure(const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices)
         press(place[0], place[2], min(1.0f, 0.35f + (TOUCH - above) * 14.0f));
         pressed++;
     }
-    if (options.seconds && pressed && GetTickCount() - told > 1000) {
-        told = GetTickCount();
+    if (options.seconds && pressed && film_ticks() - told > 1000) {
+        told = film_ticks();
         log_line("snow: a figure of %u corners, %d touch the ground, lowest %.3f above it, %d figures", (unsigned)vertices, pressed, least, figure_count);
     }
 }

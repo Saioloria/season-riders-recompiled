@@ -82,6 +82,10 @@ def with_language(source, language):
     return folder
 
 
+def filmed(script):
+    return sum(float(line.split()[2]) for line in script.read_text().splitlines() if line.split()[1:2] == ["film"]) if script else 0
+
+
 def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
          saves=None, fullscreen=False, language=None, settings=(), display=None, rate=60, room=None, scale=None, hand=None, panel=None):
     folder.mkdir(parents=True, exist_ok=True)
@@ -104,7 +108,7 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         command += ["--display-input"]
     command += extra
     try:
-        code = screen.run(command, seconds + 60, display, room, rate, scale, hand, panel)
+        code = screen.run(command, seconds + 60 + 20 * filmed(script), display, room, rate, scale, hand, panel)
     except subprocess.TimeoutExpired:
         code = None
     log = folder / "log.txt"

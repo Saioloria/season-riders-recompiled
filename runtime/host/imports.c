@@ -8,6 +8,7 @@
 #include "api.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "log.h"
 #include "options.h"
 #include "paths.h"
@@ -196,11 +197,39 @@ FUNCTION(ExitProcess, 1)
     hle_exit((int)code);
 }
 
+FUNCTION(GetTickCount, 0)
+{
+    RETURN(film_ticks());
+}
+
+FUNCTION(timeGetTime, 0)
+{
+    RETURN(film_ticks());
+}
+
+FUNCTION(QueryPerformanceCounter, 1)
+{
+    uint64_t now = film_nanoseconds() / SDL_NS_PER_US;
+    if (A32(0)) {
+        MEM32(A32(0)) = (uint32_t)now;
+        MEM32(A32(0) + 4) = (uint32_t)(now >> 32);
+    }
+    RETURN(1);
+}
+
+static void follow_film(void)
+{
+    static const win32hle_shim functions[] = {ENTRY(GetTickCount), ENTRY(timeGetTime), ENTRY(QueryPerformanceCounter), {0}};
+    if (options.seconds)
+        win32hle_register(functions);
+}
+
 void imports_install(void)
 {
     static const win32hle_shim functions[] = {
         ENTRY(CreateFileA), ENTRY(GetLogicalDriveStringsA), ENTRY(GetDriveTypeA), ENTRY(SHGetSpecialFolderPathA), ENTRY(GetModuleFileNameA), ENTRY(SetUnhandledExceptionFilter), ENTRY(GetACP),
         ENTRY(MultiByteToWideChar), ENTRY(WideCharToMultiByte), ENTRY(GetDateFormatW), ENTRY(GetTimeFormatW), ENTRY(TerminateThread), ENTRY(ExitProcess), {0}};
+    follow_film();
     win32hle_register(functions);
 }
 
