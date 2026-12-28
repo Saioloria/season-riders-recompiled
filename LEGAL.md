@@ -14,8 +14,8 @@ games look like. What they show belongs to its owners and is not under the licen
 them and does not help to find them.
 
 The launcher shows title pictures, medals and a map of the games only after the player has read their own disc. It reads and
-sharpens them on the player's computer and never sends them anywhere. No download contains them. Before that it shows pictures of
-our own.
+sharpens them on the player's computer and never sends them anywhere. No download contains them. Before that it shows
+landscapes made for this project. Their colours and mood follow the main menus of the games, but nothing in them is taken from there.
 
 Please do not attach game files, screenshots or translated code to issues.
 

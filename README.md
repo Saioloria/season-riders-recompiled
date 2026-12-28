@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.jpg" alt="Season Riders Recompiled: four painted landscapes, autumn, winter, spring and summer" width="100%">
+  <img src="docs/images/banner.jpg" alt="Season Riders Recompiled: the four landscapes of the launcher, autumn, winter, spring and summer" width="100%">
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly"><img src="docs/images/download.svg" alt="Download the nightly for Windows" width="300" height="76"></a>
+  <a href="https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly"><img src="docs/images/download.svg" alt="Download Nightly, unreleased, for Windows, Linux and macOS" width="360" height="76"></a>
 </p>
 
 <p align="center">
@@ -34,8 +34,9 @@
 All four games start, and their first steps work, on foot and on the horse. Autumn has been tested the most: a script has completed all of
 its quests and competitions. Nobody has played any of the four from beginning to end by hand yet.
 
-The title pictures and medals belong to the games. The launcher does not bring them along, it takes them from your disc. Until then it
-shows landscapes of our own.
+The title pictures and medals belong to the games. The launcher does not bring them along, it takes them from your disc. Only until then it
+shows four landscapes designed by Claude, an AI, with directions from the owner. Their colours and mood follow the main menus of the games, so they look
+alike, but nothing in them is copied from there.
 
 ## Old and new
 
