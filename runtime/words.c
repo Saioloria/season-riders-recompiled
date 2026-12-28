@@ -12,6 +12,7 @@
 #define ENTRY 8
 #define MAX_FILE 512
 #define LONGEST_KEY 128
+#define OWN_WORDS_FILE "Data" FOLDER_MARK "Word.pxw"
 
 static const char *const names[LANGUAGES] = {"Options", "Optionen", "Alternativ", "Valg", "Valinnat", "Nastaven\xc3\xad", "Be\xc3\xa1ll\xc3\xadt\xc3\xa1sok"};
 static const char *const words[WORDS][LANGUAGES] = {
@@ -138,7 +139,7 @@ static void load(void)
     loaded = true;
     SDL_free(table);
     language = 0;
-    table = SDL_LoadFile(words_file(WORDS_FILE, path, sizeof path), &table_size);
+    table = SDL_LoadFile(words_file(OWN_WORDS_FILE, path, sizeof path), &table_size);
     if (!find("OPTIONS", options, sizeof options))
         return;
     for (int i = 0; i < LANGUAGES; i++)
