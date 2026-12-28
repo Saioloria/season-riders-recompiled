@@ -13,6 +13,9 @@ metadata:
 - Lists show only what is there. What is planned belongs into the long trailer and is named as planned.
 - Teasers also come upright for TikTok and YouTube Shorts, with a layout of their own.
 - Names of people whose textures are shown stand on the screen.
+- The description of a video is short and plain, without slogans or wordplay. Its order: unofficial fan project and recompiler for the
+  Star Stable Season Riders games, one line that says what was made with AI, what the video is about, no game files and your own copy
+  of each game, the link to GitHub last.
 
 **Why:** said by the owner on 2026-12-28 and 2026-12-29 after seeing the first versions.
 **How to apply:** with the skill `trailer`, for every video. Places with much open ground are in its `references/recording.md`.
