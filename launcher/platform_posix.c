@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 
+#include "hidden.h"
 #include "log.h"
 
 #define PATIENCE "20"
@@ -40,7 +41,12 @@ bool platform_full_path(const char *from, char *path, size_t size)
 
 int platform_headless(void)
 {
+#ifdef __APPLE__
+    int code = 1;
+    return hidden_start(&code) ? -1 : code;
+#else
     return SDL_getenv("DISPLAY") || SDL_getenv("SDL_VIDEO_DRIVER") ? -1 : 1;
+#endif
 }
 
 bool platform_wants_calm(void)

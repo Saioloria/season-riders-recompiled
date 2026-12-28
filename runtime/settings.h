@@ -38,6 +38,8 @@ extern const char *const settings_returns[SETTING_RETURNS], *const settings_huds
 extern const char *const settings_edges[SETTING_EDGES], *const settings_rates[SETTING_RATES];
 extern const char *const settings_looks[LOOKS], *const settings_languages[SETTING_LANGUAGES];
 
+bool settings_are_usual(void);
+void settings_make_usual(void);
 bool settings_read(const char *name, const char *value);
 void settings_write(void (*line)(void *file, const char *name, const char *value), void *file);
 float settings_camera_factor(void);

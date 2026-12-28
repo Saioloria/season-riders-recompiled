@@ -216,7 +216,7 @@ static menu_action_t draw_main(const game_t *game, int number, int *row)
         menu_open(PAGE_SAVES);
     if (game->state != GAME_MISSING && icon_entry(ENTRY_DISC, &top, ICON_DISC, phrase(SAY_DISC), NULL))
         menu_open(PAGE_DISC);
-    if (icon_entry(ENTRY_SETTINGS, &top, ICON_SETTINGS, phrase(SAY_SETTINGS), NULL))
+    if (icon_entry(ENTRY_SETTINGS, &top, ICON_SETTINGS, phrase(SAY_SETTINGS), preferences.original ? phrase(SAY_ORIGINAL_ON) : NULL))
         menu_open(PAGE_SETTINGS);
     if (icon_entry(ENTRY_QUIT, &top, ICON_QUIT, phrase(SAY_QUIT), NULL))
         menu_open(PAGE_QUIT);

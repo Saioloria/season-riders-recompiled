@@ -8,6 +8,7 @@
 #include "texture_file.h"
 
 #define MOST_KEYS 16384
+#define NAMES_START "# textures of the disc, 2\n"
 
 static const char *const left_out[] = {"Arial", "Cambria", "Debug", "Dev_", "GUI", "LightMap", "Collision", "Add", "Reference", "WaterInMotion", "Sky", "sky_", "Mistcloud"};
 static SDL_Thread *saver;
@@ -78,7 +79,7 @@ int textures_each(const char *folder, bool only_scenery, textures_each_t each, v
         if (!take_name(archive_name(&archive, i), texture.name, sizeof texture.name) || (only_scenery && !is_scenery(texture.name)))
             continue;
         void *bytes = archive_read(&archive, i, &size);
-        if (bytes && texture_file_find(bytes, size, &file) && SDL_max(file.width, file.height) >= TEXTURE_LEAST) {
+        if (bytes && texture_file_find(bytes, size, &file) && SDL_max(file.width, file.height) >= (only_scenery ? TEXTURE_ENLARGED : TEXTURE_LEAST)) {
             texture.key = key_of(&file);
             texture.width = file.width;
             texture.height = file.height;
@@ -100,8 +101,13 @@ int textures_each(const char *folder, bool only_scenery, textures_each_t each, v
 bool textures_have_names(const char *folder)
 {
     char path[700];
+    char start[sizeof NAMES_START - 1];
     SDL_snprintf(path, sizeof path, "%s/" TEXTURE_NAMES, folder);
-    return SDL_GetPathInfo(path, NULL);
+    SDL_IOStream *list = SDL_IOFromFile(path, "rb");
+    bool current = list && SDL_ReadIO(list, start, sizeof start) == sizeof start && !memcmp(start, NAMES_START, sizeof start);
+    if (list)
+        SDL_CloseIO(list);
+    return current;
 }
 
 bool textures_write_names(const char *folder)
@@ -115,6 +121,8 @@ bool textures_write_names(const char *folder)
     SDL_snprintf(path, sizeof path, "%s/" TEXTURE_NAMES, folder);
     SDL_snprintf(part, sizeof part, "%s.part", path);
     SDL_IOStream *list = SDL_IOFromFile(part, "wb");
+    if (list)
+        SDL_IOprintf(list, "%s", NAMES_START);
     for (int i = 0; list && i < archive.count; i++) {
         char name[96];
         texture_file_t file;
@@ -132,6 +140,28 @@ bool textures_write_names(const char *folder)
     bool ok = list && SDL_CloseIO(list) && count && SDL_RenamePath(part, path);
     log_line("textures: %d names of %s: %s", count, folder, ok ? "ok" : SDL_GetError());
     return ok;
+}
+
+bool textures_sums(const char *folder, textures_sum_t each, void *data)
+{
+    char path[700];
+    archive_t archive;
+    SDL_snprintf(path, sizeof path, "%s/data.csa", folder);
+    if (!archive_open(&archive, path))
+        return false;
+    for (int i = 0; i < archive.count; i++) {
+        char name[96];
+        texture_file_t file;
+        size_t size;
+        if (!take_name(archive_name(&archive, i), name, sizeof name))
+            continue;
+        void *bytes = archive_read(&archive, i, &size);
+        if (bytes && texture_file_find(bytes, size, &file) && SDL_max(file.width, file.height) >= TEXTURE_LEAST)
+            each(data, name, ~SDL_crc32(0, file.data, texture_level_size(file.width, file.height, file.format, 0)));
+        SDL_free(bytes);
+    }
+    archive_close(&archive);
+    return true;
 }
 
 static bool count_one(void *data, const game_texture_t *texture)

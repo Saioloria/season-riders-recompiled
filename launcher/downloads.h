@@ -19,6 +19,7 @@ bool download(const download_t *what, const char *path, transfer_t *transfer);
 bool download_is_right(const download_t *what, const char *path);
 bool download_is_there(const download_t *what, const char *path);
 bool download_unpack(const char *path, unpack_t each, void *data);
+bool download_unpack_texmod(const char *path, char *note, size_t size, unpack_t each, void *data);
 bool download_write(const char *path, const void *bytes, size_t size);
 
 #endif

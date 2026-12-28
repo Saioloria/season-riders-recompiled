@@ -3,6 +3,7 @@
 #include <string.h>
 
 
+#include "hidden.h"
 #include "log.h"
 #include "options.h"
 #include "pictures.h"
@@ -84,6 +85,8 @@ void window_show_as(SDL_Window *window, int display)
     SDL_SetWindowBordered(window, !borderless);
     SDL_SetWindowSize(window, place.w, place.h);
     SDL_SetWindowPosition(window, place.x, place.y);
+    if (hidden_window())
+        return;
     if (borderless && SDL_GetDisplayBounds(SDL_GetDisplayForWindow(window), &screen)) {
         SDL_SetWindowPosition(window, screen.x, screen.y);
         SDL_SetWindowSize(window, screen.w, screen.h + UNSEEN_ROW);

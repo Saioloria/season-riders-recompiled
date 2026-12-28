@@ -45,12 +45,12 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 
 | Page in the settings | Content |
 |---|---|
-| General | language of the games and of the launcher (German or English), autosave, the logos at the start, our improvements on or off (`--original`) |
+| General | language of the games and of the launcher (German or English), autosave, the logos at the start (skipped by default), how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, the title pictures sharpened or as on the disc |
 | Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, size of the game's window (automatic: the largest that fits the screen well), [quality](controls.md#quality), resolution, smooth edges, frame rate, [effects with ReShade](reshade.md) |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
-| Textures | [texture packs](textures.md): choose one, make one with an AI, open the folder for your own |
-| Extras | the map of Jorvik and the gold medals of the games that have been read |
+| Extras | bar in the game, FPS display, winter mood, [textures](textures.md): choose a pack, add mods, make one with an AI on Windows, open the folder for your own |
+| Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
 
 ![The settings: pages with icons on the left, the page for the controls on the right](images/settings.jpg)
@@ -144,6 +144,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `draw.c`, `gl.c`, `pictures.c` | text and shapes, OpenGL 3.3, reading pictures |
 | `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
 | `textures.c`, `pack_maker.c`, `enlarge.c` | [texture packs](textures.md) with an AI |
+| `pack_add.c` | adds mods as a texture pack |
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
@@ -162,7 +163,7 @@ Logo, icons and pointer are ours too. [Design](design/launcher.md) shows them.
 
 ## Test runs
 
-With `--seconds N` the launcher runs like a test run of the game: on a hidden desktop, with simulated input, and it ends
+With `--seconds N` the launcher runs like a test run of the game: on a hidden desktop, on macOS with a hidden window and without sound, with simulated input, and it ends
 after N seconds. A game that is started from it runs there too, for six seconds.
 
 ```powershell
@@ -179,6 +180,7 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 | `pad NAME`, `controller NAME` | presses a button of a simulated controller, changes its kind to `xbox`, `playstation` or `switch` |
 | `size W H` | size of the window |
 | `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |
+| `pack PATH` | adds mods, several with a vertical bar between them |
 | `speed` | writes the time for a frame to the log |
 | `shot NAME` | saves a picture |
 | `film SECONDS` | saves every picture for this long, as `film-0000.bmp` and so on. Between two of them always lies a sixtieth of a second, however long saving takes |

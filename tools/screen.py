@@ -1,6 +1,6 @@
 """Give a test run a display of its own, so that nothing appears on the desktop of the player.
 
-On Windows the game does that itself with a hidden desktop. On Linux this starts a display server without a screen around the game:
+On Windows the game does that itself with a hidden desktop, on macOS with a hidden window. On Linux this starts a display server without a screen around the game:
 
 gamescope   X11 on the real graphics card, the usual one
 kwin        Wayland on the real graphics card, with the window manager of KDE
@@ -79,7 +79,7 @@ def run(command, timeout, wanted=None, size=None, rate=60, scale=None, hand=None
     if os.name == "nt":
         return subprocess.run(command, capture_output=True, timeout=timeout, env=environment).returncode
     environment["SDL_AUDIO_DRIVER"] = "dummy"
-    if environment.get(HIDDEN) and not wanted:
+    if (environment.get(HIDDEN) or sys.platform == "darwin") and not wanted:
         return subprocess.run(command, capture_output=True, timeout=timeout, env=environment).returncode
     if sys.platform != "linux":
         sys.exit(f"there is no hidden display for a test run on this system, see {HIDDEN} in docs/development.md")

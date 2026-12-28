@@ -28,7 +28,7 @@ typedef struct {
 
 typedef struct {
     stage_t stage;
-    bool dropped;
+    bool dropped, plain;
     char folder[512];
     drawn_t drawn;
 } slot_t;
@@ -176,7 +176,12 @@ static void mark_region(SDL_Surface *map)
     SDL_free(golden);
 }
 
-static bool draw_pictures(int game, const char *folder, drawn_t *drawn)
+static bool wants_plain(void)
+{
+    return preferences.original || preferences.plain_pictures;
+}
+
+static bool draw_pictures(int game, const char *folder, bool plain, drawn_t *drawn)
 {
     char archive_path[600], kept_path[600];
     drawn_t raw = {0};
@@ -188,10 +193,15 @@ static bool draw_pictures(int game, const char *folder, drawn_t *drawn)
     kept_t wanted = describe(archive_path);
     if (!is_dropped(game)) {
         ok = read_archive(game, archive_path, &raw);
-        kept = ok && read_kept(kept_path, &wanted, drawn);
+        kept = ok && !plain && read_kept(kept_path, &wanted, drawn);
     }
     SDL_UnlockMutex(files_lock);
-    if (ok && !kept) {
+    if (ok && plain) {
+        drawn->picture = raw.picture;
+        raw.picture = NULL;
+        drawn->medal = medals_clean(raw.medal, sources[game].pale_rim, false, &stop);
+        ok = drawn->medal != NULL;
+    } else if (ok && !kept) {
         drawn->picture = sharpen(raw.picture, &stop);
         drawn->medal = drawn->picture ? medals_clean(raw.medal, sources[game].pale_rim, true, &stop) : NULL;
         ok = drawn->picture && drawn->medal;
@@ -210,11 +220,11 @@ static bool draw_pictures(int game, const char *folder, drawn_t *drawn)
     }
     free_drawn(&raw);
     if (ok)
-        log_line("pictures of %s after %u ms%s", games[game].id, (unsigned)(SDL_GetTicks() - since), kept ? ", kept from last time" : "");
+        log_line("pictures of %s after %u ms%s", games[game].id, (unsigned)(SDL_GetTicks() - since), plain ? ", as on the disc" : kept ? ", kept from last time" : "");
     return ok;
 }
 
-static int next_game(char *folder, size_t size)
+static int next_game(char *folder, size_t size, bool *plain)
 {
     int found = -1;
     SDL_LockMutex(slots_lock);
@@ -228,6 +238,7 @@ static int next_game(char *folder, size_t size)
         slots[found].dropped = false;
         SDL_SetAtomicInt(&stop, 0);
         SDL_strlcpy(folder, slots[found].folder, size);
+        *plain = slots[found].plain;
     }
     SDL_UnlockMutex(slots_lock);
     return found;
@@ -236,16 +247,19 @@ static int next_game(char *folder, size_t size)
 static int SDLCALL work_on_pictures(void *unused)
 {
     char folder[512];
+    bool plain = false;
     (void)unused;
-    for (int game; (game = next_game(folder, sizeof folder)) >= 0;) {
+    for (int game; (game = next_game(folder, sizeof folder, &plain)) >= 0;) {
         drawn_t drawn = {0};
-        bool ok = draw_pictures(game, folder, &drawn);
+        bool ok = draw_pictures(game, folder, plain, &drawn);
         SDL_LockMutex(slots_lock);
         bool wanted = ok && !slots[game].dropped;
         slots[game].stage = slots[game].dropped ? STAGE_NOTHING : ok ? STAGE_FINISHED : STAGE_FAILED;
         slots[game].dropped = false;
-        if (wanted)
+        if (wanted) {
+            free_drawn(&slots[game].drawn);
             slots[game].drawn = drawn;
+        }
         SDL_UnlockMutex(slots_lock);
         if (!wanted)
             free_drawn(&drawn);
@@ -300,6 +314,8 @@ static void upload(int game)
     gl_upload(&art->picture, drawn->picture, false);
     art->tip = medals_tip(drawn->medal);
     gl_upload(&art->medal, drawn->medal, true);
+    for (int i = drawn->medal_count; i < art->medal_count; i++)
+        gl_forget(&art->medals[i]);
     art->medal_count = drawn->medal_count;
     for (int i = 0; i < drawn->medal_count; i++) {
         gl_upload(&art->medals[i], drawn->medals[i], true);
@@ -327,8 +343,9 @@ void artwork_update(void)
             changed |= slot->stage == STAGE_SHOWN;
             slot->stage = STAGE_NOTHING;
             forget(i);
-        } else if (here && slot->stage == STAGE_NOTHING) {
+        } else if (here && (slot->stage == STAGE_NOTHING || (slot->plain != wants_plain() && (slot->stage == STAGE_SHOWN || slot->stage == STAGE_WAITING || slot->stage == STAGE_FAILED)))) {
             slot->stage = STAGE_WAITING;
+            slot->plain = wants_plain();
             SDL_strlcpy(slot->folder, games[i].folder, sizeof slot->folder);
         } else if (slot->stage == STAGE_FINISHED && !uploaded) {
             upload(i);

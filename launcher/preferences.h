@@ -9,7 +9,7 @@ typedef enum { DISPLAY_BORDERLESS, DISPLAY_WINDOW, DISPLAY_FULLSCREEN, DISPLAYS 
 
 typedef struct {
     int size, game, display, updates;
-    bool original, hurry;
+    bool original, hurry, plain_pictures;
 } preferences_t;
 
 extern preferences_t preferences;

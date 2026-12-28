@@ -4,16 +4,18 @@
 #include <stdbool.h>
 #include "system.h"
 
+#define OPTION_PATH 1024
+
 typedef struct {
-    char game[MAX_PATH];
-    char exe[MAX_PATH];
-    char code[MAX_PATH];
-    char user[MAX_PATH];
-    char log[MAX_PATH];
-    char shots[MAX_PATH];
-    char script[MAX_PATH];
-    char disc[MAX_PATH];
-    char sound[MAX_PATH];
+    char game[OPTION_PATH];
+    char exe[OPTION_PATH];
+    char code[OPTION_PATH];
+    char user[OPTION_PATH];
+    char log[OPTION_PATH];
+    char shots[OPTION_PATH];
+    char script[OPTION_PATH];
+    char disc[OPTION_PATH];
+    char sound[OPTION_PATH];
     unsigned seconds;
     unsigned frame_rate;
     int width, height, row;

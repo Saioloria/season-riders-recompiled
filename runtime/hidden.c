@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 
 #include "log.h"
+#include "options.h"
 
 #define HIDDEN "SEASON_RIDERS_HIDDEN"
 
@@ -33,6 +34,14 @@ bool hidden_start(int *code)
     *code = (int)result;
     return false;
 }
+#elif defined(__APPLE__)
+bool hidden_start(int *code)
+{
+    (void)code;
+    SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+    return true;
+}
 #else
 bool hidden_start(int *code)
 {
@@ -43,3 +52,12 @@ bool hidden_start(int *code)
     return false;
 }
 #endif
+
+bool hidden_window(void)
+{
+#ifdef __APPLE__
+    return options.seconds != 0;
+#else
+    return false;
+#endif
+}

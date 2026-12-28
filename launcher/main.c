@@ -12,6 +12,7 @@
 #include "events.h"
 #include "gamepad.h"
 #include "games.h"
+#include "hidden.h"
 #include "log.h"
 #include "options.h"
 #include "menu.h"
@@ -23,6 +24,7 @@
 #include "scene.h"
 #include "settings.h"
 #include "sharpen.h"
+#include "pack_add.h"
 #include "pack_maker.h"
 #include "reshade_setup.h"
 #include "textures.h"
@@ -45,7 +47,7 @@ typedef enum { STAGE_MENU, STAGE_LEAVING, STAGE_PLAYING } stage_t;
 
 static SDL_Window *window;
 static stage_t stage;
-static char root[MAX_PATH];
+static char root[OPTION_PATH];
 static int play_row;
 static bool quit, picture_wanted, started;
 static float waited;
@@ -62,7 +64,7 @@ static bool take_options(int argc, char **argv)
         for (size_t k = 0; k < SDL_arraysize(paths) && i + 1 < argc && !known; k++) {
             if (strcmp(argv[i], paths[k].name))
                 continue;
-            known = platform_full_path(argv[++i], paths[k].value, MAX_PATH);
+            known = platform_full_path(argv[++i], paths[k].value, OPTION_PATH);
         }
         if (!known && !strcmp(argv[i], "--version")) {
             options.version = known = true;
@@ -123,8 +125,10 @@ static void come_back(phrase_t text, bool tell)
     scene_come_back();
     if (tell)
         menu_say(phrase(text), games[preferences.game].name);
-    SDL_ShowWindow(window);
-    SDL_RaiseWindow(window);
+    if (!hidden_window()) {
+        SDL_ShowWindow(window);
+        SDL_RaiseWindow(window);
+    }
 }
 
 static void follow_game(void)
@@ -364,11 +368,13 @@ int main(int argc, char **argv)
     window_set_icon(window);
     window_prepare_pointer();
     window_show_as(window, preferences.display);
-    SDL_ShowWindow(window);
+    if (!hidden_window())
+        SDL_ShowWindow(window);
     int code = run();
     updates_close();
     artwork_stop();
     maker_close();
+    pack_add_stop();
     reshade_setup_close();
     textures_stop_saving();
     work_stop();

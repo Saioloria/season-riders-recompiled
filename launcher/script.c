@@ -2,18 +2,20 @@
 
 #include <string.h>
 
+#include "book.h"
 #include "column.h"
 #include "input.h"
 #include "log.h"
 #include "menu.h"
 #include "options.h"
+#include "pack_add.h"
 
 #define STEPS 256
 #define HOLD 0.08f
 
 typedef struct {
     float seconds;
-    char command[16], text[256];
+    char command[16], text[1024];
 } step_t;
 
 static step_t steps[STEPS];
@@ -38,7 +40,7 @@ bool script_read(const char *path)
             *end = 0;
         step_t *step = &steps[step_count];
         step->text[0] = 0;
-        if (SDL_sscanf(line, "%f %15s %255[^\r\n]", &step->seconds, step->command, step->text) >= 2)
+        if (SDL_sscanf(line, "%f %15s %1023[^\r\n]", &step->seconds, step->command, step->text) >= 2)
             step_count++;
         line = end ? end + 1 : NULL;
     }
@@ -106,6 +108,17 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         menu_take_source(step->text);
     } else if (!strcmp(command, "import")) {
         column_import((const char *[]){step->text}, 1);
+    } else if (!strcmp(command, "pack")) {
+        char files[ADD_FILES][1024], *rest = NULL, all[sizeof step->text];
+        const char *list[ADD_FILES];
+        int count = 0;
+        SDL_strlcpy(all, step->text, sizeof all);
+        for (char *file = SDL_strtok_r(all, "|", &rest); file && count < ADD_FILES; file = SDL_strtok_r(NULL, "|", &rest)) {
+            SDL_strlcpy(files[count], file, sizeof files[count]);
+            list[count] = files[count];
+            count++;
+        }
+        book_add_pack(list, count);
     } else if (!strcmp(command, "export")) {
         column_export(step->text);
     } else if (!strcmp(command, "speed")) {

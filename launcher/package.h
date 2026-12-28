@@ -12,6 +12,7 @@ typedef struct {
 } entry_t;
 
 bool package_open(const char *path);
+bool package_open_texmod(const char *path, char *note, size_t size);
 void package_close(void);
 int package_count(void);
 entry_t package_entry(int number);

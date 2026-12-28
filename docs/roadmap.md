@@ -13,7 +13,7 @@ The one list of this project: what is next, what has to be tried, what is wished
 In this order, set by the owner:
 
 1. Linux: the owner plays and says what does not work. See [the handoff](handoff-linux.md)
-2. macOS: the first start of a game
+2. macOS: Autumn starts with Metal, in the original mode too, and was played for three minutes. The other three have not been started
 3. [Mods](#mods), then the other wishes
 
 ## Milestones
@@ -47,7 +47,8 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 ## Known faults
 
 - [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
-- [ ] On Linux and macOS the launcher offers to make [texture packs](textures.md) with an AI, but what it loads for that is a program for Windows
+- [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows
+- [ ] A player on Reddit says that the values of the horse are reset after loading. Not checked yet
 
 ## Wishes
 
@@ -57,7 +58,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 | Wish | There or to be known |
 |---|---|
-| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: textures, see [texture packs](textures.md). Missing: scenes, scripts, sounds and texts. Mods must not contain original files |
+| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: textures, also from files made for TexMod, see [texture packs](textures.md). Missing: scenes, scripts, sounds and texts. Mods must not contain original files |
 | Models of one's own, for horses, clothes and people | the format of models is [partly known](game-notes/files.md#models-pme) |
 | Simple tools for new colours of horses, courses and whole quests | comes after the two above |
 
@@ -72,7 +73,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Fast travel between stables that were found | must not skip anything a quest waits for |
 | One game with all four seasons, or the horse and the clothes taken along into the next one | not known: whether the games have the same horses and clothes, and how their saves differ |
 | Photo mode, music box, album of horses | partly: the launcher shows the medals |
-| The cheats of the game, and the test scenes of its developers ([#6](https://github.com/Saioloria/season-riders-recompiled/issues/6)) | partly: test runs use the hidden developer menu |
+| The cheats of the game, and the test scenes of its developers ([#6](https://github.com/Saioloria/season-riders-recompiled/issues/6)) | partly: test runs use the hidden developer menu. Players on Reddit ask for money and for a way past the invisible walls. The FPS display with details already shows the place in the world |
 
 ### Controls and camera
 
@@ -118,7 +119,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | [Launcher](launcher.md) | all four games in one. It reads the disc, translates it on the player's computer and needs no virtual drive for an ISO. Continue, new game, medals, search in the settings, Discord |
 | Saves | autosave, saving from the menu and before leaving, backups, import and export for another computer |
 | [Picture](controls.md#quality) | any size and shape of the screen, borderless, 30 to 240 FPS or unlimited, smooth edges, a clear ground, a quality that fits the computer, the old picture at the press of a key. Riding speed and jumps were the same from 30 to 400 FPS |
-| [Textures](textures.md) | packs made with an AI (on Windows) or by hand, changed while playing |
+| [Textures](textures.md) | packs made with an AI (on Windows) or by hand, mods made for TexMod, changed while playing |
 | [Controls](controls.md) | keyboard, mouse and controllers, every key can be changed, wheel menu, vibration, pictures of keys and buttons, separate speeds for mouse and stick, modern or original walking |
 | In the game | settings, seven languages, past dialogues, FPS display, modern bar, winter mood, turning the new rider |
 | Repairs | [mistakes of the originals](game-notes/bugs.md), such as races that could not be won |

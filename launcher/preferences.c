@@ -19,6 +19,7 @@ static const struct {
     int *number, limit;
 } entries[] = {
     {"original", &preferences.original, NULL, 0},
+    {"plain_pictures", &preferences.plain_pictures, NULL, 0},
     {"ai_hurry", &preferences.hurry, NULL, 0},
     {"display", NULL, &preferences.display, DISPLAYS - 1},
     {"game_window", NULL, &preferences.size, WINDOW_SIZES - 1},

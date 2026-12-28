@@ -12,9 +12,25 @@ on the player's graphics card, and everybody can make their own.
 "Delete the pack" in the launcher shows how many pictures and how much space the chosen pack has. It asks once more and puts the
 pack into the recycle bin.
 
+## Add mods of other players
+
+Settings, page "Extras", "Add mods". It takes one or several files at once and makes one pack of them:
+
+| File | What is taken |
+|---|---|
+| `.tpf`, made for the tool TexMod | every texture that is on one of the discs. The pack is added to all games that have been read and know a texture of it |
+| `.zip` | pictures with the names of the textures, for the open game |
+
+"Add a folder with pictures" does the same with a folder. Pictures that fit no texture are left out and counted. If two files change the
+same texture, the last one counts. TexMod itself is not needed.
+
+The launcher shows who made a pack: TexMod writes the author into the file, and it is kept as `credit.txt` in the pack.
+[immortalTortilla](https://www.reddit.com/user/immortalTortilla) has made faces, eyes, hair, a colourful map and a blue interface for all four games.
+This project ships none of them.
+
 ## Make a pack in the launcher
 
-Settings, page "Textures". The first time needs the internet, 44 to 76 MB for each model.
+Settings, page "Extras", on Windows. The first time needs the internet, 44 to 76 MB for each model.
 
 1. Choose a model. The line below says what it is good at, who made it and under which licence.
 2. "Load and test" fetches the upscaler and the model and tries them on a test picture. If the graphics card cannot do it, the page
@@ -57,6 +73,10 @@ checks each download against a hash and keeps it in the folder `Upscaler` next t
 A texture that was only made larger or painted over still comes from the game. Do not publish such a pack.
 
 ## How it works
+
+TexMod names a texture by a checksum of its largest level: CRC-32 with all bits turned around. A `.tpf` is a ZIP with a fixed password whose bytes are masked in turn
+with `A4` and `3F`. `package.c` reads it, `pack_add.c` compares the checksums with those of `data.csa` and saves each picture under the name of its
+texture. This was checked with six files of immortalTortilla: all 68 textures in them are on the discs.
 
 `textures.names` next to `data.csa` holds a fingerprint of the content of each texture and its name. The launcher writes it.
 `runtime/packs.c` calculates the same fingerprint for every texture that the game creates, so no address of the game is needed. If

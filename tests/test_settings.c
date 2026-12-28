@@ -75,6 +75,15 @@ static void test_changes(void)
     expect("only the chosen function changes", button_is("brake", "right_trigger") && button_is("sprint", "west"));
 }
 
+static void test_usual(void)
+{
+    int language = settings.language, camera = settings.camera_speed;
+    expect("changed settings are not the recommended ones", !settings_are_usual());
+    settings_make_usual();
+    expect("the recommended settings can be brought back", settings_are_usual() && settings.skip_logos && !settings.pack[0]);
+    expect("language and speeds stay", settings.language == language && settings.camera_speed == camera);
+}
+
 static void test_mouse_buttons(void)
 {
     controls_change("map", MOUSE_KEY + 4, 0);
@@ -123,6 +132,7 @@ int main(int count, char **arguments)
     DeleteFileA(file);
     test_file();
     test_changes();
+    test_usual();
     test_mouse_buttons();
     test_loudness();
     test_save_names();

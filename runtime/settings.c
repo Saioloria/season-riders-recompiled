@@ -5,7 +5,10 @@
 
 #define USUAL_SPEED 5
 
-settings_t settings = {.fullscreen = true, .white_buttons = true, .autosave = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS};
+#define USUAL {.fullscreen = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS}
+
+settings_t settings = USUAL;
+static const settings_t usual = USUAL;
 
 const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
@@ -59,6 +62,44 @@ static const entry_t entries[] = {
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},
 };
+
+static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "winter_mood", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges"};
+
+static bool is_recommended(const entry_t *entry)
+{
+    for (size_t i = 0; i < SDL_arraysize(recommended); i++)
+        if (!strcmp(entry->name, recommended[i]))
+            return true;
+    return false;
+}
+
+static const void *usual_of(const void *value)
+{
+    return (const char *)&usual + ((const char *)value - (const char *)&settings);
+}
+
+bool settings_are_usual(void)
+{
+    for (size_t i = 0; i < SDL_arraysize(entries); i++) {
+        const entry_t *entry = &entries[i];
+        if (is_recommended(entry) && (entry->flag ? *entry->flag != *(const bool *)usual_of(entry->flag) : *entry->number != *(const int *)usual_of(entry->number)))
+            return false;
+    }
+    return !settings.pack[0];
+}
+
+void settings_make_usual(void)
+{
+    for (size_t i = 0; i < SDL_arraysize(entries); i++) {
+        const entry_t *entry = &entries[i];
+        if (is_recommended(entry) && entry->flag)
+            *entry->flag = *(const bool *)usual_of(entry->flag);
+        else if (is_recommended(entry))
+            *entry->number = *(const int *)usual_of(entry->number);
+    }
+    settings.lowered = 0;
+    settings.pack[0] = 0;
+}
 
 static int find_name(const entry_t *entry, const char *value)
 {

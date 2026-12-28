@@ -26,11 +26,11 @@ and turned down the results.
 |---|---|---|
 | The games: story, people, voices, music, models, textures | by their makers, from 2007 to 2009. Their pictures, voices and music are only replaced if the player asks for it | |
 | Translation of a game | an ordinary program without AI. The same disc always gives the same result. Claude wrote the program | |
-| [Changes to the games](controls.md#different-from-the-original): controls, picture, saving, repairs | code by Claude | "Improvements" in the launcher, settings, page "General", switches all of them off |
+| [Changes to the games](controls.md#different-from-the-original): controls, picture, saving, repairs | code by Claude | "How to play" in the launcher, settings, page "General", switches all of them off |
 | [Modern bar](controls.md#the-modern-bar) | code by Claude, icons as below | off until it is chosen |
 | [Winter mood](graphics.md#winter-mood) | code by Claude. It calculates snow and haze, no AI runs in it | off until it is chosen |
 | [Texture packs](textures.md) | an AI enlarges the textures and invents details while it does. It runs on the player's own computer, and no package holds such a pack | off until the player makes one and chooses it |
-| Title pictures and medals in the launcher | from the player's disc, made larger by a small neural network | always on |
+| Title pictures and medals in the launcher | from the player's disc, made larger by a small neural network | "Title pictures", page "General". The original mode turns it off too |
 | Logo, icons, pointer, wheel menu | drawn by `tools/icons.py` and other scripts by Claude, in the [style](design/style.md) of the owner | |
 | Landscapes in the launcher and in the README | designed by Claude with directions from the owner, drawn by scripts and in Blender after free models of Poly Haven. Colours and mood follow the main menus of the games, nothing in them is copied | shown only until the disc of a game has been read |
 | Pictures of the games in the README | real pictures of the games. The new ones show a texture pack | |

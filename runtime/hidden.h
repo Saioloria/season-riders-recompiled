@@ -4,5 +4,6 @@
 #include <stdbool.h>
 
 bool hidden_start(int *code);
+bool hidden_window(void);
 
 #endif

@@ -13,6 +13,7 @@
 #include "preferences.h"
 #include "settings.h"
 #include "crash.h"
+#include "pack_add.h"
 #include "pack_files.h"
 #include "pack_maker.h"
 #include "quality.h"
@@ -57,7 +58,7 @@
 #define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
 
-typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_SOUND, TAB_CONTROLS, TAB_MODS, TAB_EXTRAS, TAB_ABOUT, TABS } tab_t;
+typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_SOUND, TAB_CONTROLS, TAB_EXTRAS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
 
 typedef struct {
     phrase_t name;
@@ -91,7 +92,7 @@ static const binding_t bindings[] = {
 static tab_t tab;
 static char query[32];
 static float top, waited;
-static int row_id, waiting, dragged, model;
+static int row_id, waiting, dragged;
 static bool released;
 static menu_action_t action;
 
@@ -113,6 +114,10 @@ static const struct {
     {SAY_LAUNCHER_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
     {SAY_PACK, "KI AI upscaling HD Mods"},
+    {SAY_ADD_ZIP, "Mods Texturen textures Import"},
+    {SAY_ADD_FOLDER, "Mods Texturen textures Import"},
+    {SAY_PLAYING, "Verbesserungen improvements original KI AI klassisch classic"},
+    {SAY_SHARP_PICTURES, "KI AI upscaling"},
     {SAY_MODEL, "KI AI upscaling HD"},
     {SAY_GRAPHICS, "DirectX 12 DX12 D3D Vulkan renderer FPS"},
     {SAY_RESHADE, "Shader Filter Effekte effects"},
@@ -327,14 +332,48 @@ static void paragraph(const char *text)
     top += draw_paragraph(FONT_TEXT, 21.0f, LEFT, parts_baseline(top, 30.0f, 21.0f), 620.0f, 30.0f, draw_color("#d5dbe8", 1.0f), text);
 }
 
+static void heading(phrase_t name)
+{
+    if (*query)
+        return;
+    top += top > VIEW_TOP + START ? 18.0f : 0.0f;
+    draw_text(FONT_BOLD, 19.0f, LEFT, top + 24.0f, ALIGN_LEFT, parts_quiet, phrase(name));
+    top += 34.0f;
+}
+
+static void draw_playing(void)
+{
+    static Uint64 asked;
+    bool usual = settings_are_usual();
+    if (choice(SAY_PLAYING, phrase(preferences.original ? SAY_NO_PACK : usual ? SAY_RECOMMENDED : SAY_OWN_CHOICE))) {
+        preferences.original = !preferences.original;
+        preferences_save();
+    }
+    if (preferences.original || usual) {
+        asked = 0;
+    } else {
+        bool sure = asked && SDL_GetTicks() - asked < ASK_TIME;
+        if (act(SAY_RECOMMEND, phrase(sure ? SAY_RECOMMEND_REALLY : SAY_RECOMMEND_NOW))) {
+            asked = sure ? 0 : SDL_GetTicks();
+            if (sure) {
+                settings_make_usual();
+                controls_save();
+            }
+        }
+    }
+    paragraph(phrase(SAY_PLAYING_NOTE));
+    gap(14.0f);
+}
+
 static void draw_general(void)
 {
     static int language = -1;
-    bool any = false, better = !preferences.original;
+    bool any = false;
     for (int i = 0; i < GAME_LANGUAGES; i++)
         any |= games_has_language(i);
     if (any && (language < 0 || !games_has_language(language)))
         language = games_language();
+    draw_playing();
     int step = any ? choice(SAY_GAME_LANGUAGE, game_language_names[language]) : 0;
     for (int i = 0; step && i < GAME_LANGUAGES; i++) {
         language = (language + step + GAME_LANGUAGES) % GAME_LANGUAGES;
@@ -363,11 +402,8 @@ static void draw_general(void)
     }
     if (toggle(SAY_SKIP_LOGOS, &settings.skip_logos, SAY_ON, SAY_OFF))
         controls_save();
-    if (toggle(SAY_IMPROVEMENTS, &better, SAY_ON, SAY_OFF)) {
-        preferences.original = !better;
+    if (!preferences.original && toggle(SAY_SHARP_PICTURES, &preferences.plain_pictures, SAY_AS_ON_DISC, SAY_SHARPENED))
         preferences_save();
-    }
-    paragraph(phrase(SAY_IMPROVEMENTS_NOTE));
     if (!any)
         paragraph(phrase(SAY_LANGUAGE_LATER));
 }
@@ -504,8 +540,6 @@ static void draw_picture_page(void)
     }
     if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
         controls_save();
-    if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
-        controls_save();
     int width, height;
     preferences_window_size(&width, &height);
     SDL_snprintf(size, sizeof size, "%d x %d", width, height);
@@ -517,20 +551,12 @@ static void draw_picture_page(void)
         while (!preferences_size_fits(preferences.size));
         preferences_save();
     }
-    static const phrase_t huds[SETTING_HUDS] = {SAY_OFF, SAY_HUD_FPS, SAY_HUD_DETAILS};
     setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES,
             settings.rate == RATE_MONITOR ? phrase(SAY_LIKE_MONITOR) : settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate]);
-    setting(SAY_SHOW_RATE, &settings.hud, SETTING_HUDS, phrase(huds[settings.hud]));
     if (settings.rate != RATE_MONITOR && toggle(SAY_VSYNC, &settings.vsync, SAY_ON, SAY_OFF))
         controls_save();
     draw_quality();
     draw_graphics();
-    if (toggle(SAY_MOOD, &settings.winter_mood, SAY_ON, SAY_OFF))
-        controls_save();
-    paragraph(phrase(SAY_MOOD_WHAT));
-#ifdef _WIN32
-    draw_reshade();
-#endif
 }
 
 static void draw_sound(void)
@@ -646,7 +672,7 @@ static void draw_controls(void)
         draw_binding(i);
 }
 
-static void draw_extras(void)
+static void draw_collection(void)
 {
     const float left = LEFT + 300.0f, size = 48.0f, step = 53.0f;
     float start = top, end = top;
@@ -709,6 +735,9 @@ static void draw_pack_choice(const char *folder)
     SDL_strlcpy(settings.pack, now ? names[now - 1] : "", sizeof settings.pack);
     controls_save();
 }
+
+#ifdef _WIN32
+static int model;
 
 static const char *time_left(int seconds)
 {
@@ -777,6 +806,8 @@ static void draw_model(void)
     gap(8.0f);
 }
 
+#endif
+
 static void draw_pack_files(const char *folder)
 {
     static char counted[700];
@@ -818,6 +849,92 @@ static void draw_pack_files(const char *folder)
     }
 }
 
+static bool dialog_open;
+static SDL_AtomicInt picked_ready;
+static char picked[ADD_FILES][1024];
+
+static void SDLCALL take_picked(void *data, const char *const *files, int filter)
+{
+    (void)data;
+    (void)filter;
+    dialog_open = false;
+    if (!files)
+        log_line("the file window does not open: %s", SDL_GetError());
+    int count = 0;
+    for (; files && files[count] && count < ADD_FILES; count++)
+        SDL_strlcpy(picked[count], files[count], sizeof picked[count]);
+    SDL_SetAtomicInt(&picked_ready, count);
+}
+
+void book_add_pack(const char *const *files, int count)
+{
+    if (count && games[preferences.game].state != GAME_MISSING)
+        pack_add_start(files, count, preferences.game);
+}
+
+static void draw_pack_adding(void)
+{
+    static SDL_DialogFileFilter filter = {"TexMod (TPF), ZIP", "tpf;zip"};
+    static bool working;
+    char text[192];
+    add_report_t report;
+    const char *files[ADD_FILES];
+    int count = SDL_SetAtomicInt(&picked_ready, 0);
+    for (int i = 0; i < count; i++)
+        files[i] = picked[i];
+    book_add_pack(files, count);
+    add_state_t state = pack_add_state(&report);
+    if (state == ADD_WORKING) {
+        working = true;
+        SDL_snprintf(text, sizeof text, phrase(SAY_ADD_WORKS), report.taken);
+        act(SAY_ADD_ZIP, text);
+        return;
+    }
+    if (working && state == ADD_DONE) {
+        SDL_strlcpy(settings.pack, report.name, sizeof settings.pack);
+        controls_save();
+    }
+    working = false;
+    if (link(SAY_ADD_ZIP) && !dialog_open) {
+        dialog_open = true;
+        SDL_ShowOpenFileDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), &filter, 1, NULL, true);
+    }
+    if (link(SAY_ADD_FOLDER) && !dialog_open) {
+        dialog_open = true;
+        SDL_ShowOpenFolderDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), NULL, false);
+    }
+    if (state == ADD_DONE) {
+        SDL_snprintf(text, sizeof text, phrase(SAY_ADD_DONE), report.name, report.taken);
+        paragraph(text);
+        if (report.unknown) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_ADD_UNKNOWN), report.unknown);
+            paragraph(text);
+        }
+    } else if (state != ADD_NOTHING) {
+        paragraph(phrase(state == ADD_FOREIGN ? SAY_ADD_FOREIGN : SAY_ADD_FAILED));
+    }
+}
+
+static void draw_pack_credit(const char *folder)
+{
+    static char shown[PACK_NAME], from[600], note[128];
+    char text[192];
+    if (strcmp(shown, settings.pack) || strcmp(from, folder)) {
+        char path[700];
+        SDL_strlcpy(shown, settings.pack, sizeof shown);
+        SDL_strlcpy(from, folder, sizeof from);
+        SDL_snprintf(path, sizeof path, "%s/" TEXTURE_PACKS "/%s", folder, settings.pack);
+        *note = 0;
+        if (*settings.pack)
+            pack_add_note(path, note, sizeof note);
+    }
+    if (!*note)
+        return;
+    SDL_snprintf(text, sizeof text, phrase(SAY_PACK_BY), note);
+    paragraph(text);
+    gap(8.0f);
+}
+
 static void draw_textures(void)
 {
     const game_t *game = &games[preferences.game];
@@ -828,11 +945,8 @@ static void draw_textures(void)
         return;
     }
     draw_pack_choice(game->folder);
-    paragraph(phrase(SAY_PACK_WHAT));
-    gap(14.0f);
-    draw_model();
-    draw_maker_step(game->folder);
-    gap(20.0f);
+    draw_pack_credit(game->folder);
+    draw_pack_adding();
     if (link(SAY_OPEN_PACKS)) {
         SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
         open_inside(game->folder, text);
@@ -847,6 +961,31 @@ static void draw_textures(void)
         act(SAY_SAVE_TEXTURES, text);
     }
     paragraph(phrase(SAY_OWN_PACKS));
+    heading(SAY_AI_PART);
+#ifdef _WIN32
+    draw_model();
+    draw_maker_step(game->folder);
+    paragraph(phrase(SAY_PACK_WHAT));
+#else
+    paragraph(phrase(SAY_AI_WINDOWS));
+#endif
+}
+
+static void draw_extras(void)
+{
+    static const phrase_t huds[SETTING_HUDS] = {SAY_OFF, SAY_HUD_FPS, SAY_HUD_DETAILS};
+    heading(SAY_HUD_PART);
+    if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
+        controls_save();
+    setting(SAY_SHOW_RATE, &settings.hud, SETTING_HUDS, phrase(huds[settings.hud]));
+    if (toggle(SAY_MOOD, &settings.winter_mood, SAY_ON, SAY_OFF))
+        controls_save();
+    paragraph(phrase(SAY_MOOD_WHAT));
+#ifdef _WIN32
+    draw_reshade();
+#endif
+    heading(SAY_PACK_PART);
+    draw_textures();
 }
 
 static void draw_search(void)
@@ -870,7 +1009,7 @@ static void draw_search(void)
 
 static void draw_tabs(void)
 {
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_TEXTURES, SAY_EXTRAS, SAY_ABOUT};
+    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
     const float text_left = TABS_LEFT + 42.0f, size = 26.0f, leave = TABS_TOP + TAB_STEP * TABS + 62.0f;
     draw_text(FONT_TITLE, TITLE_SIZE, TABS_LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(SAY_SETTINGS));
     ui_list(LIST_TABS, (SDL_FRect){0, 0, LEFT - 40.0f, STAGE_HEIGHT}, false);
@@ -894,8 +1033,8 @@ static void draw_tabs(void)
 
 menu_action_t book_draw(float seconds)
 {
-    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_sound, draw_controls, draw_textures, draw_extras, draw_about};
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_TEXTURES, SAY_EXTRAS, SAY_ABOUT};
+    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_sound, draw_controls, draw_extras, draw_collection, draw_about};
+    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
     const SDL_FRect view = {LEFT - 20.0f, VIEW_TOP, WIDTH + 48.0f, VIEW_HEIGHT};
     float part;
     action = MENU_NOTHING;
@@ -910,7 +1049,7 @@ menu_action_t book_draw(float seconds)
     top = VIEW_TOP + START - offset;
     if (*query) {
         for (int i = 0; i < TABS; i++)
-            if (i != TAB_EXTRAS)
+            if (i != TAB_COLLECTION)
                 pages[i]();
         if (row_id == FIRST_ROW && top == VIEW_TOP + START - offset)
             draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + 28.0f, ALIGN_LEFT, parts_text, phrase(SAY_NOTHING_FOUND));

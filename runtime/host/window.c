@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "display.h"
+#include "hidden.h"
 #include "log.h"
 #include "mouse.h"
 #include "native32.h"
@@ -250,7 +251,9 @@ static bool is_full(void)
 
 static void place(int x, int y, int width, int height)
 {
-    if (is_full()) {
+    if (is_full() && hidden_window()) {
+        SDL_SetWindowSize(window, (int)((float)width / density()), (int)((float)height / density()));
+    } else if (is_full()) {
         SDL_SetWindowFullscreen(window, true);
     } else {
         SDL_SetWindowFullscreen(window, false);
@@ -475,7 +478,8 @@ FUNCTION(CreateWindowExA, 12)
 FUNCTION(ShowWindow, 2)
 {
     if (window && A32(1)) {
-        SDL_ShowWindow(window);
+        if (!hidden_window())
+            SDL_ShowWindow(window);
         SDL_SyncWindow(window);
         if (options.seconds)
             host_PostMessageA(WINDOW, WM_SETFOCUS, 0, 0);

@@ -17,6 +17,9 @@ typedef struct {
 typedef bool (*textures_each_t)(void *data, const game_texture_t *texture);
 
 int textures_each(const char *folder, bool only_scenery, textures_each_t each, void *data);
+typedef void (*textures_sum_t)(void *data, const char *name, Uint32 sum);
+
+bool textures_sums(const char *folder, textures_sum_t each, void *data);
 bool textures_write_names(const char *folder);
 bool textures_have_names(const char *folder);
 bool textures_save_all(const char *folder);

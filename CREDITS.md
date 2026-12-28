@@ -40,6 +40,11 @@ them.
 | [reshade-shaders](https://github.com/crosire/reshade-shaders) | `fd0022170615ce0d8162d219bff07232fa6dd84f` | see the files |
 | [SweetFX](https://github.com/CeeJayDK/SweetFX) by CeeJayDK | `93ddf39b357f5da534ed6d34ba4ec8cc7dcfa361` | MIT |
 
+## Mods by players
+
+[immortalTortilla](https://www.reddit.com/user/immortalTortilla) makes textures for all four games and gave the reason to read files made for TexMod. None of them are in
+this project or in a package.
+
 ## Material in the pictures of the launcher
 
 The shapes of the landscapes in `assets/launcher/` were drawn from models of [Poly Haven](https://polyhaven.com/), all CC0, with

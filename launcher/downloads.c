@@ -61,12 +61,12 @@ bool download_write(const char *path, const void *bytes, size_t size)
     return false;
 }
 
-bool download_unpack(const char *path, unpack_t each, void *data)
+static bool unpack_as(const char *path, bool texmod, char *note, size_t size, unpack_t each, void *data)
 {
     static SDL_SpinLock turn;
     while (!SDL_TryLockSpinlock(&turn))
         SDL_Delay(20);
-    bool ok = package_open(path);
+    bool ok = texmod ? package_open_texmod(path, note, size) : package_open(path);
     for (int i = 0; ok && i < package_count(); i++) {
         entry_t entry = package_entry(i);
         size_t length = strlen(entry.name);
@@ -79,4 +79,14 @@ bool download_unpack(const char *path, unpack_t each, void *data)
     package_close();
     SDL_UnlockSpinlock(&turn);
     return ok;
+}
+
+bool download_unpack(const char *path, unpack_t each, void *data)
+{
+    return unpack_as(path, false, NULL, 0, each, data);
+}
+
+bool download_unpack_texmod(const char *path, char *note, size_t size, unpack_t each, void *data)
+{
+    return unpack_as(path, true, note, size, each, data);
 }
