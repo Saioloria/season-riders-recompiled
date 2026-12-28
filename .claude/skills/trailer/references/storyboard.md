@@ -16,7 +16,7 @@ picture 1440 high and grow with it. Fonts and colours are those of `docs/design/
     {"name": "logo", "beats": 6, "season": "autumn", "video": {"file": "clips/ride-new.mp4", "from": 6}, "blur": [[0, 0], [0.4, 1]], "dim": [[0, 0], [0.4, 0.6]],
      "logo": {"file": "repo:assets/launcher/logo.png", "height": 0.22}},
     {"name": "keys", "beats": 8, "season": "winter", "video": {"file": "clips/forest.mp4"},
-     "captions": [{"title": "Every key can be changed", "place": "top"}], "keys": {"show": ["W", "Space"], "pressed": [["W", 0, 4], ["Space", 1.5, 1.8]]}},
+     "captions": [{"title": "Every key can be changed", "place": "top"}], "keys": {"show": ["W", "Space"], "labels": {"W": "Ride", "Space": "Jump"}, "pressed": [["W", 0, 4], ["Space", 1.5, 1.8]]}},
     {"name": "end", "beats": 10, "colour": "plate",
      "logo": {"file": "repo:assets/launcher/logo.png", "height": 0.24, "y": 0.36},
      "texts": [{"text": ["Unofficial fan project. You need your own copy of each game.", "github.com/Saioloria/season-riders-recompiled"], "y": 0.72, "size": 44}]}
@@ -46,11 +46,12 @@ picture 1440 high and grow with it. Fonts and colours are those of `docs/design/
 | `tags`, `tags_y` | small plates, two for a comparison (old, new), one in the middle otherwise. The new one has the brush stroke |
 | `shape` | the visible shape, such as `[[0, 1.333], [2, 1.333], [2.6, 2.333]]`. Record as wide as the widest |
 | `captions` | list: `title`, `line`, `at`, `until`, `fade`, `place` (`bottom`, `bottom-left`, `top`, `middle`), `size`, `line_size`, `colour`, `side` (`before`, `after`, `all`). `"stroke": false` leaves out the brush stroke below the title |
-| `texts` | list for cards: `text` (one line or several), `y`, `x`, `size`, `font` (`title_font`, `text_font`), `colour`, `at`, `until`, `fade` |
+| `texts` | list for cards: `text` (one line or several), `y`, `x`, `size`, `font` (`title_font`, `text_font`), `colour`, `at`, `until`, `fade`. With `icon`, a name in `tools/icons.py`, the silver icon stands in front of the line and `x` is where the text begins |
 | `logo` | one or a list of pictures with transparency that jump in: `file`, `height`, `x`, `y`, `at`, `glow`. Also good for panels, devices, icons |
-| `keys` | `show` (names in their order), `pressed` as `[[name, from, until]]`, `place`, `y`. A name is a key such as `W`, `Shift` or `Space`, `mouse-left`, `mouse-right`, or a file in `assets/prompts/` without its ending, such as `xbox_south`, `playstation_left_stick` or `key_arrow_up`. Anything else is written out |
+| `keys` | `show` (names in their order), `labels` (what each does, one word), `pressed` as `[[name, from, until]]`, `place`, `y`. A name is a key such as `W`, `Shift` or `Space`, drawn in the silver of our icons, or `gamepad`: then `pressed` and `labels` use `stick` (up) and `north`, `east`, `south`, `west`. Always give labels, because nobody knows a bare key. A file in `assets/prompts/` without its ending, such as `mouse_left`, shows the picture of the game on a plate |
 | `blur`, `dim`, `dim_colour` | how far the picture is out of focus and darkened, 0 to 1, for text on top |
 | `fade_in`, `fade_out` | from and to black |
+| `blend` | seconds in which this scene comes softly over the one before, which goes on underneath, so its clip has to be that much longer. Without it the cut is hard |
 | `sound` | one or a list: `file`, `from`, `at`, `until`, `gain`, `muffled` |
 
 ## `video` and `before`

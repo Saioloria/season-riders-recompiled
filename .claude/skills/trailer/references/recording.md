@@ -81,6 +81,17 @@ Traps:
 - Begin with `move 390 300`. `--load` is in the world after about 20 seconds.
 - A simulated controller rides more softly than keys: `controller xbox`, then `pad lefty -0.6`. The pointer disappears with it too.
 - The camera needs a second or two to settle after getting on or after a jump to another place. Right after `SetOrientationByObject` it is below the ground, so take a saved game of `tools/story.py` instead where there is one.
+- The pointer turns the camera when it is near the edge of the window. Put it a little inside, and cut it off later or use a controller.
+- Go to a place, ride a few steps, and go there again before filming. The first visit shows "You've discovered".
+- Open ground for eight seconds of gallop, straight ahead after `SetOrientationByObject`:
+
+  | Game | Object | What is there |
+  |---|---|---|
+  | Autumn | `global/WarpPoints/ScarecrowHill` | meadow up to red and yellow trees |
+  | Winter | `global/WarpPoints/CapePoint_Stable` | snow field between hills |
+  | Spring | `global/E3_Race_05/Race/StartPos` | flowers below trees, a fence after seven seconds |
+  | Summer | `global/E4_Race_04/Race/StartPos` | meadow above a valley, free for ten seconds |
+
 - A script holds 256 lines, in the order of time.
 - No loading screen, no dialogue, no save point in the picture.
 

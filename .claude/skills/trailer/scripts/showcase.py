@@ -31,6 +31,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
+import keycaps
+
 ROOT = Path(__file__).resolve().parents[4]
 SEASONS = {"autumn": "#3FBF8A", "winter": "#9A5CF5", "spring": "#FF86BD", "summer": "#FF5A26"}
 STYLE = {"text": "#FFFFFF", "second": "#B4BCCB", "accent": "#B4BCCB", "edge": "#05070D", "plate": "#05070D", "settings": "#151A2C",
@@ -212,10 +214,12 @@ def put(image, layer, x, y, part=1.0):
 
 
 def presence(spec, t, length):
-    """How much of something is there, with a short fade at both ends."""
+    """How much of something is there, with a short fade at both ends. While the next scene comes over it, it goes first."""
     fade = spec.get("fade", .3)
     begin, end = spec.get("at", 0), spec.get("until")
     part = 1.0 if begin <= 0 and spec.get("fade") is None else ease((t - begin) / max(fade, 1e-3)) if t >= begin else 0.0
+    if t > length and not spec.get("stays"):
+        part *= 1 - ease((t - length) / .2)
     return part if end is None else min(part, ease((end - t) / max(fade, 1e-3)))
 
 
@@ -303,25 +307,31 @@ class Painter:
         return self.keep(("tag", text, new), make)
 
     def key(self, name, down):
-        """On a plate, which gets the colour of the season while the key is pressed."""
+        """A key of a keyboard. The name of a picture in assets/prompts gives that picture on a plate."""
         def make():
             b, u = self.board, self.board.unit
-            size, sink = round(124 * u), round(8 * u)
-            plate, ink = (b.colour("accent"), b.colour("plate")) if down else (b.colour("plate"), b.colour("text"))
-            path, font = prompt_picture(name), b.font("text_font", 50)
-            w = size if path else max(size, round(font.getlength(name) + 60 * u))
-            layer = Image.new("RGBA", (w, size + sink))
-            face = Image.new("RGBA", (w, size))
-            draw = ImageDraw.Draw(face)
-            cut_plate(draw, w, size, 14 * u, plate + (235,))
-            if path:
-                inside = round(100 * u)
-                face.alpha_composite(enlarged(path, inside), ((w - inside) // 2, (size - inside) // 2))
-            else:
-                draw.text((w / 2, size * .52), name, ink, font, "mm")
-            layer.paste(face, (0, sink if down else 0))
+            path = prompt_picture(name) if "_" in name or "-" in name else None
+            if not path:
+                return keycaps.key(name, round(215 * u), lambda size: ImageFont.truetype(str(b.file(b.style["title_font"])), round(size)), down, "#%02x%02x%02x" % b.colour("accent"))
+            size, sink, inside = round(124 * u), round(8 * u), round(100 * u)
+            face, layer = Image.new("RGBA", (size, size)), Image.new("RGBA", (size, size + sink))
+            cut_plate(ImageDraw.Draw(face), size, size, 14 * u, b.colour("accent" if down else "plate") + (235,))
+            face.alpha_composite(enlarged(path, inside), ((size - inside) // 2, (size - inside) // 2))
+            layer.paste(face, (0, round(sink * down)))
             return layer
         return self.keep(("key", name, down), make)
+
+    def gamepad(self, stick, pressed):
+        return self.keep(("gamepad", stick, pressed), lambda: keycaps.gamepad(round(270 * self.board.unit), stick, pressed, "#%02x%02x%02x" % self.board.colour("accent")))
+
+    def icon(self, name, size):
+        """One of the silver icons of tools/icons.py."""
+        def make():
+            sys.path.insert(0, str(ROOT / "tools"))
+            import icons
+            high = round(size * self.board.unit)
+            return Image.frombytes("RGBA", (high, high), b"".join(bytes(row) for row in icons.paint(icons.ICONS[name](), high)))
+        return self.keep(("icon", name, size), make)
 
     def logo(self, spec):
         def make():
@@ -365,6 +375,8 @@ class Scene:
             y = {"top": 60 * u - pad, "midd": (b.h - layer.height) / 2}.get(place[:4], b.h - 44 * u - layer.height + pad)
             if place.startswith("top"):
                 y = 60 * u - pad
+            if "y" in spec:
+                y = b.h * spec["y"] - layer.height / 2
             put(image, layer, x, y, part)
 
     def layer(self, clip, t, side):
@@ -408,20 +420,43 @@ class Scene:
         return side[0], t, side[1]
 
     def keys(self, image, t):
+        """Each key with what it does beside it, as at the bottom of the launcher. A gamepad has a word on both sides."""
         spec = self.scene.get("keys")
         if not spec:
             return
-        b, u = self.board, self.board.unit
-        layers = []
+        b, u, words = self.board, self.board.unit, spec.get("labels", {})
+
+        def down(name):
+            much = max([min(t - a, z - t) / .08 for n, a, z in spec["pressed"] if n == name and a <= t < z] or [0])
+            return min(4, math.ceil(4 * much)) / 4
+
+        def word(name):
+            line = [(words[name], "title_font", 78, "text")]
+            return [(self.paint.text(line), 1), (self.paint.text(line, stroke=STROKE.exists()), down(name))]
+
+        row = []
         for name in spec["show"]:
-            down = any(p[0] == name and p[1] <= t < p[2] for p in spec["pressed"])
-            layers.append(self.paint.key(name, down))
-        gap, wide = 18 * u, sum(k.width for k in layers) + 18 * u * (len(layers) - 1)
+            if name == "gamepad":
+                pressed = tuple(n for n in keycaps.BUTTONS if down(n) > .5)
+                row += [word("stick")] if "stick" in words else []
+                row += [self.paint.gamepad(down("stick"), pressed)]
+                row += [word(n) for n in keycaps.BUTTONS if n in words]
+            else:
+                row += [self.paint.key(name, down(name))] + ([word(name)] if name in words else [])
+        sizes = [part.width if isinstance(part, Image.Image) else part[0][0][0].width - 2 * part[0][0][1] for part in row]
+        gaps = [0] + [(52 if isinstance(part, Image.Image) and "gamepad" not in spec["show"] else 6) * u for part in row[1:]]
+        wide, middle = sum(sizes) + sum(gaps), b.h * spec.get("y", .86)
         x = {"left": 90 * u, "right": b.w - 90 * u - wide}.get(spec.get("place", "middle"), (b.w - wide) / 2)
-        part = presence(spec, t, self.length)
-        for layer in layers:
-            put(image, layer, x, b.h * spec.get("y", .86) - layer.height / 2, part)
-            x += layer.width + gap
+        shown = presence(spec, t, self.length)
+        for part, size, gap in zip(row, sizes, gaps):
+            x += gap
+            if isinstance(part, Image.Image):
+                put(image, part, x, middle - part.height / 2, shown)
+            else:
+                (plain, pad), _ = part[0]
+                for (layer, _), much in part:
+                    put(image, layer, x - pad, middle - plain.height / 2, shown * much)
+            x += size
 
     def frame(self, t):
         b, scene = self.board, self.scene
@@ -449,7 +484,12 @@ class Scene:
                 put(image, mark, b.w * spec.get("x", .5) - mark.width / 2, b.h * spec.get("y", .5) - mark.height / 2, ease(since / .22))
         for spec in as_list(scene.get("texts")):
             layer, pad = self.paint.text([(line, spec.get("font", "text_font"), spec.get("size", 60), spec.get("colour", "text")) for line in as_list(spec["text"])])
-            put(image, layer, (b.w * spec.get("x", .5) - layer.width / 2), b.h * spec["y"] - layer.height / 2, presence(spec, t, self.length))
+            left, part = b.w * spec.get("x", .5) - layer.width / 2, presence(spec, t, self.length)
+            if "icon" in spec:
+                left = b.w * spec.get("x", .5) - pad
+                icon = self.paint.icon(spec["icon"], spec.get("size", 60) * 1.25)
+                put(image, icon, left + pad - icon.width - 22 * b.unit, b.h * spec["y"] - icon.height / 2, part)
+            put(image, layer, left, b.h * spec["y"] - layer.height / 2, part)
         self.keys(image, t)
         self.captions(image, t, "all")
         light = min(ease(t / scene["fade_in"]) if scene.get("fade_in") else 1, ease((self.length - t) / scene["fade_out"]) if scene.get("fade_out") else 1)
@@ -461,6 +501,37 @@ class Scene:
         for clip in (self.video, self.before):
             if clip:
                 clip.close()
+
+
+def blend_after(board, number):
+    """How long the next scene still shows this one."""
+    return board.scenes[number + 1].get("blend", 0) if number + 1 < len(board.scenes) else 0
+
+
+class Joined:
+    """A scene, and while it comes the one before it, which goes on underneath."""
+    def __init__(self, board, number):
+        self.board, self.number = board, number
+        self.scene, self.last = Scene(board, board.scenes[number]), None
+        self.blend = board.scenes[number].get("blend", 0) if number else 0
+
+    def frame(self, t):
+        image = self.scene.frame(t)
+        if t >= self.blend:
+            return image
+        if self.last is None:
+            old, new = self.board.scenes[self.number - 1], self.board.scenes[self.number]
+            for kind, word in (("captions", "title"), ("texts", "text")):
+                kept = [spec.get(word) for spec in as_list(new.get(kind))]
+                for spec in as_list(old.get(kind)):
+                    spec["stays"] = spec.get(word) in kept
+            self.last = Scene(self.board, old)
+        return Image.blend(self.last.frame(self.last.length + t), image, ease((t + 1 / self.board.fps) / self.blend))
+
+    def close(self):
+        for scene in (self.scene, self.last):
+            if scene:
+                scene.close()
 
 
 def encode(size, fps, target, draft):
@@ -483,7 +554,7 @@ def part(job):
     path, scale, number, first, last, target, draft = job
     board = Board(path, scale)
     data = board.scenes[number]
-    scene = Scene(board, data)
+    scene = Joined(board, number)
     encoder = subprocess.Popen(encode((board.w, board.h), board.fps, target, draft), stdin=subprocess.PIPE)
     for frame in range(first, last):
         # Messengers and folders show the first frame as the preview; for a sixtieth of a second nobody sees it in the video.
@@ -536,12 +607,12 @@ def sound(board, target):
             turn = np.clip((np.arange(len(x)) - n) / k, 0, 1).astype("f4")[:, None]
             x = small * (1 - turn) * .9 + x * turn
         add(mix, x, begin, spec.get("gain", 0), spec.get("fade_in", .05), spec.get("fade_out", 1.5))
-    for scene in board.scenes:
-        begin = scene["first"] / board.fps
+    for number, scene in enumerate(board.scenes):
+        begin, more = scene["first"] / board.fps, blend_after(board, number)
         for spec in as_list(scene.get("sound")):
             at = spec.get("at", 0)
-            x = samples(board.file(spec["file"]), spec.get("from", 0), min(spec.get("until", scene["exact"]), length - begin) - at)
-            add(mix, muffled(x) if spec.get("muffled") else x, begin + at, spec.get("gain", 0), .03, .12)
+            x = samples(board.file(spec["file"]), spec.get("from", 0), min(spec.get("until", scene["exact"] + more), length - begin) - at)
+            add(mix, muffled(x) if spec.get("muffled") else x, begin + at, spec.get("gain", 0), max(.03, 0 if at else scene.get("blend", 0)), max(.12, more))
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", str(target)], input=mix.tobytes(), check=True)
 
 
@@ -589,7 +660,7 @@ def still(job):
     board = Board(path)
     frame = min(round(seconds * board.fps), board.frames - 1)
     number = next(i for i, s in enumerate(board.scenes) if s["first"] <= frame < s["last"])
-    scene = Scene(board, board.scenes[number])
+    scene = Joined(board, number)
     image = scene.frame((frame - board.scenes[number]["first"]) / board.fps)
     scene.close()
     image = image.resize((960, round(960 * board.h / board.w)), Image.LANCZOS)
@@ -662,8 +733,8 @@ def check(path):
     for name in ("title_font", "text_font"):
         if not board.file(board.style[name]).exists():
             faults.append(f"font {board.style[name]} is missing")
-    for scene in board.scenes:
-        name = scene["name"]
+    for number, scene in enumerate(board.scenes):
+        name, more = scene["name"], blend_after(board, number)
         for which in ("video", "before"):
             spec = scene.get(which)
             if not spec:
@@ -673,7 +744,8 @@ def check(path):
                 continue
             clip = Clip(board, spec)
             if not clip.still:
-                needed = spec.get("from", 0) + last_seen(scene, which) * spec.get("speed", 1)
+                seen = last_seen(scene, which)
+                needed = spec.get("from", 0) + (seen + (more if seen == scene["exact"] else 0)) * spec.get("speed", 1)
                 if needed > clip.count / clip.fps + .02:
                     faults.append(f"{name}: {spec['file']} is {clip.count / clip.fps:.2f} s long, {needed:.2f} s are needed")
         if scene.get("season", "autumn") not in SEASONS:

@@ -8,6 +8,7 @@ names, addresses or other private details: the repository will be public one day
 - [Launcher](feedback-launcher.md): how it should look, what was turned down, and what its pictures may be made from
 - [Packages, nightly, releases](feedback-packages.md): what the owner wants from them, and the order of the work
 - [Testing with the owner](feedback-testing.md): what they want to see and what not
+- [Videos](feedback-videos.md): how trailers, teasers and clips should look, and what was turned down
 - [Working alone](feedback-working-alone.md): what the owner expects while they are away, and the order of the big steps
 - [Workflow](feedback-workflow.md): tips the owner passed on, and what they mean here
 - [Technical decisions](technical-decisions.md): choices that are not visible from one file
