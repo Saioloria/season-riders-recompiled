@@ -88,7 +88,8 @@ static bool shows_something(uint32_t window)
 
 static bool is_full(uint32_t window)
 {
-    return view_rect(window).width >= FULL_WIDTH && strcmp(view_name(window), "GameUI") != 0 && shows_something(window);
+    const char *name = view_name(window);
+    return view_rect(window).width >= FULL_WIDTH && strcmp(name, "GameUI") != 0 && strcmp(name, "DiscoverInfoWindow") != 0 && shows_something(window);
 }
 
 static void find_windows(uint32_t object, int depth)
