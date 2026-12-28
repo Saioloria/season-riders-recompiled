@@ -82,6 +82,7 @@ rider is made, and never again. It does not show in a loaded game, or once the w
 - A shop opens with the bag next to it. Take a thing in the shop and put it into the bag to buy it, or put a thing from the
   bag onto the $ to sell it. The game asks before both.
 - Windows that were opened with the mouse are taken over by the controller when it is used.
+- The bar with the time or the score of a competition is no window, the rider goes on riding below it.
 - The right stick scrolls long texts of quests and of the help.
 
 ## Keys and buttons in texts
