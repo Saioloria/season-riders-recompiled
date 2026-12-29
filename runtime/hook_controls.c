@@ -17,6 +17,7 @@
 #include "settings.h"
 
 #define PICTURE_AREA 8
+#define POINTER_FRAME 0x60
 #define DESIGN_HEIGHT 768.0f
 #define ACTION_SIDE 0x00
 #define ACTION_FORWARD 0x01
@@ -63,6 +64,7 @@
 #define TURNED 0.02f
 #define CIRCLE 6.2831853f
 
+static uint32_t pointer_frame;
 static bool pointer_comes;
 static bool in_horse_input, in_walk_input;
 static uint32_t walker;
@@ -299,6 +301,7 @@ void hook_walk_input(void)
 
 void hook_pointer_shown(void)
 {
+    pointer_frame = g_esp;
     lifted_pointer_shown();
     bool carrying = engine_info.carried && MEM32(engine_info.carried);
     if (!options.original && pad_state.in_use && !carrying)
@@ -308,15 +311,15 @@ void hook_pointer_shown(void)
 
 void hook_draw_picture(void)
 {
-    if (pointer_comes) {
+    if (pointer_comes && MEM32(g_esp + PICTURE_AREA) - pointer_frame < POINTER_FRAME) {
         RECT area;
         display_area(&area);
         float *edges = (float *)guest_pointer(MEM32(g_esp + PICTURE_AREA)), scale = max((float)area.bottom / DESIGN_HEIGHT, 0.75f);
         const float place[2] = {(float)(int)MEM32(engine_info.pointer), (float)(int)MEM32(engine_info.pointer + 4)};
         for (int i = 0; i < 4; i++)
             edges[i] = place[i % 2] + (edges[i] - place[i % 2]) * scale;
-        pointer_comes = false;
     }
+    pointer_comes = false;
     lifted_draw_picture();
 }
 

@@ -40,6 +40,8 @@ Pick what the change can touch, not everything:
 | on foot and on the horse, early and late in the game | another folder for `--saves`, with and without `--ride` |
 | rare faults, when our code calls functions of the game | the same short run ten times or more, and look for `no frames` in the logs |
 | loading, a new game out of a running one, picking something up | anything that removes objects while we look at them |
+| the camera turned with the mouse, then a look at the bar and the small map | `down 1`, `move`, `up 1`, then `shot` |
+| a trackpad | `swipe 100 0`, in the world and in a list |
 | another window in front | `focus 0` and `focus 1` |
 | without our changes | `--original` |
 | both forms | `--form cd` |

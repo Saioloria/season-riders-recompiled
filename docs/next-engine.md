@@ -85,7 +85,7 @@ game, such as `MainMenu` or `QuestWindow`.
 | `animate` | took about 70 % of a frame |
 | `action_value`, `action_pressed`, `action_released`, `walk_input`, `horse_input` | controllers, sprinting, the camera, original or modern controls |
 | `pointer_shown` | no pointer while a controller is used |
-| `draw_picture` | the first call after `pointer_shown` draws the pointer, which has to grow with the picture |
+| `draw_picture` | the first call after `pointer_shown` draws the pointer, which has to grow with the picture. While the camera turns the game leaves the pointer out, and the first call draws something else. Only the pointer has its place in the stack frame of the function that asked |
 | `draw_entry` | draws one entry of the list that `draw_picture` fills. The modern bar goes in before the first quick slot |
 | `run_script` | buttons of our own with scripts that begin with `recomp`, and [corrected scripts](game-notes/bugs.md) |
 | `multiply`, `transform`, `distance`, `insert_sorted` | faster versions of our own, see [graphics](graphics.md#speed) |
