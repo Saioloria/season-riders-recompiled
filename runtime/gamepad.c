@@ -213,9 +213,15 @@ void gamepad_stick(bool right, float *x, float *y)
 
 void gamepad_vibrate(float low, float high, unsigned milliseconds)
 {
+    static bool told;
     if (!gamepad_vibration)
         return;
-    for (int i = 0; i < PADS; i++)
-        if (pads[i])
-            SDL_RumbleGamepad(pads[i], (Uint16)(low * 65535.0f), (Uint16)(high * 65535.0f), milliseconds);
+    if (options.seconds)
+        log_line("vibration: %.2f %.2f for %u ms", low, high, milliseconds);
+    for (int i = 0; i < PADS; i++) {
+        if (!pads[i] || SDL_RumbleGamepad(pads[i], (Uint16)(low * 65535.0f), (Uint16)(high * 65535.0f), milliseconds) || told)
+            continue;
+        log_line("the controller does not vibrate: %s", SDL_GetError());
+        told = true;
+    }
 }

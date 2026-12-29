@@ -18,6 +18,7 @@
 #include "hooks.h"
 #include "input.h"
 #include "log.h"
+#include "mouse.h"
 #include "options.h"
 #include "settings.h"
 #include "quality.h"
@@ -44,7 +45,7 @@ static void *game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "crash", "slow", "quality", "resolution", "film"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "film"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -153,6 +154,8 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "wheel")) {
         window_test_mouse(WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(value * WHEEL_DELTA)));
         wait_frames(3);
+    } else if (!strcmp(command, "swipe")) {
+        mouse_test_swipe(value, step->values[1]);
     } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
         input_test_key(value, command[0] == 'p');
     } else if (!strcmp(command, "key")) {

@@ -298,6 +298,13 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"geschärft", "sharpened"},
     {"wie auf der Disc", "as on the disc"},
     {"Texturen von %s", "Textures by %s"},
+    {"Schneller reiten", "Ride faster"},
+    {"Langsamer reiten", "Ride slower"},
+    {"Hart bremsen, steigen", "Stop hard, rear"},
+    {"halbes Vollbild", "half fullscreen"},
+    {"komplettes Vollbild", "complete fullscreen"},
+    {"Dock am Rand zeigen", "Show the Dock at the edge"},
+    {"Halbes Vollbild: Menüleiste und Dock kommen sofort, wenn die Maus an den Rand kommt. Komplettes Vollbild: sie kommen erst, wenn die Maus einen Moment am Rand bleibt, oder gar nicht.", "Half fullscreen: the menu bar and the Dock come as soon as the mouse reaches the edge. Complete fullscreen: they come only after the mouse has stayed there for a moment, or not at all."},
 };
 
 const char *phrase(phrase_t number)

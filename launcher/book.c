@@ -13,6 +13,7 @@
 #include "preferences.h"
 #include "settings.h"
 #include "crash.h"
+#include "dock.h"
 #include "pack_add.h"
 #include "pack_files.h"
 #include "pack_maker.h"
@@ -68,7 +69,9 @@ typedef struct {
 static const binding_t bindings[] = {
     {SAY_FORWARD, "forward", NULL, NULL, "left_stick_up"}, {SAY_BACKWARD, "back", NULL, NULL, "left_stick_down"},
     {SAY_LEFT, "left", NULL, NULL, "left_stick_left"},     {SAY_RIGHT, "right", NULL, NULL, "left_stick_right"},
-    {SAY_JUMP, "jump", "jump", NULL, NULL},                {SAY_BRAKE, "brake", "brake", NULL, NULL},
+    {SAY_JUMP, "jump", "jump", NULL, NULL},                {SAY_BRAKE, "brake", NULL, NULL, NULL},
+    {SAY_FASTER, NULL, "faster", NULL, NULL},             {SAY_SLOWER, NULL, "slower", NULL, NULL},
+    {SAY_REAR, NULL, "brake", NULL, NULL},
     {SAY_SPRINT, "sprint", "sprint", NULL, NULL},          {SAY_MENU, "menu", "menu", NULL, NULL},
     {SAY_MAP, "map", "map", NULL, NULL},                   {SAY_USE, NULL, "click", "mouse_left", NULL},
     {SAY_CANCEL, NULL, "cancel", NULL, NULL},              {SAY_WINDOWS, NULL, "windows", NULL, NULL},
@@ -111,6 +114,7 @@ static const struct {
     {SAY_SMOOTHER_EDGES, "Kantenglättung antialiasing MSAA AA FPS"},
     {SAY_DISTANT_TEXTURES, "anisotrop anisotropic filter"},
     {SAY_GAME_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
+    {SAY_DOCK, "Vollbild fullscreen Finder Menüleiste menu bar"},
     {SAY_LAUNCHER_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
     {SAY_PACK, "KI AI upscaling HD Mods"},
@@ -530,6 +534,22 @@ static void draw_quality(void)
             !settings.sharpness ? phrase(SAY_AUTOMATIC) : settings.sharpness > 1 ? settings_sharpnesses[settings.sharpness] : phrase(SAY_OFF));
 }
 
+static void draw_mac_display(void)
+{
+    static const phrase_t names[] = {SAY_IN_WINDOW, SAY_HALF, SAY_WHOLE};
+    int now = !settings.fullscreen ? 0 : settings.half_fullscreen ? 1 : 2, step = choice(SAY_GAME_DISPLAY, phrase(names[now]));
+    if (step) {
+        now = (now + step + 3) % 3;
+        settings.fullscreen = now != 0;
+        settings.half_fullscreen = now == 1;
+        controls_save();
+    }
+    if (settings.fullscreen && !settings.half_fullscreen && toggle(SAY_DOCK, &settings.dock_at_edge, SAY_ON, SAY_OFF))
+        controls_save();
+    if (settings.fullscreen && wanted(SAY_DOCK))
+        paragraph(phrase(SAY_DOCK_WHAT));
+}
+
 static void draw_picture_page(void)
 {
     char size[32], found[64];
@@ -538,7 +558,9 @@ static void draw_picture_page(void)
         preferences.display = (preferences.display + step + DISPLAYS) % DISPLAYS;
         action = MENU_WINDOW;
     }
-    if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
+    if (HAS_DOCK)
+        draw_mac_display();
+    else if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
         controls_save();
     int width, height;
     preferences_window_size(&width, &height);

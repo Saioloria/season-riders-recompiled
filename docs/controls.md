@@ -5,11 +5,13 @@ plugged in while the game runs.
 
 | Function | In `controls.ini` | Keyboard and mouse | Controller |
 |---|---|---|---|
-| Walk and ride | `forward`, `back`, `left`, `right`, second keys `forward_2` to `right_2` | W, S, A, D or the arrow keys | left stick, without steps from walking to a gallop |
+| Walk and ride | `forward`, `back`, `left`, `right`, second keys `forward_2` to `right_2` | W, S, A, D or the arrow keys | left stick. On the horse it only steers |
+| Ride faster, one gait at a time | `faster` | W | right trigger, goes on while it is held |
+| Ride slower, one gait at a time. Pressed again in halt: backwards | `slower` | S | left trigger, stops at a halt while it is held |
 | Sprint on foot | `sprint` | Left Shift | right trigger |
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | right button: B, Circle or A |
-| Stop the horse | `brake`, `brake_2` | X, 1 on the number pad | right trigger |
-| Turn the camera | `camera` | right mouse button and mouse | right stick |
+| Stop hard. In halt a controller lets the horse rear | `brake`, `brake_2` | X, 1 on the number pad | left button: X, Square or Y |
+| Turn the camera | `camera` | right mouse button and mouse, on a Mac also two fingers on the trackpad | right stick |
 | Camera behind the rider or the horse | `behind` | C | press the right stick |
 | Menu, and back to the game | `menu` | Escape | Start, Options or + |
 | Fullscreen or window | | Alt and Enter | |
@@ -30,12 +32,32 @@ plugged in while the game runs.
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
 sticks and buttons go straight into the game's functions for walking, riding and the camera. On the horse the left stick
-sets the speed, and the horse stops when it is let go. Behind another window the game reads no controller.
+steers and the triggers change the gait, which stays until the next press. Behind another window the game reads no controller.
 
 The pointer disappears while a controller is used and comes back when the mouse moves by 12 pixels within 0.3 seconds, a
 mouse button is held or a key is pressed. A trembling mouse and programs that turn the controller into keys or mouse
 movements, such as Steam, do not count: what arrives together with the controller is ignored. The pointer can leave the
 window at any time and is only held while the right mouse button turns the camera.
+
+### Vibration
+
+The controller vibrates when the horse changes its gait, rears, stops hard, jumps and lands. It does not vibrate while the keyboard or the
+mouse is used.
+
+### Trackpad
+
+On a Mac two fingers on the trackpad turn the camera, as the mouse does with the right button held. In lists and windows they scroll. The
+gait changes only with a real mouse wheel. The Magic Mouse counts as a trackpad.
+
+### Fullscreen on a Mac
+
+| Choice | Menu bar and Dock |
+|---|---|
+| half | come as soon as the pointer touches the upper or lower edge |
+| complete, Dock at the edge on | come after the pointer has stayed at the edge for 0.8 seconds |
+| complete, Dock at the edge off | never come |
+
+The pointer of the system shows meanwhile, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
 
 ## Menus and people with a controller
 
@@ -51,7 +73,8 @@ window at any time and is only held while the right mouse button turns the camer
   is done. Without a name the rider is called "Rider".
 - The left stick and the directional pad both move the choice, also in questions while the game goes on.
 - In the world the button appears on a person, a horse or a thing that can be used. It is faint while the rider is too far
-  away. On the horse it appears at the saddle when the horse stands still, and gets off.
+  away, and hidden while the rider moves, as is the one on the own horse. On the horse it appears at the saddle for three seconds after the horse has stopped, and gets
+  off. The button does so later too.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
   leaves them again.
 - A green sign for a new tutorial or a ringing phone has the lower arm of the directional pad next to it. Pressing down
@@ -114,7 +137,8 @@ The first start asks whether to play with modern or original controls. What that
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
-| Picture | Fullscreen | borderless or off, the same as Alt and Enter |
+| Picture | Fullscreen | borderless or off, the same as Alt and Enter. On a Mac [half, complete or off](#fullscreen-on-a-mac) |
+| | Dock at the edge | only on a Mac: on or off |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
@@ -188,11 +212,10 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - Buttons: `south`, `east`, `west`, `north`, `back`, `start`, `left_stick`, `right_stick`, `left_shoulder`,
   `right_shoulder`, `left_trigger`, `right_trigger`, `dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, `touchpad`.
 - `swap_sticks = on` walks with the right stick and turns the camera with the left one.
-- `vibration = off` turns vibration off. The controller vibrates when the horse jumps, lands and brakes, and briefly when it
-  changes its gait.
+- `vibration = off` turns [vibration](#vibration) off.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `mouse_speed`, `camera_return` (`soon`, `later` or `never`), `invert_camera`,
-  `fullscreen`, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
+  `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the

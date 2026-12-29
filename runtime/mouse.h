@@ -13,6 +13,9 @@ bool mouse_place(POINT *client, bool *inside);
 void mouse_warp(POINT client);
 bool mouse_hold(float *x, float *y);
 bool mouse_let_go(void);
+void mouse_swiped(bool scrolls, float *x, float *y);
+void mouse_test_swipe(int x, int y);
+void mouse_hide(bool hidden);
 SDL_MouseButtonFlags mouse_buttons(void);
 
 #endif

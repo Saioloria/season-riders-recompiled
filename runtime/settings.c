@@ -5,7 +5,7 @@
 
 #define USUAL_SPEED 5
 
-#define USUAL {.fullscreen = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS}
+#define USUAL {.fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS}
 
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
@@ -38,6 +38,8 @@ static const entry_t entries[] = {
     {"mouse_speed", NULL, &settings.mouse_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
+    {"menu_bar", &settings.half_fullscreen, NULL, "reachable", "hidden"},
+    {"dock_at_edge", &settings.dock_at_edge, NULL, "on", "off"},
     {"button_pictures", &settings.white_buttons, NULL, "white", "coloured"},
     {"buttons", NULL, &settings.look, NULL, NULL, settings_looks, LOOKS},
     {"language", NULL, &settings.language, NULL, NULL, settings_languages, SETTING_LANGUAGES},

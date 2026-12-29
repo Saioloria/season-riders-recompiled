@@ -25,6 +25,8 @@
 #define ACTION_CAMERA_Y 0x03
 #define ACTION_MENU 0x08
 #define ACTION_CAMERA_ON 0x81
+#define ACTION_FASTER 0x110
+#define ACTION_SLOWER 0x11E
 #define ACTION_SPRINT 0x129
 #define ACTION_BRAKE 0x12C
 #define ACTION_JUMP 0x138
@@ -33,14 +35,13 @@
 #define HORSE_PAUSED 0x84
 #define HORSE_STATE 0xD8
 #define HORSE_TARGET_SPEED 0xE8
-#define HORSE_SLOWEST 0x198
 #define HORSE_FASTEST 0x19C
 #define HORSE_STANDS 0
 #define HORSE_SLOWEST_GAIT 1
+#define HORSE_SLOWEST_JUMP 3
 #define HORSE_FASTEST_GAIT 5
-#define HORSE_REVERSES 6
 #define HORSE_JUMPS 7
-#define HORSE_BRAKES 10
+#define HORSE_REARS 10
 #define HORSE_BRAKES_HARD 11
 
 #define WALKER_SIDE 0xAC
@@ -53,9 +54,7 @@
 
 #define WALK_STICK 0.5f
 #define SPRINT_STICK 0.4f
-#define REVERSE_SPEED 20.0f
 #define STEERING_RATE 5.0f
-#define SPEED_RATE 70.0f
 #define CAMERA_TILT 0.35f
 #define CAMERA_RESTED 4.0f
 #define CAMERA_LATER 3.0f
@@ -64,10 +63,10 @@
 #define TURNED 0.02f
 #define CIRCLE 6.2831853f
 
-static uint32_t pointer_frame;
 static bool pointer_comes;
+static uint32_t pointer_frame;
 static bool in_horse_input, in_walk_input;
-static uint32_t walker;
+static uint32_t walker, ridden;
 static float turning;
 
 static float *field(uint32_t object, uint32_t offset)
@@ -140,6 +139,23 @@ static void release_camera(uint32_t object, uint32_t action)
         MEM32(walker + engine_info.camera_follows) = 0;
 }
 
+static bool rider_presses(uint32_t action)
+{
+    uint32_t state = MEM32(ridden + HORSE_STATE);
+    switch (action) {
+    case ACTION_FASTER:
+        return pad_state.faster != 0;
+    case ACTION_SLOWER:
+        return pad_state.slower == 1 || (pad_state.slower && *field(ridden, HORSE_TARGET_SPEED) > 0.0f);
+    case ACTION_JUMP:
+        return state == HORSE_STANDS ? pad_state.brake == 1 : pad_state.jump == 1 && state >= HORSE_SLOWEST_JUMP && state <= HORSE_FASTEST_GAIT;
+    case ACTION_BRAKE:
+        return pad_state.brake == 1;
+    default:
+        return false;
+    }
+}
+
 void hook_action_pressed(void)
 {
     uint32_t action = MEM32(g_esp + 8), object = g_ecx;
@@ -147,8 +163,9 @@ void hook_action_pressed(void)
     release_camera(object, action);
     if (options.original)
         return;
-    if ((action == ACTION_JUMP && pad_state.jump == 1) || (action == ACTION_BRAKE && pad_state.brake == 1) ||
-        (action == ACTION_MENU && pad_state.menu == 1))
+    if (in_horse_input ? rider_presses(action) : action == ACTION_JUMP && pad_state.jump == 1)
+        g_eax = 1;
+    if (action == ACTION_MENU && pad_state.menu == 1)
         g_eax = 1;
 }
 
@@ -161,25 +178,6 @@ void hook_action_released(void)
         g_eax = 1;
 }
 
-static bool may_change_speed(uint32_t horse)
-{
-    if (MEM32(horse + HORSE_PAUSED) || !engine_info.horse_obeys)
-        return false;
-    g_ecx = horse;
-    native32_call_guest(engine_info.horse_obeys, 0, NULL);
-    return g_eax != 0;
-}
-
-static float wanted_speed(uint32_t horse, float speed)
-{
-    uint32_t state = MEM32(horse + HORSE_STATE);
-    if (pad_state.move_y > 0.0f)
-        return pad_state.move_y * *field(horse, HORSE_FASTEST);
-    if (pad_state.move_y < -0.5f && speed <= 0.0f && (state == HORSE_STANDS || state == HORSE_REVERSES))
-        return pad_state.move_y * REVERSE_SPEED;
-    return 0.0f;
-}
-
 static bool is_gait(uint32_t state)
 {
     return state >= HORSE_SLOWEST_GAIT && state <= HORSE_FASTEST_GAIT;
@@ -189,15 +187,17 @@ static void vibrate(uint32_t horse)
 {
     static uint32_t last_horse, last_state;
     uint32_t state = MEM32(horse + HORSE_STATE);
-    if (horse == last_horse && state != last_state) {
+    if (horse == last_horse && state != last_state && pad_state.in_use) {
         if (state == HORSE_JUMPS)
-            gamepad_vibrate(0.15f, 0.35f, 120);
+            gamepad_vibrate(0.25f, 0.5f, 160);
         else if (last_state == HORSE_JUMPS)
-            gamepad_vibrate(0.7f, 0.4f, 200);
-        else if (state == HORSE_BRAKES || state == HORSE_BRAKES_HARD)
-            gamepad_vibrate(0.35f, 0.2f, 250);
-        else if (is_gait(state) && is_gait(last_state))
-            gamepad_vibrate(0.0f, 0.3f, 70);
+            gamepad_vibrate(0.8f, 0.5f, 240);
+        else if (state == HORSE_REARS)
+            gamepad_vibrate(0.7f, 0.5f, 450);
+        else if (state == HORSE_BRAKES_HARD)
+            gamepad_vibrate(1.0f, 0.7f, 550);
+        else if (is_gait(state) && (is_gait(last_state) || last_state == HORSE_STANDS))
+            gamepad_vibrate(0.35f, 0.6f, 180);
     }
     last_horse = horse;
     last_state = state;
@@ -351,14 +351,15 @@ static void hold_camera(float *rest, float seconds)
 
 void hook_horse_input(void)
 {
-    static bool riding_by_stick;
-    static float ride_speed;
     static uint64_t last;
     uint32_t horse = g_ecx;
     turning = 0.0f;
     note_place(horse);
     pad_state.ridden_seen = GetTickCount();
-    pad_state.standing = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
+    bool stands = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
+    if (stands && !pad_state.standing)
+        pad_state.stopped = GetTickCount();
+    pad_state.standing = stands;
     pad_state.jumping = MEM32(horse + HORSE_STATE) == HORSE_JUMPS;
     if (options.original) {
         lifted_horse_input();
@@ -368,25 +369,10 @@ void hook_horse_input(void)
     float seconds = (float)min((double)(now - last) / 1e9, 0.1);
     last = now;
     float steering = *field(horse, HORSE_STEERING);
-    if (pad_state.move_y != 0.0f && !riding_by_stick) {
-        riding_by_stick = true;
-        ride_speed = *field(horse, HORSE_TARGET_SPEED);
-    }
-    if (pad_state.brake)
-        ride_speed = 0.0f;
-    bool obeys = riding_by_stick && !pad_state.brake && may_change_speed(horse);
-    if (obeys)
-        ride_speed = approach(ride_speed, wanted_speed(horse, ride_speed), SPEED_RATE * seconds);
-    g_ecx = horse;
+    ridden = horse;
     in_horse_input = true;
     lifted_horse_input();
     in_horse_input = false;
-    if (obeys) {
-        ride_speed = max(*field(horse, HORSE_SLOWEST), min(ride_speed, *field(horse, HORSE_FASTEST)));
-        *field(horse, HORSE_TARGET_SPEED) = ride_speed;
-        if (pad_state.move_y == 0.0f && ride_speed == 0.0f)
-            riding_by_stick = false;
-    }
     if (pad_state.move_x != 0.0f)
         *field(horse, HORSE_STEERING) = approach(steering, pad_state.move_x, STEERING_RATE * seconds);
     if (pad_state.camera_x != 0.0f || pad_state.camera_y != 0.0f)

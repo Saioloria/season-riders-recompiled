@@ -259,7 +259,10 @@ What the game itself calculates around that, such as the way the horse steers, i
   70 % of the time in the first village. Our version in `runtime/hook_animate.c` calculates four numbers at once and in
   single precision. On the development PC a frame there takes 5.9 ms instead of 17.4 ms. 265 million values of a test run
   were compared with the game's own code, the largest difference was 0.0000014.
-- The game gets the mouse wheel as a message, but no action uses it.
+- The mouse wheel changes the gait: one step up is the action `0xA0` and rides faster as `0x110` does, one step down is `0xA1` and rides
+  slower as `0x11E` does. A step changes the wanted speed by 20, slow gaits by 10.
+- `0x0044F3E0` sets the state of the horse in `2007-12`. 0 stands, 1 to 5 are the gaits from walking to a fast gallop, 6 goes backwards, 7 jumps, 10
+  rears and 11 stops hard. Stopping leads from the gallop to 11, from slower gaits to 10. The jump action in halt leads to 10 too.
 - The game uses little of DirectSound: buffers with volume, pan, frequency and a position in the world, and one listener. It
   sets positions as deferred, and `0x0040F9A0` moves the listener and applies them all at once. Two sounds next to the camera are
   already louder than the limit, which is cut off in DirectSound and made softer in `mixer.c`.

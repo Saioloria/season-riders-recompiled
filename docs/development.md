@@ -110,6 +110,7 @@ The same code runs on Windows, Linux and macOS (`cmake/Game.cmake`). What the ga
 | `objects.c`, `sound_objects.c`, `input_objects.c` | the methods of Direct3D, DirectSound and DirectInput, each passed on to `render9*.c`, `sound_device.c` and `input.c` |
 | `pictures.c` | the 15 functions of Microsoft's D3DX: matrices, loading and saving DDS, the ground's shaders |
 | `window.c` | the one window, its messages and the mouse, on SDL |
+| `mac.c` | what SDL does not offer on a Mac: hiding the pointer of the system for certain, and telling a trackpad from a wheel. Empty elsewhere |
 | `imports.c`, `paths.c` | files, folders, drives, text and dates. The game sees `G:` for its folder, `U:` for the player's data and `R:` for a disc |
 | `elsewhere/` | the few functions of Windows that our own code uses, for Linux and macOS. The types come from the headers of mingw-w64 |
 
@@ -290,6 +291,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `drag X Y` | moves the mouse by X, Y |
 | `click`, `down`, `up` | left mouse button, with `1` the right one |
 | `wheel N` | turns the mouse wheel by N steps, away from the player with positive numbers |
+| `swipe X Y` | two fingers on a trackpad by X, Y points, right and up with positive numbers |
 | `key CODE [MS]` | presses a key for 100 or MS milliseconds. CODE is a DirectInput code such as `0x1C` for Enter |
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
@@ -318,6 +320,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `hook_*.c` | our own versions of functions of the game. `hook_controls.c` walks, rides and turns the camera with a controller |
 | `mouse.c` | the mouse through SDL3. Messages of Windows no longer reach the game, it gets those made from SDL's events |
 | `pointer.c` | the mouse pointer: free to leave the window, held only while the camera turns |
+| `dock.c` | when the menu bar and the Dock of a Mac come and go in fullscreen |
 | `view.c`, `focus.c` | reads the game's windows and walks through them with a controller |
 | `interact.c` | finds people and things near the rider for a controller and aims at their place on the screen |
 | `pages.c` | opens the game's windows as pages for a controller |

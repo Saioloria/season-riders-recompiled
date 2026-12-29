@@ -442,6 +442,7 @@ void window_test_mouse(UINT message, WPARAM wide)
     if (message == WM_MOUSEWHEEL) {
         event = (SDL_Event){.type = SDL_EVENT_MOUSE_WHEEL};
         event.wheel.y = (float)(SHORT)HIWORD(wide) / WHEEL_DELTA;
+        event.wheel.integer_y = (Sint32)event.wheel.y;
     }
     SDL_LockMutex(lock);
     if (test_count < TEST_EVENTS)

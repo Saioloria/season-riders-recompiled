@@ -6,6 +6,7 @@
 
 #include "controls.h"
 #include "display.h"
+#include "dock.h"
 #include "engine.h"
 #include "engine_info.h"
 #include "focus.h"
@@ -23,7 +24,7 @@
 #include "view.h"
 #include "words.h"
 
-#define ROWS 13
+#define ROWS 15
 #define PARTS 24
 #define ENTRY "SettingsEntry"
 #define SAVE_ENTRY "SettingsSave"
@@ -34,6 +35,7 @@
 #define ROW_WIDTH 430.0f
 #define ROW_TOP 118.0f
 #define ROW_HEIGHT 46.0f
+#define ROWS_HEIGHT 600.0f
 #define CAPTURE_TIME 8000
 #define READY 400
 #define SETTLING 5
@@ -42,7 +44,7 @@
 
 typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_CONTROLS, PAGE_PICTURE, PAGE_SOUND, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION, PAGES } page_t;
 typedef enum { ITEM_BACK, ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_CLASSIC,
-               ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_BAR, ITEM_TEXTURES, ITEM_RELOAD, ITEM_MUSIC, ITEM_EFFECTS } item_t;
+               ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_DOCK, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_BAR, ITEM_TEXTURES, ITEM_RELOAD, ITEM_MUSIC, ITEM_EFFECTS } item_t;
 typedef enum { ROW_HEADING, ROW_MODERN, ROW_ORIGINAL, QUESTION_ROWS } question_row_t;
 
 typedef struct {
@@ -54,7 +56,11 @@ typedef struct {
 static const item_t rows[PAGES][ROWS] = {
     [PAGE_MAIN] = {ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_LANGUAGE, ITEM_AUTOSAVE},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_KEYBOARD, ITEM_CONTROLLER},
-    [PAGE_PICTURE] = {ITEM_SCREEN, ITEM_BAR, ITEM_RATE, ITEM_SHOW_RATE, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_TEXTURES, ITEM_RELOAD},
+    [PAGE_PICTURE] = {ITEM_SCREEN,
+#ifdef __APPLE__
+                      ITEM_DOCK,
+#endif
+                      ITEM_BAR, ITEM_RATE, ITEM_SHOW_RATE, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_TEXTURES, ITEM_RELOAD},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
 };
 static const struct {
@@ -71,7 +77,8 @@ static const binding_t keyboard[] = {
 };
 static const binding_t controller[] = {
     {"click", WORD_USE, NULL},       {"cancel", WORD_CLOSE, NULL},      {"jump", WORD_JUMP, NULL},
-    {"brake", WORD_STOP, NULL},      {"sprint", WORD_SPRINT, NULL},     {"menu", WORDS, "MAIN_MENU"},
+    {"faster", WORD_FASTER, NULL},   {"slower", WORD_SLOWER, NULL},     {"brake", WORD_REAR, NULL},
+    {"sprint", WORD_SPRINT, NULL},   {"menu", WORDS, "MAIN_MENU"},
     {"map", WORDS, "MAP"},           {"windows", WORD_WINDOWS, NULL},   {"previous", WORD_PREVIOUS, NULL},
     {"next", WORD_NEXT, NULL},       {"behind", WORD_BEHIND, NULL},     {"wheel", WORD_WHEEL, NULL},
 };
@@ -163,6 +170,23 @@ static void quality_text(char *text, size_t size)
         SDL_snprintf(text, size, "%s: %s (%s)", word(WORD_QUALITY), word(WORD_AUTOMATIC), level);
 }
 
+static const char *screen_name(void)
+{
+    if (!display_is_fullscreen())
+        return word(WORD_OFF);
+    return word(!HAS_DOCK ? WORD_BORDERLESS : settings.half_fullscreen ? WORD_HALF : WORD_WHOLE);
+}
+
+static void change_screen(int step)
+{
+    int now = !display_is_fullscreen() ? 0 : settings.half_fullscreen ? 1 : 2, count = HAS_DOCK ? 3 : 2;
+    now = (SDL_min(now, count - 1) + step + count) % count;
+    settings.fullscreen = now != 0;
+    if (HAS_DOCK && now)
+        settings.half_fullscreen = now == 1;
+    display_change(settings.fullscreen);
+}
+
 static void item_text(item_t item, char *text, size_t size)
 {
     switch (item) {
@@ -181,7 +205,8 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_VIBRATION: SDL_snprintf(text, size, "%s: %s", word(WORD_VIBRATION), on_off(gamepad_vibration)); break;
     case ITEM_LOOK: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_LOOK), look_name()); break;
     case ITEM_COLOR: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_COLOR), word(settings.white_buttons ? WORD_WHITE : WORD_COLORED)); break;
-    case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), display_is_fullscreen() ? word(WORD_BORDERLESS) : word(WORD_OFF)); break;
+    case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), screen_name()); break;
+    case ITEM_DOCK: SDL_snprintf(text, size, "%s: %s", word(WORD_DOCK), on_off(settings.dock_at_edge)); break;
     case ITEM_EDGES: SDL_snprintf(text, size, "%s: %s", word(WORD_EDGES), settings.edges == EDGES_AUTOMATIC ? word(WORD_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : word(WORD_OFF)); break;
     case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL)); break;
     case ITEM_QUALITY: quality_text(text, size); break;
@@ -300,6 +325,11 @@ static void place(uint32_t part, float x, float y, float width, float height)
         view_place_if_needed(part, x, y, width, height);
 }
 
+static float row_height(void)
+{
+    return SDL_min(ROW_HEIGHT, ROWS_HEIGHT / (float)row_count());
+}
+
 static int line_of(int row)
 {
     return page != PAGE_QUESTION ? row : row == ROW_HEADING ? QUESTION_LINE : QUESTION_LINE + 1 + row;
@@ -334,8 +364,8 @@ static void place_parts(uint32_t menu)
     for (int i = 0; page != PAGE_CLOSED && i < ROWS; i++) {
         uint32_t row = row_object(menu, i);
         if (row)
-            place(row, ROW_LEFT + shift - wider, ROW_TOP + (float)line_of(i) * ROW_HEIGHT, ROW_WIDTH + wider * 2.0f,
-                  ROW_HEIGHT);
+            place(row, ROW_LEFT + shift - wider, ROW_TOP + (float)line_of(i) * row_height(), ROW_WIDTH + wider * 2.0f,
+                  row_height());
     }
     just_opened = false;
 }
@@ -492,9 +522,11 @@ static void change_item(item_t item, int step, bool around)
         prompts_forget();
         break;
     case ITEM_SCREEN:
-        settings.fullscreen = !display_is_fullscreen();
-        display_change(settings.fullscreen);
+        change_screen(step);
         focus_choose(row_name(page, ITEM_SCREEN));
+        break;
+    case ITEM_DOCK:
+        settings.dock_at_edge = !settings.dock_at_edge;
         break;
     case ITEM_QUALITY:
         settings.quality = (settings.quality + step + SETTING_QUALITIES) % SETTING_QUALITIES;

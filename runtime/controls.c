@@ -9,6 +9,7 @@
 #include "gamepad.h"
 #include "log.h"
 #include "options.h"
+#include "mouse.h"
 #include "pad_state.h"
 #include "pages.h"
 #include "settings.h"
@@ -25,6 +26,10 @@
 #define REPEAT_NEXT 130
 #define RIDING 500
 #define STICK_RESTS 0.25f
+#define STEP_FIRST 1000
+#define SWIPE_SPEED 700.0f
+#define SWIPE_REST 18.0f
+#define STEP_AGAIN 600
 
 typedef struct {
     const char *name;
@@ -40,14 +45,14 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FIRST_SHORTCUT, FUNCTIONS = FIRST_SHORTCUT + SHORTCUTS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FASTER, SLOWER, FIRST_SHORTCUT, FUNCTIONS = FIRST_SHORTCUT + SHORTCUTS };
 
 pad_state_t pad_state;
 
 static function_t functions[FUNCTIONS] = {
     {"forward", 0x11, "W", "", {0}, {0}},         {"back", 0x1F, "S", "", {0}, {0}},
     {"left", 0x1E, "A", "", {0}, {0}},            {"right", 0x20, "D", "", {0}, {0}},
-    {"jump", 0x39, "Space", "east", {0}, {0}},    {"brake", 0x2D, "X", "right_trigger", {0}, {0}},
+    {"jump", 0x39, "Space", "east", {0}, {0}},    {"brake", 0x2D, "X", "west", {0}, {0}},
     {"forward_2", 0xC8, "Up", "", {0}, {0}},      {"back_2", 0xD0, "Down", "", {0}, {0}},
     {"left_2", 0xCB, "Left", "", {0}, {0}},       {"right_2", 0xCD, "Right", "", {0}, {0}},
     {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},   {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
@@ -56,7 +61,8 @@ static function_t functions[FUNCTIONS] = {
     {"cancel", 0, "", "east", {0}, {0}},          {"map", 0x32, "M", "back", {0}, {0}},
     {"windows", 0, "", "north", {0}, {0}},        {"previous", 0, "", "left_shoulder", {0}, {0}},
     {"next", 0, "", "right_shoulder", {0}, {0}},  {"behind", 0, "C", "right_stick", {0}, {0}},
-    {"wheel", 0, "", "left_shoulder", {0}, {0}},  {"bag", 0, "I", "", {0}, {0}},
+    {"wheel", 0, "", "left_shoulder", {0}, {0}},  {"faster", 0, "", "right_trigger", {0}, {0}},
+    {"slower", 0, "", "left_trigger", {0}, {0}},  {"bag", 0, "I", "", {0}, {0}},
     {"rider", 0, "R", "", {0}, {0}},              {"horse", 0, "H", "", {0}, {0}},
     {"quests", 0, "J", "", {0}, {0}},             {"medals", 0, "K", "", {0}, {0}},
     {"help", 0, "F1", "", {0}, {0}},              {"save", 0, "F5", "", {0}, {0}},
@@ -227,6 +233,8 @@ void controls_save(void)
     SDL_CloseIO(file);
 }
 
+static bool knows_gaits;
+
 static void read_line(char *line, bool controller, bool game, int number)
 {
     char *value = strchr(line, '=');
@@ -251,6 +259,7 @@ static void read_line(char *line, bool controller, bool game, int number)
     for (int i = 0; i < FUNCTIONS; i++) {
         if (strcmp(line, functions[i].name) || (controller && !has_button(i)))
             continue;
+        knows_gaits |= controller && i == FASTER;
         if (!bind(&functions[i], controller, value))
             log_line("controls.ini, line %d: unknown key or button in \"%s\"", number, value);
         return;
@@ -258,9 +267,17 @@ static void read_line(char *line, bool controller, bool game, int number)
     log_line("controls.ini, line %d: unknown function \"%s\"", number, line);
 }
 
+static void free_trigger_for_gaits(void)
+{
+    function_t *brake = &functions[BRAKE];
+    if (!knows_gaits && brake->inputs[0] == gamepad_input("right_trigger") && !brake->inputs[1])
+        bind(brake, true, brake->controller);
+}
+
 void controls_load(void)
 {
     char path[1024];
+    knows_gaits = false;
     for (int i = 0; i < FUNCTIONS; i++) {
         bind(&functions[i], false, functions[i].keyboard);
         bind(&functions[i], true, functions[i].controller);
@@ -288,6 +305,7 @@ void controls_load(void)
         }
     }
     SDL_free(text);
+    free_trigger_for_gaits();
     log_line("controls from %s", path);
 }
 
@@ -338,6 +356,25 @@ static unsigned held(unsigned frames, int function)
     return any_input(&functions[function]) ? frames + 1 : 0;
 }
 
+static unsigned stepped(int function, Uint64 *again, bool *down)
+{
+    bool pressed = any_input(&functions[function]), first = pressed && !*down;
+    Uint64 now = SDL_GetTicks();
+    *down = pressed;
+    if (!pressed || (!first && now < *again))
+        return 0;
+    *again = now + (first ? STEP_FIRST : STEP_AGAIN);
+    return first ? 1 : 2;
+}
+
+static void read_gaits(void)
+{
+    static Uint64 again[2];
+    static bool down[2];
+    pad_state.faster = stepped(FASTER, &again[0], &down[0]);
+    pad_state.slower = stepped(SLOWER, &again[1], &down[1]);
+}
+
 const char *controls_input(control_t control)
 {
     static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU, WHEEL};
@@ -381,6 +418,29 @@ static void read_navigation(float stick_x, float stick_y, navigation_t *navigati
     switching = other;
 }
 
+static void add_swipe(bool in_world)
+{
+    static float rest_x, rest_y;
+    static Uint64 last;
+    float x, y;
+    Uint64 now = SDL_GetTicksNS();
+    float seconds = SDL_clamp((float)(now - last) / 1e9f, 0.001f, 0.1f), part = SDL_min(seconds * SWIPE_REST, 1.0f);
+    last = now;
+    mouse_swiped(!in_world, &x, &y);
+    if (!in_world) {
+        rest_x = rest_y = 0.0f;
+        return;
+    }
+    rest_x += x;
+    rest_y += y;
+    x = rest_x * part;
+    y = rest_y * part;
+    rest_x = fabsf(rest_x) < 0.1f ? 0.0f : rest_x - x;
+    rest_y = fabsf(rest_y) < 0.1f ? 0.0f : rest_y - y;
+    pad_state.camera_x += x / seconds / SWIPE_SPEED * settings_mouse_factor();
+    pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_mouse_factor() * (settings.invert_camera ? -1.0f : 1.0f);
+}
+
 static void read_pad(controls_state_t *state)
 {
     float left_x, left_y, right_x, right_y;
@@ -393,6 +453,7 @@ static void read_pad(controls_state_t *state)
     pad_state.menu = held(pad_state.menu, MENU);
     pad_state.sprint = any_input(&functions[SPRINT]);
     pad_state.behind = held(pad_state.behind, BEHIND);
+    read_gaits();
     if (gamepad_touched())
         device_pad_touched(GetTickCount());
     pad_state.move_x = left_x;
@@ -411,7 +472,9 @@ static void read_pad(controls_state_t *state)
         pad_state.move_x = pad_state.move_y = pad_state.camera_x = pad_state.camera_y = 0.0f;
         if (pad_state.jump)
             pad_state.jump = 2;
-        pad_state.behind = 0;
+        pad_state.behind = pad_state.faster = pad_state.slower = 0;
+        if (pad_state.brake)
+            pad_state.brake = 2;
     }
     state->pad_click = any_input(&functions[CLICK]);
     int across = gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"));
@@ -422,6 +485,7 @@ static void read_pad(controls_state_t *state)
     used_for_wheel = wheel_open() || (used_for_wheel && hypotf(right_x, right_y) > STICK_RESTS);
     if (used_for_wheel)
         pad_state.camera_x = pad_state.camera_y = 0.0f;
+    add_swipe(walking);
     if (!wheel_open())
         return;
     pad_state.jump = pad_state.jump ? 2 : 0;
@@ -436,7 +500,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     memset(state, 0, sizeof *state);
     if (!focused) {
         pad_state = (pad_state_t){.world_seen = pad_state.world_seen, .ridden_seen = pad_state.ridden_seen,
-                                 .in_use = pad_state.in_use, .standing = pad_state.standing};
+                                 .in_use = pad_state.in_use, .standing = pad_state.standing, .stopped = pad_state.stopped};
         return;
     }
     read_pad(state);
@@ -470,6 +534,7 @@ static const struct {
     {"cancel", CANCEL, IN_MENUS},        {"windows", WINDOWS, EVERYWHERE},
     {"previous", PREVIOUS, IN_MENUS},    {"next", NEXT, IN_MENUS},
     {"behind", BEHIND, ON_FOOT | ON_HORSE}, {"wheel", WHEEL, ON_FOOT | ON_HORSE},
+    {"faster", FASTER, ON_HORSE},        {"slower", SLOWER, ON_HORSE},
     {"bag", FIRST_SHORTCUT, ON_FOOT | ON_HORSE},        {"rider", FIRST_SHORTCUT + 1, ON_FOOT | ON_HORSE},
     {"horse", FIRST_SHORTCUT + 2, ON_FOOT | ON_HORSE},  {"quests", FIRST_SHORTCUT + 3, ON_FOOT | ON_HORSE},
     {"medals", FIRST_SHORTCUT + 4, ON_FOOT | ON_HORSE}, {"help", FIRST_SHORTCUT + 5, ON_FOOT | ON_HORSE},

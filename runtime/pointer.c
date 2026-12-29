@@ -2,6 +2,7 @@
 
 #include "display.h"
 #include "device.h"
+#include "dock.h"
 #include "engine_info.h"
 #include "log.h"
 #include "mouse.h"
@@ -102,6 +103,9 @@ void pointer_check_buttons(void)
         let_go();
     if (options.simulated || !read_cursor(&cursor, &inside))
         return;
+    bool usable = pointer_focused() && !camera_held && !pad_state.in_use;
+    bool dock = dock_update(mouse_window(), display_is_fullscreen(), usable);
+    mouse_hide(pointer_focused() && inside && !dock);
     for (int i = 0; i < 2; i++) {
         bool now = (mouse_buttons() & SDL_BUTTON_MASK(buttons[i])) != 0;
         if (!now && (paused || (down[i] && !inside)))

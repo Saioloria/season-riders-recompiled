@@ -79,10 +79,9 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 | Wish | There or to be known |
 |---|---|
-| Riding that feels less stiff: smoother change between the gaits, above all the western competitions in Summer | the stick already sets the speed in fine steps. How the western competitions steer has not been looked at |
+| Riding that feels less stiff: smoother change between the gaits, above all the western competitions in Summer | How the western competitions steer has not been looked at |
 | Softer collisions with fences and obstacles | changes the physics, which match the original exactly. Not in competitions, or times can no longer be compared |
-| The horse keeps its gait by itself, and returns to it after a sprint | |
-| The right trigger for the next gait and sprinting, the left one for slower and stop | |
+| The horse returns to its gait after a sprint | it keeps the gait by itself |
 | Sprint by pressing once instead of holding | |
 | Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
 | Choose how far away the camera is, and how fast running and jumping are | |

@@ -87,6 +87,12 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"On foot", "Zu Fuß", "Till fots", "Til fots", "Jalan", "Pěšky", "Gyalog"},
     {"Bar", "Leiste", "Fält", "Linje", "Palkki", "Lišta", "Sáv"},
     {"Winter mood", "Winterstimmung", "Vinterstämning", "Vinterstemning", "Talvitunnelma", "Zimní nálada", "Téli hangulat"},
+    {"Ride faster", "Schneller reiten", "Rid snabbare", "Ri fortere", "Ratsasta nopeammin", "Jet rychleji", "Gyorsabban"},
+    {"Ride slower", "Langsamer reiten", "Rid långsammare", "Ri saktere", "Ratsasta hitaammin", "Jet pomaleji", "Lassabban"},
+    {"Stop hard, rear", "Hart bremsen, steigen", "Tvärstanna, stegra", "Bråstopp, steile", "Pysäytä, takajaloille", "Prudce zastavit, vzepnout", "Hirtelen megállás, ágaskodás"},
+    {"half", "halb", "halv", "halv", "puolikas", "poloviční", "fél"},
+    {"complete", "komplett", "hel", "hel", "täysi", "úplná", "teljes"},
+    {"Dock at the edge", "Dock am Rand", "Dock vid kanten", "Dock ved kanten", "Dock reunassa", "Dock u okraje", "Dock a szélen"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

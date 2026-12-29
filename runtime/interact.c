@@ -40,6 +40,8 @@
 #define REST_X 0.56f
 #define REST_Y 0.62f
 #define SADDLE "HorseSaddleItem"
+#define SHOWN_IN_SADDLE 3000
+#define STICK_RESTS 0.25f
 
 typedef struct {
     uint32_t object;
@@ -261,9 +263,20 @@ static void update(uint32_t hit)
         next_point();
 }
 
+static bool shows_button(uint32_t object)
+{
+    if (strcmp(view_name(object), SADDLE))
+        return true;
+    if (pad_state_riding())
+        return GetTickCount() - pad_state.stopped < SHOWN_IN_SADDLE;
+    return hypotf(pad_state.move_x, pad_state.move_y) <= STICK_RESTS;
+}
+
 static void show_far(float width, float height, float size)
 {
     float x, y;
+    if (hypotf(pad_state.move_x, pad_state.move_y) > STICK_RESTS || (pad_state_riding() && !pad_state.standing))
+        return;
     for (int i = 0; i < thing_count; i++) {
         if (things[i].usable || things[i].distance > FAR_REACH || !beside(things[i].object, &x, &y))
             continue;
@@ -290,7 +303,7 @@ bool interact_update(bool confirm)
         return false;
     }
     float x, y;
-    if (find_thing(target) && beside(target, &x, &y))
+    if (shows_button(target) && find_thing(target) && beside(target, &x, &y))
         prompts_add(controls_input(CONTROL_CLICK), x * width, y * height, size);
     if (wanted && !misses) {
         pressing = PRESS_FRAMES;

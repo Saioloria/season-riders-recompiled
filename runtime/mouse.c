@@ -2,13 +2,18 @@
 
 #include "display.h"
 #include "log.h"
+#include "mac.h"
 #include "options.h"
 
 #define OUR_MESSAGE (WM_APP + 0x51)
+#define POINTS_OF_WHEEL 10.0f
+#define POINTS_OF_LINE 30
+#define SETTLED 1000
 
 static HWND game_window;
 static WNDPROC game_procedure;
 static SDL_Window *sdl_window;
+static volatile LONG swiped_x, swiped_y, scrolled;
 
 static bool is_from_windows(UINT message)
 {
@@ -43,19 +48,41 @@ static UINT message_of(int button, bool down)
     }
 }
 
+static void swipe(float x, float y, float lines, bool glides)
+{
+    InterlockedExchangeAdd(&scrolled, (LONG)lines);
+    if (glides)
+        return;
+    InterlockedExchangeAdd(&swiped_x, (LONG)x);
+    InterlockedExchangeAdd(&swiped_y, (LONG)y);
+}
+
+static bool is_swipe(const SDL_MouseWheelEvent *wheel)
+{
+    bool glides;
+    if (!mac_is_swipe(&glides))
+        return false;
+    float side = wheel->direction == SDL_MOUSEWHEEL_FLIPPED ? -POINTS_OF_WHEEL : POINTS_OF_WHEEL;
+    swipe(wheel->x * side, wheel->y * side, wheel->y * POINTS_OF_WHEEL, glides);
+    return true;
+}
+
+static void turn_wheel(int steps)
+{
+    SendMessageA(game_window, OUR_MESSAGE, MAKEWPARAM(0, (WORD)(SHORT)(steps * WHEEL_DELTA)), WM_MOUSEWHEEL);
+}
+
 static bool SDLCALL pass_on(void *unused, SDL_Event *event)
 {
     (void)unused;
     UINT message = 0;
-    WPARAM wide = 0;
     if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_UP) {
         message = message_of(event->button.button, event->button.down);
-    } else if (event->type == SDL_EVENT_MOUSE_WHEEL && event->wheel.y != 0.0f) {
-        message = WM_MOUSEWHEEL;
-        wide = MAKEWPARAM(0, (WORD)(SHORT)(event->wheel.y * WHEEL_DELTA));
+    } else if (event->type == SDL_EVENT_MOUSE_WHEEL && !is_swipe(&event->wheel) && event->wheel.integer_y) {
+        turn_wheel(event->wheel.integer_y);
     }
     if (message)
-        SendMessageA(game_window, OUR_MESSAGE, wide, message);
+        SendMessageA(game_window, OUR_MESSAGE, 0, message);
     return true;
 }
 
@@ -146,6 +173,40 @@ bool mouse_hold(float *x, float *y)
 bool mouse_let_go(void)
 {
     return sdl_window && SDL_GetWindowRelativeMouseMode(sdl_window) && SDL_SetWindowRelativeMouseMode(sdl_window, false);
+}
+
+void mouse_swiped(bool scrolls, float *x, float *y)
+{
+    LONG lines = scrolls ? scrolled / POINTS_OF_LINE : 0;
+    *x = (float)InterlockedExchange(&swiped_x, 0);
+    *y = (float)InterlockedExchange(&swiped_y, 0);
+    if (!scrolls)
+        InterlockedExchange(&scrolled, 0);
+    if (!lines)
+        return;
+    InterlockedExchangeAdd(&scrolled, -lines * POINTS_OF_LINE);
+    turn_wheel((int)lines);
+}
+
+void mouse_test_swipe(int x, int y)
+{
+    swipe((float)x, (float)y, (float)-y, false);
+}
+
+void mouse_hide(bool hidden)
+{
+    static bool now;
+    static Uint64 since;
+    if (hidden != now)
+        since = SDL_GetTicks();
+    now = hidden;
+    mac_hide_pointer(hidden);
+    if (!since || SDL_GetTicks() - since < SETTLED)
+        return;
+    since = 0;
+#ifdef __APPLE__
+    log_line("pointer of the system: %s, on the screen %d", hidden ? "hidden" : "free", mac_shows_pointer());
+#endif
 }
 
 SDL_MouseButtonFlags mouse_buttons(void)

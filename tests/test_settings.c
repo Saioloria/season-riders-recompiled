@@ -70,9 +70,20 @@ static void test_changes(void)
     expect("a key in use changes places", key_is("jump", "W") && key_is("forward", "G"));
     controls_change("jump", 0, gamepad_input("south"));
     expect("a button in use changes places", button_is("jump", "south") && button_is("click", "east"));
-    expect("stopping and sprinting share a button", button_is("brake", "right_trigger") && button_is("sprint", "right_trigger"));
+    expect("riding faster and sprinting share a button", button_is("faster", "right_trigger") && button_is("sprint", "right_trigger"));
     controls_change("sprint", 0, gamepad_input("west"));
-    expect("only the chosen function changes", button_is("brake", "right_trigger") && button_is("sprint", "west"));
+    expect("only the chosen function changes", button_is("faster", "right_trigger") && button_is("brake", "west") && button_is("sprint", "west"));
+}
+
+static void test_old_file(const char *path)
+{
+    static const char old[] = "[controller]\nbrake = right_trigger\nsprint = right_trigger\n", chosen[] = "[controller]\nbrake = right_trigger\nfaster = north\n";
+    SDL_SaveFile(path, old, sizeof old - 1);
+    controls_load();
+    expect("an older file leaves the trigger to riding faster", button_is("brake", "west") && button_is("faster", "right_trigger"));
+    SDL_SaveFile(path, chosen, sizeof chosen - 1);
+    controls_load();
+    expect("a button chosen for stopping stays", button_is("brake", "right_trigger") && button_is("faster", "north"));
 }
 
 static void test_usual(void)
@@ -127,9 +138,9 @@ int main(int count, char **arguments)
     if (count < 2)
         return 2;
     snprintf(options.user, sizeof options.user, "%s", arguments[1]);
-    CreateDirectoryA(options.user, NULL);
-    snprintf(file, sizeof file, "%s\\controls.ini", options.user);
-    DeleteFileA(file);
+    SDL_CreateDirectory(options.user);
+    snprintf(file, sizeof file, "%s/controls.ini", options.user);
+    SDL_RemovePath(file);
     test_file();
     test_changes();
     test_usual();
@@ -137,6 +148,7 @@ int main(int count, char **arguments)
     test_loudness();
     test_save_names();
     test_wheel();
+    test_old_file(file);
     printf("%d failures\n", failures);
     return failures != 0;
 }
