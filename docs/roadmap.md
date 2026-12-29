@@ -106,6 +106,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 |---|---|
 | Read more kinds of disc images: `.ccd` with `.img`, `.cue` with `.bin`, `.mdf` | partly: a drive, an ISO, a ZIP and a folder. The others hold larger sectors, and nothing reads those yet |
 | Settings for one game alone, with a way back | partly: one set for all four |
+| Discord shows more: making the rider, the main menu, the place in the world, a race, the quest at hand | partly: [the game and whether the rider is in the menu, on foot or on the horse](discord.md) |
 | Choose how much the log holds | |
 | Set up and start the games through RecompLauncher | |
 

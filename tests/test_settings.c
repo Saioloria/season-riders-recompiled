@@ -39,7 +39,7 @@ static bool button_is(const char *function, const char *button)
 static void test_file(void)
 {
     const settings_t changed = {.classic = true, .controls_chosen = true, .invert_camera = true, .swap_sticks = true, .white_buttons = true, .wheel_known = true,
-                                .hud = HUD_DETAILS, .graphics = GRAPHICS_VULKAN, .skip_logos = true, .vsync = true, .discord = true, .camera_return = RETURN_NEVER, .camera_speed = 8, .mouse_speed = 2, .music = 3, .effects = 0, .look = LOOK_SWITCH, .language = 3, .edges = 1,
+                                .hud = HUD_DETAILS, .graphics = GRAPHICS_VULKAN, .skip_logos = true, .vsync = true, .discord = true, .camera_return = RETURN_NEVER, .camera_speed = 8, .mouse_speed = 2, .swipe_speed = 7, .music = 3, .effects = 0, .look = LOOK_SWITCH, .language = 3, .edges = 1,
                                 .rate = 4, .quality = 2, .resolution = 6, .sharpness = 3, .lowered = 1, .found = 4, .pack = "My pack"};
     controls_load();
     settings = changed;
@@ -56,7 +56,7 @@ static void test_file(void)
     controls_load();
     expect("settings come back from the file",
            settings.classic && settings.controls_chosen && settings.invert_camera && settings.swap_sticks && !settings.fullscreen && settings.white_buttons &&
-               settings.camera_speed == 8 && settings.mouse_speed == 2 && settings.music == 3 && settings.effects == 0 && !settings.autosave &&
+               settings.camera_speed == 8 && settings.mouse_speed == 2 && settings.swipe_speed == 7 && settings.music == 3 && settings.effects == 0 && !settings.autosave &&
                settings.look == LOOK_SWITCH && settings.language == 3 && settings.edges == 1 && !strcmp(settings.pack, "My pack") && settings.rate == 4 &&
                settings.hud == HUD_DETAILS && settings.graphics == GRAPHICS_VULKAN && settings.skip_logos && settings.vsync && settings.discord && settings.camera_return == RETURN_NEVER && settings.wheel_known && settings.quality == 2 && settings.resolution == 6 && settings.sharpness == 3 && settings.lowered == 1 &&
                settings.found == 4);
@@ -68,8 +68,16 @@ static void test_changes(void)
 {
     controls_change("jump", SDL_SCANCODE_W, 0);
     expect("a key in use changes places", key_is("jump", "W") && key_is("forward", "G"));
+    expect("jumping and using share a button", button_is("jump", "south") && button_is("click", "south"));
+    controls_change("click", 0, gamepad_input("north"));
+    expect("jumping follows the button for using", button_is("click", "north") && button_is("jump", "north") && button_is("windows", "south"));
+    controls_change("click", 0, gamepad_input("south"));
+    expect("both come back together", button_is("click", "south") && button_is("jump", "south") && button_is("windows", "north"));
+    controls_change("jump", 0, gamepad_input("west"));
+    expect("a button in use changes places", button_is("jump", "west") && button_is("brake", "east") && button_is("click", "south"));
     controls_change("jump", 0, gamepad_input("south"));
-    expect("a button in use changes places", button_is("jump", "south") && button_is("click", "east"));
+    expect("jumping may go back to the button for using", button_is("jump", "south") && button_is("click", "south"));
+    controls_change("brake", 0, gamepad_input("west"));
     expect("riding faster and sprinting share a button", button_is("faster", "right_trigger") && button_is("sprint", "right_trigger"));
     controls_change("sprint", 0, gamepad_input("west"));
     expect("only the chosen function changes", button_is("faster", "right_trigger") && button_is("brake", "west") && button_is("sprint", "west"));
@@ -84,6 +92,23 @@ static void test_old_file(const char *path)
     SDL_SaveFile(path, chosen, sizeof chosen - 1);
     controls_load();
     expect("a button chosen for stopping stays", button_is("brake", "right_trigger") && button_is("faster", "north"));
+}
+
+static void test_old_jump(const char *path)
+{
+    static const char old[] = "[controller]\njump = east\nclick = south\n", other[] = "[controller]\njump = north\nclick = south\n",
+                      now[] = "[controller]\nlayout = 2\njump = east\nclick = south\n";
+    SDL_SaveFile(path, old, sizeof old - 1);
+    controls_load();
+    expect("an older file jumps with the button for using", button_is("jump", "south") && button_is("click", "south"));
+    controls_change("jump", 0, gamepad_input("north"));
+    expect("the old button for jumping goes on", button_is("jump", "north") && button_is("windows", "east"));
+    SDL_SaveFile(path, other, sizeof other - 1);
+    controls_load();
+    expect("a button chosen for jumping stays", button_is("jump", "north"));
+    SDL_SaveFile(path, now, sizeof now - 1);
+    controls_load();
+    expect("a button chosen later stays too", button_is("jump", "east"));
 }
 
 static void test_usual(void)
@@ -149,6 +174,7 @@ int main(int count, char **arguments)
     test_save_names();
     test_wheel();
     test_old_file(file);
+    test_old_jump(file);
     printf("%d failures\n", failures);
     return failures != 0;
 }

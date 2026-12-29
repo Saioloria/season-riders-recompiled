@@ -19,7 +19,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Controls", "Steuerung", "Kontroller", "Kontroller", "Ohjaus", "Ovl\xc3\xa1""d\xc3\xa1n\xc3\xad", "Ir\xc3\xa1ny\xc3\xadt\xc3\xa1s"},
     {"modern", "modern", "modern", "moderne", "moderni", "modern\xc3\xad", "modern"},
     {"original", "original", "original", "original", "alkuper\xc3\xa4inen", "p\xc5\xafvodn\xc3\xad", "eredeti"},
-    {"Camera speed", "Kameratempo", "Kamerahastighet", "Kamerahastighet", "Kameran nopeus", "Rychlost kamery", "Kamera sebess\xc3\xa9ge"},
+    {"Controller sensitivity", "Empfindlichkeit Controller", "Känslighet handkontroll", "Følsomhet håndkontroll", "Ohjaimen herkkyys", "Citlivost ovladače", "Kontroller érzékenysége"},
     {"Invert camera", "Kamera umkehren", "Invertera kamera", "Inverter kamera", "K\xc3\xa4\xc3\xa4nn\xc3\xa4 kamera", "Obr\xc3\xa1tit kameru", "Ford\xc3\xadtott kamera"},
     {"Swap sticks", "Sticks tauschen", "Byt spakar", "Bytt stikker", "Vaihda tatit", "Prohodit p\xc3\xa1\xc4\x8dky", "Karok cser\xc3\xa9je"},
     {"Vibration", "Vibration", "Vibration", "Vibrasjon", "V\xc3\xa4rin\xc3\xa4", "Vibrace", "Rezg\xc3\xa9s"},
@@ -80,7 +80,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"high", "hoch", "hög", "høy", "korkea", "vysoká", "magas"},
     {"very high", "sehr hoch", "mycket hög", "svært høy", "erittäin korkea", "velmi vysoká", "nagyon magas"},
     {"Resolution", "Auflösung", "Upplösning", "Oppløsning", "Tarkkuus", "Rozlišení", "Felbontás"},
-    {"Mouse speed", "Maustempo", "Mushastighet", "Musehastighet", "Hiiren nopeus", "Rychlost myši", "Egér sebessége"},
+    {"Mouse sensitivity", "Empfindlichkeit Maus", "Känslighet mus", "Følsomhet mus", "Hiiren herkkyys", "Citlivost myši", "Egér érzékenysége"},
     {"details", "Details", "detaljer", "detaljer", "tiedot", "podrobnosti", "részletek"},
     {"In the menu", "Im Menü", "I menyn", "I menyen", "Valikossa", "V nabídce", "A menüben"},
     {"On the horse", "Auf dem Pferd", "Till häst", "Til hest", "Ratsailla", "V sedle", "Lóháton"},
@@ -93,6 +93,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"half", "halb", "halv", "halv", "puolikas", "poloviční", "fél"},
     {"complete", "komplett", "hel", "hel", "täysi", "úplná", "teljes"},
     {"Dock at the edge", "Dock am Rand", "Dock vid kanten", "Dock ved kanten", "Dock reunassa", "Dock u okraje", "Dock a szélen"},
+    {"Trackpad sensitivity", "Empfindlichkeit Trackpad", "Känslighet styrplatta", "Følsomhet styreflate", "Ohjauslevyn herkkyys", "Citlivost trackpadu", "Érintőpad érzékenysége"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

@@ -205,10 +205,11 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `0x00424DE0`, `0x004070E0`, `0x0043C1D0` | direction an object faces, angle of a direction, angle of a camera. The camera is behind an object when its angle is that of the opposite direction |
 | `0x00450500` | reads the keys on the horse, `0x00450A50` updates it |
 | `+0xD8` of the horse | 0 stands, 1 to 5 the gaits, 6 goes backwards, 7 jumps, 10 and 11 brake |
+| `+0x74`, `+0x8C` of the horse | the steering from -1 to 1, and the direction as an angle. The steering is added to the direction in `0x00451A10`, `0x00451CF0` and `0x00451CE0`, with the same offsets in all three builds. In halt the direction stays as it is |
 | `+0xE8`, `+0xF4`, `+0xFC` of the horse | the speed asked for, the speed now, the fastest |
 | `+0x26C`, `+0x270`, `+0x274` of a bar (class `0x2D`) | least, most and present value, the same in all three builds. The message `0x2BFA` sets it |
 | `global/PlayerLevel` | the level. The message `0x58F2` reads such a value |
-| `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`) |
+| `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`). In halt the seconds stay at 0 |
 | `0x00410B50` | asked before the pointer is drawn |
 | `0x00415940` | draws one entry of the list of a frame. The entry begins with its kind, followed by a matrix. From kind 5 on it is flat |
 | `0x004196D0` | puts into that list a picture into a rectangle in pixels, the pointer among them, which is always 32 pixels wide |
@@ -261,6 +262,8 @@ What the game itself calculates around that, such as the way the horse steers, i
   were compared with the game's own code, the largest difference was 0.0000014.
 - The mouse wheel changes the gait: one step up is the action `0xA0` and rides faster as `0x110` does, one step down is `0xA1` and rides
   slower as `0x11E` does. A step changes the wanted speed by 20, slow gaits by 10.
+- The camera tilts as long as the pointer lies within 10 pixels of the upper or lower edge, measured on the horse in `2007-12` with 600 and 1200 lines. At
+  the lower edge it rises, at the upper one it sinks. The code for it has not been looked up.
 - `0x0044F3E0` sets the state of the horse in `2007-12`. 0 stands, 1 to 5 are the gaits from walking to a fast gallop, 6 goes backwards, 7 jumps, 10
   rears and 11 stops hard. Stopping leads from the gallop to 11, from slower gaits to 10. The jump action in halt leads to 10 too.
 - The game uses little of DirectSound: buffers with volume, pan, frequency and a position in the world, and one listener. It

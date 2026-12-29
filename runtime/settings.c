@@ -4,8 +4,9 @@
 #include <string.h>
 
 #define USUAL_SPEED 5
+#define SPEED_STEP 0.09f
 
-#define USUAL {.fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS}
+#define USUAL {.fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS}
 
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
@@ -36,6 +37,7 @@ static const entry_t entries[] = {
     {"controls_chosen", &settings.controls_chosen, NULL, "yes", "no"},
     {"camera_speed", NULL, &settings.camera_speed, NULL, NULL},
     {"mouse_speed", NULL, &settings.mouse_speed, NULL, NULL},
+    {"trackpad_speed", NULL, &settings.swipe_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
     {"menu_bar", &settings.half_fullscreen, NULL, "reachable", "hidden"},
@@ -150,12 +152,22 @@ void settings_write(void (*line)(void *file, const char *name, const char *value
     }
 }
 
+static float speed_factor(int speed)
+{
+    return (float)SDL_max(speed, 1) * SPEED_STEP;
+}
+
 float settings_camera_factor(void)
 {
-    return (float)SDL_max(settings.camera_speed, 1) / USUAL_SPEED;
+    return speed_factor(settings.camera_speed);
 }
 
 float settings_mouse_factor(void)
 {
-    return (float)SDL_max(settings.mouse_speed, 1) / USUAL_SPEED;
+    return speed_factor(settings.mouse_speed);
+}
+
+float settings_swipe_factor(void)
+{
+    return speed_factor(settings.swipe_speed);
 }

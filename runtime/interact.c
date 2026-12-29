@@ -31,6 +31,7 @@
 #define HELP_REACH 1.5f
 #define HELP_HEIGHT 2.2f
 #define WANTED 30
+#define REACHED 200
 #define PRESS_FRAMES 5
 #define NEAR_SIZE 0.75f
 #define ICON_SIZE 40.0f
@@ -56,6 +57,7 @@ typedef struct {
 static thing_t things[THINGS];
 static int thing_count, tried, point, held, misses, pressing, wanted;
 static uint32_t target;
+static DWORD reached;
 static float aim_x, aim_y;
 static uint32_t helped[HELPED];
 
@@ -200,6 +202,11 @@ static int usable_count(void)
     return count;
 }
 
+bool interact_reaches(void)
+{
+    return target || pressing || GetTickCount() - reached < REACHED;
+}
+
 static void rest(void)
 {
     aim_x = REST_X;
@@ -296,6 +303,8 @@ bool interact_update(bool confirm)
         return pressing-- > 2;
     }
     update(view_cursor_hit().object);
+    if (target)
+        reached = GetTickCount();
     pointer_aim(aim_x * width, aim_y * height);
     wanted = confirm ? WANTED : max(wanted - 1, 0);
     if (!target) {

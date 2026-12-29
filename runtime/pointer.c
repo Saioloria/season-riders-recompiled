@@ -14,6 +14,7 @@
 #define CAMERA_TIMEOUT 200
 #define PAUSE 250
 #define EDGE 48
+#define TILTS 12
 
 static HWND game_window;
 static POINT last_seen, anchor;
@@ -134,10 +135,19 @@ static LONG away_from_edge(LONG position, LONG size)
     return max(EDGE, min(position, size - EDGE)) - position;
 }
 
+static LONG calm_height(LONG y)
+{
+    RECT area;
+    if (!HAS_DOCK || options.original || settings.classic || !display_is_fullscreen() || (!settings.half_fullscreen && !settings.dock_at_edge))
+        return y;
+    display_area(&area);
+    return max(TILTS, min(y, area.bottom - 1 - TILTS));
+}
+
 static POINT camera_move(float x, float y)
 {
     static float rest_x, rest_y;
-    float factor = settings_mouse_factor() / display_scale();
+    float factor = (options.original ? 1.0f : settings_mouse_factor()) / display_scale();
     rest_x += x * factor;
     rest_y += y * factor * (settings.invert_camera ? -1.0f : 1.0f);
     POINT move = {(LONG)rest_x, (LONG)rest_y};
@@ -189,7 +199,7 @@ BOOL WINAPI pointer_get(POINT *point)
         seen = false;
     } else if (focused && inside && (!seen || cursor.x != last_seen.x || cursor.y != last_seen.y)) {
         move.x = cursor.x - pointer.x;
-        move.y = cursor.y - pointer.y;
+        move.y = calm_height(cursor.y) - pointer.y;
         last_seen = cursor;
         seen = true;
     } else if (!inside || !focused) {

@@ -22,7 +22,8 @@ and `make smoke`, which may run at the same time.
 - `--load` is in the world after about 20 seconds, `--ride` sits on the horse. `--saves` starts with a copy of saved games,
   so the original stays as it is.
 - Several runs with different folders can run side by side, up to four. Keep each below a minute.
-- Begin a script with `move 390 300`. A pointer in the corner turns the camera.
+- Begin a script with `3 move 390 300`, before the world shows. A pointer in the corner turns the camera.
+- Let buttons go with `pad a 0`, triggers with `pad righttrigger -1`. A button with -1 stays pressed.
 - Look at every picture yourself. A line in the log does not show that something is in the wrong place.
 
 ## 3. Try to break it
@@ -41,6 +42,9 @@ Pick what the change can touch, not everything:
 | rare faults, when our code calls functions of the game | the same short run ten times or more, and look for `no frames` in the logs |
 | loading, a new game out of a running one, picking something up | anything that removes objects while we look at them |
 | the camera turned with the mouse, then a look at the bar and the small map | `down 1`, `move`, `up 1`, then `shot` |
+| the pointer at all four edges, for a few seconds | `move`, then `horse: camera` in the log, which has the angle and the height |
+| the horse in halt | `pad leftx 1`. The heading in the log changes, the place does not |
+| the bottom button with and without its picture in sight | on foot next to the horse and far away from it, while riding, in halt, in a dialogue |
 | a trackpad | `swipe 100 0`, in the world and in a list |
 | another window in front | `focus 0` and `focus 1` |
 | without our changes | `--original` |

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 bool interact_update(bool confirm);
+bool interact_reaches(void);
 void interact_stop(void);
 
 #endif

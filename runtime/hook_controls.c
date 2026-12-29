@@ -12,6 +12,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "focus.h"
 #include "pad_state.h"
 #include "pointer.h"
 #include "settings.h"
@@ -33,6 +34,7 @@
 
 #define HORSE_STEERING 0x74
 #define HORSE_PAUSED 0x84
+#define HORSE_HEADING 0x8C
 #define HORSE_STATE 0xD8
 #define HORSE_TARGET_SPEED 0xE8
 #define HORSE_FASTEST 0x19C
@@ -50,11 +52,17 @@
 #define WALKER_CAMERA_Y 0xB8
 #define WALKER_WALK_TIME 0xC8
 #define WALKER_CAMERA 0x124
+#define HORSE_CAMERA 0x208
 #define HORSE_CAMERA_REST 0x210
 
 #define WALK_STICK 0.5f
 #define SPRINT_STICK 0.4f
 #define STEERING_RATE 5.0f
+#define SPOT_RATE 1.4f
+#define FOLLOW_SOON 1000
+#define FOLLOW_LATER 3000
+#define FOLLOW_RATE 0.5f
+#define FOLLOW_FASTEST 0.35f
 #define CAMERA_TILT 0.35f
 #define CAMERA_RESTED 4.0f
 #define CAMERA_LATER 3.0f
@@ -68,6 +76,7 @@ static uint32_t pointer_frame;
 static bool in_horse_input, in_walk_input;
 static uint32_t walker, ridden;
 static float turning;
+static uint32_t camera_used;
 
 static float *field(uint32_t object, uint32_t offset)
 {
@@ -107,12 +116,31 @@ static float stick_value(uint32_t action)
     }
 }
 
+static float result_of(uint32_t function, uint32_t object, int count, const uint32_t *arguments)
+{
+    g_ecx = object;
+    native32_call_guest(function, count, arguments);
+    float result = (float)X87_ST[0];
+    X87_POP();
+    return result;
+}
+
 static void report_walk(void)
 {
     static DWORD last;
+    static float highest = -1e9f;
+    float place[3];
+    view_place(walker, place);
+    highest = max(highest, place[1]);
     if (GetTickCount() - last < 500)
         return;
     last = GetTickCount();
+    uint32_t camera = MEM32(walker + WALKER_CAMERA), stack = g_esp, result = g_eax;
+    float angle = camera && engine_info.camera_angle ? result_of(engine_info.camera_angle, camera, 0, NULL) : 0.0f;
+    g_esp = stack;
+    g_eax = result;
+    log_line("walk: at %.2f %.2f %.2f, highest %.2f, camera %.3f", place[0], place[1], place[2], highest, angle);
+    highest = place[1];
     log_line("walk: move %.2f %.2f, sprint %d, time %.2f, follows %u, camera %.2f %.2f, controller %d",
              *field(walker, WALKER_SIDE), *field(walker, WALKER_FORWARD), pad_state.sprint,
              *field(walker, WALKER_WALK_TIME), MEM32(walker + engine_info.camera_follows), *field(walker, WALKER_CAMERA_X),
@@ -125,8 +153,11 @@ void hook_action_value(void)
     lifted_action_value();
     pad_state.world_seen = GetTickCount();
     if (!options.original) {
-        if (action == ACTION_CAMERA_ON)
+        if (action == ACTION_CAMERA_ON) {
             pointer_camera(X87_ST[0] != 0.0);
+            if (X87_ST[0] != 0.0)
+                camera_used = film_ticks();
+        }
         if (pad_state.in_use && (action == ACTION_CAMERA_X || action == ACTION_CAMERA_Y))
             X87_ST[0] = 0.0;
         X87_ST[0] += stick_value(action);
@@ -139,6 +170,11 @@ static void release_camera(uint32_t object, uint32_t action)
         MEM32(walker + engine_info.camera_follows) = 0;
 }
 
+static bool jump_pressed(void)
+{
+    return pad_state.jump == 1 && !(pad_state.clicks && focus_takes_click());
+}
+
 static bool rider_presses(uint32_t action)
 {
     uint32_t state = MEM32(ridden + HORSE_STATE);
@@ -148,7 +184,7 @@ static bool rider_presses(uint32_t action)
     case ACTION_SLOWER:
         return pad_state.slower == 1 || (pad_state.slower && *field(ridden, HORSE_TARGET_SPEED) > 0.0f);
     case ACTION_JUMP:
-        return state == HORSE_STANDS ? pad_state.brake == 1 : pad_state.jump == 1 && state >= HORSE_SLOWEST_JUMP && state <= HORSE_FASTEST_GAIT;
+        return state == HORSE_STANDS ? pad_state.brake == 1 : pad_state.may_jump && jump_pressed();
     case ACTION_BRAKE:
         return pad_state.brake == 1;
     default:
@@ -163,7 +199,7 @@ void hook_action_pressed(void)
     release_camera(object, action);
     if (options.original)
         return;
-    if (in_horse_input ? rider_presses(action) : action == ACTION_JUMP && pad_state.jump == 1)
+    if (in_horse_input ? rider_presses(action) : action == ACTION_JUMP && jump_pressed())
         g_eax = 1;
     if (action == ACTION_MENU && pad_state.menu == 1)
         g_eax = 1;
@@ -218,6 +254,13 @@ static void report(uint32_t horse)
     log_line("horse: state %u, paused %u, target speed %.1f of %.1f, steering %.2f, stick %.2f %.2f",
              MEM32(horse + HORSE_STATE), MEM32(horse + HORSE_PAUSED), *field(horse, HORSE_TARGET_SPEED),
              *field(horse, HORSE_FASTEST), *field(horse, HORSE_STEERING), pad_state.move_x, pad_state.move_y);
+    uint32_t camera = MEM32(horse + HORSE_CAMERA), stack = g_esp, result = g_eax;
+    float angle = camera && engine_info.camera_angle ? result_of(engine_info.camera_angle, camera, 0, NULL) : 0.0f, eye[3] = {0};
+    g_esp = stack;
+    g_eax = result;
+    if (camera)
+        view_place(camera, eye);
+    log_line("horse: camera %.3f, height %.2f, heading %.3f", angle, eye[1] - place[1], *field(horse, HORSE_HEADING));
 }
 
 static bool wants_camera_behind(void)
@@ -226,15 +269,6 @@ static bool wants_camera_behind(void)
     bool pressed = pad_state.behind && !was_down;
     was_down = pad_state.behind != 0;
     return pressed;
-}
-
-static float result_of(uint32_t function, uint32_t object, int count, const uint32_t *arguments)
-{
-    g_ecx = object;
-    native32_call_guest(function, count, arguments);
-    float result = (float)X87_ST[0];
-    X87_POP();
-    return result;
 }
 
 static float angle_from_behind(uint32_t object, uint32_t camera)
@@ -349,6 +383,32 @@ static void hold_camera(float *rest, float seconds)
     before = *rest;
 }
 
+static bool turns_on_the_spot(uint32_t horse)
+{
+    return pad_state.standing && !settings.classic && !MEM32(horse + HORSE_PAUSED) && fabsf(*field(horse, HORSE_STEERING)) > TURNED;
+}
+
+static void follow_on_the_spot(uint32_t horse)
+{
+    static bool follows;
+    uint32_t camera = MEM32(horse + HORSE_CAMERA), wait = settings.camera_return == RETURN_LATER ? FOLLOW_LATER : FOLLOW_SOON;
+    if (pad_state.camera_x || pad_state.camera_y)
+        camera_used = film_ticks();
+    follows |= turns_on_the_spot(horse);
+    follows &= pad_state.standing && camera && engine_info.camera_angle && settings.camera_return != RETURN_NEVER && film_ticks() - camera_used > wait;
+    if (!follows)
+        return;
+    float angle = angle_from_behind(horse, camera);
+    follows = fabsf(angle) > TURNED;
+    turning = max(-FOLLOW_FASTEST, min(-angle * FOLLOW_RATE, FOLLOW_FASTEST));
+}
+
+static void turn_on_the_spot(uint32_t horse, float seconds)
+{
+    if (turns_on_the_spot(horse))
+        *field(horse, HORSE_HEADING) += *field(horse, HORSE_STEERING) * SPOT_RATE * seconds;
+}
+
 void hook_horse_input(void)
 {
     static uint64_t last;
@@ -360,7 +420,9 @@ void hook_horse_input(void)
     if (stands && !pad_state.standing)
         pad_state.stopped = GetTickCount();
     pad_state.standing = stands;
-    pad_state.jumping = MEM32(horse + HORSE_STATE) == HORSE_JUMPS;
+    uint32_t state = MEM32(horse + HORSE_STATE);
+    pad_state.jumping = state == HORSE_JUMPS;
+    pad_state.may_jump = state >= HORSE_SLOWEST_JUMP && state <= HORSE_FASTEST_GAIT;
     if (options.original) {
         lifted_horse_input();
         return;
@@ -370,11 +432,14 @@ void hook_horse_input(void)
     last = now;
     float steering = *field(horse, HORSE_STEERING);
     ridden = horse;
+    follow_on_the_spot(horse);
+    g_ecx = horse;
     in_horse_input = true;
     lifted_horse_input();
     in_horse_input = false;
     if (pad_state.move_x != 0.0f)
         *field(horse, HORSE_STEERING) = approach(steering, pad_state.move_x, STEERING_RATE * seconds);
+    turn_on_the_spot(horse, seconds);
     if (pad_state.camera_x != 0.0f || pad_state.camera_y != 0.0f)
         *field(horse, HORSE_CAMERA_REST) = 0.0f;
     else if (wants_camera_behind())

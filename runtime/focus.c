@@ -686,6 +686,20 @@ static uint32_t find_sign(void)
     return 0;
 }
 
+static DWORD left_menu;
+
+static bool click_jumps(void)
+{
+    if (!pad_state.jump)
+        return false;
+    return pad_state_riding() ? pad_state.may_jump : !interact_reaches();
+}
+
+bool focus_takes_click(void)
+{
+    return active || GetTickCount() - left_menu <= CALM || !click_jumps();
+}
+
 static bool use_sign(const navigation_t *navigation)
 {
     uint32_t sign = find_sign();
@@ -733,7 +747,6 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         return false;
     }
     type_letter();
-    static DWORD left_menu;
     if (was_full && !full_menu) {
         active = false;
         left_menu = GetTickCount();
@@ -789,7 +802,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         press.frame = 0;
         if (in_world && !on_page && focus_shows_world())
             return !use_sign(navigation) &&
-                   interact_update(navigation->confirm && GetTickCount() - left_menu > CALM);
+                   interact_update(navigation->confirm && !click_jumps() && GetTickCount() - left_menu > CALM);
         interact_stop();
         return false;
     }

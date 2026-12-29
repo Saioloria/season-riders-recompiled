@@ -12,6 +12,7 @@ typedef struct {
 } navigation_t;
 
 bool focus_active(void);
+bool focus_takes_click(void);
 bool focus_fills_screen(void);
 bool focus_shows_world(void);
 void focus_choose(const char *name);

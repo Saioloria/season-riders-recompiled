@@ -30,6 +30,7 @@
 #define SWIPE_SPEED 700.0f
 #define SWIPE_REST 18.0f
 #define STEP_AGAIN 600
+#define LAYOUT 2
 
 typedef struct {
     const char *name;
@@ -52,7 +53,7 @@ pad_state_t pad_state;
 static function_t functions[FUNCTIONS] = {
     {"forward", 0x11, "W", "", {0}, {0}},         {"back", 0x1F, "S", "", {0}, {0}},
     {"left", 0x1E, "A", "", {0}, {0}},            {"right", 0x20, "D", "", {0}, {0}},
-    {"jump", 0x39, "Space", "east", {0}, {0}},    {"brake", 0x2D, "X", "west", {0}, {0}},
+    {"jump", 0x39, "Space", "south, east", {0}, {0}},    {"brake", 0x2D, "X", "west", {0}, {0}},
     {"forward_2", 0xC8, "Up", "", {0}, {0}},      {"back_2", 0xD0, "Down", "", {0}, {0}},
     {"left_2", 0xCB, "Left", "", {0}, {0}},       {"right_2", 0xCD, "Right", "", {0}, {0}},
     {"jump_2", 0x52, "Keypad 0", "", {0}, {0}},   {"brake_2", 0x4F, "Keypad 1", "", {0}, {0}},
@@ -226,6 +227,7 @@ void controls_save(void)
     for (int i = 0; i < FUNCTIONS; i++)
         if (has_button(i))
             write_bindings(file, &functions[i], true);
+    SDL_IOprintf(file, "layout = %d\n", LAYOUT);
     write_setting(file, "swap_sticks", settings.swap_sticks ? "on" : "off");
     write_setting(file, "vibration", gamepad_vibration ? "on" : "off");
     SDL_IOprintf(file, "\n[game]\n");
@@ -234,6 +236,7 @@ void controls_save(void)
 }
 
 static bool knows_gaits;
+static int layout;
 
 static void read_line(char *line, bool controller, bool game, int number)
 {
@@ -250,6 +253,10 @@ static void read_line(char *line, bool controller, bool game, int number)
     }
     if (controller && !strcmp(line, "vibration")) {
         gamepad_vibration = strcmp(value, "off") != 0;
+        return;
+    }
+    if (controller && !strcmp(line, "layout")) {
+        layout = SDL_atoi(value);
         return;
     }
     if (controller && !strcmp(line, "swap_sticks")) {
@@ -274,10 +281,21 @@ static void free_trigger_for_gaits(void)
         bind(brake, true, brake->controller);
 }
 
+static void jump_with_click(void)
+{
+    function_t *jump = &functions[JUMP];
+    int click = functions[CLICK].inputs[0];
+    if (layout >= LAYOUT || jump->inputs[0] != gamepad_input("east") || jump->inputs[1] || !click || click == jump->inputs[0])
+        return;
+    jump->inputs[1] = jump->inputs[0];
+    jump->inputs[0] = click;
+}
+
 void controls_load(void)
 {
     char path[1024];
     knows_gaits = false;
+    layout = 0;
     for (int i = 0; i < FUNCTIONS; i++) {
         bind(&functions[i], false, functions[i].keyboard);
         bind(&functions[i], true, functions[i].controller);
@@ -306,6 +324,7 @@ void controls_load(void)
     }
     SDL_free(text);
     free_trigger_for_gaits();
+    jump_with_click();
     log_line("controls from %s", path);
 }
 
@@ -437,8 +456,8 @@ static void add_swipe(bool in_world)
     y = rest_y * part;
     rest_x = fabsf(rest_x) < 0.1f ? 0.0f : rest_x - x;
     rest_y = fabsf(rest_y) < 0.1f ? 0.0f : rest_y - y;
-    pad_state.camera_x += x / seconds / SWIPE_SPEED * settings_mouse_factor();
-    pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_mouse_factor() * (settings.invert_camera ? -1.0f : 1.0f);
+    pad_state.camera_x += x / seconds / SWIPE_SPEED * settings_swipe_factor();
+    pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_swipe_factor() * (settings.invert_camera ? -1.0f : 1.0f);
 }
 
 static void read_pad(controls_state_t *state)
@@ -449,6 +468,7 @@ static void read_pad(controls_state_t *state)
     gamepad_stick(settings.swap_sticks, &left_x, &left_y);
     gamepad_stick(!settings.swap_sticks, &right_x, &right_y);
     pad_state.jump = held(pad_state.jump, JUMP);
+    pad_state.clicks = any_input(&functions[CLICK]);
     pad_state.brake = held(pad_state.brake, BRAKE);
     pad_state.menu = held(pad_state.menu, MENU);
     pad_state.sprint = any_input(&functions[SPRINT]);
@@ -612,6 +632,18 @@ const char *controls_button_name(const char *name)
     return number < 0 ? "" : gamepad_input_name(functions[changeable[number].function].inputs[0]);
 }
 
+static bool share_button(int function, int other)
+{
+    return (function == JUMP && other == CLICK) || (function == CLICK && other == JUMP);
+}
+
+static void part_from_click(function_t *jump)
+{
+    for (int k = 0; k + 1 < BINDINGS; k++)
+        jump->inputs[k] = jump->inputs[k + 1];
+    jump->inputs[BINDINGS - 1] = 0;
+}
+
 void controls_change(const char *name, SDL_Scancode key, int input)
 {
     int number = find_changeable(name);
@@ -619,7 +651,15 @@ void controls_change(const char *name, SDL_Scancode key, int input)
         return;
     function_t *function = &functions[changeable[number].function];
     SDL_Scancode old_key = function->keys[0];
-    int old_input = function->inputs[0];
+    int old_input = function->inputs[0], changed = changeable[number].function;
+    function_t *jump = &functions[JUMP], *click = &functions[CLICK];
+    bool shared = jump->inputs[0] && jump->inputs[0] == click->inputs[0];
+    if (input && shared && changed == JUMP && input != old_input) {
+        part_from_click(jump);
+        old_input = jump->inputs[0];
+    } else if (input && shared && changed == CLICK) {
+        jump->inputs[0] = input;
+    }
     for (int i = 0; i < (int)SDL_arraysize(changeable); i++) {
         function_t *other = &functions[changeable[i].function];
         if (i == number || !(changeable[i].where & changeable[number].where))
@@ -627,7 +667,7 @@ void controls_change(const char *name, SDL_Scancode key, int input)
         for (int k = 0; k < BINDINGS; k++) {
             if (key && other->keys[k] == key)
                 other->keys[k] = old_key;
-            if (input && other->inputs[k] == input)
+            if (input && other->inputs[k] == input && !share_button(changed, changeable[i].function))
                 other->inputs[k] = old_input;
         }
     }

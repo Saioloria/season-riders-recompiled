@@ -56,7 +56,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Laufen und Kamera", "Walking and camera"},
     {"modern", "modern"},
     {"wie im Original", "as in the original"},
-    {"Kameratempo Controller", "Camera speed, controller"},
+    {"Empfindlichkeit Controller", "Controller sensitivity"},
     {"Kamera umkehren", "Invert camera"},
     {"Sticks tauschen", "Swap sticks"},
     {"Vibration", "Vibration"},
@@ -223,7 +223,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
      "The graphics card cannot show the launcher, but the game may still run. The settings are in the game under \"Options\"."},
     {"Die Grafikkarte kann den Launcher nicht zeigen, und es ist noch kein Spiel eingelesen. Ein neuer Grafiktreiber kann helfen.",
      "The graphics card cannot show the launcher, and no game has been read yet. A new graphics driver may help."},
-    {"Kameratempo Maus", "Camera speed, mouse"},
+    {"Empfindlichkeit Maus", "Mouse sensitivity"},
     {"Altes und neues Bild", "Old and new picture"},
     {"Grafik-API", "Graphics API"},
     {"Automatisch nimmt Vulkan, wenn die Grafikkarte es kann, sonst DirectX 12. Gilt ab dem nächsten Start des Spiels.",
@@ -305,6 +305,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"komplettes Vollbild", "complete fullscreen"},
     {"Dock am Rand zeigen", "Show the Dock at the edge"},
     {"Halbes Vollbild: Menüleiste und Dock kommen sofort, wenn die Maus an den Rand kommt. Komplettes Vollbild: sie kommen erst, wenn die Maus einen Moment am Rand bleibt, oder gar nicht.", "Half fullscreen: the menu bar and the Dock come as soon as the mouse reaches the edge. Complete fullscreen: they come only after the mouse has stayed there for a moment, or not at all."},
+    {"Empfindlichkeit Trackpad", "Trackpad sensitivity"},
 };
 
 const char *phrase(phrase_t number)

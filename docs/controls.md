@@ -5,11 +5,11 @@ plugged in while the game runs.
 
 | Function | In `controls.ini` | Keyboard and mouse | Controller |
 |---|---|---|---|
-| Walk and ride | `forward`, `back`, `left`, `right`, second keys `forward_2` to `right_2` | W, S, A, D or the arrow keys | left stick. On the horse it only steers |
+| Walk and ride | `forward`, `back`, `left`, `right`, second keys `forward_2` to `right_2` | W, S, A, D or the arrow keys | left stick. On the horse it only steers, and in halt it turns the horse on the spot |
 | Ride faster, one gait at a time | `faster` | W | right trigger, goes on while it is held |
 | Ride slower, one gait at a time. Pressed again in halt: backwards | `slower` | S | left trigger, stops at a halt while it is held |
 | Sprint on foot | `sprint` | Left Shift | right trigger |
-| Jump | `jump`, `jump_2` | Space, 0 on the number pad | right button: B, Circle or A |
+| Jump | `jump`, `jump_2` | Space, 0 on the number pad | [bottom button](#jumping-and-using), right button |
 | Stop hard. In halt a controller lets the horse rear | `brake`, `brake_2` | X, 1 on the number pad | left button: X, Square or Y |
 | Turn the camera | `camera` | right mouse button and mouse, on a Mac also two fingers on the trackpad | right stick |
 | Camera behind the rider or the horse | `behind` | C | press the right stick |
@@ -39,6 +39,17 @@ mouse button is held or a key is pressed. A trembling mouse and programs that tu
 movements, such as Steam, do not count: what arrives together with the controller is ignored. The pointer can leave the
 window at any time and is only held while the right mouse button turns the camera.
 
+### Jumping and using
+
+The bottom button jumps, on the horse from the trot on and on foot. Where its picture stands next to a person, a horse or a thing, it
+uses that instead, and in an open window it confirms. In halt it gets off the horse. The right button always jumps. When the
+button for using is changed, jumping follows it.
+
+### Turning in halt
+
+While the horse stands, the left stick or A and D turn it on the spot. It does not walk until it is told to ride faster. The camera
+comes along, unless it was just turned by hand or is set never to return.
+
 ### Vibration
 
 The controller vibrates when the horse changes its gait, rears, stops hard, jumps and lands. It does not vibrate while the keyboard or the
@@ -49,6 +60,11 @@ mouse is used.
 On a Mac two fingers on the trackpad turn the camera, as the mouse does with the right button held. In lists and windows they scroll. The
 gait changes only with a real mouse wheel. The Magic Mouse counts as a trackpad.
 
+### Sensitivity
+
+Controller, mouse and trackpad each have a value from 1 to 10 for the camera, and 5 is usual. With 5 the stick turns the camera by about 145
+degrees in a second, with 10 by about 290. With `--original` the mouse is as fast as it was.
+
 ### Fullscreen on a Mac
 
 | Choice | Menu bar and Dock |
@@ -58,6 +74,9 @@ gait changes only with a real mouse wheel. The Magic Mouse counts as a trackpad.
 | complete, Dock at the edge off | never come |
 
 The pointer of the system shows meanwhile, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
+
+In the original the camera tilts while the pointer lies within 10 pixels of the upper or lower edge. In fullscreen on a Mac it stays calm
+there, unless the Dock never comes or the controls are set to original.
 
 ## Menus and people with a controller
 
@@ -132,7 +151,7 @@ The first start asks whether to play with modern or original controls. What that
 | Page | Setting | Values |
 |---|---|---|
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
-| | Camera speed, mouse speed | 1 to 10, for the stick and for the mouse |
+| | Sensitivity of the controller, the mouse and, on a Mac, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
 | | Invert camera, swap sticks, vibration | on or off |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
@@ -191,6 +210,7 @@ the settings and does not reach ReShade.
 |---|---|---|
 | Walking | turns into running after 0.8 seconds | stays a walk, sprinting has its own key |
 | Camera on foot | swings behind the rider with every step | stays where the player turned it, and the rider walks as seen from it |
+| Horse in halt | cannot turn | turns on the spot |
 | Camera on the horse | swings back at once after turning it | waits a second first, or four, or until a key asks for it |
 | Rider in a new game | stands still | turns with the mouse while the right button is held |
 
@@ -213,8 +233,9 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   `right_shoulder`, `left_trigger`, `right_trigger`, `dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, `touchpad`.
 - `swap_sticks = on` walks with the right stick and turns the camera with the left one.
 - `vibration = off` turns [vibration](#vibration) off.
+- `layout = 2` says that the file already knows jumping with the bottom button. Without it a file that still has `jump = east` alone gets it once.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
-  the next start), `camera_speed`, `mouse_speed`, `camera_return` (`soon`, `later` or `never`), `invert_camera`,
+  the next start), `camera_speed`, `mouse_speed`, `trackpad_speed`, `camera_return` (`soon`, `later` or `never`), `invert_camera`,
   `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`

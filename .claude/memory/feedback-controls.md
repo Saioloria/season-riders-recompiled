@@ -6,9 +6,12 @@ metadata:
 ---
 
 - A controller is hooked into the game's own functions. Translating it to keys was built first and turned down.
-- B jumps, only the right stick turns the camera. The right trigger sprints on foot.
+- A jumps, since 2026-12-29, because games usually do it that way. B still does too. Only the right stick turns the camera. The right trigger sprints on foot.
 - On the horse, since 2026-12-29: the right trigger makes it one step faster, the left one one step slower, X stops hard or
   rears when it stands. The left stick only steers. Setting the speed with the stick was turned down.
+- In halt the left stick turns the horse on the spot. It must not walk forward, only the right trigger does that.
+- The camera was much too fast. Controller, mouse and trackpad each have a sensitivity of their own, and the usual value is calm.
+- The camera stays calm while the pointer goes to the edge for the Dock.
 - The controller vibrates when the gait changes, when the horse rears and when it stops hard out of a gallop.
 - The A at the own horse does not stay on the screen while riding or walking.
 - A trackpad turns the camera with two fingers. Only a real wheel changes the gait.
