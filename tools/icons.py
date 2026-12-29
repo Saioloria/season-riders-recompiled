@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "assets" / "launcher" / "icons.png"
 PLATES = ROOT / "docs" / "images" / "icons"
-LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "plus")
+LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "plus", "sun")
 
 GRID = 64
 TURN = math.radians(-7)
@@ -102,6 +102,10 @@ def picture():
     icon.cut([(9.5, 14.5), (54.5, 14.5), (54.5, 50.5), (9.5, 50.5)])
     icon.draw([(9.5, 45.5), (23, 27), (32, 38.5), (41.5, 24), (54.5, 44), (54.5, 50.5), (9.5, 50.5)])
     return icon.draw(ring(8, 4.9, 18.5, 22, 0.4))
+
+
+def sun():
+    return Icon().draw(star(9, 17, 30.5, 32, 32)).cut(ring(20, 16.5)).draw(ring(18, 12))
 
 
 def play():
@@ -332,7 +336,7 @@ def unfold():
     return Icon().draw([(32, 12), (60, 40), (51, 49), (32, 30), (13, 49), (4, 40)])
 
 
-ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, plus, download, folder,
+ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, plus, download, folder, sun,
                                  pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu,
                                  heart, drop, apple, moon, bag, unfold)}
 

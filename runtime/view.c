@@ -518,7 +518,8 @@ static void log_objects(uint32_t object, int depth)
 void view_log_tree(const char *path)
 {
     if (*path) {
-        log_objects(engine_find(path), 0);
+        uint32_t player = strcmp(path, "global") ? 0 : engine_find("global/Player");
+        log_objects(player ? view_parent(player) : engine_find(path), 0);
         return;
     }
     log_hovered();

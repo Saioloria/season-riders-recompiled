@@ -167,6 +167,9 @@ The history should be short and readable. The model is
 **Push:** since 2026-12-26 the owner wants every finished and checked commit for milestone M5 pushed to
 `main` without asking. Anything else is pushed only when the owner says so.
 
+**The looks:** the shaders came to `main` in one commit, "Add looks with shadows and light", so that the owner can take them back with one revert. They
+are not free of faults yet and must not reach a nightly: until the owner says otherwise, the last commit of every push has `[skip ci]` in its body.
+
 **Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes
 public, run `python pcrecomp/tools/audit_repo.py .`, which also checks the history.
 

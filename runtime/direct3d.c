@@ -56,7 +56,7 @@ static HRESULT(WINAPI *real_create_vertices)(IDirect3DDevice9 *, UINT, DWORD, DW
                                              IDirect3DVertexBuffer9 **, HANDLE *);
 static HRESULT(WINAPI *real_create_indices)(IDirect3DDevice9 *, UINT, DWORD, D3DFORMAT, D3DPOOL,
                                             IDirect3DIndexBuffer9 **, HANDLE *);
-static const char *volatile picture_path;
+static const char *volatile picture_path, *volatile before_path;
 static volatile LONG frames;
 
 typedef struct {
@@ -179,6 +179,11 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     if (options.seconds && !options.speed && reshade_loaded())
         result = real_present(device, source, target, window, region);
     if (path) {
+        if (before_path && render9_active()) {
+            render9_without_looks(true);
+            save_picture(device, before_path);
+            render9_without_looks(false);
+        }
         save_picture(device, path);
         picture_path = NULL;
     }
@@ -309,7 +314,10 @@ static void use_own_depth(IDirect3DDevice9 *device, const D3DSURFACE_DESC *targe
 
 static HRESULT WINAPI set_texture(IDirect3DDevice9 *device, DWORD stage, IDirect3DBaseTexture9 *texture)
 {
-    return real_set_texture(device, stage, packs_instead_of(texture));
+    IDirect3DBaseTexture9 *shown = packs_instead_of(texture);
+    if (shown && render9_wants_kinds())
+        render9_made_of(shown, packs_kind(texture));
+    return real_set_texture(device, stage, shown);
 }
 
 static HRESULT WINAPI set_target(IDirect3DDevice9 *device, DWORD index, IDirect3DSurface9 *surface)
@@ -558,8 +566,9 @@ bool direct3d_can_resize(void)
     return extended;
 }
 
-bool direct3d_request_picture(const char *path)
+bool direct3d_request_picture(const char *path, const char *before)
 {
+    before_path = before;
     picture_path = path;
     for (int i = 0; i < 40 && picture_path; i++)
         Sleep(50);

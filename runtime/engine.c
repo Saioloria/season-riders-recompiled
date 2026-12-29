@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "engine_info.h"
+#include "focus.h"
 #include "guest.h"
 #include "log.h"
 #include "native32.h"
@@ -322,6 +323,8 @@ void engine_run_queue(void)
 {
     if (options.ride)
         ride_when_asked();
+    if (waiting && queued_request == REQUEST_MOUNT && !focus_shows_world())
+        return;
     if (!InterlockedExchange(&waiting, 0))
         return;
     if (queued_request == REQUEST_SCRIPT) {

@@ -191,7 +191,7 @@ If the game still stays below 42 pictures a second for 16 seconds, "automatic" g
 because then the graphics card is not the reason. The result is kept until the computer changes or somebody chooses a quality.
 On low, texture packs stay off. `quality.c` holds the numbers. They are estimates: nobody has tried it on an old computer yet.
 
-F4 shows the picture of the original for comparison: no smooth edges, its own textures, the resolution of the window. It does not change
+F4 shows the picture of the original for comparison, as the preset Original of the [looks](graphics.md#looks) draws it, with the game's own textures. If that preset is chosen, F4 shows Original+. It does not change
 the settings and does not reach ReShade.
 
 ## Saving

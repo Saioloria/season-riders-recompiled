@@ -5,9 +5,13 @@
 
 #define SETTING_STEPS 10
 
+typedef enum { SCENE_SHADOWS, SCENE_TRACED, SCENE_LIGHT, SCENE_GLOW, SCENE_LAMPS, SCENE_MOOD, SCENE_GRASS, SCENE_DETAIL, SCENE_TREES, SCENE_WATER, SCENE_SEASON, SCENE_LOOKS } scene_look_t;
+typedef enum { PRESET_ORIGINAL, PRESET_ORIGINAL_PLUS, PRESET_MODERN_LIGHT, PRESET_MODERN_MEDIUM, PRESET_MODERN, PRESETS } preset_t;
+
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse;
     int camera_speed, mouse_speed, swipe_speed, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
+    int scene[SCENE_LOOKS];
     char pack[64];
 } settings_t;
 
@@ -38,6 +42,10 @@ extern const char *const settings_returns[SETTING_RETURNS], *const settings_huds
 extern const char *const settings_edges[SETTING_EDGES], *const settings_rates[SETTING_RATES];
 extern const char *const settings_looks[LOOKS], *const settings_languages[SETTING_LANGUAGES];
 
+extern const char *const settings_scene_names[SCENE_LOOKS];
+preset_t settings_preset(void);
+void settings_use_preset(preset_t preset);
+void settings_next_preset(int step);
 bool settings_are_usual(void);
 void settings_make_usual(void);
 bool settings_read(const char *name, const char *value);

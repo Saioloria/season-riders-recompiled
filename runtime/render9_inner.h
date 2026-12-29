@@ -36,8 +36,10 @@ typedef struct {
     UINT width, height, samples;
     DWORD usage;
     D3DPOOL pool;
-    int count;
+    int count, made_of;
+    float tint[4];
     unsigned used;
+    uint32_t sum;
     bool target, depth, stale;
     level_t levels[LEVELS];
 } picture_t;
@@ -165,5 +167,7 @@ void render9_forget_picture(picture_t *picture);
 void render9_forget_buffer(SDL_GPUBuffer *buffer);
 bool render9_show(device_t *device);
 void render9_flush(void);
+void draw_list_add(const device_t *device, D3DPRIMITIVETYPE type, UINT count, bool indexed, bool streamed);
+uint32_t draw_list_sum(picture_t *picture);
 
 #endif

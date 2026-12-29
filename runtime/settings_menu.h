@@ -6,6 +6,7 @@
 
 void settings_menu_update(void);
 bool settings_menu_open(void);
+const char *settings_menu_preset(void);
 void settings_menu_wake(void);
 void settings_menu_rest(void);
 bool settings_menu_waits(void);

@@ -243,6 +243,8 @@ saves.
 .venv\Scripts\python tools\play.py tests\scripts\ready-to-ride.txt --release --load --keep-user --seconds 40 --folder FOLDER
 ```
 
+`tests/scripts/looks.txt` visits ten places of Autumn and saves each one with and without [the looks](graphics.md#looks), in the same moment. It needs such a game too, with `--load --ride --seconds 54`.
+
 `tests/scripts/finish-game.txt` takes and completes all 146 quests one after the other, in 99 seconds, and saves at the end.
 It needs a game in which the horse can be ridden. The command `script global/E1_Quest_L00_009.SetQuestState(2);` starts a
 single quest, here a jumping competition.
@@ -304,11 +306,16 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |
 | `choose NAME` | moves the choice of the controller to an entry with this name |
-| `mount` | sits the rider on the horse |
-| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name |
+| `mount` | sits the rider on the horse, as soon as no window such as a tutorial is open. Below an open one she would sit backwards |
+| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name. `tree global` lists the whole world |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
+| `compare NAME` | saves the same frame twice, `NAME-before` without [the looks](graphics.md#looks) and `NAME` with them |
 | `film SECONDS` | saves every picture for this long into the folder `film` below the pictures. Between two of them always lies a sixtieth of a second, or what `--frame-rate` says, however long saving takes. The clock of the game and of our animations stands still meanwhile, `runtime/film.c` makes it. 64-bit program only |
+| `looks TEXT` | sets the [looks](graphics.md#looks): a preset (`original`, `original_plus`, `modern_light`, `modern_medium`, `modern`), a name from `controls.ini` with a strength from 0 to 10, or several of them, such as `looks original shadows 5 lamps 10` |
+| `kinds VALUE` | 1 colours the world by [what it is made of](graphics.md#what-a-surface-is-made-of), 0 ends it |
+| `measure NAME` | writes into `NAME.csv` how many milliseconds the graphics card needs for a frame: without looks, with each one alone and with all of them. Nothing else may run meanwhile, and the camera must stand still. The looks take turns in 13 rounds of 20 frames, because the clock of a card changes all the time; `more` compares within a round, `least` and `most` hold the middle half of the rounds. It takes about 35 seconds, without a limit for the frame rate |
+| `draws NAME` | writes every draw of the next frame with its states, textures and light into `NAME.csv` |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
 | `slow MS` | makes every picture slower, to see the quality go down |
 | `crash` | crashes on purpose, to look at the report |
@@ -331,8 +338,10 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
+| `looks.c`, `looks_finish.c`, `looks_air.c`, `looks_season.c` | the [looks](graphics.md#looks): shadows and light, what runs over the finished world, what falls through the air, and leaves, dust and mist |
 | `film.c` | the clock of a film for the script command `film` |
-| `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) |
+| `draw_list.c` | the list of draws for the script command `draws` |
+| `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) and of the [snow](graphics.md#snow-in-winter) |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |
 | `letters.c` | the keyboard on the screen, made of copies of the game's own buttons |

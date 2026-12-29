@@ -11,6 +11,7 @@
 #include "crash_report.h"
 #include "direct3d.h"
 #include "display.h"
+#include "draw_list.h"
 #include "engine.h"
 #include "film.h"
 #include "focus.h"
@@ -22,6 +23,7 @@
 #include "options.h"
 #include "settings.h"
 #include "quality.h"
+#include "render9.h"
 #include "pointer.h"
 #include "profile.h"
 #include "prompts.h"
@@ -45,7 +47,7 @@ static void *game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "film"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -93,14 +95,15 @@ static void wait_frames(unsigned count)
         Sleep(5);
 }
 
-static void take_picture(const char *name)
+static void take_picture(const char *name, bool compared)
 {
-    char path[MAX_PATH];
+    char path[MAX_PATH], before[MAX_PATH];
     if (!options.shots[0])
         return;
     prompts_report();
     snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.bmp", options.shots, name);
-    if (!direct3d_request_picture(path))
+    snprintf(before, sizeof before, "%s" FOLDER_MARK "%s-before.bmp", options.shots, name);
+    if (!direct3d_request_picture(path, compared ? before : NULL))
         recomp_report_state("no frames");
 }
 
@@ -136,6 +139,82 @@ static UINT scan_of(int key)
     (void)key;
     return 0;
 #endif
+}
+
+static void choose_looks(const char *text)
+{
+    static const char *const names[PRESETS] = {"original", "original_plus", "modern_light", "modern_medium", "modern"};
+    char name[32];
+    int amount, used;
+    while (sscanf(text, "%31s%n", name, &used) == 1) {
+        text += used;
+        for (int i = 0; i < PRESETS; i++)
+            if (!strcmp(name, names[i])) {
+                settings_use_preset((preset_t)i);
+                display_picture_changed();
+            }
+        for (int i = 0; i < SCENE_LOOKS; i++)
+            if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
+                settings.scene[i] = amount;
+                text += used;
+            }
+    }
+}
+
+#define ROUNDS 13
+
+static float measure_looks(const int *amounts)
+{
+    memcpy(settings.scene, amounts, sizeof settings.scene);
+    wait_frames(12);
+    render9_measure(true);
+    wait_frames(20);
+    render9_measure(false);
+    wait_frames(2);
+    return render9_measured();
+}
+
+static int SDLCALL by_value(const void *left, const void *right)
+{
+    float a = *(const float *)left, b = *(const float *)right;
+    return (a > b) - (a < b);
+}
+
+static void measure(const char *name)
+{
+    char path[MAX_PATH];
+    int kept[SCENE_LOOKS];
+    float times[SCENE_LOOKS + 2][ROUNDS], more[SCENE_LOOKS + 2][ROUNDS];
+    FILE *file;
+    snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.csv", options.shots, name);
+    if (fopen_s(&file, path, "w")) {
+        log_line("cannot write %s", path);
+        return;
+    }
+    memcpy(kept, settings.scene, sizeof kept);
+    uint32_t rate = options.frame_rate;
+    options.frame_rate = 1000;
+    for (int round = -1; round < ROUNDS; round++)
+        for (int i = 0; i < SCENE_LOOKS + 2; i++) {
+            int amounts[SCENE_LOOKS];
+            for (int k = 0; k < SCENE_LOOKS; k++)
+                amounts[k] = i == k + 1 || i == SCENE_LOOKS + 1 ? 10 : 0;
+            float took = measure_looks(amounts);
+            if (round < 0)
+                continue;
+            times[i][round] = took;
+            more[i][round] = took - times[0][round];
+        }
+    options.frame_rate = rate;
+    memcpy(settings.scene, kept, sizeof kept);
+    fprintf(file, "look,ms,more,least,most\n");
+    for (int i = 0; i < SCENE_LOOKS + 2; i++) {
+        SDL_qsort(times[i], ROUNDS, sizeof times[i][0], by_value);
+        SDL_qsort(more[i], ROUNDS, sizeof more[i][0], by_value);
+        fprintf(file, "%s,%.2f,%.2f,%.2f,%.2f\n", !i ? "off" : i > SCENE_LOOKS ? "all" : settings_scene_names[i - 1], times[i][ROUNDS / 2], more[i][ROUNDS / 2], more[i][ROUNDS / 4], more[i][ROUNDS - 1 - ROUNDS / 4]);
+    }
+    fclose(file);
+    log_line("measured: %.2f ms without looks, %.2f ms with all", times[0][ROUNDS / 2], times[SCENE_LOOKS + 1][ROUNDS / 2]);
 }
 
 static void run_step(const step_t *step)
@@ -184,8 +263,20 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "quality") || !strcmp(command, "resolution")) {
         *(command[0] == 'q' ? &settings.quality : &settings.resolution) = value;
         display_picture_changed();
+    } else if (!strcmp(command, "looks")) {
+        choose_looks(step->text);
+        wait_frames(3);
+    } else if (!strcmp(command, "kinds")) {
+        render9_show_kinds(value != 0);
+    } else if (!strcmp(command, "measure")) {
+        measure(step->text);
     } else if (!strcmp(command, "film")) {
         film_start((float)atof(step->text));
+    } else if (!strcmp(command, "draws")) {
+        char path[MAX_PATH];
+        snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.csv", options.shots, step->text);
+        draw_list_ask(path);
+        wait_frames(3);
     } else if (!strcmp(command, "mount")) {
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
@@ -215,7 +306,7 @@ static void run_step(const step_t *step)
         if (strcmp(step->text, "stop"))
             profile_start(game_thread);
     } else {
-        take_picture(step->text);
+        take_picture(step->text, !strcmp(command, "compare"));
     }
 }
 
@@ -237,7 +328,7 @@ static int SDLCALL run(void *unused)
     } else {
         log_line("no window");
     }
-    take_picture("end");
+    take_picture("end", false);
     profile_report();
     sound_report();
     hooks_report();

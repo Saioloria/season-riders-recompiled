@@ -97,10 +97,10 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 |---|---|
 | Younger faces for the rider and the people | made with AI, because nobody paints them by hand. A [texture pack](textures.md) of one's own can do it already. One to share must not come from the pictures of the game |
 | Longer view, fog further away, more detail in the distance, nothing that pops up | which objects appear late, and at which distance, has to be found first |
-| Moving shadows for horse and rider | |
+| Moving shadows for horse and rider | [there](graphics.md#looks). Still to be measured on Windows and a handheld |
 | Softer light, such as a sunset, and sharpness, glow and colours that leave the menus alone | partly: the winter mood does it for Winter. [ReShade](reshade.md), on Windows, lies over the menus too |
-| Better water | the games have reflections of their own to build on |
-| Thicker snowfall in Winter | |
+| Better water | [there](graphics.md#water). Still to be measured on Windows and a handheld |
+| Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#season-effects). Still to be measured on Windows and a handheld |
 | Surround sound, and reverb that fits the place | |
 | Small sounds when an entry is chosen with a controller | the owner chooses them. Where they come from goes into the [credits](../CREDITS.md) or on the [page about AI](ai.md) |
 | Larger texts | |

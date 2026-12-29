@@ -6,7 +6,7 @@
 #include <windows.h>
 
 void *WINAPI direct3d_create(UINT version);
-bool direct3d_request_picture(const char *path);
+bool direct3d_request_picture(const char *path, const char *before);
 unsigned direct3d_frames(void);
 int direct3d_is_quick(uint32_t address);
 void direct3d_find_itself(void);

@@ -1,6 +1,7 @@
 #include "quality.h"
 
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdlib.h>
 #include <windows.h>
 
@@ -22,6 +23,8 @@
 #define MOST_SAMPLES 100000000.0
 #define MOST_ROWS 4320
 #define LEAST_ROWS 480
+#define OLD_ROWS 600.0f
+#define WHOLE_PIXELS 1.75f
 #define ROWS_LOW 900
 #define ROWS_MEDIUM 1440
 #define ROWS_TO_ENLARGE 1440
@@ -35,11 +38,11 @@
 static int slow_by;
 static bool plain;
 
-static level_t found_level(void)
+static quality_t found_level(void)
 {
     static int found = -1;
     if (found >= 0)
-        return (level_t)found;
+        return (quality_t)found;
     unsigned card = graphics_memory(), cores = (unsigned)SDL_GetNumLogicalCPUCores(), megabytes = (unsigned)SDL_GetSystemRAM();
     if (card >= STRONGEST_CARD && cores >= STRONG_CORES)
         found = LEVEL_HIGHEST;
@@ -53,14 +56,14 @@ static level_t found_level(void)
         settings.lowered = 0;
     settings.found = found + 1;
     log_line("computer: %u cores, %u MB, level %d of %d, lowered by %d", cores, megabytes, found, LEVEL_HIGHEST, settings.lowered);
-    return (level_t)found;
+    return (quality_t)found;
 }
 
-level_t quality_level(void)
+quality_t quality_level(void)
 {
     if (settings.quality)
-        return (level_t)(settings.quality - 1);
-    return (level_t)max((int)found_level() - settings.lowered, LEVEL_LOW);
+        return (quality_t)(settings.quality - 1);
+    return (quality_t)max((int)found_level() - settings.lowered, LEVEL_LOW);
 }
 
 bool quality_is_plain(void)
@@ -68,27 +71,44 @@ bool quality_is_plain(void)
     return plain;
 }
 
+bool quality_is_old(void)
+{
+    return !options.original && plain != settings.coarse;
+}
+
+static float old_scale(int height)
+{
+    float times = (float)height / OLD_ROWS;
+    if (times <= 1.0f)
+        return 1.0f;
+    return 1.0f / (times < WHOLE_PIXELS ? times : floorf(times + 0.5f));
+}
+
 void quality_turn_plain(void)
 {
     plain = !plain;
-    log_line("picture: %s", plain ? "as in the original" : "ours");
+    log_line("picture: %s", quality_is_old() ? "as in the original" : "ours");
     display_picture_changed();
 }
 
 int quality_sharpness(void)
 {
-    static const int of_level[LEVELS] = {1, 4, 16, 16}, of_setting[SETTING_SHARPNESSES] = {0, 1, 4, 16};
-    return plain ? 1 : settings.sharpness ? of_setting[settings.sharpness] : of_level[quality_level()];
+    static const int of_level[QUALITIES] = {1, 4, 16, 16}, of_setting[SETTING_SHARPNESSES] = {0, 1, 4, 16};
+    return quality_is_old() ? 1 : settings.sharpness ? of_setting[settings.sharpness] : of_level[quality_level()];
 }
 
 float quality_scale(int width, int height)
 {
     static const float of_setting[SETTING_RESOLUTIONS] = {0.0f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
     float scale = of_setting[settings.resolution];
-    if (options.original || plain || width <= 0 || height <= 0 || (options.seconds && !settings.resolution && !settings.quality))
+    if (options.original || width <= 0 || height <= 0)
+        return 1.0f;
+    if (quality_is_old())
+        return old_scale(height);
+    if (plain || (options.seconds && !settings.resolution && !settings.quality))
         return 1.0f;
     if (!settings.resolution) {
-        level_t level = quality_level();
+        quality_t level = quality_level();
         int most = level == LEVEL_LOW ? ROWS_LOW : level == LEVEL_MEDIUM ? ROWS_MEDIUM : MOST_ROWS;
         scale = level == LEVEL_HIGHEST && height <= ROWS_TO_ENLARGE ? ENLARGED : min(1.0f, (float)most / (float)height);
     }
@@ -98,7 +118,7 @@ float quality_scale(int width, int height)
 
 int quality_edges(int width, int height)
 {
-    int step = plain ? 0 : settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
+    int step = quality_is_old() ? 0 : settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
     while (step > 0 && (double)width * height * (1 << step) > MOST_SAMPLES)
         step--;
     return step;
@@ -107,6 +127,11 @@ int quality_edges(int width, int height)
 bool quality_wants_packs(void)
 {
     return graphics_has_room() && (settings.quality || quality_level() > LEVEL_LOW);
+}
+
+bool quality_wants_looks(void)
+{
+    return !plain && (quality_level() > LEVEL_LOW || settings_preset() != PRESET_MODERN_LIGHT);
 }
 
 static double wanted_rate(void)

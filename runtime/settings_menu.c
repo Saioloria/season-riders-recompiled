@@ -42,9 +42,9 @@
 #define QUESTION_LINE 2
 #define QUESTION_WIDER 32.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_CONTROLS, PAGE_PICTURE, PAGE_SOUND, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION, PAGES } page_t;
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_CONTROLS, PAGE_PICTURE, PAGE_LOOKS, PAGE_NATURE, PAGE_SOUND, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_QUESTION, PAGES } page_t;
 typedef enum { ITEM_BACK, ITEM_CONTROLS, ITEM_PICTURE, ITEM_SOUND, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_CLASSIC,
-               ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_DOCK, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_BAR, ITEM_TEXTURES, ITEM_RELOAD, ITEM_MUSIC, ITEM_EFFECTS } item_t;
+               ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_SCREEN, ITEM_DOCK, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_RATE, ITEM_SHOW_RATE, ITEM_BAR, ITEM_TEXTURES, ITEM_RELOAD, ITEM_MUSIC, ITEM_EFFECTS, ITEM_LOOKS, ITEM_NATURE, ITEM_PRESET, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
 typedef enum { ROW_HEADING, ROW_MODERN, ROW_ORIGINAL, QUESTION_ROWS } question_row_t;
 
 typedef struct {
@@ -64,7 +64,9 @@ static const item_t rows[PAGES][ROWS] = {
 #ifdef __APPLE__
                       ITEM_DOCK,
 #endif
-                      ITEM_BAR, ITEM_RATE, ITEM_SHOW_RATE, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_TEXTURES, ITEM_RELOAD},
+                      ITEM_BAR, ITEM_RATE, ITEM_SHOW_RATE, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_LOOKS, ITEM_TEXTURES, ITEM_RELOAD},
+    [PAGE_LOOKS] = {ITEM_PRESET, ITEM_SCENE + SCENE_SHADOWS, ITEM_SCENE + SCENE_TRACED, ITEM_SCENE + SCENE_LIGHT, ITEM_SCENE + SCENE_GLOW, ITEM_SCENE + SCENE_LAMPS, ITEM_SCENE + SCENE_MOOD, ITEM_NATURE},
+    [PAGE_NATURE] = {ITEM_SCENE + SCENE_GRASS, ITEM_SCENE + SCENE_DETAIL, ITEM_SCENE + SCENE_TREES, ITEM_SCENE + SCENE_WATER, ITEM_SCENE + SCENE_SEASON},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
 };
 static const struct {
@@ -72,6 +74,8 @@ static const struct {
     item_t item;
 } branches[] = {
     {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_PICTURE, PAGE_MAIN, ITEM_PICTURE}, {PAGE_SOUND, PAGE_MAIN, ITEM_SOUND},
+    {PAGE_LOOKS, PAGE_PICTURE, ITEM_LOOKS},
+    {PAGE_NATURE, PAGE_LOOKS, ITEM_NATURE},
     {PAGE_KEYBOARD, PAGE_CONTROLS, ITEM_KEYBOARD}, {PAGE_CONTROLLER, PAGE_CONTROLS, ITEM_CONTROLLER},
 };
 static const binding_t keyboard[] = {
@@ -174,6 +178,28 @@ static void quality_text(char *text, size_t size)
         SDL_snprintf(text, size, "%s: %s (%s)", word(WORD_QUALITY), word(WORD_AUTOMATIC), level);
 }
 
+static void strength_text(word_t name, int strength, char *text, size_t size)
+{
+    if (strength)
+        SDL_snprintf(text, size, "%s: %d %%", word(name), strength * 100 / SETTING_STEPS);
+    else
+        SDL_snprintf(text, size, "%s: %s", word(name), word(WORD_OFF));
+}
+
+const char *settings_menu_preset(void)
+{
+    static char text[64];
+    preset_t preset = settings_preset();
+    if (preset == PRESET_ORIGINAL)
+        return word(WORD_ORIGINAL);
+    if (preset == PRESET_ORIGINAL_PLUS)
+        return "Original+";
+    if (preset == PRESETS)
+        return word(WORD_OWN);
+    SDL_snprintf(text, sizeof text, "%s (%s)", word(WORD_MODERN), word(preset == PRESET_MODERN_LIGHT ? WORD_LIGHTLY : preset == PRESET_MODERN_MEDIUM ? WORD_MEDIUM : WORD_HIGH));
+    return text;
+}
+
 static const char *screen_name(void)
 {
     if (!display_is_fullscreen())
@@ -191,8 +217,18 @@ static void change_screen(int step)
     display_change(settings.fullscreen);
 }
 
+static bool is_scene(item_t item)
+{
+    return item >= ITEM_SCENE && item < ITEM_SCENE_END;
+}
+
 static void item_text(item_t item, char *text, size_t size)
 {
+    static const word_t scene[SCENE_LOOKS] = {WORD_SHADOWS, WORD_TRACED, WORD_LIGHT, WORD_GLOW, WORD_LAMPS, WORD_SEASON_COLORS, WORD_GRASS, WORD_SURFACES, WORD_TREES, WORD_WATER, WORD_SEASON_EFFECTS};
+    if (is_scene(item)) {
+        strength_text(scene[item - ITEM_SCENE], settings.scene[item - ITEM_SCENE], text, size);
+        return;
+    }
     switch (item) {
     case ITEM_CONTROLS: SDL_strlcpy(text, word(WORD_CONTROLS), size); break;
     case ITEM_PICTURE: SDL_strlcpy(text, word(WORD_PICTURE), size); break;
@@ -219,6 +255,9 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_RATE), rate_name()); break;
     case ITEM_SHOW_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_SHOW_RATE), settings.hud == HUD_FPS ? "FPS" : word(settings.hud ? WORD_DETAILS : WORD_OFF)); break;
     case ITEM_BAR: SDL_snprintf(text, size, "%s: %s", word(WORD_BAR), word(settings.modern_bar ? WORD_MODERN : WORD_ORIGINAL)); break;
+    case ITEM_LOOKS: SDL_strlcpy(text, word(WORD_LOOKS), size); break;
+    case ITEM_NATURE: SDL_strlcpy(text, word(WORD_NATURE), size); break;
+    case ITEM_PRESET: SDL_snprintf(text, size, "%s: %s", word(WORD_PRESET), settings_menu_preset()); break;
     case ITEM_RELOAD: SDL_strlcpy(text, word(WORD_RELOAD), size); break;
     case ITEM_MUSIC: SDL_snprintf(text, size, "%s: %d", word_of_game("MUSIC_VOLUME", "Music Volume"), settings.music); break;
     case ITEM_EFFECTS: SDL_snprintf(text, size, "%s: %d", word_of_game("EFFECT_VOLUME", "Effects Volume"), settings.effects); break;
@@ -489,7 +528,10 @@ static int stepped(int value, int step, int lowest, bool around)
 
 static void change_item(item_t item, int step, bool around)
 {
-    switch (item) {
+    int *scene = is_scene(item) ? &settings.scene[item - ITEM_SCENE] : NULL;
+    if (scene)
+        *scene = stepped(*scene, step, 0, around);
+    else switch (item) {
     case ITEM_LANGUAGE:
         if (words_next_language(step)) {
             engine_load_texts(WORDS_FILE);
@@ -559,6 +601,10 @@ static void change_item(item_t item, int step, bool around)
         break;
     case ITEM_BAR:
         settings.modern_bar = !settings.modern_bar;
+        break;
+    case ITEM_PRESET:
+        settings_next_preset(step);
+        display_picture_changed();
         break;
     case ITEM_TEXTURES:
         packs_turn(step);

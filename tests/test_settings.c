@@ -111,6 +111,20 @@ static void test_old_jump(const char *path)
     expect("a button chosen later stays too", button_is("jump", "east"));
 }
 
+static void test_presets(void)
+{
+    for (int i = 0; i < PRESETS; i++) {
+        settings_use_preset((preset_t)i);
+        expect("a preset is recognised", settings_preset() == (preset_t)i && settings.coarse == (i == PRESET_ORIGINAL));
+        settings_next_preset(1);
+        expect("the next preset follows", settings_preset() == (preset_t)((i + 1) % PRESETS));
+    }
+    settings_use_preset(PRESET_ORIGINAL);
+    settings.scene[SCENE_WATER] = 3;
+    expect("a changed preset is an own choice", settings_preset() == PRESETS);
+    settings_use_preset(PRESET_MODERN_LIGHT);
+}
+
 static void test_usual(void)
 {
     int language = settings.language, camera = settings.camera_speed;
@@ -166,6 +180,8 @@ int main(int count, char **arguments)
     SDL_CreateDirectory(options.user);
     snprintf(file, sizeof file, "%s/controls.ini", options.user);
     SDL_RemovePath(file);
+    expect("new players start with the light modern picture", settings_are_usual() && settings_preset() == PRESET_MODERN_LIGHT);
+    test_presets();
     test_file();
     test_changes();
     test_usual();

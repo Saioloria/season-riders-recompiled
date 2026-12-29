@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "quality.h"
+#include "kinds.h"
 #include "log.h"
 #include "options.h"
 #include "settings.h"
@@ -41,7 +42,8 @@ typedef struct {
     UINT width, height;
     uint32_t format;
     uint64_t key;
-    bool has_key;
+    bool has_key, has_kind;
+    kind_t kind;
     IDirect3DTexture9 *instead, *fresh;
 } mark_t;
 
@@ -345,8 +347,9 @@ void packs_turn(int step)
 void packs_watch(IDirect3DDevice9 *device, create_texture_t create, IDirect3DTexture9 *texture, UINT width, UINT height, D3DFORMAT format)
 {
     uint32_t kind = format == D3DFMT_X8R8G8B8 ? TEXTURE_RGB : (uint32_t)format;
-    if ((kind != TEXTURE_DXT1 && kind != TEXTURE_DXT3 && kind != TEXTURE_RGB) || max(width, height) < TEXTURE_LEAST || !start())
+    if ((kind != TEXTURE_DXT1 && kind != TEXTURE_DXT3 && kind != TEXTURE_RGB) || max(width, height) < TEXTURE_LEAST || options.original)
         return;
+    start();
     mark_t *mark = calloc(1, sizeof *mark);
     if (!mark)
         return;
@@ -415,6 +418,34 @@ static void take_fresh(mark_t *mark)
         return;
     forget(mark);
     mark->instead = fresh;
+}
+
+static kind_t kind_of(uint64_t key)
+{
+    size_t from = 0, to = SDL_arraysize(known_kinds);
+    while (from < to) {
+        size_t middle = (from + to) / 2;
+        if (known_kinds[middle].key < key)
+            from = middle + 1;
+        else
+            to = middle;
+    }
+    return from < SDL_arraysize(known_kinds) && known_kinds[from].key == key ? (kind_t)known_kinds[from].kind : KIND_NONE;
+}
+
+kind_t packs_kind(IDirect3DBaseTexture9 *texture)
+{
+    mark_t *mark = NULL;
+    DWORD size = sizeof mark;
+    if (!texture || FAILED(IDirect3DBaseTexture9_GetPrivateData(texture, &PACK_ID, &mark, &size)))
+        return KIND_NONE;
+    if (!mark->has_kind && read_key(mark, (IDirect3DTexture9 *)texture)) {
+        mark->kind = kind_of(mark->key);
+        mark->has_kind = true;
+    }
+    kind_t kind = mark->kind;
+    IUnknown_Release((IUnknown *)mark);
+    return kind;
 }
 
 IDirect3DBaseTexture9 *packs_instead_of(IDirect3DBaseTexture9 *texture)

@@ -9,6 +9,7 @@
 #include "prompts.h"
 #include "quality.h"
 #include "settings.h"
+#include "settings_menu.h"
 #include "words.h"
 
 #define SHORT 1600u
@@ -76,7 +77,7 @@ void notice_show(float width, float height)
     else if (shown == NOTICE_RELOAD)
         snprintf(text, sizeof text, packs_waiting() ? "%s: %s" : "%s", word(WORD_RELOAD), word(WORD_LOADING));
     else if (shown == NOTICE_PICTURE)
-        snprintf(text, sizeof text, "%s: %s", word(WORD_PICTURE), word(quality_is_plain() ? WORD_ORIGINAL : WORD_MODERN));
+        snprintf(text, sizeof text, "%s: %s", word(WORD_PICTURE), quality_is_old() ? word(WORD_ORIGINAL) : settings.coarse ? "Original+" : settings_menu_preset());
     else if (shown == NOTICE_MOOD)
         snprintf(text, sizeof text, "%s: %s", word(WORD_MOOD), word(settings.winter_mood ? WORD_ON : WORD_OFF));
     else

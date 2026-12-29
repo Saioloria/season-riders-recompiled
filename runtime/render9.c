@@ -501,6 +501,12 @@ static HRESULT STDMETHODCALLTYPE device_end_block(IDirect3DDevice9Ex *raw, IDire
     return D3D_OK;
 }
 
+void render9_made_of(IDirect3DBaseTexture9 *texture, int kind)
+{
+    if (render9_active())
+        ((texture_t *)texture)->picture->made_of = kind;
+}
+
 static HRESULT STDMETHODCALLTYPE device_set_texture(IDirect3DDevice9Ex *raw, DWORD stage, IDirect3DBaseTexture9 *texture)
 {
     SELF;
@@ -516,8 +522,9 @@ static HRESULT STDMETHODCALLTYPE device_set_texture(IDirect3DDevice9Ex *raw, DWO
     if (texture)
         IDirect3DBaseTexture9_AddRef(texture);
     self->state.textures[stage] = (texture_t *)texture;
+    bool same = old && texture && old->picture->made_of == ((texture_t *)texture)->picture->made_of;
     bool opaque = texture && ((texture_t *)texture)->picture->format == D3DFMT_X8R8G8B8, was = old && old->picture->format == D3DFMT_X8R8G8B8;
-    self->stale |= STALE_PICTURES | (!old || !texture || opaque != was ? STALE_PIXEL : 0u);
+    self->stale |= STALE_PICTURES | (!same || opaque != was ? STALE_PIXEL : 0u);
     LeaveCriticalSection(&render9_lock);
     if (old)
         IDirect3DBaseTexture9_Release((IDirect3DBaseTexture9 *)old);

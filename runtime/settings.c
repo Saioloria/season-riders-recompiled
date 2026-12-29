@@ -6,7 +6,8 @@
 #define USUAL_SPEED 5
 #define SPEED_STEP 0.09f
 
-#define USUAL {.fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS}
+#define MODERN_LIGHT {[SCENE_SHADOWS] = 5, [SCENE_TRACED] = 4, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 3, [SCENE_LAMPS] = 5, [SCENE_MOOD] = 3, [SCENE_GRASS] = 4, [SCENE_DETAIL] = 5, [SCENE_TREES] = 5, [SCENE_WATER] = 5, [SCENE_SEASON] = 4}
+#define USUAL {.fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .scene = MODERN_LIGHT}
 
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
@@ -63,11 +64,52 @@ static const entry_t entries[] = {
     {"distant_textures", NULL, &settings.sharpness, NULL, NULL, settings_sharpnesses, SETTING_SHARPNESSES},
     {"camera_return", NULL, &settings.camera_return, NULL, NULL, settings_returns, SETTING_RETURNS},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
+    {"pixels", &settings.coarse, NULL, "original", "sharp"},
+    {"shadows", NULL, &settings.scene[SCENE_SHADOWS], NULL, NULL},
+    {"traced_light", NULL, &settings.scene[SCENE_TRACED], NULL, NULL},
+    {"smooth_light", NULL, &settings.scene[SCENE_LIGHT], NULL, NULL},
+    {"glow", NULL, &settings.scene[SCENE_GLOW], NULL, NULL},
+    {"lamps", NULL, &settings.scene[SCENE_LAMPS], NULL, NULL},
+    {"season_mood", NULL, &settings.scene[SCENE_MOOD], NULL, NULL},
+    {"grass", NULL, &settings.scene[SCENE_GRASS], NULL, NULL},
+    {"surfaces", NULL, &settings.scene[SCENE_DETAIL], NULL, NULL},
+    {"trees", NULL, &settings.scene[SCENE_TREES], NULL, NULL},
+    {"water", NULL, &settings.scene[SCENE_WATER], NULL, NULL},
+    {"season_effects", NULL, &settings.scene[SCENE_SEASON], NULL, NULL},
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},
 };
 
-static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "winter_mood", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges"};
+static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "winter_mood", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "shadows", "traced_light", "smooth_light", "glow", "lamps", "season_mood", "grass", "surfaces", "trees", "water", "season_effects"};
+
+const char *const settings_scene_names[SCENE_LOOKS] = {"shadows", "traced_light", "smooth_light", "glow", "lamps", "season_mood", "grass", "surfaces", "trees", "water", "season_effects"};
+
+static const int presets[PRESETS][SCENE_LOOKS] = {
+    [PRESET_MODERN_LIGHT] = MODERN_LIGHT,
+    [PRESET_MODERN_MEDIUM] = {[SCENE_SHADOWS] = 7, [SCENE_TRACED] = 6, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 5, [SCENE_LAMPS] = 8, [SCENE_MOOD] = 5, [SCENE_GRASS] = 7, [SCENE_DETAIL] = 7, [SCENE_TREES] = 7, [SCENE_WATER] = 7, [SCENE_SEASON] = 7},
+    [PRESET_MODERN] = {[SCENE_SHADOWS] = 9, [SCENE_TRACED] = 8, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 7, [SCENE_LAMPS] = 10, [SCENE_MOOD] = 8, [SCENE_GRASS] = 9, [SCENE_DETAIL] = 9, [SCENE_TREES] = 9, [SCENE_WATER] = 9, [SCENE_SEASON] = 9},
+};
+
+preset_t settings_preset(void)
+{
+    preset_t found = settings.coarse ? PRESET_ORIGINAL : PRESET_ORIGINAL_PLUS;
+    while (found < PRESETS && memcmp(settings.scene, presets[found], sizeof settings.scene))
+        found++;
+    return settings.coarse && found > PRESET_ORIGINAL ? PRESETS : found;
+}
+
+void settings_use_preset(preset_t preset)
+{
+    memcpy(settings.scene, presets[preset], sizeof settings.scene);
+    settings.coarse = preset == PRESET_ORIGINAL;
+}
+
+void settings_next_preset(int step)
+{
+    preset_t now = settings_preset();
+    int next = now == PRESETS ? (step > 0 ? 0 : PRESETS - 1) : ((int)now + step + PRESETS) % PRESETS;
+    settings_use_preset((preset_t)next);
+}
 
 static bool is_recommended(const entry_t *entry)
 {

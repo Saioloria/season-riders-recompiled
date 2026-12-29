@@ -1,0 +1,42 @@
+8 looks modern
+8.5 controller xbox
+10 script global/Horse.SetOrientationByObject("global/WarpPoints/ScarecrowHill");
+11 pad lefty -1
+12 pad lefty 0
+13.6 compare 1-meadow
+14.2 script global/Horse.SetOrientationByObject("global/WarpPoints/Firgrove");
+15.2 pad lefty -1
+16.2 pad lefty 0
+17.8 compare 2-forest
+18.4 script global/Horse.SetOrientationByObject("global/WarpPoints/Valdale");
+19.4 pad lefty -1
+20.4 pad lefty 0
+22 compare 3-village
+22.6 script global/Horse.SetOrientationByObject("global/WarpPoints/RiverHouse");
+23.6 pad lefty -1
+24.6 pad lefty 0
+26.2 compare 4-river
+26.8 script global/Horse.SetOrientationByObject("global/WarpPoints/Mill");
+27.8 pad lefty -1
+28.8 pad lefty 0
+30.4 compare 5-trees
+31 script global/Horse.SetOrientationByObject("global/WarpPoints/LightHouse1");
+32 pad lefty -1
+33 pad lefty 0
+34.6 compare 6-rocks
+35.2 script global/Horse.SetOrientationByObject("global/WarpPoints/JorvikJumpingPaddock");
+36.2 pad lefty -1
+37.2 pad lefty 0
+38.8 compare 7-paddock
+39.4 script global/Horse.SetOrientationByObject("global/WarpPoints/MarshLakeIsland");
+40.4 pad lefty -1
+41.4 pad lefty 0
+43 compare 8-marsh
+43.6 script global/Horse.SetOrientationByObject("global/WarpPoints/OldWindMill");
+44.6 pad lefty -1
+45.6 pad lefty 0
+47.2 compare 9-wide
+47.8 script global/Horse.SetOrientationByObject("global/WarpPoints/Hillcrest");
+48.8 pad lefty -1
+49.8 pad lefty 0
+51.4 compare 10-hills

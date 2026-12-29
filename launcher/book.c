@@ -59,7 +59,7 @@
 #define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
 
-typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_SOUND, TAB_CONTROLS, TAB_EXTRAS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
+typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_LOOKS, TAB_SOUND, TAB_CONTROLS, TAB_EXTRAS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
 
 typedef struct {
     phrase_t name;
@@ -111,6 +111,18 @@ static const struct {
     {SAY_BAR, "Oberfläche interface HUD Level Anzeige display"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_MOOD, "Schnee snow Filter Farben colours Nebel fog Spuren tracks"},
+    {SAY_SHADOWS, "Schatten shadow Licht light Sonne sun FPS"},
+    {SAY_TRACED, "Raytracing ray tracing RTX AO Schatten shadow Licht light FPS"},
+    {SAY_LIGHT, "Licht light per pixel"},
+    {SAY_LAMPS, "Lampe Laterne lamp lantern Fenster window Licht light"},
+    {SAY_GLOW, "Bloom Sonne sun rays Licht light"},
+    {SAY_GRASS, "Wiese Halme meadow blades Wind"},
+    {SAY_SURFACES, "Fels Erde Sand Holz Rinde Struktur rock earth wood detail"},
+    {SAY_TREES, "Baum Blätter Laub Wind leaves tree"},
+    {SAY_WATER, "Fluss See Wellen Spiegelung river lake waves reflection"},
+    {SAY_SEASON_EFFECTS, "Schnee snow Spuren tracks Glitzern glitter Wetter weather Laub leaves Nebel mist Staub dust Pfützen puddles Pollen Glühwürmchen fireflies Atem breath"},
+    {SAY_SEASON_COLORS, "Farben colours Filter grade"},
+    {SAY_PRESET, "Grafik graphics Original Modern Looks Aussehen"},
     {SAY_VSYNC, "FPS tearing sync"},
     {SAY_QUALITY, "Grafik graphics FPS"},
     {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
@@ -517,10 +529,10 @@ static const char *of_level(phrase_t name)
 
 static void draw_quality(void)
 {
-    static const phrase_t names[LEVELS] = {SAY_LOW, SAY_MEDIUM, SAY_HIGH, SAY_HIGHEST};
+    static const phrase_t names[QUALITIES] = {SAY_LOW, SAY_MEDIUM, SAY_HIGH, SAY_HIGHEST};
     char text[32], found[64];
     SDL_Rect screen = {0, 0, 1920, 1080};
-    level_t level = quality_level();
+    quality_t level = quality_level();
     if (setting(SAY_QUALITY, &settings.quality, SETTING_QUALITIES, settings.quality ? phrase(names[level]) : of_level(names[level]))) {
         settings.lowered = settings.resolution = settings.sharpness = 0;
         settings.edges = EDGES_AUTOMATIC;
@@ -582,6 +594,26 @@ static void draw_picture_page(void)
         controls_save();
     draw_quality();
     draw_graphics();
+}
+
+static void draw_looks(void)
+{
+    static const struct {
+        phrase_t name, what;
+    } scene[SCENE_LOOKS] = {{SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_TRACED, SAY_TRACED_WHAT}, {SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_GLOW, SAY_GLOW_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_SEASON_COLORS, SAY_SEASON_COLORS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_SURFACES, SAY_SURFACES_WHAT}, {SAY_TREES, SAY_TREES_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_SEASON_EFFECTS, SAY_SEASON_EFFECTS_WHAT}};
+    static const phrase_t names[PRESETS + 1] = {SAY_ORIGINAL, SAY_ORIGINAL_PLUS, SAY_MODERN_LIGHT, SAY_MODERN_MEDIUM, SAY_MODERN_HIGH, SAY_OWN_CHOICE};
+    int step = choice(SAY_PRESET, phrase(names[settings_preset()]));
+    bool changed = step != 0;
+    if (step)
+        settings_next_preset(step);
+    paragraph(phrase(SAY_LOOKS_WHAT));
+    for (int i = 0; i < SCENE_LOOKS; i++) {
+        changed |= slider(scene[i].name, &settings.scene[i], 0);
+        if (wanted(scene[i].name))
+            paragraph(phrase(scene[i].what));
+    }
+    if (changed)
+        controls_save();
 }
 
 static void draw_sound(void)
@@ -1036,7 +1068,8 @@ static void draw_search(void)
 
 static void draw_tabs(void)
 {
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
+    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_LOOKS, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
+    static const icon_t icons[TABS] = {ICON_GENERAL, ICON_PICTURE, ICON_LOOKS, ICON_SOUND, ICON_CONTROLS, ICON_MODS, ICON_EXTRAS, ICON_ABOUT};
     const float text_left = TABS_LEFT + 42.0f, size = 26.0f, leave = TABS_TOP + TAB_STEP * TABS + 62.0f;
     draw_text(FONT_TITLE, TITLE_SIZE, TABS_LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(SAY_SETTINGS));
     ui_list(LIST_TABS, (SDL_FRect){0, 0, LEFT - 40.0f, STAGE_HEIGHT}, false);
@@ -1051,7 +1084,7 @@ static void draw_tabs(void)
         }
         if (open)
             parts_mark(text_left - 6.0f, y + 37.0f, width + 32.0f, 11.0f, 1.0f, 0.5f + 0.5f * ui_warmth(FIRST_TAB + i));
-        parts_icon((icon_t)i, TABS_LEFT - 1.0f, y + 9.0f, 31.0f, open || ui_pointed(FIRST_TAB + i) ? 1.0f : 0.72f);
+        parts_icon(icons[i], TABS_LEFT - 1.0f, y + 9.0f, 31.0f, open || ui_pointed(FIRST_TAB + i) ? 1.0f : 0.72f);
         draw_text(FONT_BOLD, size, text_left, parts_baseline(y, TAB_STEP, size), ALIGN_LEFT, open || ui_pointed(FIRST_TAB + i) ? parts_white : parts_text, phrase(names[i]));
     }
     if (parts_back(LEAVE, (SDL_FPoint){TABS_LEFT, leave}, TABS_WIDTH, size, 34.0f))
@@ -1060,8 +1093,8 @@ static void draw_tabs(void)
 
 menu_action_t book_draw(float seconds)
 {
-    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_sound, draw_controls, draw_extras, draw_collection, draw_about};
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
+    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_looks, draw_sound, draw_controls, draw_extras, draw_collection, draw_about};
+    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_LOOKS, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
     const SDL_FRect view = {LEFT - 20.0f, VIEW_TOP, WIDTH + 48.0f, VIEW_HEIGHT};
     float part;
     action = MENU_NOTHING;
