@@ -33,7 +33,7 @@ Each finished one becomes a version. There is no release yet.
 
 Built and tested in hidden runs, but nobody has confirmed it on a real screen or with a real device:
 
-- [ ] Autumn from the beginning to the end by hand. A script has gone through all quests and competitions
+- [ ] Autumn from the beginning to the end by hand. A script has gone through all quests and competitions, and the owner has played one quest on a Mac with an Xbox controller
 - [ ] Fullscreen, window and a wide or 4K screen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
 - [ ] Real controllers of the Xbox, the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)): button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
@@ -83,6 +83,10 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Softer collisions with fences and obstacles | changes the physics, which match the original exactly. Not in competitions, or times can no longer be compared |
 | The horse returns to its gait after a sprint | it keeps the gait by itself |
 | Sprint by pressing once instead of holding | |
+| Steering in halt makes the horse walk instead of turning it on the spot | turning on the spot is [there](controls.md), but the owner finds it unnatural |
+| Hold the right trigger to get faster and faster, as a choice | partly: each press makes the horse one step faster |
+| Get off with Y and from the wheel menu, and no button picture that stays while the horse only stands there | partly: A gets off in halt, and its picture stays |
+| Questions such as yes or no: the chosen answer lights up, and the button is always A | partly: the button picture stands at the chosen answer, and the way back shows B |
 | Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
 | Choose how far away the camera is, and how fast running and jumping are | |
 | Hide the bottom bar while a controller is used | partly: the [modern bar](controls.md#the-modern-bar) is smaller |
@@ -98,6 +102,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Better water | the games have reflections of their own to build on |
 | Thicker snowfall in Winter | |
 | Surround sound, and reverb that fits the place | |
+| Small sounds when an entry is chosen with a controller | the owner chooses them. Where they come from goes into the [credits](../CREDITS.md) or on the [page about AI](ai.md) |
 | Larger texts | |
 
 ### Launcher and start

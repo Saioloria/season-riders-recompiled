@@ -9,7 +9,8 @@ metadata:
 - A jumps, since 2026-12-29, because games usually do it that way. B still does too. Only the right stick turns the camera. The right trigger sprints on foot.
 - On the horse, since 2026-12-29: the right trigger makes it one step faster, the left one one step slower, X stops hard or
   rears when it stands. The left stick only steers. Setting the speed with the stick was turned down.
-- In halt the left stick turns the horse on the spot. It must not walk forward, only the right trigger does that.
+- In halt the left stick turns the horse on the spot. The owner asked for it, tried it on 2026-12-29 and finds it unnatural: the horse should
+  start to walk instead. That and the other ideas of that day are wishes in `docs/roadmap.md`, not to be built before the owner says so.
 - The camera was much too fast. Controller, mouse and trackpad each have a sensitivity of their own, and the usual value is calm.
 - The camera stays calm while the pointer goes to the edge for the Dock.
 - The controller vibrates when the gait changes, when the horse rears and when it stops hard out of a gallop.
