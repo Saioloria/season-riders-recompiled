@@ -106,6 +106,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Longer view, fog further away, more detail in the distance, nothing that pops up | which objects appear late, and at which distance, has to be found first |
 | Moving shadows for horse and rider | [there](graphics.md#looks). Still to be measured on a handheld |
 | Softer light, such as a sunset, and sharpness, glow and colours that leave the menus alone | partly: the winter mood does it for Winter. [ReShade](reshade.md), on Windows, lies over the menus too |
+| FSR and DLSS, for more frames with the [looks](graphics.md#looks) | FSR 1 first: a shader under the MIT licence that needs only the finished picture and runs on every card, also on those of NVIDIA. DLSS and the later FSR also have to know how each point moved since the last picture, which our renderer does not work out yet. The licence of DLSS forbids putting it under an open source licence, so it cannot simply go into this program. Both help only where the graphics card is the limit, such as in 4K or on a handheld |
 | Better water | [there](graphics.md#water). Still to be measured on a handheld |
 | Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#season-effects). Still to be measured on a handheld |
 | Surround sound, and reverb that fits the place | |

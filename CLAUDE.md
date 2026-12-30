@@ -29,6 +29,7 @@ Load a skill only when the task needs it, once per session:
 | The game stutters or should be faster | `measure` |
 | A change to the runtime is ready | `verify` |
 | The owner wants a release, a new version or a changelog | `release` |
+| Add, move or rename a setting, rebuild a menu page | `menus` |
 | Draw an icon, a button, a menu or a picture | `style` |
 | Before saying "done" | `superpowers:verification-before-completion` |
 | README and docs | `writing-guidelines` |

@@ -1,0 +1,53 @@
+# Map of the menus
+
+"Both" means game and launcher. A wish is not built before the owner says so.
+
+**Not built yet, as of 2026-12-30:** the code still has one page "Picture" in both programs, the launcher also "General", "Looks" and "Extras". The
+style is still called Original, Original+ and Modern there, and "Nature" lies two pages deep. Take this paragraph out with the commit that builds it.
+
+## Pages, in this order
+
+| Page | German | Rows |
+|---|---|---|
+| Graphics | Grafik | Both: style (Original, Remastered, Remastered+ in light, medium or high, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
+| Display | Anzeige | Both: fullscreen, FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
+| Sound | Ton | Both: music, effects |
+| Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, swap sticks, vibration, button pictures and colours, every key and button. Launcher: when the camera swings back |
+| Game | Spiel | Both: language, autosave, bar in the game. Launcher: how to play (recommended, own, original), language of the launcher, logos, title pictures, Discord, updates |
+| Mods | Mods | Launcher: add mods, make textures with an AI, folders. Game: load textures again |
+| Collection, About | Sammlung, Über | Launcher only |
+
+The style is the same thing F4 changes. "Remastered" without a texture pack takes the first one that is there.
+
+## What each effect costs
+
+Milliseconds a frame at 100 %, GeForce RTX 4070 SUPER, 1920x1080, the most of the four games, from `measure` on 2026-12-30:
+
+| Cost | Effects |
+|---|---|
+| a lot, above 0.4 | sun shadows 0.7 |
+| some, 0.2 to 0.4 | season effects 0.4, shade in corners 0.3, grass 0.3, fine surfaces 0.2, glow and sun rays 0.2 |
+| hardly any, below 0.2 | softer light, lamps, season colours, trees in the wind, water |
+
+## Usual in other games
+
+| Setting | Here |
+|---|---|
+| Master volume, dialogue, interface | the sound code only tells music and effects apart |
+| Choice of the monitor, brightness | missing, would fit into Display |
+| Sharpening, FSR | missing, would fit into Graphics. FSR 1 first, see the roadmap |
+| DLSS, XeSS | the licence does not fit a GPL program, see the roadmap |
+| Dead zone of the sticks, strength of the vibration, sprint by pressing once | missing, would fit into Controls. The dead zone is fixed at 15 % |
+| Size of the texts, colours for colour-blind players | missing. Together with the row above they would be a page "Accessibility" of its own |
+| Distance of the camera, field of view | a wish in the roadmap |
+| Subtitles | the dialogues are text anyway |
+| Motion blur, camera shake, film grain, depth of field | the games do not have them, so there is nothing to switch off |
+| Aim assist, crosshair, damage numbers, difficulty, voice chat, server status | not in these games |
+| Safe mode | "How to play: original" in the launcher, and a graphics API that fails is replaced at the next start |
+
+## Where the ideas come from
+
+Written for this project, with ideas from [game-ui-ux](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)
+and [Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios). Both are made for Godot, Unity and Unreal, so
+nothing was copied. For the launcher: text of at least 18 pixels at 1080p and a contrast of 4.5 to 1, from the
+[Xbox Accessibility Guidelines](https://learn.microsoft.com/en-us/xbox/accessibility/guidelines).
