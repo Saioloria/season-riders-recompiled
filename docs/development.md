@@ -349,7 +349,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
-| `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c`, `effects_ground.c`, `effects_grass.c`, `effects_tracks.c`, `effects_snow.c`, `effects_halo.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, darkness in corners, the ground from above, grass, tracks, snow, and the halos of lamps |
+| `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c`, `effects_ground.c`, `effects_grass.c`, `effects_tracks.c`, `effects_snow.c`, `effects_halo.c`, `effects_air.c`, `effects_puffs.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, darkness in corners, the ground from above, grass, tracks, snow, the halos of lamps, what is in the air, and what hooves throw up |
 | `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
 | `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) and of the [snow](graphics.md#snow-in-winter) |

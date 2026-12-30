@@ -8,6 +8,7 @@
 #include "snow.h"
 
 bool tracks_wanted(void);
+bool tracks_follow(void);
 void tracks_use(tracks_t how);
 void tracks_animated(const void *vertices);
 void tracks_frame(const float *eye);

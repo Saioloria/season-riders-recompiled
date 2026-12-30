@@ -368,7 +368,11 @@ void main()
     else if (shown.x > 0.0)
         found.rgb = shown_kind() * (0.4 + 0.6 * dot(found.rgb, vec3(0.3, 0.59, 0.11)));
 #endif
+#ifdef EFFECTS
+    vec3 seen = mix(fog_color.rgb, found.rgb, fog_and_clip.x * (1.0 - mist_before(world, eye_place.xyz, mist)));
+#else
     vec3 seen = mix(fog_color.rgb, found.rgb, fog_and_clip.x);
+#endif
     if (mood.x > 0.0) {
         float away = distance(eye.xyz, world);
         seen = mix(vec3(dot(seen, vec3(0.3, 0.59, 0.11))), seen, 1.0 - 0.28 * mood.x) * mix(vec3(1.0), vec3(0.95, 0.99, 1.05), mood.x);

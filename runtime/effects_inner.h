@@ -10,7 +10,7 @@
 
 typedef struct {
     D3DMATRIX view, projection, to_clip;
-    float eye[3], to_sun[3], sky[3], seconds, wind;
+    float eye[3], to_sun[3], sky[3], mist[4], seconds, wind;
     UINT width, height;
     unsigned frame;
     bool seen, prepared;
@@ -60,6 +60,42 @@ bool grass_start(SDL_GPUDevice *device);
 float grass_reach(grass_t strength);
 void grass_make_ready(const surroundings_t *around);
 void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared, SDL_GPUTexture *tracks, const float *track_place);
+
+typedef struct {
+    D3DMATRIX space;
+    float middle[2], reach, height;
+    unsigned frame;
+    SDL_GPUTexture *depth;
+} roof_map_t;
+
+#define CROWN_POINTS 48
+
+typedef struct {
+    const SDL_GPUBuffer *from;
+    SDL_GPUTextureSamplerBinding picture;
+    uint32_t hash;
+    int count;
+    float middle[3], radius, points[CROWN_POINTS][5];
+} crown_t;
+
+typedef enum { SEASON_AUTUMN, SEASON_WINTER, SEASON_SPRING, SEASON_SUMMER } season_t;
+
+season_t effects_season(void);
+
+int things_crowns(const crown_t **crowns);
+bool things_water(float *height);
+void things_from_above(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, const D3DMATRIX *space, float reach, UINT size, SDL_GPUBuffer *nothing);
+
+bool air_start(SDL_GPUDevice *device);
+void air_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
+void air_make_ready(const surroundings_t *around);
+void air_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_t strength, const surroundings_t *around);
+
+bool puffs_start(SDL_GPUDevice *device);
+void puffs_make_ready(const surroundings_t *around);
+void puffs_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_t strength, const surroundings_t *around);
+
+SDL_GPUGraphicsPipeline *effects_floating(SDL_GPUDevice *device, SDL_GPUShader *vertex, SDL_GPUShader *pixel, const surroundings_t *around);
 
 #define LAMPS 8
 

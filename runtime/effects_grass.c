@@ -19,7 +19,7 @@
 
 typedef struct {
     D3DMATRIX to_clip, sun_space[SUN_PARTS];
-    float map_place[4], eye[4], tile[4], look[4], season[4], fog[4], to_sun[4], shadow[4], breeze[4], track_place[4];
+    float map_place[4], eye[4], tile[4], look[4], season[4], fog[4], to_sun[4], shadow[4], breeze[4], track_place[4], mist[4];
 } grass_block_t;
 
 typedef struct {
@@ -233,6 +233,7 @@ void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t
     grass_block_t block = {.to_clip = effects_scene.to_clip, .map_place = {map->middle[0], map->middle[1], 0.5f / map->reach, 2.0f * GROUND_DEEP}, .look = {ways_to_grow[strength].reach, ways_to_grow[strength].height, map->height, effects_scene.seconds}, .breeze = {effects_scene.wind}};
     memcpy(block.eye, effects_scene.eye, sizeof effects_scene.eye);
     memcpy(block.track_place, track_place, sizeof block.track_place);
+    memcpy(block.mist, effects_scene.mist, sizeof block.mist);
     memcpy(block.fog, around->fog, sizeof block.fog);
     memcpy(block.to_sun, effects_scene.to_sun, sizeof effects_scene.to_sun);
     for (size_t i = 0; i < SDL_arraysize(seasons); i++)

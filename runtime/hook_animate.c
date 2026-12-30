@@ -163,7 +163,7 @@ void hook_animate(void)
             animate_vertex(&source[i], bones, vertices[i].position, vertices[i].normal);
         if (mood_wanted())
             snow_animated(vertices);
-        if (tracks_wanted())
+        if (tracks_follow())
             tracks_animated(vertices);
         unlock_buffer(buffer);
         g_eax = 1;

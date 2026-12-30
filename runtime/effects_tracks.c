@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "effects_puffs.h"
 #include "film.h"
 #include "log.h"
 #include "options.h"
@@ -81,9 +82,14 @@ bool tracks_wanted(void)
     return wanted != TRACKS_OFF;
 }
 
+bool tracks_follow(void)
+{
+    return wanted || puffs_wanted();
+}
+
 void tracks_use(tracks_t how)
 {
-    if (!how)
+    if (!how && (wanted || !puffs_wanted()))
         started = false;
     wanted = how;
 }
@@ -251,7 +257,7 @@ static void close_slowly(void)
 
 void tracks_frame(const float *eye)
 {
-    if (!wanted)
+    if (!tracks_follow())
         return;
     frames++;
     if (!started || fabsf(eye[0] - middle_x) > MOVE || fabsf(eye[2] - middle_z) > MOVE) {
@@ -455,10 +461,22 @@ void tracks_figure(const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices, 
         figure->middle[k] = middle[k] / (float)SDL_max(seen, 1);
     figure->placed = seen > 0;
     int printed = 0;
+    float passed = (float)figure->step / 1e9f, way[3] = {0};
+    if (length < 2.0f && passed > 0.0f && passed < 0.5f && figure->placed) {
+        way[0] = side / passed;
+        way[2] = along / passed;
+    }
+    if (seen)
+        puffs_breathe(mesh, lowest, vertices, kind, figure->middle, way, SDL_min(passed, 0.1f));
     for (int i = 0; i < foot_count; i++) {
         float x = feet[i].x / (float)feet[i].count, z = feet[i].z / (float)feet[i].count;
-        flatten(x, z, kind == KIND_HORSE ? FLAT : FLAT * 0.6f);
+        if (wanted)
+            flatten(x, z, kind == KIND_HORSE ? FLAT : FLAT * 0.6f);
         if (feet[i].planted * 2 < feet[i].count || !leaves_print(figure, x, z))
+            continue;
+        if (kind == KIND_HORSE)
+            puffs_hoof((const float[3]){x, ground_below(x, z), z}, way);
+        if (!wanted)
             continue;
         stamp(x, z, figure->heading, kind == KIND_HORSE);
         printed++;

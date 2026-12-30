@@ -1,9 +1,11 @@
 #include "effects.h"
 #include "effects_inner.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "effect_shaders.h"
+#include "effects_puffs.h"
 #include "effects_tracks.h"
 #include "log.h"
 #include "options.h"
@@ -14,7 +16,7 @@
 #pragma code_seg(".r9$m")
 
 typedef struct {
-    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4], lamps[LAMPS][4], lamp_look[4];
+    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4], lamps[LAMPS][4], lamp_look[4], mist[4];
 } effect_block_t;
 
 scene_view_t effects_scene = {.frame = 1};
@@ -65,10 +67,19 @@ static bool is_winter(void)
     return strstr(options.game, "winter") != NULL;
 }
 
+season_t effects_season(void)
+{
+    static const char *const games[] = {"autumn", "winter", "spring", "summer"};
+    static int found = -1;
+    for (int i = 0; found < 0 && i < 4; i++)
+        found = strstr(options.game, games[i]) ? i : -1;
+    return found < 0 ? SEASON_AUTUMN : (season_t)found;
+}
+
 static float ground_reach(void)
 {
     float plants = is_winter() ? snowfield_reach((strength_t)levels[SCENE_SNOW]) : grass_reach((grass_t)levels[SCENE_GRASS]);
-    return levels[SCENE_WATER] ? SDL_max(plants, 30.0f) : plants;
+    return levels[SCENE_WATER] ? SDL_max(plants, 30.0f) : levels[SCENE_AIR] ? SDL_max(plants, 14.0f) : plants;
 }
 
 float effects_dot(const float *a, const float *b)
@@ -99,7 +110,7 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
     compared = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_compare = true});
     around = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
-    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) && halo_start(device) &&
+    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) && halo_start(device) && air_start(device) && puffs_start(device) &&
                SDL_GPUTextureSupportsFormat(gpu, deep, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (!possible)
         log_line("effects: not possible here: %s", SDL_GetError());
@@ -128,7 +139,7 @@ bool effects_waves(void)
 
 bool effects_need_things(void)
 {
-    return on && (levels[SCENE_SHADOWS] || levels[SCENE_LIGHT] >= STRENGTH_HIGH || levels[SCENE_LAMPS] || effects_need_ground());
+    return on && (levels[SCENE_SHADOWS] || levels[SCENE_LIGHT] >= STRENGTH_HIGH || levels[SCENE_LAMPS] || levels[SCENE_AIR] || effects_need_ground());
 }
 
 void effects_show_kinds(int what)
@@ -153,7 +164,7 @@ int effects_sway(int kind, float *wind)
 
 bool effects_after_world(void)
 {
-    return on && effects_scene.seen && levels[SCENE_LAMPS];
+    return on && effects_scene.seen && (levels[SCENE_LAMPS] || levels[SCENE_AIR]);
 }
 
 void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)
@@ -161,6 +172,10 @@ void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, con
     (void)white;
     if (lamp_count)
         halo_draw(commands, pass, lamps, lamp_count, block.lamp_look[0], around);
+    if (levels[SCENE_AIR]) {
+        puffs_draw(commands, pass, (strength_t)levels[SCENE_AIR], around);
+        air_draw(commands, pass, (strength_t)levels[SCENE_AIR], around);
+    }
 }
 
 bool effects_finish_picture(void)
@@ -184,6 +199,8 @@ void effects_make_ready(const surroundings_t *around)
         return;
     is_winter() ? snowfield_make_ready(around) : grass_make_ready(around);
     halo_make_ready(around);
+    air_make_ready(around);
+    puffs_make_ready(around);
 }
 
 SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space)
@@ -220,6 +237,7 @@ void effects_frame(void)
         log_line("effects: %s", now ? "on" : "off");
     on = now;
     things_frame(on);
+    puffs_use(on && levels[SCENE_AIR]);
     tracks_use(on ? (tracks_t)levels[SCENE_TRACKS] : TRACKS_OFF);
     effects_scene.seen = effects_scene.prepared = false;
     effects_scene.frame++;
@@ -230,6 +248,21 @@ static void tint(float *color, const float *from, float brightness)
     float gray = from[0] * 0.3f + from[1] * 0.59f + from[2] * 0.11f;
     for (int i = 0; i < 3; i++)
         color[i] = gray > 0.0f ? brightness * (0.9f + 0.1f * from[i] / gray) : brightness;
+}
+
+static void find_mist(void)
+{
+    static const float dense[STRENGTHS] = {0.0f, 0.22f, 0.32f, 0.42f, 0.5f};
+    static float height, strong;
+    float now = 0.0f, *mist = effects_scene.mist;
+    bool misty = levels[SCENE_AIR] && effects_season() <= SEASON_WINTER, found = misty && things_water(&now);
+    if (found)
+        height = strong < 0.01f || fabsf(now - height) > 12.0f ? now : height + (now - height) * 0.02f;
+    strong += ((found ? 1.0f : 0.0f) - strong) * 0.02f;
+    mist[0] = misty ? strong * dense[levels[SCENE_AIR]] : 0.0f;
+    mist[1] = height;
+    mist[2] = 2.6f;
+    mist[3] = effects_scene.seconds;
 }
 
 static void fill_block(void)
@@ -269,6 +302,8 @@ static void fill_block(void)
     }
     block.lamp_look[0] = shine[levels[SCENE_LAMPS]];
     block.lamp_look[1] = (float)lamp_count;
+    find_mist();
+    memcpy(block.mist, effects_scene.mist, sizeof block.mist);
     block.shown[0] = (float)shows_kinds;
     block.shown[1] = is_winter() ? 1.0f : 0.0f;
     block.shown[2] = is_winter() && levels[SCENE_SNOW] ? 1.0f : 0.0f;
@@ -333,6 +368,8 @@ void effects_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
         block.to_sun[3] = 0.0f;
     shade_map = levels[SCENE_LIGHT] >= STRENGTH_HIGH ? corners_draw(commands, (strength_t)levels[SCENE_LIGHT], nothing, &depth_map) : NULL;
     block.light[2] = shade_map ? 1.0f : 0.0f;
+    if (levels[SCENE_AIR])
+        air_prepare(commands, nothing);
     track_map = tracks_wanted() ? tracks_map(commands, block.track_place) : NULL;
     things_drawn();
     effects_scene.prepared = true;

@@ -121,10 +121,10 @@ the pictures in full size and decides.
 
 ### 9. Air and weather
 
-- [ ] Petals in Spring, as they are liked today
-- [ ] Leaves in Autumn that clearly fall from the trees
-- [ ] Snow from the sky in Winter, together with the flakes the game already has
-- [ ] Mist, dust and breath
+- [x] Petals in Spring, as they are liked today
+- [x] Leaves in Autumn that clearly fall from the trees
+- [x] Snow from the sky in Winter, together with the flakes the game already has
+- [x] Mist, dust and breath
 - [ ] Rain: off, light, medium, strong. Never below a roof, with wet ground, rings on water and puddles from step 7. The games bring pictures of rain (`ParticleRain`), find out whether it rains anywhere. The sound needs a free recording that the owner chooses
 
 ### 10. Filters and the finished picture

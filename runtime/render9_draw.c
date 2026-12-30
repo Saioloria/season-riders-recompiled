@@ -698,7 +698,7 @@ static bool is_world(const device_t *device)
 {
     const state_t *state = &device->state;
     const picture_t *target = device->target->picture;
-    return (mood || tracks_wanted()) && device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
+    return (mood || tracks_follow()) && device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
            state->projection.m[2][3] != 0.0f;
 }
 
@@ -1026,7 +1026,7 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     }
     draw.count = count;
     draw_list_add(device, type, count, indexed, data != NULL);
-    if ((mood || tracks_wanted()) && !data)
+    if ((mood || tracks_follow()) && !data)
         follow_mesh(device, type, first, count, indexed, base, lowest, vertices);
     if (device->stale & (STALE_VERTEX | STALE_PIPELINE))
         vertex_number = new_vertex_block(device);

@@ -16,7 +16,10 @@ layout(set = SET + 1, binding = 0) uniform Snow {
     vec4 shadow;
     vec4 reach;
     vec4 track_place;
+    vec4 mist;
 };
+
+#include "mist.glsl"
 
 vec2 map_at(vec2 place)
 {

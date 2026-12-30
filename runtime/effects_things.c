@@ -24,6 +24,9 @@
 #define GLASS_BOTTOM 0.76f
 #define ONE_LAMP 1.4f
 #define KNOWN_LAMPS 512
+#define KNOWN_CROWNS 1024
+#define KNOWN_WATERS 32
+#define WATER_LASTS 900
 
 typedef enum { DRAW_SEEN, DRAW_FROM_SUN, DRAW_COVER } purpose_t;
 
@@ -98,6 +101,45 @@ static struct {
     int count;
 } lamps_known[KNOWN_LAMPS];
 static int lamp_count;
+
+static crown_t crowns_known[KNOWN_CROWNS];
+static int crown_count;
+
+static void find_crown(const known_t *entry)
+{
+    const thing_t *c = &entry->thing;
+    size_t set = 12 + (c->format & D3DFVF_NORMAL ? 12 : 0) + (c->format & D3DFVF_DIFFUSE ? 4 : 0);
+    uint32_t each = c->strip ? 1 : 3, all = c->count > 2 ? (c->strip ? c->count - 2 : c->count / 3) : 0;
+    for (int i = 0; i < crown_count; i++)
+        if (crowns_known[i].hash == entry->hash && crowns_known[i].from == c->vertices)
+            return;
+    if (crown_count == KNOWN_CROWNS || !all || !(c->format & D3DFVF_TEXCOUNT_MASK))
+        return;
+    crown_t *crown = &crowns_known[crown_count++];
+    *crown = (crown_t){.from = c->vertices, .picture = c->picture, .hash = entry->hash, .count = (int)SDL_clamp(all / 5, 1, CROWN_POINTS), .radius = entry->radius};
+    memcpy(crown->middle, entry->middle, sizeof crown->middle);
+    if (options.seconds && crown_count < 4)
+        log_line("effects: a crown of %u corners at %.1f %.1f %.1f, %.1f wide", (unsigned)c->count, entry->middle[0], entry->middle[1], entry->middle[2], entry->radius);
+    for (int i = 0; i < crown->count; i++) {
+        uint32_t first = (uint32_t)(((uint64_t)i * 2 + 1) * all / ((uint64_t)crown->count * 2)) * each;
+        float middle[3] = {0}, *point = crown->points[i];
+        for (uint32_t n = first; n < first + 3; n++) {
+            const uint8_t *corner = c->points + (size_t)((c->numbers ? (int32_t)c->numbers[c->first + n] + c->base : (int32_t)(c->first + n))) * c->stride;
+            for (int k = 0; k < 3; k++)
+                middle[k] += ((const float *)corner)[k] / 3.0f;
+            for (int k = 0; k < 2; k++)
+                point[3 + k] += ((const float *)(corner + set))[k] / 3.0f;
+        }
+        for (int k = 0; k < 3; k++)
+            point[k] = c->world.m[3][k] + middle[0] * c->world.m[0][k] + middle[1] * c->world.m[1][k] + middle[2] * c->world.m[2][k];
+    }
+}
+
+int things_crowns(const crown_t **crowns)
+{
+    *crowns = crowns_known;
+    return crown_count;
+}
 
 static void find_lamps(const known_t *entry)
 {
@@ -190,6 +232,8 @@ static void measure(known_t *entry)
     entry->measured = true;
     if (c->kind == KIND_LAMP)
         find_lamps(entry);
+    if (c->kind == KIND_LEAF && effects_season() == SEASON_AUTUMN)
+        find_crown(entry);
 }
 
 static known_t *find_known(const thing_t *thing, uint32_t hash)
@@ -282,6 +326,11 @@ void effects_changed(const SDL_GPUBuffer *buffer)
         if (lamps_known[i].from != buffer)
             lamps_known[kept++] = lamps_known[i];
     lamp_count = kept;
+    kept = 0;
+    for (int i = 0; i < crown_count; i++)
+        if (crowns_known[i].from != buffer)
+            crowns_known[kept++] = crowns_known[i];
+    crown_count = kept;
 }
 
 void effects_forget(const SDL_GPUTexture *texture)
@@ -289,6 +338,11 @@ void effects_forget(const SDL_GPUTexture *texture)
     for (int i = 0; i < known_count; i++)
         if (known[i].thing.picture.texture == texture)
             known[i].thing.vertices = NULL;
+    int kept = 0;
+    for (int i = 0; i < crown_count; i++)
+        if (crowns_known[i].picture.texture != texture)
+            crowns_known[kept++] = crowns_known[i];
+    crown_count = kept;
 }
 
 static SDL_GPUGraphicsPipeline *thing_pipeline(const thing_t *c, purpose_t purpose)
@@ -387,6 +441,60 @@ void things_from_sun(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, cons
                 draw_thing(commands, pass, &loose[i], space, DRAW_FROM_SUN, nothing);
     }
     SDL_EndGPURenderPass(pass);
+}
+
+void things_from_above(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, const D3DMATRIX *space, float reach, UINT size, SDL_GPUBuffer *nothing)
+{
+    SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, NULL, 0, &(SDL_GPUDepthStencilTargetInfo){.texture = depth, .clear_depth = 1.0f, .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE,
+                                                     .stencil_load_op = SDL_GPU_LOADOP_DONT_CARE, .stencil_store_op = SDL_GPU_STOREOP_DONT_CARE});
+    SDL_SetGPUViewport(pass, &(SDL_GPUViewport){0, 0, (float)size, (float)size, 0.0f, 1.0f});
+    for (int i = 0; i < known_count; i++) {
+        const thing_t *thing = &known[i].thing;
+        bool of_tree = thing->kind == KIND_LEAF || thing->kind == KIND_TRUNK || thing->kind == KIND_BARK || thing->kind == KIND_LAMP;
+        if (thing->vertices && !of_tree && is_in_part(&known[i], space, reach))
+            draw_thing(commands, pass, thing, space, DRAW_FROM_SUN, nothing);
+    }
+    SDL_EndGPURenderPass(pass);
+}
+
+bool things_water(float *height)
+{
+    static struct {
+        float middle[3], radius;
+        unsigned seen;
+    } waters[KNOWN_WATERS];
+    static int count;
+    int kept = 0;
+    for (int i = 0; i < known_count; i++) {
+        known_t *entry = &known[i];
+        if (!entry->thing.vertices || !entry->thing.water || !entry->thing.points || entry->seen + 1 < effects_scene.frame)
+            continue;
+        if (!entry->measured)
+            measure(entry);
+        int at = 0;
+        while (at < count && (fabsf(waters[at].middle[0] - entry->middle[0]) > 1.0f || fabsf(waters[at].middle[2] - entry->middle[2]) > 1.0f))
+            at++;
+        if (at == KNOWN_WATERS)
+            continue;
+        count = SDL_max(count, at + 1);
+        memcpy(waters[at].middle, entry->middle, sizeof entry->middle);
+        waters[at].radius = entry->radius;
+        waters[at].seen = effects_scene.frame;
+    }
+    float nearest = 1e9f;
+    for (int i = 0; i < count; i++) {
+        if (effects_scene.frame - waters[i].seen > WATER_LASTS)
+            continue;
+        waters[kept] = waters[i];
+        float distance = SDL_max(hypotf(waters[kept].middle[0] - effects_scene.eye[0], waters[kept].middle[2] - effects_scene.eye[2]) - waters[kept].radius * 0.8f, 0.0f);
+        if (distance < nearest) {
+            nearest = distance;
+            *height = waters[kept].middle[1];
+        }
+        kept++;
+    }
+    count = kept;
+    return count > 0;
 }
 
 void things_on_ground(SDL_GPUCommandBuffer *commands, const ground_map_t *map, SDL_GPUBuffer *nothing)

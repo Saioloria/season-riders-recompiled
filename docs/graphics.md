@@ -121,6 +121,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 | Tracks | "fade" or "stay" instead of strengths | | | |
 | Water | calm | more | lively | strong |
 | Lamps | 55 % | 75 % | 90 % | 100 % |
+| Air | little | more | much | very much |
 | Snow | 6 cm, 18 m far | 12 cm, 24 m | 20 cm, 30 m | 27 cm, 36 m, more sparkles |
 | Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
@@ -183,6 +184,16 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 - The glass glows, a halo lies around it, as large as the lantern, and warm light falls 9 m far. The brighter a place already is, the less of it is seen, so nobody turns orange in the sun.
 - Winter draws its lanterns without light and without normals. They take part all the same.
 - The halos are drawn after the last thing of the world and before the menus, by the same step that will draw petals, snowfall and the filters.
+
+### Air
+
+- **Autumn**: leaves fall from the trees. `effects_things.c` takes up to 48 points out of the leaves of every tree, each point drops a leaf again and again. A leaf has the colour of its tree, drifts with the wind, lands on the ground or on a
+  roof, lies there for some seconds and fades.
+- **Winter**: snow falls, together with the flakes of the game.
+- **Spring**: petals and pollen. **Summer**: fluffy seeds and pollen.
+- Nothing falls below a roof: a map from above, 84 m wide, holds the height of everything except trees. It is drawn again after 4 m or a second.
+- Fast hooves throw up dust on soft ground and lumps of snow in snow, nothing on stone and grass. In Winter horses and people breathe.
+- Mist lies over water in Autumn and Winter. All water of a game is one large thing, so only the height above it counts.
 
 ### What a surface is made of
 

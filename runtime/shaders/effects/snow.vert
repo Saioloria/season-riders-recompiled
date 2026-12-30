@@ -33,5 +33,5 @@ void main()
     out_place.y = ground + max(thick, 0.0) - 0.02 * (1.0 - smoothstep(0.0, 0.03, thick));
     gl_Position = to_clip * vec4(out_place, 1.0);
     float distant = fog.z > 0.0 ? distance(eye.xyz, out_place) : gl_Position.w;
-    out_look.w = fog.w > 0.0 ? clamp((fog.y - distant) / (fog.y - fog.x), 0.0, 1.0) : 1.0;
+    out_look.w = (fog.w > 0.0 ? clamp((fog.y - distant) / (fog.y - fog.x), 0.0, 1.0) : 1.0) * (1.0 - mist_before(out_place, eye.xyz, mist));
 }

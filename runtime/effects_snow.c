@@ -13,7 +13,7 @@
 
 typedef struct {
     D3DMATRIX to_clip, sun_space[SUN_PARTS];
-    float map_place[4], eye[4], tile[4], look[4], fog[4], fog_color[4], to_sun[4], shadow[4], reach[4], track_place[4];
+    float map_place[4], eye[4], tile[4], look[4], fog[4], fog_color[4], to_sun[4], shadow[4], reach[4], track_place[4], mist[4];
 } snow_block_t;
 
 typedef struct {
@@ -100,6 +100,7 @@ void snowfield_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, str
     memcpy(block.fog_color, around->fog_color, 3 * sizeof(float));
     memcpy(block.to_sun, effects_scene.to_sun, sizeof effects_scene.to_sun);
     memcpy(block.track_place, track_place, sizeof block.track_place);
+    memcpy(block.mist, effects_scene.mist, sizeof block.mist);
     if (sun) {
         memcpy(block.sun_space, sun->space, sizeof block.sun_space);
         block.to_sun[3] = 1.0f;

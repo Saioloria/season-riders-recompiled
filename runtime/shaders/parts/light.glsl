@@ -22,7 +22,10 @@ layout(set = 3, binding = 1) uniform Effects {
     vec4 waves_now;
     vec4 lamps[8];
     vec4 lamp_look;
+    vec4 mist;
 };
+
+#include "mist.glsl"
 
 float water_chance(vec2 at)
 {

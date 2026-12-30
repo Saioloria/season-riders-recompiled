@@ -19,6 +19,7 @@ layout(set = 1, binding = 0) uniform Grass {
     vec4 shadow;
     vec4 breeze;
     vec4 track_place;
+    vec4 mist;
 };
 
 layout(location = 0) out vec4 out_color;
@@ -86,8 +87,10 @@ vec3 sun_on(vec3 place)
     return vec3(1.0);
 }
 
+#include "mist.glsl"
+
 vec4 finished(vec3 color, vec3 place, vec4 on_screen)
 {
     float distant = fog.z > 0.0 ? distance(eye.xyz, place) : on_screen.w;
-    return vec4(color, fog.w > 0.0 ? clamp((fog.y - distant) / (fog.y - fog.x), 0.0, 1.0) : 1.0);
+    return vec4(color, (fog.w > 0.0 ? clamp((fog.y - distant) / (fog.y - fog.x), 0.0, 1.0) : 1.0) * (1.0 - mist_before(place, eye.xyz, mist)));
 }
