@@ -59,14 +59,14 @@ typedef struct {
 } known_sampler_t;
 
 typedef struct {
-    SDL_GPUGraphicsPipeline *pipeline, *plain;
+    SDL_GPUGraphicsPipeline *pipeline, *plain, *above;
     SDL_GPUBuffer *vertices, *indices;
     SDL_GPUTextureSamplerBinding pictures[SAMPLED];
     SDL_GPUViewport viewport;
     SDL_Rect scissor;
     uint32_t vertex_offset, index_offset, vertex_block, pixel_block, first, count;
     int32_t base;
-    bool blob;
+    bool blob, ground;
 } draw_t;
 
 typedef struct {
@@ -77,6 +77,7 @@ typedef struct {
     SDL_FColor clear;
     float clear_depth;
     uint32_t first, count;
+    const picture_t *picture;
 } pass_t;
 
 typedef struct {
@@ -116,6 +117,7 @@ static SDL_GPUTextureFormat depth_kind = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT
 static SDL_GPUShader *vertex_shader, *pixel_shader;
 static effect_shaders_t effect_shaders;
 static bool without_effects, measures;
+static uint32_t grass_at = UINT32_MAX;
 static float frame_times[TIMES];
 static int time_count;
 static SDL_GPUTexture *white;
@@ -286,6 +288,14 @@ static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass)
         else
             SDL_DrawGPUPrimitives(render, draw->count, 1, draw->first, 0);
         last = draw;
+        if (pass->first + i == grass_at && !without_effects && pass->depth) {
+            const vertex_block_t *vertex = (const vertex_block_t *)vertex_blocks.at + draw->vertex_block;
+            const float fog[4] = {vertex->fog[0], vertex->fog[1], vertex->flags[0] & RANGED ? 1.0f : 0.0f, vertex->flags[0] & FOG ? 1.0f : 0.0f};
+            const surroundings_t around = {fog, ((const pixel_block_t *)pixel_blocks.at)[draw->pixel_block].fog_color, pass->picture->kind, depth_kind, ways_samples(pass->picture->samples)};
+            effects_on_ground(commands, render, &around, white);
+            effects_bind(commands, render, white);
+            last = NULL;
+        }
     }
     SDL_EndGPURenderPass(render);
 }
@@ -318,14 +328,53 @@ static void run_copy(SDL_GPUCommandBuffer *commands, const pass_t *pass)
                                                     .destination = {.texture = pass->to, .w = pass->width, .h = pass->height}, .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = pass->filter});
 }
 
+static void draw_ground(SDL_GPUCommandBuffer *commands)
+{
+    D3DMATRIX space;
+    SDL_GPURenderPass *render = NULL;
+    bool is_first = true;
+    grass_at = UINT32_MAX;
+    ALL(draws, draw_t, draw) {
+        if (draw->ground)
+            grass_at = (uint32_t)(draw - (draw_t *)draws.at);
+        if (!draw->above)
+            continue;
+        if (!render && !(render = effects_begin_ground(commands, &space)))
+            return;
+        if (is_first)
+            effects_bind(commands, render, white);
+        is_first = false;
+        vertex_block_t from_above = ((const vertex_block_t *)vertex_blocks.at)[draw->vertex_block];
+        memcpy(from_above.projection, &space, sizeof from_above.projection);
+        from_above.screen[0] = from_above.screen[1] = 0.0f;
+        SDL_BindGPUGraphicsPipeline(render, draw->above);
+        SDL_BindGPUVertexBuffers(render, 0, (SDL_GPUBufferBinding[]){{draw->vertices, draw->vertex_offset}, {nothing, 0}}, 2);
+        bind_pictures(render, draw, NULL);
+        SDL_PushGPUVertexUniformData(commands, 0, &from_above, sizeof from_above);
+        SDL_PushGPUFragmentUniformData(commands, 0, (const pixel_block_t *)pixel_blocks.at + draw->pixel_block, sizeof(pixel_block_t));
+        if (draw->indices) {
+            SDL_BindGPUIndexBuffer(render, &(SDL_GPUBufferBinding){draw->indices, draw->index_offset}, SDL_GPU_INDEXELEMENTSIZE_16BIT);
+            SDL_DrawGPUIndexedPrimitives(render, draw->count, 1, draw->first, draw->base, 0);
+        } else {
+            SDL_DrawGPUPrimitives(render, draw->count, 1, draw->first, 0);
+        }
+    }
+    if (!render)
+        return;
+    SDL_EndGPURenderPass(render);
+    effects_end_ground(commands, nothing);
+}
+
 static SDL_GPUCommandBuffer *run_all(void)
 {
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(render9_gpu);
     if (!commands)
         render9_stop("no commands for the graphics card: %s", SDL_GetError());
     run_uploads(commands);
-    if (!without_effects)
+    if (!without_effects) {
         effects_prepare(commands, nothing);
+        draw_ground(commands);
+    }
     ALL(passes, pass_t, pass) {
         if (pass->from)
             run_copy(commands, pass);
@@ -439,6 +488,7 @@ static pass_t *pass_for(device_t *device)
         return last;
     pass_t *pass = ADD(passes, pass_t);
     pass->color = color->gpu;
+    pass->picture = color;
     pass->resolved = color->resolved;
     pass->depth = depth ? depth->gpu : NULL;
     pass->width = color->width;
@@ -918,10 +968,18 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     draw.pictures[STAGES] = (SDL_GPUTextureSamplerBinding){tracks ? tracks : white, track_sampler};
     draw.plain = ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_PLAIN);
     draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : VARIANT_WORLD) : draw.plain;
+    draw.ground = material == MATERIAL_GROUND;
+    draw.above = material == MATERIAL_GROUND && effects_need_ground() ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_ABOVE) : NULL;
     draw.blob = effects_shadows() && is_blob(state);
     if (material && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
         const thing_t thing = thing_of(state, &draw, type, width, data);
         effects_add(&thing);
+    }
+    if (effects_need_ground() && state->stages[0][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAP && state->projection.m[2][3] != 0.0f && (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ) {
+        thing_t water = thing_of(state, &draw, type, width, data);
+        water.water = true;
+        water.limit = 0.0f;
+        effects_add(&water);
     }
     const D3DVIEWPORT9 *v = &state->viewport;
     bool on_screen = (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW;
@@ -942,9 +1000,9 @@ bool render9_wants_kinds(void)
     return render9_active() && effects_on();
 }
 
-void render9_show_kinds(bool show)
+void render9_show_kinds(int what)
 {
-    effects_show_kinds(show);
+    effects_show_kinds(what);
 }
 
 void render9_update(picture_t *target, const picture_t *source)

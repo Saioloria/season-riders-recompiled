@@ -1,0 +1,23 @@
+Set the vertex buffers again when the pipeline changes
+
+With DirectX 12 the size of a vertex goes into the view of the buffer, and SDL
+takes it from the pipeline at the moment the view is set. A pipeline with
+another size that reads the same buffer at the same offset kept the old one,
+because binding the same buffer again does nothing. Figures were torn apart,
+and their triangles covered the whole picture. Vulkan and Metal were right.
+
+Seen on 2026-12-30, when figures of different kinds began to share one buffer.
+
+Found in SDL 3.4.22.
+
+diff --git a/src/gpu/d3d12/SDL_gpu_d3d12.c b/src/gpu/d3d12/SDL_gpu_d3d12.c
+--- a/src/gpu/d3d12/SDL_gpu_d3d12.c
++++ b/src/gpu/d3d12/SDL_gpu_d3d12.c
+@@ -4766,6 +4766,7 @@
+     ID3D12GraphicsCommandList_IASetPrimitiveTopology(d3d12CommandBuffer->graphicsCommandList, SDLToD3D12_PrimitiveType[pipeline->primitiveType]);
+ 
+     // Mark that bindings are needed
++    d3d12CommandBuffer->needVertexBufferBind = true; // the stride belongs to the pipeline
+     d3d12CommandBuffer->needVertexSamplerBind = true;
+     d3d12CommandBuffer->needVertexStorageTextureBind = true;
+     d3d12CommandBuffer->needVertexStorageBufferBind = true;

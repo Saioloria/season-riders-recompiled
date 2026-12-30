@@ -323,7 +323,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `compare NAME` | saves the same frame twice, `NAME-before` without [the looks](graphics.md#looks) and `NAME` with them |
 | `film SECONDS` | saves every picture for this long into the folder `film` below the pictures. Between two of them always lies a sixtieth of a second, or what `--frame-rate` says, however long saving takes. The clock of the game and of our animations stands still meanwhile, `runtime/film.c` makes it. 64-bit program only |
 | `looks TEXT` | sets the [looks](graphics.md#looks): a style (`original`, `original_plus`, `remastered`) or Remastered+ in a strength (`modern_light`, `modern_medium`, `modern`), a name from `controls.ini` with an amount from 0 to 10, which is finer than the levels of the menus, or several of them, such as `looks original shadows 5 lamps 10` |
-| `kinds VALUE` | 1 colours the world by [what it is made of](graphics.md#what-a-surface-is-made-of), 0 ends it |
+| `kinds VALUE` | 1 colours the world by [what it is made of](graphics.md#what-a-surface-is-made-of), 2 by [where grass grows](graphics.md#grass), 0 ends it |
 | `measure NAME` | writes into `NAME.csv` how many milliseconds the graphics card needs for a frame: without looks, with each one alone and with all of them. Nothing else may run meanwhile, and the camera must stand still. The looks take turns in 13 rounds of 20 frames, because the clock of a card changes all the time; `more` compares within a round, `least` and `most` hold the middle half of the rounds. It takes about 35 seconds, without a limit for the frame rate |
 | `draws NAME` | writes every draw of the next frame with its states, textures and light into `NAME.csv` |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
@@ -349,7 +349,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
-| `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, and darkness in corners |
+| `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c`, `effects_ground.c`, `effects_grass.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, darkness in corners, the ground from above, and grass |
 | `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
 | `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) and of the [snow](graphics.md#snow-in-winter) |

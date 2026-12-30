@@ -297,7 +297,7 @@ static void run_step(const step_t *step)
         choose_looks(step->text);
         wait_frames(3);
     } else if (!strcmp(command, "kinds")) {
-        render9_show_kinds(value != 0);
+        render9_show_kinds(value);
     } else if (!strcmp(command, "measure")) {
         measure(step->text);
     } else if (!strcmp(command, "film")) {

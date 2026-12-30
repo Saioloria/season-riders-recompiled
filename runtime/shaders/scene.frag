@@ -196,11 +196,41 @@ vec3 shown_kind()
 }
 #endif
 
+#ifdef ABOVE
+layout(location = 1) out vec4 surface;
+
+const float SAND = 5.0, PAVING = 6.0, EARTH = 7.0, ROCK = 8.0;
+
+vec3 share_of(int stage, vec3 found)
+{
+    float kind = kinds[stage >> 2][stage & 3], green = smoothstep(0.0, 0.07, found.g - max(found.b * 1.12, found.r * 0.9));
+    bool hard = kind == PAVING || kind == ROCK, soft = kind == SAND || kind == EARTH;
+    return vec3(hard || soft ? 0.0 : green, soft ? 1.0 : 0.0, hard ? 1.0 : 0.0);
+}
+
+vec3 shares(int kind)
+{
+    vec4 mask = look(0, place(0)), more = look(1, place(1));
+    vec3 second = share_of(2, look(2, place(2)).rgb), third = share_of(3, look(3, place(3)).rgb);
+    if (kind == 1) {
+        vec3 mixed = mix(mix(second, third, mask.g), share_of(4, texture(pictures[4], place(3)).rgb), mask.b);
+        mixed = mix(mix(mixed, share_of(5, texture(pictures[5], place(3)).rgb), more.r), share_of(6, texture(pictures[6], place(3)).rgb), more.g);
+        return mix(mixed, share_of(7, texture(pictures[7], place(3)).rgb), more.b);
+    }
+    return mix(mix(share_of(1, more.rgb), second, mask.g), third, mask.b);
+}
+#endif
+
 void main()
 {
     if (fog_and_clip.y < 0.0)
         discard;
-#ifdef EFFECTS
+#ifdef ABOVE
+    lit_color = color;
+    result = clamp(ground(options.x), 0.0, 1.0);
+    surface = vec4(shares(options.x), result.a);
+    return;
+#elif defined(EFFECTS)
     light_up();
 #endif
 #ifdef EFFECTS
@@ -211,7 +241,9 @@ void main()
     if (options.w != 0 && floor(found.a * 255.0 + 0.5) < limits.x)
         discard;
 #ifdef EFFECTS
-    if (shown.x > 0.0)
+    if (shown.x > 1.5)
+        found.rgb = mix(found.rgb, map_of_ground(world), 0.7);
+    else if (shown.x > 0.0)
         found.rgb = shown_kind() * (0.4 + 0.6 * dot(found.rgb, vec3(0.3, 0.59, 0.11)));
 #endif
     vec3 seen = mix(fog_color.rgb, found.rgb, fog_and_clip.x);

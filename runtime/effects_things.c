@@ -5,6 +5,7 @@
 
 #include "effect_shaders.h"
 #include "log.h"
+#include "packs.h"
 
 #pragma code_seg(".r9$m")
 
@@ -14,6 +15,10 @@
 #define STEADY 4
 #define FURTHEST 260.0f
 #define NONE (-1)
+#define SPOTS 64
+#define LARGEST_SPOT 8.0f
+
+typedef enum { DRAW_SEEN, DRAW_FROM_SUN, DRAW_COVER } purpose_t;
 
 typedef struct {
     D3DMATRIX to_clip;
@@ -34,7 +39,9 @@ typedef struct {
 } known_pipeline_t;
 
 static SDL_GPUDevice *gpu;
-static SDL_GPUShader *vertex, *pixel;
+static SDL_GPUShader *vertex, *pixel, *cover, *spot_vertex, *spot_pixel;
+static SDL_GPUGraphicsPipeline *spot_pipeline;
+static SDL_GPUSampler *plain;
 static known_pipeline_t pipelines[PIPELINES];
 static int pipeline_count;
 static known_t known[KNOWN];
@@ -43,13 +50,24 @@ static thing_t loose[KNOWN];
 static int loose_count;
 static bool active;
 
+static const SDL_GPUColorTargetDescription surface_target = {.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+    .blend_state = {SDL_GPU_BLENDFACTOR_SRC_ALPHA, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_GPU_BLENDOP_ADD, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDOP_ADD, .enable_blend = true}};
+
 bool things_start(SDL_GPUDevice *device)
 {
     gpu = device;
     memset(heads, 0xFF, sizeof heads);
     vertex = SHADER(device, thing_vert, true, 0, 1);
     pixel = SHADER(device, thing_frag, false, 1, 1);
-    return vertex && pixel;
+    cover = SHADER(device, cover_frag, false, 2, 1);
+    spot_vertex = SHADER(device, spot_vert, true, 0, 1);
+    spot_pixel = SHADER(device, spot_frag, false, 1, 1);
+    if (!vertex || !pixel || !cover || !spot_vertex || !spot_pixel)
+        return false;
+    plain = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
+    spot_pipeline = SDL_CreateGPUGraphicsPipeline(gpu, &(SDL_GPUGraphicsPipelineCreateInfo){.vertex_shader = spot_vertex, .fragment_shader = spot_pixel, .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP,
+                                                  .target_info = {.color_target_descriptions = &surface_target, .num_color_targets = 1}});
+    return plain && spot_pipeline;
 }
 
 static uint32_t hash_of(const thing_t *c)
@@ -181,10 +199,11 @@ void effects_forget(const SDL_GPUTexture *texture)
             known[i].thing.vertices = NULL;
 }
 
-static SDL_GPUGraphicsPipeline *thing_pipeline(const thing_t *c, bool from_sun)
+static SDL_GPUGraphicsPipeline *thing_pipeline(const thing_t *c, purpose_t purpose)
 {
-    SDL_GPUCullMode cull = from_sun ? SDL_GPU_CULLMODE_NONE : c->cull;
-    uint32_t set = 12 + (c->format & D3DFVF_NORMAL ? 12 : 0) + (c->format & D3DFVF_DIFFUSE ? 4 : 0), key = c->stride | set << 8 | (uint32_t)c->strip << 16 | (uint32_t)cull << 17 | (uint32_t)from_sun << 19;
+    bool from_sun = purpose == DRAW_FROM_SUN;
+    SDL_GPUCullMode cull = purpose != DRAW_SEEN ? SDL_GPU_CULLMODE_NONE : c->cull;
+    uint32_t set = 12 + (c->format & D3DFVF_NORMAL ? 12 : 0) + (c->format & D3DFVF_DIFFUSE ? 4 : 0), key = c->stride | set << 8 | (uint32_t)c->strip << 16 | (uint32_t)cull << 17 | (uint32_t)purpose << 19;
     bool has_set = (c->format & D3DFVF_TEXCOUNT_MASK) != 0;
     key |= (uint32_t)has_set << 21;
     for (int i = 0; i < pipeline_count; i++)
@@ -194,28 +213,31 @@ static SDL_GPUGraphicsPipeline *thing_pipeline(const thing_t *c, bool from_sun)
         return NULL;
     const SDL_GPUVertexBufferDescription buffers[] = {{0, c->stride, SDL_GPU_VERTEXINPUTRATE_VERTEX, 0}, {1, 16, SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
     const SDL_GPUVertexAttribute places[] = {{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0}, {3, has_set ? 0u : 1u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, has_set ? set : 0}};
+    SDL_GPUGraphicsPipelineTargetInfo target = {.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT, .has_depth_stencil_target = true};
+    if (purpose == DRAW_COVER)
+        target = (SDL_GPUGraphicsPipelineTargetInfo){.color_target_descriptions = &surface_target, .num_color_targets = 1};
     SDL_GPUGraphicsPipeline *made = SDL_CreateGPUGraphicsPipeline(gpu, &(SDL_GPUGraphicsPipelineCreateInfo){
-        .vertex_shader = vertex, .fragment_shader = pixel, .vertex_input_state = {buffers, has_set ? 1u : 2u, places, 2},
+        .vertex_shader = vertex, .fragment_shader = purpose == DRAW_COVER ? cover : pixel, .vertex_input_state = {buffers, has_set ? 1u : 2u, places, 2},
         .primitive_type = c->strip ? SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP : SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .rasterizer_state = {.cull_mode = cull, .front_face = SDL_GPU_FRONTFACE_CLOCKWISE, .enable_depth_clip = !from_sun, .enable_depth_bias = from_sun, .depth_bias_constant_factor = 1.0f, .depth_bias_slope_factor = 1.5f},
-        .depth_stencil_state = {.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_depth_test = true, .enable_depth_write = true},
-        .target_info = {.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT, .has_depth_stencil_target = true}});
+        .depth_stencil_state = {.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_depth_test = purpose != DRAW_COVER, .enable_depth_write = purpose != DRAW_COVER}, .target_info = target});
     if (!made)
         log_line("effects: no pipeline for a thing: %s", SDL_GetError());
     pipelines[pipeline_count++] = (known_pipeline_t){key, made};
     return made;
 }
 
-static void draw_thing(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const thing_t *c, const D3DMATRIX *space, bool from_sun, SDL_GPUBuffer *nothing)
+static void draw_thing(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const thing_t *c, const D3DMATRIX *space, purpose_t purpose, SDL_GPUBuffer *nothing)
 {
-    SDL_GPUGraphicsPipeline *pipeline = thing_pipeline(c, from_sun);
+    SDL_GPUGraphicsPipeline *pipeline = thing_pipeline(c, purpose);
     if (!pipeline)
         return;
     const thing_block_t block = {.to_clip = effects_times(&c->world, space)};
-    const float cut[4] = {c->limit};
+    const bool soft = c->kind == KIND_SAND || c->kind == KIND_EARTH;
+    const float cut[8] = {c->limit, (c->water ? 0.0f : -0.15f) / (2.0f * GROUND_DEEP), (c->water ? 60.0f : 0.7f) / (2.0f * GROUND_DEEP), 0.0f, 0.0f, soft ? 1.0f : 0.0f, soft ? 0.0f : 1.0f, 1.0f};
     SDL_BindGPUGraphicsPipeline(pass, pipeline);
     SDL_BindGPUVertexBuffers(pass, 0, (SDL_GPUBufferBinding[]){{c->vertices, c->vertex_offset}, {nothing, 0}}, 2);
-    SDL_BindGPUFragmentSamplers(pass, 0, &c->picture, 1);
+    SDL_BindGPUFragmentSamplers(pass, 0, (SDL_GPUTextureSamplerBinding[]){c->picture, {effects_ground.depth, plain}}, purpose == DRAW_COVER ? 2 : 1);
     SDL_PushGPUVertexUniformData(commands, 0, &block, sizeof block);
     SDL_PushGPUFragmentUniformData(commands, 0, cut, sizeof cut);
     if (c->indices) {
@@ -249,10 +271,11 @@ void things_seen(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, UINT wid
     SDL_GPURenderPass *pass = open_map(commands, depth);
     SDL_SetGPUViewport(pass, &(SDL_GPUViewport){0, 0, (float)width, (float)height, 0.0f, 1.0f});
     for (int i = 0; i < known_count; i++)
-        if (known[i].thing.vertices && !known[i].done && known[i].seen == effects_scene.frame)
-            draw_thing(commands, pass, &known[i].thing, &effects_scene.to_clip, false, nothing);
+        if (known[i].thing.vertices && !known[i].done && known[i].seen == effects_scene.frame && !known[i].thing.water)
+            draw_thing(commands, pass, &known[i].thing, &effects_scene.to_clip, DRAW_SEEN, nothing);
     for (int i = 0; i < loose_count; i++)
-        draw_thing(commands, pass, &loose[i], &effects_scene.to_clip, false, nothing);
+        if (!loose[i].water)
+            draw_thing(commands, pass, &loose[i], &effects_scene.to_clip, DRAW_SEEN, nothing);
     SDL_EndGPURenderPass(pass);
 }
 
@@ -264,11 +287,48 @@ void things_from_sun(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, cons
         SDL_SetGPUViewport(pass, &(SDL_GPUViewport){(float)(part * sun->size), 0, (float)sun->size, (float)sun->size, 0.0f, 1.0f});
         SDL_SetGPUScissor(pass, &(SDL_Rect){part * sun->size, 0, sun->size, sun->size});
         for (int i = 0; i < known_count; i++)
-            if (known[i].thing.vertices && !known[i].done && !known[i].thing.ground && is_in_part(&known[i], space, sun->reach[part]))
-                draw_thing(commands, pass, &known[i].thing, space, true, nothing);
+            if (known[i].thing.vertices && !known[i].done && !known[i].thing.ground && !known[i].thing.water && is_in_part(&known[i], space, sun->reach[part]))
+                draw_thing(commands, pass, &known[i].thing, space, DRAW_FROM_SUN, nothing);
         for (int i = 0; i < loose_count; i++)
-            if (!loose[i].ground)
-                draw_thing(commands, pass, &loose[i], space, true, nothing);
+            if (!loose[i].ground && !loose[i].water)
+                draw_thing(commands, pass, &loose[i], space, DRAW_FROM_SUN, nothing);
+    }
+    SDL_EndGPURenderPass(pass);
+}
+
+void things_on_ground(SDL_GPUCommandBuffer *commands, const ground_map_t *map, SDL_GPUBuffer *nothing)
+{
+    static struct {
+        D3DMATRIX space;
+        float spots[SPOTS][4];
+    } found;
+    Uint32 count = 0;
+    SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &(SDL_GPUColorTargetInfo){.texture = map->surface, .load_op = SDL_GPU_LOADOP_LOAD, .store_op = SDL_GPU_STOREOP_STORE}, 1, NULL);
+    for (int i = 0; i < known_count; i++) {
+        known_t *entry = &known[i];
+        const thing_t *thing = &entry->thing;
+        bool special = thing->kind == KIND_ITEM || thing->kind == KIND_COURSE;
+        if (!thing->vertices || thing->ground || !thing->points)
+            continue;
+        if (!entry->measured)
+            measure(entry);
+        if (!is_in_part(entry, &map->space, map->reach))
+            continue;
+        if (special && count < SPOTS && entry->radius < LARGEST_SPOT) {
+            memcpy(found.spots[count], entry->middle, sizeof entry->middle);
+            found.spots[count++][3] = entry->radius + (thing->kind == KIND_ITEM ? 0.55f : 2.2f);
+        } else if (!special && thing->limit < 2.0f / 255.0f) {
+            draw_thing(commands, pass, thing, &map->space, DRAW_COVER, nothing);
+        }
+    }
+    if (count) {
+        const float cut[4] = {0.0f, -1.0f / (2.0f * GROUND_DEEP), 3.0f / (2.0f * GROUND_DEEP)};
+        found.space = map->space;
+        SDL_BindGPUGraphicsPipeline(pass, spot_pipeline);
+        SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){map->depth, plain}, 1);
+        SDL_PushGPUVertexUniformData(commands, 0, &found, sizeof found);
+        SDL_PushGPUFragmentUniformData(commands, 0, cut, sizeof cut);
+        SDL_DrawGPUPrimitives(pass, 4, count, 0, 0);
     }
     SDL_EndGPURenderPass(pass);
 }

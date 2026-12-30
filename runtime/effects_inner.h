@@ -4,6 +4,8 @@
 #include "effects.h"
 #include "settings.h"
 
+#define GROUND_DEEP 120.0f
+
 #define SUN_PARTS 3
 
 typedef struct {
@@ -20,7 +22,15 @@ typedef struct {
     int parts, size;
 } sun_t;
 
+typedef struct {
+    D3DMATRIX space;
+    float middle[2], reach, height, ahead[2];
+    unsigned frame;
+    SDL_GPUTexture *color, *surface, *depth;
+} ground_map_t;
+
 extern scene_view_t effects_scene;
+extern ground_map_t effects_ground;
 
 SDL_GPUShader *effects_shader(SDL_GPUDevice *device, bool vertex, Uint32 samplers, Uint32 blocks, const unsigned char *spirv, size_t spirv_size, const unsigned char *dxbc, size_t dxbc_size, const unsigned char *msl, size_t msl_size);
 SDL_GPUTexture *effects_map(SDL_GPUDevice *device, SDL_GPUTextureFormat format, UINT width, UINT height, bool depth);
@@ -35,6 +45,18 @@ void things_frame(bool on);
 void things_drawn(void);
 void things_seen(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, UINT width, UINT height, SDL_GPUBuffer *nothing);
 void things_from_sun(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, const sun_t *sun, SDL_GPUBuffer *nothing);
+
+void things_on_ground(SDL_GPUCommandBuffer *commands, const ground_map_t *map, SDL_GPUBuffer *nothing);
+
+bool ground_start(SDL_GPUDevice *device);
+bool ground_needs_drawing(float reach);
+SDL_GPURenderPass *ground_begin(SDL_GPUCommandBuffer *commands, float reach, D3DMATRIX *space);
+float ground_seconds(void);
+
+bool grass_start(SDL_GPUDevice *device);
+float grass_reach(grass_t strength);
+void grass_make_ready(const surroundings_t *around);
+void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared);
 
 void sun_aim(sun_t *sun, strength_t strength);
 void sun_find(const D3DVECTOR *light);

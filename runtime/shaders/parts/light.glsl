@@ -1,6 +1,7 @@
 layout(set = 2, binding = 9) uniform sampler2DShadow sun_map;
 layout(set = 2, binding = 10) uniform sampler2D shade_map;
 layout(set = 2, binding = 11) uniform sampler2D depth_map;
+layout(set = 2, binding = 12) uniform sampler2D surface_map;
 
 layout(set = 3, binding = 1) uniform Effects {
     mat4 sun_space[3];
@@ -13,6 +14,7 @@ layout(set = 3, binding = 1) uniform Effects {
     vec4 sky;
     vec4 earth;
     vec4 shown;
+    vec4 above;
 };
 
 layout(location = 7) in vec3 normal;
@@ -74,4 +76,12 @@ float corners()
         all += weight;
     }
     return sum / all;
+}
+
+vec3 map_of_ground(vec3 at)
+{
+    vec2 on = (at.xz - above.xy) * above.z;
+    if (max(abs(on.x), abs(on.y)) > 0.5)
+        return vec3(0.5);
+    return textureLod(surface_map, vec2(0.5 + on.x, 0.5 - on.y), 0.0).rgb;
 }

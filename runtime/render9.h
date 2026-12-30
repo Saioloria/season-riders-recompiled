@@ -10,7 +10,7 @@ bool render9_active(void);
 void render9_finish(void);
 void render9_without_looks(bool without);
 bool render9_wants_kinds(void);
-void render9_show_kinds(bool show);
+void render9_show_kinds(int what);
 void render9_made_of(IDirect3DBaseTexture9 *texture, int kind);
 void render9_measure(bool on);
 float render9_measured(void);

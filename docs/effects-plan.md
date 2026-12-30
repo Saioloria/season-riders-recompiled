@@ -88,11 +88,11 @@ the pictures in full size and decides.
 
 ### 3. Grass
 
-- [ ] First the ground: paving, sand, earth, rock, meadow and snow told apart without a fault at every test place. Tracks and snow need the same
-- [ ] Blades take their colour from the ground at the foot, with lighter tips, and lie in tufts at different angles
-- [ ] "As before" beside the strengths: tufts in the manner of the old ones, drawn by us. No texture of the game goes into the repository
-- [ ] The name of a texture often does not say whether grass belongs there. So every place is judged by its picture, its colour and what lies around it: a meadow without grass is as wrong as grass on stone. What is found by eye goes into a list for each game
-- [ ] Collectibles and jumps stay free
+- [x] First the ground: paving, sand, earth, rock, meadow and snow told apart without a fault at every test place. Tracks and snow need the same
+- [x] Blades take their colour from the ground at the foot, with lighter tips, and lie in tufts at different angles
+- [x] "As before" beside the strengths: tufts in the manner of the old ones, drawn by us. No texture of the game goes into the repository
+- [x] The name of a texture often does not say whether grass belongs there. So every place is judged by its picture, its colour and what lies around it: a meadow without grass is as wrong as grass on stone. What is found by eye goes into a list for each game
+- [x] Collectibles and jumps stay free
 
 ### 4. Movement
 

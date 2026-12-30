@@ -31,8 +31,11 @@ In Autumn at 1920x1080 on a GeForce RTX 4070 SUPER, 2026-12-30. The [plan](../..
 
 | Cost | Effects |
 |---|---|
-| a lot | shadows and light from "high" on, 15 % of the pictures a second together |
-| hardly any | light up to "medium", shadows "light", 3 % together |
+| a lot | shadows and light from "high" on, grass with "ultra" |
+| some | grass with "high" |
+| hardly any | light up to "medium", shadows "light", grass "as before" to "medium" |
+
+On a wide meadow in Autumn all finished effects of a preset together: light 4 %, medium 5 %, high 13 %, ultra 36 % fewer pictures a second.
 
 ## Usual in other games
 

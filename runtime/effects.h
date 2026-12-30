@@ -3,7 +3,7 @@
 
 #include "render9_inner.h"
 
-#define EFFECT_SAMPLERS 12
+#define EFFECT_SAMPLERS 13
 
 typedef enum { MATERIAL_NONE, MATERIAL_GROUND, MATERIAL_SOLID, MATERIAL_LEAVES, MATERIAL_WATER } material_t;
 
@@ -19,11 +19,11 @@ typedef struct {
     float limit;
     D3DMATRIX world;
     int kind;
-    bool strip, fixed, ground;
+    bool strip, fixed, ground, water;
 } thing_t;
 
 typedef struct {
-    SDL_GPUShader *vertex, *pixel, *ground;
+    SDL_GPUShader *vertex, *pixel, *ground, *above;
 } effect_shaders_t;
 
 bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders);
@@ -31,7 +31,7 @@ bool effects_possible(void);
 bool effects_on(void);
 bool effects_shadows(void);
 bool effects_need_things(void);
-void effects_show_kinds(bool show);
+void effects_show_kinds(int what);
 void effects_frame(void);
 bool effects_view(const D3DMATRIX *view, const D3DMATRIX *projection, const D3DVECTOR *light, const float *sky, UINT width, UINT height);
 void effects_add(const thing_t *thing);
@@ -39,5 +39,17 @@ void effects_changed(const SDL_GPUBuffer *buffer);
 void effects_forget(const SDL_GPUTexture *texture);
 void effects_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
 void effects_bind(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_GPUTexture *white);
+
+typedef struct {
+    const float *fog, *fog_color;
+    SDL_GPUTextureFormat format, depth;
+    SDL_GPUSampleCount samples;
+} surroundings_t;
+
+bool effects_need_ground(void);
+void effects_make_ready(const surroundings_t *around);
+SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space);
+void effects_end_ground(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
+void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 
 #endif

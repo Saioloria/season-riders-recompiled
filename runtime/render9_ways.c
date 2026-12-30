@@ -93,7 +93,7 @@ static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
     const SDL_GPUVertexBufferDescription buffers[] = {{0, recipe->stride, SDL_GPU_VERTEXINPUTRATE_VERTEX, 0}, {1, 16, SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
     SDL_GPUBlendFactor from = factor_of(recipe->from), to = factor_of(recipe->to);
     SDL_GPUColorTargetDescription target = {.format = recipe->kind, .blend_state = {from, to, SDL_GPU_BLENDOP_ADD, from, to, SDL_GPU_BLENDOP_ADD, .enable_blend = recipe->blends != 0}};
-    SDL_GPUGraphicsPipeline *pipeline = SDL_CreateGPUGraphicsPipeline(render9_gpu, &(SDL_GPUGraphicsPipelineCreateInfo){
+    SDL_GPUGraphicsPipelineCreateInfo wanted = {
         .vertex_shader = recipe->variant ? effect_shaders.vertex : vertex_shader,
         .fragment_shader = recipe->variant == VARIANT_GROUND ? effect_shaders.ground : recipe->variant ? effect_shaders.pixel : pixel_shader, .vertex_input_state = {buffers, 2, places, 7},
         .primitive_type = recipe->type == D3DPT_TRIANGLESTRIP ? SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP : SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
@@ -101,7 +101,17 @@ static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
                              .front_face = SDL_GPU_FRONTFACE_CLOCKWISE, .enable_depth_clip = (recipe->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW},
         .multisample_state = {.sample_count = ways_samples(recipe->samples)},
         .depth_stencil_state = {.compare_op = compare_of(recipe->compares), .enable_depth_test = recipe->depth && recipe->tests, .enable_depth_write = recipe->depth && recipe->tests && recipe->writes},
-        .target_info = {&target, 1, depth_kind, recipe->depth}});
+        .target_info = {&target, 1, depth_kind, recipe->depth}};
+    SDL_GPUColorTargetDescription maps[2] = {target, target};
+    if (recipe->variant == VARIANT_ABOVE) {
+        maps[0].format = maps[1].format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+        wanted.fragment_shader = effect_shaders.above;
+        wanted.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+        wanted.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
+        wanted.depth_stencil_state = (SDL_GPUDepthStencilState){.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_depth_test = true, .enable_depth_write = true};
+        wanted.target_info = (SDL_GPUGraphicsPipelineTargetInfo){maps, 2, SDL_GPU_TEXTUREFORMAT_D32_FLOAT, true};
+    }
+    SDL_GPUGraphicsPipeline *pipeline = SDL_CreateGPUGraphicsPipeline(render9_gpu, &wanted);
     if (!pipeline)
         render9_stop("no pipeline for format %08lX: %s", recipe->format, SDL_GetError());
     return pipeline;
@@ -174,11 +184,16 @@ static void want_others(const recipe_t *recipe, bool ground, bool lit)
     other.samples = recipe->samples > 1 ? recipe->samples : other.samples;
     other.variant = ground ? VARIANT_GROUND : VARIANT_WORLD;
     want(&other);
+    other.variant = VARIANT_ABOVE;
+    if (!ground)
+        return;
+    want(&other);
+    effects_make_ready(&(surroundings_t){.format = other.kind, .depth = depth_kind, .samples = ways_samples(other.samples)});
 }
 
 SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, UINT stride, const picture_t *color, bool depth, variant_t variant)
 {
-    static way_t *last[3];
+    static way_t *last[VARIANTS];
     const DWORD *s = state->states;
     recipe_t recipe;
     memset(&recipe, 0, sizeof recipe);

@@ -65,7 +65,7 @@ def main():
         write(OUTPUT, "SR_SCENE_SHADERS_H", [(path, path.stem, []) for path in scene], fxc)
     else:
         print(f"no fxc: {OUTPUT.name} stays as it is, and the effects do not work with DirectX 12 until this has run on Windows")
-    effects = [(path, "world", ["-DEFFECTS"]) for path in scene] + [(SOURCE / "scene.frag", "ground", ["-DEFFECTS", "-DGROUND_ONLY"])]
+    effects = [(path, "world", ["-DEFFECTS"]) for path in scene] + [(SOURCE / "scene.frag", "ground", ["-DEFFECTS", "-DGROUND_ONLY"]), (SOURCE / "scene.frag", "above", ["-DEFFECTS", "-DGROUND_ONLY", "-DABOVE"])]
     effects += [(path, path.stem, ["-DEFFECTS"]) for path in sorted((SOURCE / "effects").glob("*.*"))]
     write(EFFECTS, "SR_EFFECT_SHADERS_H", effects, fxc)
 

@@ -117,6 +117,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 |---|---|---|---|---|
 | Light | worked out for each pixel instead of each corner, with the game's own direction, colours and strength | and what faces up gets a little of the colour of the sky, what faces down a little of the earth | and soft darkness in corners, below roofs and at the ground, from a depth picture of half the size | the same in full size |
 | Shadows | soft, 25 m far | clearer, 50 m | sharp, 90 m | sharp, 150 m |
+| Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
 ### Light and shadows
 
@@ -127,6 +128,16 @@ They start when the player is in the game: the menus, the choice of the figure a
 - The games leave out what is behind the camera. `effects_things.c` remembers what stood still for a few frames while its buffers stay the same, so its shadow does not vanish when the camera turns.
 - `effects_corners.c` draws the depth of the picture once more and looks around each point within 1.5 m. Leaves are left out.
 - An earlier version also followed the sun a short way through that depth picture. At edges it invented shadows, such as a dark line in the snow of Winter, so this one does not.
+
+### Grass
+
+- **Where it grows** is seen, not guessed from names alone. `effects_ground.c` draws the ground once more from straight above into two pictures of 1024 by 1024: its colour, and how much of it is grass, soft or hard. Grass is what looks
+  green and is not known as paving, rock, sand or earth. Then everything that lies on the ground, up to 70 cm above it, covers it: the yard of the first stable in Autumn is a thing of its own on a meadow, and the old grass grew
+  through it. Water covers it too, collectibles and jumps clear a ring around them. The script command `kinds 2` colours the world by this map: red is grass, green soft, blue hard.
+- The map is drawn again when the camera has moved a metre or turned by two degrees, at the latest after ten frames.
+- **How it looks:** the foot of each tuft and blade has the colour of the ground below it, the tip a lighter one that fits the season. That keeps the colours of the old games, also with a [texture pack](textures.md).
+- The tufts are painted by `effects_grass.c` when the program starts, nothing comes from the games. Each tuft and blade has a fixed place in the world, worked out from its number, so nothing jumps while the camera moves.
+- Meadows of dry straw, as at the end of Summer, stay without: the games call them earth and planted flowers there themselves.
 
 ### What a surface is made of
 

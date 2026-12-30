@@ -107,12 +107,22 @@ def sheet(rows, path):
     image.save(path, quality=88)
 
 
+def same_everywhere(game, arguments, script, folder):
+    """The largest share of pixels that differ clearly between Vulkan and DirectX 12, in the same script."""
+    with ThreadPoolExecutor(2) as pool:
+        one, two = pool.map(lambda way: run(game, arguments.saves, f"both-{way}", script, folder, way, arguments.size), ("vulkan", "directx12"))
+    if one[1] or two[1]:
+        return None, one[1] or two[1]
+    return max(share(ImageChops.difference(picture(path), picture(two[0] / path.name))) for path in one[0].glob("*.png")), ""
+
+
 def check(game, arguments, effects, folder):
     choices, everything = combinations(effects), tuple(effects)
     jobs = {"still": still_script(effects, choices), "plain": film_script(effects, ()), "changed": film_script(effects, everything), "places": place_script(game, effects)}
     with ThreadPoolExecutor(4) as pool:
         done = {name: pool.submit(run, game, arguments.saves, name, script, folder, arguments.graphics, arguments.size) for name, script in jobs.items()}
-    shots, problems = {}, []
+    both, trouble = same_everywhere(game, arguments, still_script(effects, choices), folder) if sys.platform == "win32" else (None, "")
+    shots, problems = {}, [f"both: {trouble}"] if trouble else []
     for name, job in done.items():
         shots[name], problem = job.result()
         problems += [f"{name}: {problem}"] if problem else []
@@ -121,6 +131,7 @@ def check(game, arguments, effects, folder):
     results = [(name, flicker(films_of(shots["plain"])[name], films_of(shots["changed"])[name])) for name in FILMS]
     for name in "plain", "changed":
         results.append((f"back, {name}", share(ImageChops.difference(picture(shots[name] / "before.png"), picture(shots[name] / "after.png")))))
+    results += [("DirectX 12 against Vulkan", both)] if both is not None else []
     row = [("without", shots["still"] / f"{'+'.join(choices[-1])}-before.png"), *(("+".join(chosen), shots["still"] / f"{'+'.join(chosen)}.png") for chosen in choices)]
     tour = [(f"{place} {title}", shots["places"] / f"{place}{end}.png") for place in PLACES[game] for title, end in (("without", "-before"), ("with", ""))]
     return game, results, problems, row, tour
