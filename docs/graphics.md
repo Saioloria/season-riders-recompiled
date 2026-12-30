@@ -31,7 +31,7 @@ It knows only [what the games ask for](game-notes/graphics.md). Anything else st
 [crash report](launcher.md#when-the-game-crashes), and the next start tries the other way.
 
 - Draws are collected and handed over at the end of a frame, because loading has to happen before drawing starts. A buffer that changes after it was drawn goes into a second
-  one for this frame. A texture that changes after it was drawn sends off what was collected so far.
+  one for this frame, and so does one that changes in every frame. A texture that changes after it was drawn sends off what was collected so far.
 - What is loaded passes through three sets of buffers in turn. SDL would make new ones for every frame and never give them back, which fills the memory within seconds.
 - The game calls our functions without giving up its lock between threads. Only showing a frame gives it up.
 
@@ -61,6 +61,17 @@ Our renderer reaches 366 FPS with Vulkan and 332 with DirectX 12 at the same pla
 against 231, and it takes less of the processor, 2.9 ms a frame against 4.0.
 
 All of this was measured with the 32-bit program. At one place in Autumn at 800x600 the 64-bit program needs 2.7 to 3.0 ms for a frame where the 32-bit one, built by Visual Studio, needs 4.0 to 4.2, both with Vulkan.
+
+On 2026-12-30 the 64-bit program was measured with `--speed` and `profile` at the first stable of each game, 1920x1080, Vulkan, 8 samples, one run each. Winter draws 2817 parts for a frame there, Autumn 1072. More than 2000 of those in
+Winter are single flat trees far away.
+
+| Step | Autumn | Winter |
+|---|---|---|
+| before | 400 | 164 |
+| the place in the sorted list of see-through things is found by halving, not by walking along it (`hook_insert_sorted`) | | 189 |
+| no pause of "0" seconds after each frame, which took half a millisecond on Windows, and what changes in every frame goes to the graphics card in one block (`stream` in `render9_draw.c`) | 554 | 246 |
+
+Spring reached 332 and Summer 388 after that.
 
 Nothing of this changes a result. With `--verify` every matrix, every animated vertex and every fifth step of the physics is compared with the game's own
 code. In all four games there was no difference, down to the last bit.
@@ -129,15 +140,8 @@ They start when the player is in the game: the menus, the choice of the figure a
 - What nobody needs is not done: without shadows and corners nothing in the world is remembered.
 - `python tools/check_effects.py light=3 shadows=3 --saves FOLDER` draws every combination in all four games and looks for flicker, see the [plan](effects-plan.md#the-check).
 
-Speed on Windows with Vulkan, a GeForce RTX 4070 SUPER and a Ryzen 7 9800X3D at 1920x1080 with 8 samples, `--speed`, on 2026-12-30, one run each. The processor sets the limit, not the graphics card:
+What they cost stands in the [menu map](../.claude/skills/menus/references/menu-map.md#what-each-effect-costs) as a share of the pictures a second. The processor sets the limit, not the graphics card.
 
-| | Autumn, first stable | Winter, first stable |
-|---|---|---|
-| Without looks | 393 FPS | 164 FPS |
-| Light: light | 385 | 158 |
-| Light: medium, shadows: light | 383 | 152 |
-| Light and shadows: high | 335 | 148 |
-| Light and shadows: ultra | 330 | 147 |
 ## Winter mood
 
 An extra for Winter that is off by default: tracks in the snow, a light haze and colours that fit together. The key F7, the snowflake in the [modern bar](controls.md#the-modern-bar) and "Winter mood" in the

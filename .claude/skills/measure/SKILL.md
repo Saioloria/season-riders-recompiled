@@ -19,7 +19,8 @@ Add `profile` to a script where the measurement begins and `profile stop` where 
 .venv\Scripts\python tools\play.py SCRIPT --release --seconds 75 --original
 ```
 
-The log then holds the functions that took the most time. A function of ours that replaces one of the game is also run
+`python tools/places.py build/play/NAME/log.txt.places` then names the functions that took the most time, and for time in the driver who called it. Add `--speed`, or the pauses between two
+frames are measured too. `--load --ride --saves FOLDER` begins in a saved game. A function of ours that replaces one of the game is also run
 once with `--verify`, which compares the results.
 
 ## Limits

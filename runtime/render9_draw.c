@@ -22,6 +22,9 @@
 #define SAMPLERS 64
 #define CHUNK (8u << 20)
 #define STREAM (4u << 20)
+#define STREAM_BLOCK (256u << 10)
+#define RESTLESS 2
+#define RESTLESS_MOST (512u << 10)
 #define ON_SCREEN 1
 #define HAS_COLOR 2
 #define LIT 4
@@ -102,7 +105,8 @@ typedef struct {
 
 typedef struct {
     SDL_GPUBuffer *buffer;
-    uint32_t used, size;
+    uint32_t used, size, block, block_end, upload;
+    uint8_t *data;
 } stream_t;
 
 typedef SDL_GPUTexture *dead_texture_t;
@@ -200,20 +204,29 @@ static SDL_GPUBuffer *make_buffer(uint32_t size, SDL_GPUBufferUsageFlags usage)
     return buffer;
 }
 
-static SDL_GPUBuffer *stream(const void *data, uint32_t size, uint32_t *at)
+static SDL_GPUBuffer *stream(const void *data, uint32_t size, uint32_t step, uint32_t *at)
 {
     stream_t *found = NULL;
     ALL(streams, stream_t, entry)
-        if (entry->size - entry->used >= size && !found)
+        if (!found && (uint64_t)entry->used + step + size <= entry->size)
             found = entry;
     if (!found) {
         found = ADD(streams, stream_t);
-        found->size = SDL_max(size, STREAM);
+        found->size = SDL_max(size + step, STREAM);
         found->buffer = make_buffer(found->size, SDL_GPU_BUFFERUSAGE_VERTEX | SDL_GPU_BUFFERUSAGE_INDEX);
     }
-    *at = found->used;
-    found->used = SDL_min(found->used + ((size + 15u) & ~15u), found->size);
-    load_buffer(found->buffer, *at, data, size);
+    *at = (found->used + step - 1) / step * step;
+    if (!found->data || *at + size > found->block_end) {
+        found->block = *at & ~3u;
+        found->block_end = (uint32_t)SDL_min((uint64_t)found->block + SDL_max(size + 4, STREAM_BLOCK), found->size);
+        upload_t upload = {.buffer = found->buffer, .target = found->block};
+        found->data = stage(found->block_end - found->block, &upload.from, &upload.at);
+        found->upload = uploads.count;
+        *ADD(uploads, upload_t) = upload;
+    }
+    memcpy(found->data + (*at - found->block), data, size);
+    found->used = *at + size;
+    ((upload_t *)uploads.at)[found->upload].size = SDL_min((found->used - found->block + 3u) & ~3u, found->block_end - found->block);
     return found->buffer;
 }
 
@@ -291,6 +304,8 @@ static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass)
 
 static void run_uploads(SDL_GPUCommandBuffer *commands)
 {
+    ALL(streams, stream_t, entry)
+        entry->data = NULL;
     ALL(turns[turn].chunks, chunk_t, chunk) {
         if (chunk->data)
             SDL_UnmapGPUTransferBuffer(render9_gpu, chunk->buffer);
@@ -844,12 +859,37 @@ static void use_pictures(const state_t *state, SDL_GPUTextureSamplerBinding *bin
     }
 }
 
-static SDL_GPUBuffer *use_buffer(buffer_t *buffer, uint32_t first, uint32_t size, uint32_t *copied)
+static SDL_GPUBuffer *stream_part(buffer_t *buffer, uint32_t first, uint32_t size, uint32_t step, uint32_t *copied)
+{
+    bool known = buffer->streamed_frame == render9_frame && buffer->streamed_changes == buffer->changes && buffer->streamed_first == first && buffer->streamed_size == size;
+    if (!known) {
+        buffer->streamed = stream(buffer->data + first, size, step, &buffer->streamed_at);
+        buffer->streamed_first = first;
+        buffer->streamed_size = size;
+    }
+    buffer->streamed_frame = render9_frame;
+    buffer->streamed_changes = buffer->changes;
+    *copied = buffer->streamed_at;
+    return buffer->streamed;
+}
+
+static bool is_restless(const buffer_t *buffer, uint32_t size)
+{
+    if (size > RESTLESS_MOST || !buffer->gpu)
+        return false;
+    if (buffer->streamed_frame == render9_frame)
+        return true;
+    return buffer->changes != buffer->streamed_changes && (render9_frame - buffer->used <= RESTLESS || render9_frame - buffer->streamed_frame <= RESTLESS);
+}
+
+static SDL_GPUBuffer *use_buffer(buffer_t *buffer, uint32_t first, uint32_t size, uint32_t step, uint32_t *copied)
 {
     bool stale = buffer->first < buffer->end, used = buffer->used == render9_frame;
     *copied = IN_PLACE;
     if (stale && used && first < buffer->end && first + size > buffer->first)
-        return stream(buffer->data + first, size, copied);
+        return stream_part(buffer, first, size, step, copied);
+    if (stale && !used && is_restless(buffer, size))
+        return stream_part(buffer, first, size, step, copied);
     if (!buffer->gpu) {
         buffer->gpu = make_buffer(buffer->size + SPARE, buffer->index ? SDL_GPU_BUFFERUSAGE_INDEX : SDL_GPU_BUFFERUSAGE_VERTEX);
         buffer->first = 0;
@@ -936,29 +976,30 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     draw.base = base;
     draw.index_offset = 0;
     if (data) {
-        draw.vertices = stream(data, count * stride, &draw.vertex_offset);
-        draw.first = 0;
+        draw.vertices = stream(data, count * stride, stride, &copied);
+        draw.vertex_offset = 0;
+        draw.first = copied / stride;
     } else {
         uint32_t low = state->offset + (indexed ? (uint32_t)(base + (INT)lowest) : first) * width, size = (indexed ? vertices : count) * width;
         if (!state->vertices || low + size > state->vertices->size) {
             leave_out("vertices", low + size, state->vertices ? state->vertices->size : 0);
             return;
         }
-        draw.vertices = use_buffer(state->vertices, low, size, &copied);
-        draw.vertex_offset = copied == IN_PLACE ? state->offset : copied;
+        draw.vertices = use_buffer(state->vertices, low, size, width, &copied);
+        draw.vertex_offset = copied == IN_PLACE ? state->offset : 0;
         if (copied != IN_PLACE && indexed)
-            draw.base = -(INT)lowest;
+            draw.base = (INT)(copied / width) - (INT)lowest;
         else if (copied != IN_PLACE)
-            draw.first = 0;
+            draw.first = copied / width;
     }
     if (indexed) {
         if (!state->indices || (first + count) * 2 > state->indices->size) {
             leave_out("indices", (first + count) * 2, state->indices ? state->indices->size : 0);
             return;
         }
-        draw.indices = use_buffer(state->indices, first * 2, count * 2, &copied);
-        draw.index_offset = copied == IN_PLACE ? 0 : copied;
-        draw.first = copied == IN_PLACE ? first : 0;
+        draw.indices = use_buffer(state->indices, first * 2, count * 2, 4, &copied);
+        draw.index_offset = 0;
+        draw.first = copied == IN_PLACE ? first : copied / 2;
     }
     draw.count = count;
     draw_list_add(device, type, count, indexed, data != NULL);

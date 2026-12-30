@@ -498,7 +498,7 @@ static HRESULT STDMETHODCALLTYPE buffer_lock(IDirect3DVertexBuffer9 *raw, UINT o
     if (offset > self->size || size > self->size - offset)
         return D3DERR_INVALIDCALL;
     if (!(flags & D3DLOCK_READONLY))
-        LOCKED(self->first = SDL_min(self->first, offset); self->end = SDL_max(self->end, size ? offset + size : self->size));
+        LOCKED(self->first = SDL_min(self->first, offset); self->end = SDL_max(self->end, size ? offset + size : self->size); self->changes++);
     *data = self->data + offset;
     return D3D_OK;
 }

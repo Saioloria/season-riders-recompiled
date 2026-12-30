@@ -29,6 +29,7 @@ typedef struct {
     unsigned count;
 } module_t;
 
+unsigned long profile_thread;
 static HANDLE target;
 static sample_t functions[SLOTS];
 static module_t modules[MODULES];

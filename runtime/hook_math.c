@@ -11,6 +11,8 @@
 #define DOUBLE_PRECISION 0x300
 #define SORT_KEY 0x44
 #define SORT_NEXT 0x48
+#define SORTED 8192
+#define SORTED_ROWS 6
 
 static unsigned compared, different;
 
@@ -129,6 +131,92 @@ void hook_distance(void)
     g_esp += 4;
 }
 
+typedef struct {
+    float key;
+    uint32_t item;
+} sorted_t;
+
+static struct {
+    uint32_t head, count;
+    bool falling;
+    sorted_t items[SORTED];
+} rows[SORTED_ROWS];
+
+static bool comes_before(float key, float other, bool falling)
+{
+    return falling ? key > other : key < other;
+}
+
+static void read_row(int row, uint32_t head, bool falling)
+{
+    rows[row].head = head;
+    rows[row].falling = falling;
+    rows[row].count = 0;
+    for (uint32_t at = MEM32(head); at; at = MEM32(at + SORT_NEXT)) {
+        if (rows[row].count < SORTED)
+            rows[row].items[rows[row].count] = (sorted_t){MEMF(at + SORT_KEY), at};
+        rows[row].count++;
+    }
+}
+
+static bool is_place(int row, uint32_t place, float key)
+{
+    const sorted_t *items = rows[row].items;
+    uint32_t count = rows[row].count, before = place ? items[place - 1].item : 0, at = place < count ? items[place].item : 0;
+    bool falling = rows[row].falling;
+    return MEM32(before ? before + SORT_NEXT : rows[row].head) == at && (!before || !comes_before(key, MEMF(before + SORT_KEY), falling)) && (!at || comes_before(key, MEMF(at + SORT_KEY), falling)) &&
+           MEM32(rows[row].head) == items[0].item && !MEM32(items[count - 1].item + SORT_NEXT);
+}
+
+static uint32_t find_place(int row, float key)
+{
+    uint32_t low = 0, high = rows[row].count;
+    while (low < high) {
+        uint32_t middle = (low + high) / 2;
+        if (comes_before(key, rows[row].items[middle].key, rows[row].falling))
+            high = middle;
+        else
+            low = middle + 1;
+    }
+    return low;
+}
+
+static bool insert_quickly(uint32_t head, uint32_t item, float key, bool falling, uint32_t *before, uint32_t *at)
+{
+    static int next;
+    int row = 0;
+    while (row < SORTED_ROWS && (rows[row].head != head || rows[row].falling != falling))
+        row++;
+    if (row == SORTED_ROWS) {
+        row = next;
+        next = (next + 1) % SORTED_ROWS;
+        rows[row].count = 0;
+    }
+    if (key != key)
+        return false;
+    uint32_t place = rows[row].count && rows[row].count < SORTED ? find_place(row, key) : 0;
+    if (!MEM32(head)) {
+        read_row(row, head, falling);
+        place = 0;
+    } else if (!rows[row].count || rows[row].count >= SORTED || !is_place(row, place, key)) {
+        read_row(row, head, falling);
+        if (rows[row].count >= SORTED)
+            return false;
+        place = find_place(row, key);
+        if (!is_place(row, place, key)) {
+            rows[row].count = 0;
+            return false;
+        }
+    }
+    sorted_t *items = rows[row].items;
+    *before = place ? items[place - 1].item : 0;
+    *at = place < rows[row].count ? items[place].item : 0;
+    memmove(items + place + 1, items + place, (rows[row].count - place) * sizeof *items);
+    items[place] = (sorted_t){key, item};
+    rows[row].count++;
+    return true;
+}
+
 void hook_insert_sorted(void)
 {
     uint32_t item = MEM32(g_esp + 4), head = MEM32(g_esp + 8), before = 0, at = MEM32(head);
@@ -138,9 +226,13 @@ void hook_insert_sorted(void)
         lifted_insert_sorted();
         return;
     }
-    while (at && !(falling ? key > MEMF(at + SORT_KEY) : key < MEMF(at + SORT_KEY))) {
-        before = at;
-        at = MEM32(at + SORT_NEXT);
+    if (!insert_quickly(head, item, key, falling, &before, &at)) {
+        before = 0;
+        at = MEM32(head);
+        while (at && !(falling ? key > MEMF(at + SORT_KEY) : key < MEMF(at + SORT_KEY))) {
+            before = at;
+            at = MEM32(at + SORT_NEXT);
+        }
     }
     if (options.verify) {
         lifted_insert_sorted();

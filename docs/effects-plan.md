@@ -72,7 +72,7 @@ the pictures in full size and decides.
 - [x] A new tool for the check: every combination, all games, a table and a sheet of pictures. A script command that holds everything that moves by itself, such as wind, clouds, flakes and figures
 - [ ] Say on the screen that the effects are being prepared, with how far it is, when it takes longer than a moment
 - [ ] Two or three fixed places for each game: a stable, a village or forest, and water. For Autumn they are in `tests/scripts/looks.txt`
-- [ ] Find out why Winter needs so much of the processor, with `profile` and the number of draws in a frame, and make it faster. Compare with `--verify`
+- [x] Find out why Winter needs so much of the processor, with `profile` and the number of draws in a frame, and make it faster: from 164 to 246 FPS, see [Speed](graphics.md#speed)
 
 ### 1. Light and sun
 

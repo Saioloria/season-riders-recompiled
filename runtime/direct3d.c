@@ -23,6 +23,7 @@
 #include "shadow.h"
 #include "packs.h"
 #include "pad_state.h"
+#include "profile.h"
 #include "prompts.h"
 #include "quality.h"
 #include "render9.h"
@@ -203,15 +204,19 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         if (film_ticks() - pad_state.world_seen > OUTSIDE)
             Sleep(1);
         else
-            SDL_DelayNS(0);
+            Sleep(0);
     }
     if (!film_runs())
         quality_watch();
     hud_frame();
     if (options.speed && frames % 1024 == 1023)
         hud_report_speed();
-    if (InterlockedIncrement(&frames) == 1)
+    if (InterlockedIncrement(&frames) == 1) {
         log_line("first frame: %08lX", result);
+#ifdef _WIN32
+        profile_thread = GetCurrentThreadId();
+#endif
+    }
     api_frame(SUCCEEDED(result));
     start_skip_logos();
     discord_frame();

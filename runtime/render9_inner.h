@@ -76,8 +76,9 @@ typedef struct {
     DWORD usage, format;
     D3DPOOL pool;
     uint8_t *data;
-    SDL_GPUBuffer *gpu;
-    unsigned used;
+    SDL_GPUBuffer *gpu, *streamed;
+    unsigned used, changes, streamed_changes, streamed_frame;
+    uint32_t streamed_first, streamed_size, streamed_at;
 } buffer_t;
 
 typedef struct {

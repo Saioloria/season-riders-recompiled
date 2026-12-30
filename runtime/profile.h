@@ -3,6 +3,8 @@
 
 #include <windows.h>
 
+extern unsigned long profile_thread;
+
 void profile_start(HANDLE thread);
 void profile_report(void);
 

@@ -119,7 +119,7 @@ A method nobody has written stops the program with its name. `names.h` gives our
 ### The 32-bit program for comparing
 
 `cmake --preset x86` and `cmake --build --preset compare` build the older 32-bit program with Visual Studio. It runs on the real functions of Windows, can draw with the card's own Direct3D 9 and has
-what needs the machine code of the games: `--verify`, `--trace-graphics` and `profile`. `SR_BUILD=x86` lets the tools use it. Players never get it, and it wants `d3dx9_28.dll` in the unpacked game.
+what needs the machine code of the games: `--trace-graphics`, and `--verify` where it compares with that code. `SR_BUILD=x86` lets the tools use it. Players never get it, and it wants `d3dx9_28.dll` in the unpacked game.
 
 ## The program for players
 
@@ -329,7 +329,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
 | `slow MS` | makes every picture slower, to see the quality go down |
 | `crash` | crashes on purpose, to look at the report |
-| `profile` | measures from here on where the time goes, `profile stop` ends it. The result is in the log |
+| `profile` | measures from here on where the time goes, `profile stop` ends it. The 32-bit program writes the result into the log, the 64-bit one into `log.txt.places`, and `python tools/places.py` names the functions and who called the driver. Only on Windows |
 
 | File in `runtime/` | Task |
 |---|---|
