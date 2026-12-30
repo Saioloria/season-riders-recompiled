@@ -46,6 +46,13 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 ## Known faults
 
+- [ ] The [looks](graphics.md#looks) on Windows, before they may reach a nightly ([#41](https://github.com/Saioloria/season-riders-recompiled/issues/41)), in this order:
+  - [ ] Winter: the snow on the ground is made of blocks with hard edges ([#44](https://github.com/Saioloria/season-riders-recompiled/issues/44))
+  - [ ] Autumn: grass grows out of the paving at the first stable ([#45](https://github.com/Saioloria/season-riders-recompiled/issues/45))
+  - [ ] Autumn: the lanterns at the first stable share one light between them ([#46](https://github.com/Saioloria/season-riders-recompiled/issues/46))
+  - [ ] DirectX 12: no looks at all, because their shaders have not been compiled on Windows yet
+- [ ] Winter: three sounds fail in every test run, in the other games none. Which ones, and whether the original has it too, is not known yet
+- [ ] A test script with the line endings of Windows can freeze the game. Only for developers
 - [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows
 - [ ] A player on Reddit says that the values of the horse are reset after loading. Not checked yet
