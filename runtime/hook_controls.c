@@ -43,6 +43,7 @@
 #define HORSE_SLOWEST_JUMP 3
 #define HORSE_FASTEST_GAIT 5
 #define HORSE_JUMPS 7
+#define SADDLE 0.15f
 #define HORSE_REARS 10
 #define HORSE_BRAKES_HARD 11
 
@@ -175,6 +176,20 @@ static bool jump_pressed(void)
     return pad_state.jump == 1 && !(pad_state.clicks && focus_takes_click());
 }
 
+static bool sits_on_horse(void)
+{
+    float horse[3], rider[3];
+    uint32_t stack = g_esp, result = g_eax, object = g_ecx;
+    if (!walker)
+        return true;
+    view_place(ridden, horse);
+    view_place(walker, rider);
+    g_esp = stack;
+    g_eax = result;
+    g_ecx = object;
+    return hypotf(horse[0] - rider[0], horse[2] - rider[2]) < SADDLE;
+}
+
 static bool rider_presses(uint32_t action)
 {
     uint32_t state = MEM32(ridden + HORSE_STATE);
@@ -184,7 +199,7 @@ static bool rider_presses(uint32_t action)
     case ACTION_SLOWER:
         return pad_state.slower == 1 || (pad_state.slower && *field(ridden, HORSE_TARGET_SPEED) > 0.0f);
     case ACTION_JUMP:
-        return state == HORSE_STANDS ? pad_state.brake == 1 : pad_state.may_jump && jump_pressed();
+        return state == HORSE_STANDS ? pad_state.brake == 1 && (settings.classic || sits_on_horse()) : pad_state.may_jump && jump_pressed();
     case ACTION_BRAKE:
         return pad_state.brake == 1;
     default:
@@ -195,10 +210,15 @@ static bool rider_presses(uint32_t action)
 void hook_action_pressed(void)
 {
     uint32_t action = MEM32(g_esp + 8), object = g_ecx;
+    bool only_jumps = in_horse_input && action == ACTION_JUMP && !options.original && !settings.classic;
+    if (only_jumps && MEM32(ridden + HORSE_STATE) == HORSE_STANDS)
+        MEM32(g_esp + 8) = ACTION_BRAKE;
     lifted_action_pressed();
     release_camera(object, action);
     if (options.original)
         return;
+    if (only_jumps && (MEM32(ridden + HORSE_STATE) == HORSE_STANDS ? !sits_on_horse() : !pad_state.may_jump))
+        g_eax = 0;
     if (in_horse_input ? rider_presses(action) : action == ACTION_JUMP && jump_pressed())
         g_eax = 1;
     if (action == ACTION_MENU && pad_state.menu == 1)

@@ -10,7 +10,7 @@ plugged in while the game runs.
 | Ride slower, one gait at a time. Pressed again in halt: backwards | `slower` | S | left trigger, stops at a halt while it is held |
 | Sprint on foot | `sprint` | Left Shift | right trigger |
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | [bottom button](#jumping-and-using), right button |
-| Stop hard. In halt a controller lets the horse rear | `brake`, `brake_2` | X, 1 on the number pad | left button: X, Square or Y |
+| Stop hard. In halt the horse rears | `brake`, `brake_2` | X, 1 on the number pad | left button: X, Square or Y |
 | Turn the camera | `camera` | right mouse button and mouse, on a Mac also two fingers on the trackpad | right stick |
 | Camera behind the rider or the horse | `behind` | C | press the right stick |
 | Menu, and back to the game | `menu` | Escape | Start, Options or + |
@@ -44,6 +44,8 @@ window at any time and is only held while the right mouse button turns the camer
 The bottom button jumps, on the horse from the trot on and on foot. Where its picture stands next to a person, a horse or a thing, it
 uses that instead, and in an open window it confirms. In halt it gets off the horse. The right button always jumps. When the
 button for using is changed, jumping follows it.
+
+The space bar only jumps, from the trot on. In the original it also lets the horse rear in halt and stop in slow gaits, as X does. With the original controls it still does.
 
 ### Turning in halt
 
