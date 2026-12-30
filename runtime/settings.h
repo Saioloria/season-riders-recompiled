@@ -12,7 +12,7 @@ typedef enum { GROUP_GRAPHICS, GROUP_DISPLAY, GROUP_SOUND, GROUP_CONTROLS, GROUP
 typedef enum { EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITIONS } edition_t;
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, looks_off;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, looks_off, unfinished;
     int camera_speed, mouse_speed, swipe_speed, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
     int scene[SCENE_LOOKS];
     char pack[64];

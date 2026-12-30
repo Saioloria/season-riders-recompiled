@@ -37,6 +37,7 @@ uint32_t view_child(uint32_t object, uint32_t index);
 bool view_active(uint32_t object);
 bool view_visible(uint32_t object);
 bool view_enabled(uint32_t object);
+void view_push_left(uint32_t object, float by);
 rect_t view_rect(uint32_t object);
 uint32_t view_find(uint32_t object, const char *name);
 uint32_t view_text_length(uint32_t object);

@@ -144,6 +144,7 @@ static UINT scan_of(int key)
 static void choose_looks(const char *text)
 {
     quality_follow_settings();
+    settings.unfinished = true;
     static const struct {
         const char *name;
         style_t style;

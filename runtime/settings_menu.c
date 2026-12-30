@@ -43,9 +43,17 @@
 #define QUESTION_LINE 2
 #define QUESTION_WIDER 32.0f
 #define LONGEST_ROW 28
+#define LESS "SettingsLess"
+#define MORE "SettingsMore"
+#define LETTER_WIDTH 20.3f
+#define ARROW_WIDTH 30.0f
+#define ARROW_GAP 8.0f
+#define PICTURE_ASIDE 140.0f
+#define ROWS_ASIDE 60.0f
+#define ASIDE_SPEED 14.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
-typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_GAME,
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
+typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_GAME,
                ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
                ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE,
                ITEM_MUSIC, ITEM_EFFECTS, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
@@ -58,13 +66,14 @@ typedef struct {
 } binding_t;
 
 static const item_t rows[PAGES][ROWS] = {
-    [PAGE_MAIN] = {ITEM_GRAPHICS, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_GAME},
+    [PAGE_MAIN] = {ITEM_GRAPHICS, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_GAME},
     [PAGE_GRAPHICS] = {ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_EACH, ITEM_RESET, ITEM_APPLY},
     [PAGE_EACH] = {ITEM_SCENE + SCENE_SHADOWS, ITEM_SCENE + SCENE_TRACED, ITEM_SCENE + SCENE_LIGHT, ITEM_SCENE + SCENE_GLOW, ITEM_SCENE + SCENE_LAMPS, ITEM_SCENE + SCENE_MOOD,
                    ITEM_SCENE + SCENE_GRASS, ITEM_SCENE + SCENE_DETAIL, ITEM_SCENE + SCENE_TREES, ITEM_SCENE + SCENE_WATER, ITEM_SCENE + SCENE_SEASON, ITEM_APPLY},
     [PAGE_DISPLAY] = {ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE, ITEM_RESET, ITEM_APPLY},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
-    [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR, ITEM_KEYBOARD, ITEM_CONTROLLER},
+    [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR},
+    [PAGE_KEYS] = {ITEM_KEYBOARD, ITEM_CONTROLLER},
     [PAGE_GAME] = {ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR},
 };
 static const struct {
@@ -72,7 +81,7 @@ static const struct {
     item_t item;
 } branches[] = {
     {PAGE_GRAPHICS, PAGE_MAIN, ITEM_GRAPHICS}, {PAGE_EACH, PAGE_GRAPHICS, ITEM_EACH}, {PAGE_DISPLAY, PAGE_MAIN, ITEM_DISPLAY}, {PAGE_SOUND, PAGE_MAIN, ITEM_SOUND},
-    {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_KEYBOARD, PAGE_CONTROLS, ITEM_KEYBOARD}, {PAGE_CONTROLLER, PAGE_CONTROLS, ITEM_CONTROLLER}, {PAGE_GAME, PAGE_MAIN, ITEM_GAME},
+    {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_KEYS, PAGE_MAIN, ITEM_KEYS}, {PAGE_KEYBOARD, PAGE_KEYS, ITEM_KEYBOARD}, {PAGE_CONTROLLER, PAGE_KEYS, ITEM_CONTROLLER}, {PAGE_GAME, PAGE_MAIN, ITEM_GAME},
 };
 static const binding_t keyboard[] = {
     {"forward", WORD_FORWARD, NULL}, {"back", WORD_BACKWARD, NULL}, {"left", WORD_LEFT, NULL},
@@ -92,6 +101,7 @@ static item_t shown[ROWS];
 static int shown_count;
 static Uint64 applied_at;
 static bool just_opened;
+static int letters[ROWS];
 static bool asked;
 static int waiting = -1;
 static bool released;
@@ -174,7 +184,9 @@ static int row_count(void)
     const binding_t *bindings;
     if (is_question())
         return QUESTION_ROWS;
-    return (has_items() ? shown_count : bindings_of_page(&bindings)) + 1;
+    if (has_items())
+        return shown_count + 1;
+    return bindings_of_page(&bindings) + !controls_are_usual(page == PAGE_CONTROLLER) + 1;
 }
 
 static const char *row_name(item_t item)
@@ -255,6 +267,11 @@ static void change_screen(int step)
         settings.half_fullscreen = now == 1;
 }
 
+static bool is_number(item_t item)
+{
+    return item == ITEM_SPEED || item == ITEM_MOUSE_SPEED || item == ITEM_SWIPE_SPEED || item == ITEM_MUSIC || item == ITEM_EFFECTS;
+}
+
 static bool is_scene(item_t item)
 {
     return item >= ITEM_SCENE && item < ITEM_SCENE_END;
@@ -275,6 +292,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_DISPLAY: SDL_strlcpy(text, word(WORD_DISPLAY), size); break;
     case ITEM_SOUND: SDL_strlcpy(text, word(WORD_SOUND), size); break;
     case ITEM_CONTROLS: SDL_strlcpy(text, word(WORD_CONTROLS), size); break;
+    case ITEM_KEYS: SDL_strlcpy(text, word(WORD_KEYS), size); break;
     case ITEM_KEYBOARD: SDL_strlcpy(text, word(WORD_KEYBOARD), size); break;
     case ITEM_CONTROLLER: SDL_strlcpy(text, word(WORD_CONTROLLER), size); break;
     case ITEM_GAME: SDL_strlcpy(text, word(WORD_GAME), size); break;
@@ -334,16 +352,39 @@ static void row_text(int row, char *text, size_t size)
         return;
     }
     if (row >= count) {
-        SDL_strlcpy(text, word(WORD_BACK), size);
+        SDL_strlcpy(text, word(row == row_count() - 1 ? WORD_BACK : WORD_RESET), size);
         return;
     }
     const char *name = bindings[row].game_word ? word_of_game(bindings[row].game_word, "?") : word(bindings[row].word);
     if (row == waiting)
         SDL_snprintf(text, size, "%s: %s", name, word(page == PAGE_KEYBOARD ? WORD_PRESS_KEY : WORD_PRESS_BUTTON));
-    else if (page == PAGE_KEYBOARD)
-        SDL_snprintf(text, size, "%s: %s", name, controls_key_name(bindings[row].function));
+    else if (page == PAGE_KEYBOARD) {
+        char key[40];
+        SDL_strlcpy(key, controls_key_name(bindings[row].function), sizeof key);
+        const char *usual = controls_usual_key_name(bindings[row].function);
+        SDL_snprintf(text, size, usual ? "%s: %s (%s)" : "%s: %s", name, key, usual);
+    }
     else
         SDL_strlcpy(text, name, size);
+}
+
+static uint32_t arrow_object(uint32_t menu, const char *kind, int number)
+{
+    char name[24];
+    SDL_snprintf(name, sizeof name, "%s%02d", kind, number);
+    return child_of(menu, name);
+}
+
+static void show_arrows(uint32_t menu, int number, bool wanted)
+{
+    static const char *const kinds[] = {LESS, MORE};
+    for (int i = 0; i < 2; i++) {
+        uint32_t arrow = arrow_object(menu, kinds[i], number);
+        if (!arrow || view_active(arrow) == wanted)
+            continue;
+        engine_set_active(arrow, wanted);
+        just_opened |= wanted;
+    }
 }
 
 static void show_rows(uint32_t menu)
@@ -359,7 +400,9 @@ static void show_rows(uint32_t menu)
         if (there) {
             row_text(i, text, sizeof text);
             engine_set_text(row, text);
+            letters[i] = (int)SDL_utf8strlen(text);
         }
+        show_arrows(menu, i, there && has_items() && i < shown_count && is_number(shown[i]));
         if (view_active(row) != there) {
             engine_set_active(row, there);
             just_opened |= there;
@@ -394,6 +437,18 @@ static uint32_t add_part(uint32_t menu, uint32_t pattern, const char *name, cons
     return part;
 }
 
+static void add_arrow(uint32_t menu, uint32_t pattern, const char *kind, const char *order, const char *text, int number)
+{
+    char name[24], command[40];
+    SDL_snprintf(name, sizeof name, "%s%02d", kind, number);
+    SDL_snprintf(command, sizeof command, "recomp settings %s %d", order, number);
+    uint32_t arrow = add_part(menu, pattern, name, command);
+    if (!arrow)
+        return;
+    engine_set_text(arrow, text);
+    engine_set_active(arrow, false);
+}
+
 static void build(uint32_t menu)
 {
     uint32_t pattern = child_of(menu, "Credits");
@@ -416,6 +471,8 @@ static void build(uint32_t menu)
         uint32_t row = add_part(menu, pattern, name, command);
         if (row)
             engine_set_active(row, false);
+        add_arrow(menu, pattern, LESS, "less", "<", i);
+        add_arrow(menu, pattern, MORE, "more", ">", i);
     }
     log_line("settings: entry added to the menu");
 }
@@ -436,6 +493,30 @@ static float row_height(void)
 static int line_of(int row)
 {
     return !is_question() ? row : row == ROW_HEADING ? QUESTION_LINE : QUESTION_LINE + 1 + row;
+}
+
+static void move_picture(uint32_t menu, float wanted)
+{
+    static float aside;
+    static Uint64 before;
+    uint32_t picture = child_of(menu, "Background");
+    Uint64 now = SDL_GetTicks();
+    float passed = SDL_min((float)(now - before) / 1000.0f, 0.1f);
+    before = now;
+    aside += (wanted - aside) * SDL_min(passed * ASIDE_SPEED, 1.0f);
+    if (SDL_fabsf(wanted - aside) < 1.0f)
+        aside = wanted;
+    if (picture)
+        view_push_left(picture, aside);
+}
+
+static int most_letters(void)
+{
+    int most = 0;
+    for (int i = 0; has_items() && i < shown_count; i++)
+        if (is_number(shown[i]))
+            most = SDL_max(most, letters[i]);
+    return most;
 }
 
 static void place_parts(uint32_t menu)
@@ -464,11 +545,18 @@ static void place_parts(uint32_t menu)
             place(entry, load.x, waits ? even : usual[i], load.width, load.height);
         }
     }
+    float left = ROW_LEFT + shift - SDL_max(ROWS_ASIDE - shift, 0.0f);
+    move_picture(menu, page == PAGE_CLOSED ? 0.0f : SDL_max(PICTURE_ASIDE - shift, 0.0f));
+    float half = (float)most_letters() * LETTER_WIDTH / 2.0f + ARROW_GAP;
     for (int i = 0; page != PAGE_CLOSED && i < ROWS; i++) {
-        uint32_t row = row_object(menu, i);
+        uint32_t row = row_object(menu, i), less = arrow_object(menu, LESS, i), more = arrow_object(menu, MORE, i);
+        float y = ROW_TOP + (float)line_of(i) * row_height(), middle = left + ROW_WIDTH / 2.0f;
         if (row)
-            place(row, ROW_LEFT + shift - wider, ROW_TOP + (float)line_of(i) * row_height(), ROW_WIDTH + wider * 2.0f,
-                  row_height());
+            place(row, left - wider, y, ROW_WIDTH + wider * 2.0f, row_height());
+        if (less && view_active(less))
+            place(less, middle + half, y, ARROW_WIDTH, row_height());
+        if (more && view_active(more))
+            place(more, middle + half + ARROW_WIDTH, y, ARROW_WIDTH, row_height());
     }
     just_opened = false;
 }
@@ -650,7 +738,7 @@ static void change_item(item_t item, int step, bool around)
         prompts_forget();
         break;
     case ITEM_STYLE:
-        settings_next_style(step, packs_first(), looks_possible());
+        settings_next_style(step, packs_first(), settings.unfinished && looks_possible());
         break;
     case ITEM_STRENGTH:
         settings_next_strength(step);
@@ -763,8 +851,13 @@ static void choose_row(int row)
         answer(row);
         return;
     }
+    const binding_t *bindings;
     if (row == row_count() - 1)
         settings_menu_back();
+    else if (!has_items() && row >= bindings_of_page(&bindings)) {
+        controls_make_usual(page == PAGE_CONTROLLER);
+        show_rows(find_menu());
+    }
     else if (has_items()) {
         if (shown[row] == ITEM_APPLY)
             apply();
@@ -793,6 +886,10 @@ void settings_menu_command(const char *command)
     }
     else if (page != PAGE_CLOSED && SDL_sscanf(command, "row %d", &row) == 1)
         choose_row(row);
+    else if (has_items() && SDL_sscanf(command, "less %d", &row) == 1 && row < shown_count)
+        change_item(shown[row], -1, true);
+    else if (has_items() && SDL_sscanf(command, "more %d", &row) == 1 && row < shown_count)
+        change_item(shown[row], 1, true);
 }
 
 static int row_number(const char *name)
@@ -800,9 +897,9 @@ static int row_number(const char *name)
     return strncmp(name, ROW, strlen(ROW)) ? -1 : SDL_atoi(name + strlen(ROW));
 }
 
-bool settings_menu_is_heading(const char *name)
+bool settings_menu_is_fixed(const char *name)
 {
-    return is_question() && row_number(name) == ROW_HEADING;
+    return (is_question() && row_number(name) == ROW_HEADING) || !strncmp(name, LESS, strlen(LESS)) || !strncmp(name, MORE, strlen(MORE));
 }
 
 bool settings_menu_has_value(const char *name)

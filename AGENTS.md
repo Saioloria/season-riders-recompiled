@@ -167,8 +167,9 @@ The history should be short and readable. The model is
 **Push:** since 2026-12-26 the owner wants every finished and checked commit for milestone M5 pushed to
 `main` without asking. Anything else is pushed only when the owner says so.
 
-**The looks:** the shaders came to `main` in one commit, "Add looks with shadows and light", so that the owner can take them back with one revert. They
-are not free of faults yet and must not reach a nightly: until the owner says otherwise, the last commit of every push has `[skip ci]` in its body.
+**The looks:** the shaders are not free of faults yet and are a piece of work of their own. Until the owner says otherwise nobody can choose them: the style
+Remastered+ is grey in the launcher and missing in the game, and only `unfinished_effects = on` in `controls.ini` turns it on. With that switch off, the owner allowed on
+2026-12-30 that the rest is pushed.
 
 **Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes
 public, run `python pcrecomp/tools/audit_repo.py .`, which also checks the history.

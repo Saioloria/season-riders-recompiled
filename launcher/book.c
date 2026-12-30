@@ -143,6 +143,7 @@ static const struct {
     {SAY_GRAPHICS, "DirectX 12 DX12 D3D Vulkan renderer FPS"},
     {SAY_RESHADE, "Shader Filter Effekte effects"},
     {SAY_VIBRATION, "Rumble Controller"},
+    {SAY_SWAP, "Sticks tauschen swap Controller"},
     {SAY_MUSIC, "Lautstärke volume Ton sound"},
     {SAY_EFFECTS, "Lautstärke volume Ton sound"},
 };
@@ -297,6 +298,15 @@ static bool act(phrase_t name, const char *value)
     draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
     top += ROW;
     return pressed;
+}
+
+static void closed_row(phrase_t name, phrase_t why)
+{
+    if (!wanted(name))
+        return;
+    name_row(0, phrase(name));
+    draw_fitting(FONT_TEXT, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, draw_color("#7d89a6", 1.0f), phrase(why));
+    top += ROW;
 }
 
 static bool toggle(phrase_t name, bool *flag, phrase_t on, phrase_t off)
@@ -733,6 +743,8 @@ static void draw_controls(void)
     }
     change |= toggle(SAY_INVERT, &settings.invert_camera, SAY_ON, SAY_OFF);
     change |= toggle(SAY_SWAP, &settings.swap_sticks, SAY_ON, SAY_OFF);
+    if (settings.swap_sticks)
+        paragraph(phrase(SAY_SWAP_WHAT));
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);
     static const char *const looks[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
     int turn = choice(SAY_BUTTON_LOOK, settings.look == LOOK_AUTOMATIC ? phrase(SAY_AUTOMATIC) : looks[settings.look]);
@@ -1071,13 +1083,15 @@ static void draw_style(void)
     const char *pack = first_pack();
     int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
     if (step) {
-        settings_next_style(step, pack, true);
+        settings_next_style(step, pack, settings.unfinished);
         controls_save();
     }
     paragraph(phrase(styles[settings_style()].what));
     if (!*pack)
         paragraph(phrase(SAY_NEEDS_PACK));
     gap(8.0f);
+    if (!settings.unfinished)
+        closed_row(SAY_REMASTERED_PLUS, SAY_LATER);
     if (settings_style() == STYLE_REMASTERED_PLUS && (step = choice(SAY_STRENGTH, phrase(strengths[settings_strength()])))) {
         settings_next_strength(step);
         controls_save();
@@ -1094,7 +1108,7 @@ static void draw_each(void)
         phrase_t name, what;
     } scene[SCENE_LOOKS] = {{SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_TRACED, SAY_TRACED_WHAT}, {SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_GLOW, SAY_GLOW_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_SEASON_COLORS, SAY_SEASON_COLORS_WHAT},
                               {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_SURFACES, SAY_SURFACES_WHAT}, {SAY_TREES, SAY_TREES_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_SEASON_EFFECTS, SAY_SEASON_EFFECTS_WHAT}};
-    if (!*query && settings_style() != STYLE_REMASTERED_PLUS)
+    if (!settings.unfinished || (!*query && settings_style() != STYLE_REMASTERED_PLUS))
         return;
     heading(SAY_EACH);
     for (int i = 0; i < SCENE_LOOKS; i++) {

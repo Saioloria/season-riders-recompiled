@@ -62,6 +62,7 @@ black. If a real change of the monitor's mode is ever added, it gets one of 15 s
 
 - One entry is chosen as soon as a page opens. Going back chooses the entry the player came from.
 - Up and down choose, left and right change the value, the bottom button takes the next value or opens, the right button goes back.
+- With the mouse a click takes the next value and starts again at the end. Only numbers have `<` and `>` behind them, the owner turned down arrows at every row.
 - Everything works without a pointer, and the button to press stands next to the chosen entry only.
 
 ## 5. Check before "done"

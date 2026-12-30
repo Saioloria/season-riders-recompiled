@@ -9,7 +9,8 @@
 | Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (light, medium, high, ultra, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
 | Display | Anzeige | Both: mode (window, fullscreen), aspect ratio (automatic, original 4:3), FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
 | Sound | Ton | Both: music, effects |
-| Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, swap sticks, vibration, button pictures and colours, every key and button. Launcher: when the camera swings back |
+| Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, left-handed sticks, vibration, button pictures and colours. Launcher: when the camera swings back, every key and button |
+| Keybinds | Tastenbelegung | Game: keyboard, controller, each a page. In the launcher they stand below Controls |
 | Game | Spiel | Both: language, autosave, bar in the game. Launcher: how to play (recommended, own, original), language of the launcher, logos, title pictures, Discord, updates |
 | Mods | Mods | Launcher only: add mods, make textures with an AI, folders. In the game F8 loads the textures again |
 | Collection, About | Sammlung, Über | Launcher only |
@@ -21,7 +22,7 @@
 | Remastered | sharp, no effects | a pack, the first one that is there if none is chosen |
 | Remastered+ | sharp, with the effects | a pack, as above |
 
-F4 changes between Original, Remastered and Remastered+. Original+ is for players who love the old games and want them only sharper, so it
+Remastered+ is switched off until its effects are finished (`settings.unfinished`): grey in the launcher, missing in the game. F4 changes between the others, without Original+. Original+ is for players who love the old games and want them only sharper, so it
 keeps its place in the menu.
 
 ## What each effect costs

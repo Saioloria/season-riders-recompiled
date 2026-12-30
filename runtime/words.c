@@ -19,9 +19,9 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Controls", "Steuerung", "Kontroller", "Kontroller", "Ohjaus", "Ovl\xc3\xa1""d\xc3\xa1n\xc3\xad", "Ir\xc3\xa1ny\xc3\xadt\xc3\xa1s"},
     {"modern", "modern", "modern", "moderne", "moderni", "modern\xc3\xad", "modern"},
     {"original", "original", "original", "original", "alkuper\xc3\xa4inen", "p\xc5\xafvodn\xc3\xad", "eredeti"},
-    {"Controller sensitivity", "Empfindlichkeit Gamepad", "Känslighet handkontroll", "Følsomhet håndkontroll", "Ohjaimen herkkyys", "Citlivost ovladače", "Kontroller érzékenysége"},
+    {"Controller sensitivity", "Empfindlichkeit Pad", "Känslighet kontroll", "Følsomhet kontroller", "Ohjaimen herkkyys", "Citlivost ovladače", "Pad érzékenysége"},
     {"Invert camera", "Kamera umkehren", "Invertera kamera", "Inverter kamera", "K\xc3\xa4\xc3\xa4nn\xc3\xa4 kamera", "Obr\xc3\xa1tit kameru", "Ford\xc3\xadtott kamera"},
-    {"Swap sticks", "Sticks tauschen", "Byt spakar", "Bytt stikker", "Vaihda tatit", "Prohodit p\xc3\xa1\xc4\x8dky", "Karok cser\xc3\xa9je"},
+    {"Left-handed sticks", "Linkshänder-Sticks", "Vänsterhänta spakar", "Venstrehendte stikker", "Vasenkätisen tatit", "Páčky pro leváky", "Balkezes karok"},
     {"Vibration", "Vibration", "Vibration", "Vibrasjon", "V\xc3\xa4rin\xc3\xa4", "Vibrace", "Rezg\xc3\xa9s"},
     {"on", "an", "p\xc3\xa5", "p\xc3\xa5", "p\xc3\xa4\xc3\xa4ll\xc3\xa4", "zapnuto", "be"},
     {"off", "aus", "av", "av", "pois", "vypnuto", "ki"},
@@ -122,6 +122,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Yes", "Ja", "Ja", "Ja", "Kyllä", "Ano", "Igen"},
     {"No", "Nein", "Nej", "Nei", "Ei", "Ne", "Nem"},
     {"ultra", "ultra", "ultra", "ultra", "ultra", "ultra", "ultra"},
+    {"Keybinds", "Tastenbelegung", "Tangenter", "Taster", "Näppäimet", "Klávesy", "Billentyűk"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

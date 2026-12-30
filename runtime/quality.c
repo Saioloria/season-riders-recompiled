@@ -113,7 +113,7 @@ void quality_next_edition(void)
 {
     static const char *const names[EDITIONS] = {"original", "remastered", "remastered+"};
     edition = (edition_t)((quality_edition() + 1) % EDITIONS);
-    if (edition == EDITION_REMASTERED_PLUS && !looks_possible())
+    if (edition == EDITION_REMASTERED_PLUS && !(settings.unfinished && looks_possible()))
         edition = EDITION_ORIGINAL;
     chosen = true;
     if (edition != EDITION_ORIGINAL)
@@ -167,8 +167,8 @@ bool quality_wants_packs(void)
 
 bool quality_wants_looks(void)
 {
-    if (is_forced)
-        return true;
+    if (is_forced || !settings.unfinished)
+        return is_forced;
     if (chosen)
         return edition == EDITION_REMASTERED_PLUS;
     return quality_level() > LEVEL_LOW || settings_strength() != STRENGTH_LIGHT;

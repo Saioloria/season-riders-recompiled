@@ -76,8 +76,11 @@ code. In all four games there was no difference, down to the last bit.
 
 ## Looks
 
+**Not finished, so nobody can choose them:** the style Remastered+ stands in grey in the launcher and is missing in the game and on F4. `unfinished_effects = on` in `controls.ini`
+turns it on for work on it. Their faults are collected in [#41](https://github.com/Saioloria/season-riders-recompiled/issues/41).
+
 Effects for all four games, called "effects" in the menus and "looks" in the code. They belong to the style Remastered+. Each can be off, light, medium, high or ultra, and "Effects" sets all of them at once. Softer light is only on
-or off. New players start with light.
+or off. 
 
 What a level means for an effect stands in one table, `amounts_of` in `runtime/settings.c`, from 0 to 10. The menus and `controls.ini` only know the names of the levels, so the shaders can be
 tuned without touching either. A number in an older `controls.ini` becomes the nearest level.
@@ -86,14 +89,16 @@ tuned without touching either. A number in an older `controls.ini` becomes the n
 
 | Style | Picture | Textures |
 |---|---|---|
-| Original | the coarse picture of its time: about 600 lines, enlarged without smoothing, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
+| Original | the picture of its time: 768 lines as in the real game on today's monitors, enlarged smoothly, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
 | Original+ | full resolution, smooth edges, sharp ground | of the disc |
 | Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
-| Remastered+ | the same with the effects | as chosen |
+| Remastered+ | the same with the effects, not offered yet | as chosen |
+
+New players start with Original+.
 
 `looks = off` in `controls.ini` keeps the strengths of the effects while another style is used.
 
-Original draws 1/2, 1/3 and so on of the window from 1050 lines on, so every pixel becomes a block of the same size. A window of up to 600 lines is drawn as it is.
+Original draws 768 lines and stretches them over the window. A window of fewer lines is drawn as it is. The game asks for plain filters only (linear, without a bias or anisotropy), and so does this style.
 Only the picture changes. `--original` also brings back the original controls and everything else.
 
 In `controls.ini` they are `shadows`, `traced_light`, `smooth_light`, `glow`, `lamps`, `season_mood`, `grass`, `surfaces`, `trees`, `water` and `season_effects`: `off`, `light`, `medium`, `high` or `ultra`.

@@ -11,11 +11,11 @@
 32 object SettingsRow06
 32.4 object SettingsRow06
 32.8 shot look
-33.2 object SettingsRow10
-33.6 object SettingsRow04
+33.2 object SettingsRow08
+33.6 object SettingsRow05
 34.2 shot game
 34.8 object SettingsRow03
-35.1 object SettingsRow05
+35.1 object SettingsRow06
 35.4 shot back
 36 object ResumeGame
 38 shot world

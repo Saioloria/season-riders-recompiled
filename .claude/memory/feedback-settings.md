@@ -8,6 +8,9 @@ metadata:
 - The launcher sets everything up beforehand, the game takes it over, and it can be changed while playing. Both show the same.
   Settings that stand in both places are wanted, not a mistake.
 - The game has "Apply" for the picture. The launcher has none.
+- Numbers such as sensitivity and loudness have `<` and `>` right behind them, because a click could only raise them. Arrows at every row were turned down.
+- "Swap sticks" was not understood, it is called left-handed sticks. Keys and buttons have a page of their own, "Keybinds", and a changed key shows its usual one.
+- The style "Original" has to look like the real game: 768 lines, enlarged smoothly. It is compared with the real one.
 - No percent for effects. Each has off, light, medium, high and ultra, one by one, as in other games. The shaders behind them will be reworked later.
 - Window, borderless fullscreen and the original 4:3 are all wanted, and a double click on the title bar has to fill the screen.
 - Many players come for the memory of the old games. "As it used to be" always has a place of its own, also "sharper, but with the old textures".

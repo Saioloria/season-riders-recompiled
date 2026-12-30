@@ -45,7 +45,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 
 | Page in the settings | Content |
 |---|---|
-| Graphics | [style](graphics.md#styles), strength of the effects, [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), off to ultra for each of the [effects](graphics.md#looks) with what it costs, winter mood, [effects with ReShade](reshade.md) |
+| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), off to ultra for each of the [effects](graphics.md#looks) with what it costs, winter mood, [effects with ReShade](reshade.md) |
 | Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [half or complete fullscreen and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |

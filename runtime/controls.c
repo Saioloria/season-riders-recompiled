@@ -571,10 +571,8 @@ static int find_changeable(const char *name)
     return -1;
 }
 
-const char *controls_key_name(const char *name)
+static const char *name_of(SDL_Scancode key)
 {
-    int number = find_changeable(name);
-    SDL_Scancode key = number < 0 ? 0 : functions[changeable[number].function].keys[0];
     static char mouse[32];
     if (is_mouse_key(key)) {
         SDL_snprintf(mouse, sizeof mouse, "%s %d", word(WORD_MOUSE), key - MOUSE_KEY);
@@ -582,6 +580,46 @@ const char *controls_key_name(const char *name)
     }
     const char *text = key ? SDL_GetKeyName(SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, false)) : "";
     return *text ? text : key ? SDL_GetScancodeName(key) : "-";
+}
+
+const char *controls_key_name(const char *name)
+{
+    int number = find_changeable(name);
+    return name_of(number < 0 ? 0 : functions[changeable[number].function].keys[0]);
+}
+
+static function_t usual_of(int number)
+{
+    function_t usual = functions[number];
+    bind(&usual, false, usual.keyboard);
+    bind(&usual, true, usual.controller);
+    return usual;
+}
+
+const char *controls_usual_key_name(const char *name)
+{
+    int number = find_changeable(name);
+    if (number < 0)
+        return NULL;
+    function_t usual = usual_of(changeable[number].function);
+    return usual.keys[0] == functions[changeable[number].function].keys[0] ? NULL : name_of(usual.keys[0]);
+}
+
+bool controls_are_usual(bool controller)
+{
+    for (int i = 0; i < FUNCTIONS; i++) {
+        function_t usual = usual_of(i);
+        if (controller ? memcmp(usual.inputs, functions[i].inputs, sizeof usual.inputs) : memcmp(usual.keys, functions[i].keys, sizeof usual.keys))
+            return false;
+    }
+    return true;
+}
+
+void controls_make_usual(bool controller)
+{
+    for (int i = 0; i < FUNCTIONS; i++)
+        bind(&functions[i], controller, controller ? functions[i].controller : functions[i].keyboard);
+    controls_save();
 }
 
 static const struct {

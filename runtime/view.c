@@ -332,6 +332,11 @@ typedef struct {
     float left[MENU_PARTS];
 } menu_t;
 
+void view_push_left(uint32_t object, float by)
+{
+    move_if_needed(object, -by, place_of(object, 1));
+}
+
 static bool holds_views(uint32_t part)
 {
     if (view_is_view(part))

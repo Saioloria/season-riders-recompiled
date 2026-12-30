@@ -150,7 +150,7 @@ The first start asks whether to play with modern or original controls. What that
 
 | Page | Setting | Values |
 |---|---|---|
-| Graphics | Style | Original, Original+, Remastered or Remastered+, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
+| Graphics | Style | Original, Original+ or Remastered, see [there](graphics.md#styles). Remastered+ is not finished and cannot be chosen yet. Remastered needs a [texture pack](textures.md) |
 | | Effects | only with Remastered+: light, medium, high, ultra or own choice |
 | | Textures | those of the disc or a [texture pack](textures.md) |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
@@ -165,10 +165,10 @@ The first start asks whether to play with modern or original controls. What that
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
 | | Sensitivity of the controller, the mouse and, on a Mac, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
-| | Invert camera, swap sticks, vibration | on or off |
+| | Invert camera, left-handed sticks, vibration | on or off. Left-handed sticks change places: the right one steers, the left one moves the camera |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
-| | Keyboard, Controller | a page with every function that can be changed |
+| Keybinds | Keyboard, Controller | a page with every function that can be changed. A changed key shows its usual one in brackets, and "Reset this page" brings all of them back |
 | Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
@@ -177,7 +177,7 @@ The first start asks whether to play with modern or original controls. What that
 changes asks whether to apply them. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
 The [launcher](launcher.md) has the same pages and writes the same file, so each shows what was chosen in the other.
 
-Left and right change a value, a click or the bottom button takes the next one. On the pages for keys and buttons, choose a
+Left and right change a value, a click or the bottom button takes the next one. Sensitivity and loudness have `<` and `>` behind them for the mouse. On the pages for keys and buttons, choose a
 function and then press the new key or button. The middle and side buttons of the mouse count as keys. If another function had it, the two change places. Without an answer the
 choice ends after eight seconds, and Escape ends it at once.
 
@@ -194,7 +194,7 @@ Finnish, Czech and Hungarian have not been read by a native speaker yet.
 A double click on the title bar fills the screen and leaves the title bar there, a second one brings the old size back. The next start remembers that. Alt and
 Enter change between fullscreen and the window.
 
-The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides.
+The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides. The real game opened a window of 800 x 600 and then changed to fullscreen: 1024 x 768, or on a monitor wider than 1.4 to 1 a wide mode with 768 lines.
 
 ## Quality
 
@@ -217,7 +217,7 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 |---|---|
 | Original | the [style](graphics.md#styles) Original |
 | Remastered | the full resolution with smooth edges and a [texture pack](textures.md), no looks |
-| Remastered+ | the same with the looks, as strong as they are set. If all of them are off, as strong as with "light" |
+| Remastered+ | not offered yet: the same with the looks, as strong as they are set. If all of them are off, as strong as with "light" |
 
 - F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
 - If no texture pack is chosen, F4 takes the first one it finds. If there is none, the line says so and the textures stay as they are.

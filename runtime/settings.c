@@ -70,6 +70,7 @@ static const entry_t entries[] = {
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"pixels", &settings.coarse, NULL, "original", "sharp"},
     {"looks", &settings.looks_off, NULL, "off", "on"},
+    {"unfinished_effects", &settings.unfinished, NULL, "on", "off"},
     {"shadows", NULL, &settings.scene[SCENE_SHADOWS], NULL, NULL, strength_names, STRENGTHS},
     {"traced_light", NULL, &settings.scene[SCENE_TRACED], NULL, NULL, strength_names, STRENGTHS},
     {"smooth_light", NULL, &settings.scene[SCENE_LIGHT], NULL, NULL, strength_names, STRENGTHS},
@@ -132,7 +133,7 @@ static bool has_amounts(void)
 
 edition_t settings_edition(void)
 {
-    return settings.coarse ? EDITION_ORIGINAL : !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
+    return settings.coarse ? EDITION_ORIGINAL : settings.unfinished && !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
 }
 
 const int *settings_looks_of_plus(void)

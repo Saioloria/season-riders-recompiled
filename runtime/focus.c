@@ -132,7 +132,7 @@ static void find_items(uint32_t object, uint32_t window)
         switch (view_class(child)) {
         case CLASS_BUTTON:
             if (view_enabled(child) && strcmp(view_name(child), QUEST_LOG_SWITCH) &&
-                !settings_menu_is_heading(view_name(child)))
+                !settings_menu_is_fixed(view_name(child)))
                 add_item(child, window, ITEM_BUTTON, area);
             break;
         case CLASS_TABLE_VIEW:

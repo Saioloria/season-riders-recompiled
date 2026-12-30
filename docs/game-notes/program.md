@@ -51,7 +51,8 @@ own. It has to be larger than the documented one, because Direct3D keeps functio
 
 ### Window and size
 
-The game knows a window of 800x600 and an exclusive fullscreen mode of 800x600 or 1024x768. Our program always uses the window
+The game knows a window of 800x600 and an exclusive fullscreen mode of 800x600 or 1024x768. `0x00410070` looks for the mode: with pixel shaders 2.0 it wants 768 lines, and
+if the desktop is wider than 1.4 to 1 (`0x0056F9FC`) it takes the first mode with 768 lines that is as wide. On a monitor of 2560x1440 this is 1280x768. The window of 800x600 is always there first. Our program always uses the window
 and makes it as large as the screen for fullscreen. The game draws every size correctly if it starts with it. When the
 size changes later, it only resets Direct3D and goes on with the old numbers, so `runtime/display.c` writes the new ones:
 

@@ -57,7 +57,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"wie im Original", "as in the original"},
     {"Empfindlichkeit Gamepad", "Controller sensitivity"},
     {"Kamera umkehren", "Invert camera"},
-    {"Sticks tauschen", "Swap sticks"},
+    {"Sticks für Linkshänder", "Left-handed sticks"},
     {"Vibration", "Vibration"},
     {"Knopffarben", "Button colours"},
     {"Knopfbilder", "Button pictures"},
@@ -348,6 +348,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Diese Seite", "This page"},
     {"randlos", "borderless"},
     {"ultra", "ultra"},
+    {"Lenken mit dem rechten Stick, Kamera mit dem linken.", "Steer with the right stick, move the camera with the left one."},
 };
 
 const char *phrase(phrase_t number)
