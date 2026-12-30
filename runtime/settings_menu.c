@@ -222,14 +222,6 @@ static void quality_text(char *text, size_t size)
         SDL_snprintf(text, size, "%s: %s (%s)", word(WORD_QUALITY), word(WORD_AUTOMATIC), level);
 }
 
-static void strength_text(word_t name, int strength, char *text, size_t size)
-{
-    if (strength)
-        SDL_snprintf(text, size, "%s: %d %%", word(name), strength * 100 / SETTING_STEPS);
-    else
-        SDL_snprintf(text, size, "%s: %s", word(name), word(WORD_OFF));
-}
-
 static const char *style_name(void)
 {
     static const char *const names[STYLES] = {NULL, "Original+", "Remastered", "Remastered+"};
@@ -237,10 +229,15 @@ static const char *style_name(void)
     return names[style] ? names[style] : "Original";
 }
 
-static const char *strength_name(void)
+static const char *strength_name(strength_t strength)
 {
-    static const word_t names[STRENGTHS + 1] = {WORD_LIGHTLY, WORD_MEDIUM, WORD_HIGH, WORD_OWN};
-    return word(names[settings_strength()]);
+    static const word_t names[STRENGTHS + 1] = {WORD_OFF, WORD_LIGHTLY, WORD_MEDIUM, WORD_HIGH, WORD_ULTRA, WORD_OWN};
+    return word(names[strength]);
+}
+
+static const char *look_strength(scene_look_t look)
+{
+    return settings_look_is_switch(look) ? on_off(settings.scene[look] != 0) : strength_name((strength_t)settings.scene[look]);
 }
 
 static const char *screen_name(void)
@@ -268,7 +265,7 @@ static void item_text(item_t item, char *text, size_t size)
 {
     static const word_t scene[SCENE_LOOKS] = {WORD_SHADOWS, WORD_TRACED, WORD_LIGHT, WORD_GLOW, WORD_LAMPS, WORD_SEASON_COLORS, WORD_GRASS, WORD_SURFACES, WORD_TREES, WORD_WATER, WORD_SEASON_EFFECTS};
     if (is_scene(item)) {
-        strength_text(scene[item - ITEM_SCENE], settings.scene[item - ITEM_SCENE], text, size);
+        SDL_snprintf(text, size, "%s: %s", word(scene[item - ITEM_SCENE]), look_strength((scene_look_t)(item - ITEM_SCENE)));
         return;
     }
     switch (item) {
@@ -295,7 +292,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_LOOK: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_LOOK), look_name()); break;
     case ITEM_COLOR: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_COLOR), word(settings.white_buttons ? WORD_WHITE : WORD_COLORED)); break;
     case ITEM_STYLE: SDL_snprintf(text, size, "%s: %s", word(WORD_STYLE), style_name()); break;
-    case ITEM_STRENGTH: SDL_snprintf(text, size, "%s: %s", word(WORD_STRENGTH), strength_name()); break;
+    case ITEM_STRENGTH: SDL_snprintf(text, size, "%s: %s", word(WORD_STRENGTH), strength_name(settings_strength())); break;
     case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL)); break;
     case ITEM_QUALITY: quality_text(text, size); break;
     case ITEM_RESOLUTION: SDL_snprintf(text, size, settings.resolution ? "%s: %s %%" : "%s: %s", word(WORD_RESOLUTION), settings.resolution ? settings_resolutions[settings.resolution] : word(WORD_AUTOMATIC)); break;
@@ -616,7 +613,7 @@ static void change_item(item_t item, int step, bool around)
     bool drafted = is_drafted();
     draft_show(drafted);
     if (is_scene(item))
-        settings.scene[item - ITEM_SCENE] = stepped(settings.scene[item - ITEM_SCENE], step, 0, around);
+        settings_next_look((scene_look_t)(item - ITEM_SCENE), step);
     else switch (item) {
     case ITEM_LANGUAGE:
         if (words_next_language(step)) {

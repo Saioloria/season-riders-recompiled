@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include <windows.h>
 
 #include "controls.h"
@@ -84,12 +85,24 @@ bool quality_hides_packs(void)
     return quality_is_old();
 }
 
+static int forced[SCENE_LOOKS];
+static bool is_forced;
+
 const int *quality_looks(void)
 {
     static const int none[SCENE_LOOKS];
-    if (chosen && edition == EDITION_REMASTERED_PLUS)
-        return settings_looks_of_plus();
-    return settings.looks_off ? none : settings.scene;
+    static int amounts[SCENE_LOOKS];
+    if (is_forced)
+        return forced;
+    settings_amounts(chosen && edition == EDITION_REMASTERED_PLUS ? settings_looks_of_plus() : settings.looks_off ? none : settings.scene, amounts);
+    return amounts;
+}
+
+void quality_test_looks(const int *amounts)
+{
+    is_forced = amounts != NULL;
+    if (amounts)
+        memcpy(forced, amounts, sizeof forced);
 }
 
 static float old_scale(int height)
@@ -158,6 +171,8 @@ bool quality_wants_packs(void)
 
 bool quality_wants_looks(void)
 {
+    if (is_forced)
+        return true;
     if (chosen)
         return edition == EDITION_REMASTERED_PLUS;
     return quality_level() > LEVEL_LOW || settings_strength() != STRENGTH_LIGHT;

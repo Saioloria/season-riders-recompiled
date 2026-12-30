@@ -160,16 +160,17 @@ static void choose_looks(const char *text)
                 settings_use_style(known[i].style, "");
                 if (known[i].style != STYLE_REMASTERED)
                     SDL_strlcpy(settings.pack, pack, sizeof settings.pack);
-                if (known[i].strength == STRENGTHS)
-                    memset(settings.scene, 0, sizeof settings.scene);
-                else
+                quality_test_looks(NULL);
+                if (known[i].strength != STRENGTHS)
                     settings_use_strength(known[i].strength);
                 display_picture_changed();
             }
         for (int i = 0; i < SCENE_LOOKS; i++)
             if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
-                settings.scene[i] = amount;
-                settings.looks_off = false;
+                int amounts[SCENE_LOOKS];
+                memcpy(amounts, quality_looks(), sizeof amounts);
+                amounts[i] = amount;
+                quality_test_looks(amounts);
                 text += used;
             }
     }
@@ -179,8 +180,7 @@ static void choose_looks(const char *text)
 
 static float measure_looks(const int *amounts)
 {
-    settings.looks_off = false;
-    memcpy(settings.scene, amounts, sizeof settings.scene);
+    quality_test_looks(amounts);
     wait_frames(12);
     render9_measure(true);
     wait_frames(20);
@@ -198,7 +198,6 @@ static int SDLCALL by_value(const void *left, const void *right)
 static void measure(const char *name)
 {
     char path[MAX_PATH];
-    int kept[SCENE_LOOKS];
     float times[SCENE_LOOKS + 2][ROUNDS], more[SCENE_LOOKS + 2][ROUNDS];
     FILE *file;
     snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.csv", options.shots, name);
@@ -206,7 +205,6 @@ static void measure(const char *name)
         log_line("cannot write %s", path);
         return;
     }
-    memcpy(kept, settings.scene, sizeof kept);
     uint32_t rate = options.frame_rate;
     options.frame_rate = 1000;
     for (int round = -1; round < ROUNDS; round++)
@@ -221,7 +219,7 @@ static void measure(const char *name)
             more[i][round] = took - times[0][round];
         }
     options.frame_rate = rate;
-    memcpy(settings.scene, kept, sizeof kept);
+    quality_test_looks(NULL);
     fprintf(file, "look,ms,more,least,most\n");
     for (int i = 0; i < SCENE_LOOKS + 2; i++) {
         SDL_qsort(times[i], ROUNDS, sizeof times[i][0], by_value);

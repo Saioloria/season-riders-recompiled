@@ -91,12 +91,12 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Smoother light", "Weicheres Licht", "Mjukare ljus", "Mykere lys", "Pehmeämpi valo", "Jemnější světlo", "Lágyabb fény"},
     {"Sun rays", "Sonnenstrahlen", "Solstrålar", "Solstråler", "Auringonsäteet", "Sluneční paprsky", "Napsugarak"},
     {"Lamps", "Laternen", "Lyktor", "Lykter", "Lyhdyt", "Lucerny", "Lámpások"},
-    {"Season colours", "Farben der Jahreszeit", "Årstidens färger", "Årstidens farger", "Vuodenajan värit", "Barvy ročního období", "Az évszak színei"},
+    {"Season colours", "Jahreszeit-Farben", "Årstidens färger", "Årstidens farger", "Vuodenajan värit", "Sezónní barvy", "Az évszak színei"},
     {"Grass", "Gras", "Gräs", "Gress", "Ruoho", "Tráva", "Fű"},
     {"Fine surfaces", "Feine Oberflächen", "Fina ytor", "Fine overflater", "Hienot pinnat", "Jemné povrchy", "Finom felületek"},
     {"Trees in the wind", "Bäume im Wind", "Träd i vinden", "Trær i vinden", "Puut tuulessa", "Stromy ve větru", "Fák a szélben"},
     {"Water", "Wasser", "Vatten", "Vann", "Vesi", "Voda", "Víz"},
-    {"Season effects", "Jahreszeit-Effekte", "Årstidseffekter", "Årstidseffekter", "Vuodenajan tehosteet", "Efekty ročního období", "Évszakhatások"},
+    {"Season effects", "Jahreszeit-Effekte", "Årstidseffekter", "Årstidseffekter", "Kausitehosteet", "Sezónní efekty", "Évszakhatások"},
     {"Own choice", "Eigene Wahl", "Eget val", "Eget valg", "Oma valinta", "Vlastní volba", "Saját"},
     {"Ride faster", "Schneller reiten", "Rid snabbare", "Ri fortere", "Ratsasta nopeammin", "Jet rychleji", "Gyorsabban"},
     {"Ride slower", "Langsamer reiten", "Rid långsammare", "Ri saktere", "Ratsasta hitaammin", "Jet pomaleji", "Lassabban"},
@@ -121,6 +121,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Apply the changes?", "Änderungen übernehmen?", "Använda ändringarna?", "Bruke endringene?", "Otetaanko käyttöön?", "Použít změny?", "Alkalmazod a változásokat?"},
     {"Yes", "Ja", "Ja", "Ja", "Kyllä", "Ano", "Igen"},
     {"No", "Nein", "Nej", "Nei", "Ei", "Ne", "Nem"},
+    {"ultra", "ultra", "ultra", "ultra", "ultra", "ultra", "ultra"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

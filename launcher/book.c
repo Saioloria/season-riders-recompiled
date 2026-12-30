@@ -1061,12 +1061,13 @@ static const char *first_pack(void)
     return game->state != GAME_MISSING && packs_find(game->folder, names) ? names[0] : "";
 }
 
+static const phrase_t strengths[STRENGTHS + 1] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_ULTRA, SAY_OWN_CHOICE};
+
 static void draw_style(void)
 {
     static const struct {
         phrase_t name, what;
     } styles[STYLES] = {{SAY_ORIGINAL_NAME, SAY_ORIGINAL_WHAT}, {SAY_ORIGINAL_PLUS, SAY_ORIGINAL_PLUS_WHAT}, {SAY_REMASTERED, SAY_REMASTERED_WHAT}, {SAY_REMASTERED_PLUS, SAY_PLUS_WHAT}};
-    static const phrase_t strengths[STRENGTHS + 1] = {SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_OWN_CHOICE};
     const char *pack = first_pack();
     int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
     if (step) {
@@ -1097,7 +1098,10 @@ static void draw_each(void)
         return;
     heading(SAY_EACH);
     for (int i = 0; i < SCENE_LOOKS; i++) {
-        if (slider(scene[i].name, &settings.scene[i], 0)) {
+        bool on_or_off = settings_look_is_switch((scene_look_t)i);
+        int step = choice(scene[i].name, phrase(on_or_off && settings.scene[i] ? SAY_ON : strengths[settings.scene[i]]));
+        if (step) {
+            settings_next_look((scene_look_t)i, step);
             settings_use_style(STYLE_REMASTERED_PLUS, first_pack());
             controls_save();
         }

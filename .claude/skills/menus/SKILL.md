@@ -37,7 +37,7 @@ have but these do not need. A setting stands in one place only. New things follo
 |---|---|
 | Name | what the player sees, not the technique: "Shade in corners", not "Traced light". Check first whether the name is taken: `settings.sharpness` is distant textures |
 | Length in the game | name, colon and longest value together at most 28 characters, in all seven languages. More runs out of the picture at 800x600. Older rows that break this are shortened when their page is touched |
-| Value | a word or a number with its unit. "automatic" names in brackets what it chose, if that fits into the 28 characters |
+| Value | a word. Levels are off, light, medium, high and ultra, never percent: the owner finds that nobody knows what 70 % of a lantern is. Loudness and sensitivity may keep numbers. What has only two states says on and off. "automatic" names in brackets what it chose, if that fits into the 28 characters |
 | Explanation in the launcher | two short sentences below the row: what changes, and what it costs: "Costs a lot of speed.", "Costs some speed." or "Costs hardly any speed." The cost comes from the script command `measure`, never from a guess |
 | Preset | the style sets the coarse picture, whether the effects are on, and the textures. "Effects" sets the eleven effects, the quality sets resolution, smooth edges and distant textures. Changing an effect shows "Own choice". Every other row stays as it is |
 

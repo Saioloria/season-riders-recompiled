@@ -1,0 +1,18 @@
+---
+name: feedback-settings
+description: How the settings in the game and the launcher should be sorted and worded, decided on 2026-12-30
+metadata:
+  type: feedback
+---
+
+- The launcher sets everything up beforehand, the game takes it over, and it can be changed while playing. Both show the same.
+  Settings that stand in both places are wanted, not a mistake.
+- The game has "Apply" for the picture. The launcher has none.
+- No percent for effects. Each has off, light, medium, high and ultra, one by one, as in other games. The shaders behind them will be reworked later.
+- Window, borderless fullscreen and the original 4:3 are all wanted, and a double click on the title bar has to fill the screen.
+- Many players come for the memory of the old games. "As it used to be" always has a place of its own, also "sharper, but with the old textures".
+- A few questions at the first start shall choose the settings, a wish in `docs/roadmap.md`.
+- DLSS for cards of NVIDIA and FSR for all others are planned, not ordered.
+
+**Why:** the owner thinks from the players, who are fans of the old games and no technicians.
+**How to apply:** use the skill `menus`.

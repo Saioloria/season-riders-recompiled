@@ -111,6 +111,30 @@ static void test_old_jump(const char *path)
     expect("a button chosen later stays too", button_is("jump", "east"));
 }
 
+static void test_levels(void)
+{
+    int amounts[SCENE_LOOKS], before = 0;
+    for (int i = STRENGTH_OFF; i < STRENGTHS; i++) {
+        settings_use_strength((strength_t)i);
+        settings_amounts(settings.scene, amounts);
+        expect("each level is stronger than the one before", i == STRENGTH_OFF ? amounts[SCENE_GRASS] == 0 : amounts[SCENE_GRASS] > before);
+        before = amounts[SCENE_GRASS];
+    }
+    expect("ultra is all there is", before == SETTING_STEPS);
+    settings_use_strength(STRENGTH_HIGH);
+    settings_next_look(SCENE_GRASS, 1);
+    settings_next_look(SCENE_GRASS, 1);
+    expect("after ultra comes off", settings.scene[SCENE_GRASS] == STRENGTH_OFF && settings_strength() == STRENGTHS);
+    settings_next_look(SCENE_LIGHT, 1);
+    expect("softer light is only on or off", settings.scene[SCENE_LIGHT] == STRENGTH_OFF);
+    settings_read("grass", "medium");
+    settings_read("water", "9");
+    settings_read("lamps", "0");
+    settings_read("smooth_light", "10");
+    expect("levels are read by name, older numbers become the nearest level", settings.scene[SCENE_GRASS] == STRENGTH_MEDIUM && settings.scene[SCENE_WATER] == STRENGTH_HIGH &&
+                                                                                  settings.scene[SCENE_LAMPS] == STRENGTH_OFF && settings.scene[SCENE_LIGHT] == STRENGTH_LIGHT);
+}
+
 static void test_styles(void)
 {
     int own[SCENE_LOOKS];
@@ -119,7 +143,7 @@ static void test_styles(void)
         expect("a style is recognised", settings_style() == (style_t)i && settings.coarse == (i == STYLE_ORIGINAL));
     }
     expect("the style with effects takes a texture pack", !strcmp(settings.pack, "Pack"));
-    settings.scene[SCENE_WATER] = 1;
+    settings.scene[SCENE_WATER] = STRENGTH_ULTRA;
     memcpy(own, settings.scene, sizeof own);
     settings_use_style(STYLE_ORIGINAL, "Pack");
     settings_use_style(STYLE_REMASTERED_PLUS, "Pack");
@@ -136,12 +160,13 @@ static void test_styles(void)
     settings_next_style(1, "", false);
     expect("without effects the styles go around", settings_style() == STYLE_ORIGINAL);
     settings_use_style(STYLE_REMASTERED_PLUS, "");
-    for (int i = 0; i < STRENGTHS; i++) {
+    for (int i = STRENGTH_LIGHT; i < STRENGTHS; i++) {
         settings_use_strength((strength_t)i);
         expect("a strength is recognised", settings_strength() == (strength_t)i);
         settings_next_strength(1);
-        expect("the next strength follows", settings_strength() == (strength_t)((i + 1) % STRENGTHS));
+        expect("the next strength follows", settings_strength() == (strength_t)(i + 1 < STRENGTHS ? i + 1 : STRENGTH_LIGHT));
     }
+    test_levels();
     settings_use_strength(STRENGTH_LIGHT);
     settings.pack[0] = 0;
 }
@@ -167,7 +192,7 @@ static void test_groups(void)
 {
     settings.music = 3;
     settings.rate = 2;
-    settings.scene[SCENE_GRASS] = 9;
+    settings.scene[SCENE_GRASS] = STRENGTH_ULTRA;
     expect("a changed page is not the usual one", !settings_group_is_usual(GROUP_GRAPHICS) && !settings_group_is_usual(GROUP_SOUND));
     settings_reset_group(GROUP_GRAPHICS);
     expect("resetting one page leaves the others", settings_group_is_usual(GROUP_GRAPHICS) && settings.music == 3 && settings.rate == 2);

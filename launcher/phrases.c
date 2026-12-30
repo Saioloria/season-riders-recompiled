@@ -274,7 +274,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Ein leichter Schein um Helles, und Strahlen, wenn du zur Sonne schaust. Kostet etwas Leistung.", "A faint glow around bright things, and rays when you look towards the sun. Costs some speed."},
     {"Laternen", "Lamps"},
     {"Laternen und Stalllampen werfen warmes Licht, helle Fenster leuchten. Kostet kaum Leistung.", "Lanterns and stable lamps cast a warm light, lit windows glow. Costs hardly any speed."},
-    {"Farben der Jahreszeit", "Season colours"},
+    {"Jahreszeit-Farben", "Season colours"},
     {"Warm im Herbst, klar im Winter, frisch im Frühling, hell im Sommer. Kostet kaum Leistung.", "Warm in autumn, clear in winter, fresh in spring, bright in summer. Costs hardly any speed."},
     {"Gras", "Grass"},
     {"Halme auf den Wiesen, die sich im Wind wiegen und unter Hufen biegen. Kostet etwas Leistung.", "Blades on the meadows that sway in the wind and bend under hooves. Costs some speed."},
@@ -347,6 +347,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Original 4:3 zeigt das Bild so breit wie damals. Im Vollbild bleiben links und rechts schwarze Balken.", "Original 4:3 shows the picture as wide as it used to be. In fullscreen black bars stay at the left and right."},
     {"Diese Seite", "This page"},
     {"randlos", "borderless"},
+    {"ultra", "ultra"},
 };
 
 const char *phrase(phrase_t number)

@@ -6,7 +6,7 @@
 
 | Page | German | Rows |
 |---|---|---|
-| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (light, medium, high, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
+| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (light, medium, high, ultra, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
 | Display | Anzeige | Both: mode (window, fullscreen), aspect ratio (automatic, original 4:3), FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
 | Sound | Ton | Both: music, effects |
 | Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, swap sticks, vibration, button pictures and colours, every key and button. Launcher: when the camera swings back |

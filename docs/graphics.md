@@ -76,8 +76,11 @@ code. In all four games there was no difference, down to the last bit.
 
 ## Looks
 
-Effects for all four games, called "effects" in the menus and "looks" in the code. They belong to the style Remastered+. "Effects" sets all of them to light, medium or
-high, and each has a strength from 0 to 100 % of its own. New players start with light.
+Effects for all four games, called "effects" in the menus and "looks" in the code. They belong to the style Remastered+. Each can be off, light, medium, high or ultra, and "Effects" sets all of them at once. Softer light is only on
+or off. New players start with light.
+
+What a level means for an effect stands in one table, `amounts_of` in `runtime/settings.c`, from 0 to 10. The menus and `controls.ini` only know the names of the levels, so the shaders can be
+tuned without touching either. A number in an older `controls.ini` becomes the nearest level.
 
 ### Styles
 
@@ -93,7 +96,7 @@ high, and each has a strength from 0 to 100 % of its own. New players start with
 Original draws 1/2, 1/3 and so on of the window from 1050 lines on, so every pixel becomes a block of the same size. A window of up to 600 lines is drawn as it is.
 Only the picture changes. `--original` also brings back the original controls and everything else.
 
-In `controls.ini` they are `shadows`, `traced_light`, `smooth_light`, `glow`, `lamps`, `season_mood`, `grass`, `surfaces`, `trees`, `water` and `season_effects`, 0 to 10.
+In `controls.ini` they are `shadows`, `traced_light`, `smooth_light`, `glow`, `lamps`, `season_mood`, `grass`, `surfaces`, `trees`, `water` and `season_effects`: `off`, `light`, `medium`, `high` or `ultra`.
 On a computer that gets the [quality](controls.md#quality) "low", the strength light draws none of them. Whoever sets a strength there gets it. [F4](controls.md#three-pictures-with-f4) changes between three pictures.
 They start when the player is in the game: the menus, the choice of the figure and the loading screen look as they always did.
 
