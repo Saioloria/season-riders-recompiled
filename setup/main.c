@@ -185,7 +185,7 @@ static int run(void)
             front_ask_to_quit(&setup);
         if (options.seconds && passed > (float)options.seconds)
             break;
-        window_set_pointer(area.w / STAGE_WIDTH);
+        window_set_pointer(window, area.w / STAGE_WIDTH);
         bool wanted = options.seconds && script_wants_picture(path, sizeof path);
         draw(width, height, area, seconds, calm, wanted ? path : NULL);
         act();

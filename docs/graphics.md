@@ -74,6 +74,18 @@ Winter are single flat trees far away.
 
 Spring reached 332 and Summer 388 after that.
 
+On a Mac with an M5 Pro, on battery, with Metal, the 64-bit program and hidden runs held at 110 FPS, on 2026-12-30, the paddock twice and the opening scenes once:
+
+| Place | Size | A frame needs |
+|---|---|---|
+| Autumn, saved game in a paddock | 800x600 | 1.5 to 1.7 ms |
+| Autumn, saved game in a paddock | 3456x2234 | 1.4 to 1.6 ms |
+| Opening scene, Autumn and Summer | 3456x2234 | 2.3 and 2.7 ms |
+| Opening scene, Winter and Spring | 3456x2234 | 5.3 ms, at most 18.8 |
+
+So the processor decides there too, and the size of the picture hardly counts. With `--speed` a hidden window on the Mac shows no more than the 120 FPS of its screen, so FPS from there cannot be compared
+with those of Windows. Whether "unlimited" goes above that in a real window has not been tried.
+
 Nothing of this changes a result. With `--verify` every matrix, every animated vertex and every fifth step of the physics is compared with the game's own
 code. In all four games there was no difference, down to the last bit.
 

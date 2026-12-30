@@ -25,6 +25,7 @@ import toolkit
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER, RECOMP, GAME, NAME = "season-riders-launcher", "season-riders-recomp", "season-riders-game", "Season Riders Recompiled"
 PAUSES = (5, 15, 30)
+DOCK_ICON_SHARE = 0.8
 COMPILER = Path("clang") / "bin" / "llvm"
 IDENTIFIER = "io.github.saioloria.season-riders-recompiled"
 TOOL = "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage"
@@ -128,7 +129,9 @@ def make_disk_image(build, work, output, name, version):
     icons = work / "season-riders.iconset"
     icons.mkdir()
     for size in (16, 32, 128, 256, 512):
-        run("sips", "-z", size, size, ROOT / "assets" / "launcher" / "window.png", "--out", icons / f"icon_{size}x{size}.png", stdout=subprocess.DEVNULL)
+        picture, inner = icons / f"icon_{size}x{size}.png", round(size * DOCK_ICON_SHARE)
+        run("sips", "-z", inner, inner, ROOT / "assets" / "launcher" / "window.png", "--out", picture, stdout=subprocess.DEVNULL)
+        run("sips", "--padToHeightWidth", size, size, picture, stdout=subprocess.DEVNULL)
     run("iconutil", "-c", "icns", icons, "-o", data / "season-riders.icns")
     with open(app / "Contents" / "Info.plist", "wb") as file:
         plistlib.dump({"CFBundleName": NAME, "CFBundleDisplayName": NAME, "CFBundleIdentifier": IDENTIFIER, "CFBundleExecutable": LAUNCHER, "CFBundleIconFile": "season-riders",

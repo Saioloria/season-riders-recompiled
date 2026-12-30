@@ -177,7 +177,7 @@ The patches so far:
 | Patch | State |
 |---|---|
 | `0001-present-with-sdl3.patch` | drawing, keyboard, mouse and gamepad tested with SDL's dummy driver |
-| `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. All four games run with it on Linux, macOS only compiles it |
+| `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. All four games run with it on Linux and macOS |
 | `0003-release-every-level.patch` | our own functions no longer stop the threads of the game, tested with 45 starts in which two of fifteen hung before |
 | `0004-read-nan-of-msvc.patch` | `make check` can compare functions whose result is not a number |
 

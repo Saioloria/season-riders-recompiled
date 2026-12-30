@@ -15,7 +15,7 @@ GitHub builds all systems in one matrix. If one fails, there is no nightly. So a
 |---|---|---|
 | Launcher | runs | runs on Linux, with X11 and Wayland |
 | Recompiler | runs | runs on Linux, with the Clang of the [package](packages.md#linux-and-macos) and with an installed `gcc`. For macOS GitHub compiles and loads a made-up program with it |
-| Game | all four run as 64-bit programs | all four run on Linux. On macOS Autumn runs, the others have not been started |
+| Game | all four run as 64-bit programs | all four run on Linux. On macOS all four start in both forms, and Autumn can be ridden. Only in hidden runs, except three minutes of Autumn |
 | Package | setup and ZIP | AppImage and one disk image for each processor, with everything a player needs |
 
 The program has 64 bits everywhere, and the layer between game and system is the same everywhere: read [that part of the development page](development.md#the-layer-between-game-and-system) before

@@ -66,10 +66,11 @@ size changes later, it only resets Direct3D and goes on with the old numbers, so
 
 A window calculates its scale once when it starts (`0x0050E9D0`), so all windows are laid out again.
 
-Two things do not fit wide screens by themselves, and `view_arrange` in `runtime/view.c` corrects them. The menus are drawn
+Three things do not fit large or wide screens by themselves, and `view_arrange` in `runtime/view.c` corrects them. The menus are drawn
 for a width of 1024 from the left edge, some of their parts hang on the right one. Our program keeps them together in the
 middle and leaves only the picture on the left. Free windows have their place in pixels for 1024x768, so it is converted,
-and questions stand in the middle.
+and questions stand in the middle. Every picture is moved by half a point, as Direct3D 9 needs it, but before the window is made larger: at 3456x2168 that is
+1.4 pixels. The black bars of the opening scenes ended too early below and at the right, so the window with `BottomBorder` in it is moved back by the difference.
 
 The game holds three dynamic vertex buffers and a render target. The usual Direct3D 9 refuses a reset while they exist, and
 the picture stays black. `Direct3DCreate9Ex` allows it. The player's window and the test runs both use it, only

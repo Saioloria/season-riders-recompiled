@@ -22,7 +22,7 @@ static POINT last_seen, anchor;
 static bool seen, turning, camera_held, asked_alone;
 static DWORD camera_asked;
 static POINT aim;
-static bool aiming;
+static bool aiming, gives_way;
 static unsigned warps, background_warps;
 static volatile LONG test_x, test_y, test_focused = 1, test_trembles, test_right;
 
@@ -38,6 +38,11 @@ bool pointer_focused(void)
     return mouse_window() && SDL_GetKeyboardFocus() == mouse_window();
 }
 
+bool pointer_gives_way(void)
+{
+    return gives_way;
+}
+
 static RECT whole_window(void)
 {
     RECT area = {0};
@@ -51,7 +56,7 @@ static bool read_cursor(POINT *client, bool *inside)
         static LONG side;
         side = test_trembles ? !side : 0;
         RECT window = whole_window();
-        *inside = display_to_picture((float)(test_x + side), (float)test_y, window.right, window.bottom, display_scale(), client);
+        *inside = display_to_picture((float)(test_x + side), (float)test_y, window.right, window.bottom, display_scale(), client) || display_keep_in_picture(client);
         return true;
     }
     return mouse_place(client, inside);
@@ -114,6 +119,7 @@ void pointer_check_buttons(void)
         return;
     bool usable = pointer_focused() && !camera_held && !pad_state.in_use;
     bool dock = dock_update(mouse_window(), display_is_fullscreen(), usable);
+    gives_way = dock;
     mouse_hide(pointer_focused() && inside && !dock);
     for (int i = 0; i < 2; i++) {
         bool now = (mouse_buttons() & SDL_BUTTON_MASK(buttons[i])) != 0;

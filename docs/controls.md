@@ -69,11 +69,11 @@ degrees in a second, with 10 by about 290. With `--original` the mouse is as fas
 
 | Choice | Menu bar and Dock |
 |---|---|
-| half | come as soon as the pointer touches the upper or lower edge |
-| complete, Dock at the edge on | come after the pointer has stayed at the edge for 0.8 seconds |
-| complete, Dock at the edge off | never come |
+| borderless | come as soon as the pointer touches the upper or lower edge |
+| fullscreen, Dock at the edge on | come after the pointer has stayed at the edge for 0.8 seconds |
+| fullscreen, Dock at the edge off | never come |
 
-The pointer of the system shows meanwhile, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
+Meanwhile the pointer of the system shows and that of the game is away, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
 
 In the original the camera tilts while the pointer lies within 10 pixels of the upper or lower edge. In fullscreen on a Mac it stays calm
 there, unless the Dock never comes or the controls are set to original.
@@ -159,7 +159,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Computer test | only with Remastered+: measures again, as soon as you are back in the game, how strong the effects can be |
 | | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks) in the world |
 | | Filter and weather | a page with the [filter, its strength and rain](graphics.md#filter-and-rain), and with Remastered+ also bloom, sun rays, vignette and depth of field |
-| Display | Mode | [window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
+| Display | Mode | [window or fullscreen](#window). On a Mac also [borderless](#fullscreen-on-a-mac) |
 | | Aspect ratio | [automatic or original 4:3](#window) |
 | | Dock at the edge | only on a Mac: on or off |
 | | FPS limit | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
@@ -190,13 +190,13 @@ Finnish, Czech and Hungarian have not been read by a native speaker yet.
 
 | Mode | |
 |---|---|
-| Window | as large as the launcher says. It can be pulled to any size, and the picture follows |
+| Window | as large as the launcher says. It can be pulled to any size, and the picture follows. On a Retina screen the size counts in points, so the window is as large as on another screen and has more pixels |
 | Fullscreen | without a border, in the size of the screen |
 
 A double click on the title bar fills the screen and leaves the title bar there, a second one brings the old size back. The next start remembers that. Alt and
 Enter change between fullscreen and the window.
 
-The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides. The real game opened a window of 800 x 600 and then changed to fullscreen: 1024 x 768, or on a monitor wider than 1.4 to 1 a wide mode with 768 lines.
+The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides. In fullscreen the pointer stops at the edge of the picture when the mouse goes on into the bars. The real game opened a window of 800 x 600 and then changed to fullscreen: 1024 x 768, or on a monitor wider than 1.4 to 1 a wide mode with 768 lines.
 
 ## Quality
 
@@ -218,11 +218,11 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 | Picture | What it shows |
 |---|---|
 | Original | the [style](graphics.md#styles) Original |
-| Remastered | the full resolution with smooth edges and a [texture pack](textures.md), no looks |
+| Remastered | the full resolution with smooth edges, and the [textures](textures.md) that are chosen: those of the disc or a pack. No looks |
 | Remastered+ | the same with the [effects](graphics.md#looks), as strong as they are set, or as the [computer](graphics.md#as-much-as-the-computer-can-do) can do it |
 
 - F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
-- If no texture pack is chosen, F4 takes the first one it finds. If there is none, the line says so and the textures stay as they are.
+- F4 never brings a texture pack that was not chosen. Without one the line says "Textures: original".
 - Nothing is saved: the next start shows what the settings say. "Apply" in the menu goes back to the settings, F6 chooses another pack.
 - If the looks do not work with the graphics API, Remastered+ is left out. F4 does not reach ReShade.
 

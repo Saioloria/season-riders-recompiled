@@ -44,6 +44,9 @@
 #define LAYOUT_WIDE 1
 #define LAYOUT_DIALOG 3
 #define SCREEN_HEIGHT 768.0f
+#define HALF_POINT 0.5f
+#define CLOSE_ENOUGH 0.01f
+#define LOWER_BAR "BottomBorder"
 #define DESIGN_WIDTH 1024.0f
 #define DIALOG_CENTER 0.42f
 #define PLACED 96
@@ -433,6 +436,21 @@ static void center_dialog(uint32_t window, float width, float height)
                    max(0.0f, height * DIALOG_CENTER - rect.height * scale / 2.0f));
 }
 
+static uint32_t child_named(uint32_t object, const char *name)
+{
+    for (uint32_t i = 0; object && i < view_child_count(object); i++)
+        if (view_child(object, i) && !strcmp(view_name(view_child(object, i)), name))
+            return view_child(object, i);
+    return 0;
+}
+
+static void meet_edges(uint32_t window, float height)
+{
+    float missing = (height / SCREEN_HEIGHT - 1.0f) * HALF_POINT;
+    if (fabsf(place_of(window, 0) - missing) > CLOSE_ENOUGH)
+        view_move(window, missing, missing);
+}
+
 void view_arrange(uint32_t object, float width, float height)
 {
     uint32_t modal = engine_info.modal_window ? MEM32(engine_info.modal_window) : 0;
@@ -443,6 +461,8 @@ void view_arrange(uint32_t object, float width, float height)
         uint32_t layout = view_class(child) == CLASS_WINDOW ? MEM32(child + WINDOW_LAYOUT) : LAYOUT_SCREEN;
         if (layout == LAYOUT_WIDE && !strcmp(view_name(object), "Menu"))
             arrange_menu(child, width, height);
+        else if (layout == LAYOUT_WIDE && child_named(child, LOWER_BAR))
+            meet_edges(child, height);
         else if (layout == LAYOUT_DIALOG && (MEM32(child + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE))
             child == modal ? center_dialog(child, width, height) : arrange_free_window(child, width, height);
         if (view_is_view(child) || view_class(child) != CLASS_PERSON)
@@ -461,14 +481,6 @@ static void log_tree(uint32_t object, int depth)
     }
     for (uint32_t i = 0; i < view_child_count(object); i++)
         log_tree(view_child(object, i), depth + 1);
-}
-
-static uint32_t child_named(uint32_t object, const char *name)
-{
-    for (uint32_t i = 0; object && i < view_child_count(object); i++)
-        if (view_child(object, i) && !strcmp(view_name(view_child(object, i)), name))
-            return view_child(object, i);
-    return 0;
 }
 
 static uint32_t find_cursor(void)

@@ -7,7 +7,7 @@
 | Page | German | Rows |
 |---|---|---|
 | Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (auto, light, medium, high, ultra, own choice), textures, quality, resolution of the picture, smooth edges, computer test. Below it "Each effect" with the nine of the world, and "Filter and weather" with filter, its strength, rain, bloom, sun rays, vignette and depth of field. Launcher: distant textures, graphics API, ReShade |
-| Display | Anzeige | Both: mode (window, fullscreen), aspect ratio (automatic, original 4:3), FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
+| Display | Anzeige | Both: mode (window, fullscreen, on a Mac also borderless), aspect ratio (automatic, original 4:3), FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
 | Sound | Ton | Both: music, effects |
 | Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, left-handed sticks, vibration, button pictures and colours. Launcher: when the camera swings back, every key and button |
 | Keybinds | Tastenbelegung | Game: keyboard, controller, each a page. In the launcher they stand below Controls |
@@ -22,7 +22,7 @@
 | Remastered | sharp, no effects | a pack, the first one that is there if none is chosen |
 | Remastered+ | sharp, with the effects | a pack, as above |
 
-Remastered+ and all its rows show only where the renderer can do them (`effects_possible`). F4 changes between Original, Remastered and Remastered+. Original+ is for players who love the old games and want them only sharper, so it
+Remastered+ and all its rows show only where the renderer can do them (`effects_possible`). F4 changes between Original, Remastered and Remastered+ and keeps the textures that are chosen. Original+ is for players who love the old games and want them only sharper, so it
 keeps its place in the menu.
 
 ## What each effect costs

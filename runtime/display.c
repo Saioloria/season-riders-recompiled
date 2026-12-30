@@ -9,6 +9,7 @@
 #include "film.h"
 #include "guest.h"
 #include "log.h"
+#include "mouse.h"
 #include "native32.h"
 #include "options.h"
 #include "pointer.h"
@@ -65,11 +66,22 @@ static RECT centered(HWND window, int width, int height)
     return place;
 }
 
+static float pixels_of_point(void)
+{
+    SDL_Window *shown = mouse_window();
+    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(shown ? SDL_GetDisplayForWindow(shown) : SDL_GetPrimaryDisplay());
+    return options.seconds || !mode ? 1.0f : max(mode->pixel_density, 1.0f);
+}
+
 static RECT usual_place(HWND window)
 {
-    if (old_shape)
-        return centered(window, OLD_WIDTH, OLD_HEIGHT);
-    return centered(window, options.width ? options.width : FREE_WIDTH, options.width ? options.height : FREE_HEIGHT);
+    int width = options.width ? options.width : FREE_WIDTH, height = options.width ? options.height : FREE_HEIGHT;
+    float density = pixels_of_point();
+    if (old_shape) {
+        width = OLD_WIDTH;
+        height = OLD_HEIGHT;
+    }
+    return centered(window, (int)((float)width * density + 0.5f), (int)((float)height * density + 0.5f));
 }
 
 static LONG scaled(LONG size, float scale)
@@ -109,6 +121,17 @@ bool display_to_picture(float x, float y, int width, int height, float scale, PO
     point->x = (LONG)floorf((x - (float)picture.left) * scale);
     point->y = (LONG)floorf((y - (float)picture.top) * scale);
     return x >= (float)picture.left && y >= (float)picture.top && x < (float)picture.right && y < (float)picture.bottom;
+}
+
+bool display_keep_in_picture(POINT *point)
+{
+    RECT area = {0};
+    if (!fullscreen || options.original)
+        return false;
+    display_area(&area);
+    point->x = SDL_clamp(point->x, 0, area.right - 1);
+    point->y = SDL_clamp(point->y, 0, area.bottom - 1);
+    return true;
 }
 
 void display_to_window(POINT point, int width, int height, float scale, float *x, float *y)
@@ -167,7 +190,7 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
     bool ours = style == WS_OVERLAPPEDWINDOW;
     if (ours && !options.original) {
         old_shape = settings.old_shape;
-        window_place = options.width || old_shape ? usual_place(NULL) : (RECT){x, y, x + width, y + height};
+        window_place = options.width || old_shape || pixels_of_point() > 1.0f ? usual_place(NULL) : (RECT){x, y, x + width, y + height};
         fullscreen = !options.windowed && settings.fullscreen;
         RECT place = fullscreen ? monitor_area(NULL) : window_place;
         if (fullscreen)

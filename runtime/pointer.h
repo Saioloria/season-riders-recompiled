@@ -6,6 +6,7 @@
 
 void pointer_use_window(HWND window);
 bool pointer_focused(void);
+bool pointer_gives_way(void);
 void pointer_aim(float x, float y);
 HWND pointer_window(void);
 void pointer_camera(bool held);
