@@ -61,6 +61,11 @@ float grass_reach(grass_t strength);
 void grass_make_ready(const surroundings_t *around);
 void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared, SDL_GPUTexture *tracks, const float *track_place);
 
+bool snowfield_start(SDL_GPUDevice *device);
+float snowfield_reach(strength_t strength);
+void snowfield_make_ready(const surroundings_t *around);
+void snowfield_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared, SDL_GPUTexture *tracks, const float *track_place);
+
 void sun_aim(sun_t *sun, strength_t strength);
 void sun_find(const D3DVECTOR *light);
 

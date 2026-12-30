@@ -206,6 +206,10 @@ const float SAND = 5.0, PAVING = 6.0, EARTH = 7.0, ROCK = 8.0;
 vec3 share_of(int stage, vec3 found)
 {
     float kind = kinds[stage >> 2][stage & 3], green = smoothstep(0.0, 0.07, found.g - max(found.b * 1.12, found.r * 0.9));
+    if (shown.y > 0.5) {
+        float least = min(found.r, min(found.g, found.b));
+        green = smoothstep(0.42, 0.62, least) * (1.0 - smoothstep(0.18, 0.32, max(found.r, max(found.g, found.b)) - least));
+    }
     bool hard = kind == PAVING || kind == ROCK, soft = kind == SAND || kind == EARTH;
     return vec3(hard || soft ? 0.0 : green, soft ? 1.0 : 0.0, hard ? 1.0 : 0.0);
 }
@@ -263,6 +267,11 @@ void main()
 #ifdef EFFECTS
     vec4 found = clamp(ON_GROUND ? ground(options.x) : stages(), 0.0, 1.0);
 #ifdef GROUND_ONLY
+    if (shown.z > 0.0) {
+        float least = min(found.r, min(found.g, found.b)), white = smoothstep(0.42, 0.62, least) * (1.0 - smoothstep(0.18, 0.32, max(found.r, max(found.g, found.b)) - least)), gray = dot(found.rgb, vec3(0.3, 0.59, 0.11));
+        vec3 calm = mix(found.rgb / (1.0 + 0.16 * found.rgb * found.rgb), gray / (1.0 + 0.16 * gray * gray) * vec3(0.975, 1.0, 1.035), 0.6);
+        found.rgb = mix(found.rgb, calm, white);
+    }
     found.rgb = marked(found.rgb);
 #endif
 #else

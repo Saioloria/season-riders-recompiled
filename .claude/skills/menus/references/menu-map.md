@@ -33,9 +33,9 @@ In Autumn at 1920x1080 on a GeForce RTX 4070 SUPER, 2026-12-30. The [plan](../..
 |---|---|
 | a lot | shadows and light from "high" on, grass with "ultra" |
 | some | grass with "high" |
-| hardly any | light up to "medium", shadows "light", grass "as before" to "medium" |
+| hardly any | light up to "medium", shadows "light", grass "as before" to "medium", wind, tracks, snow up to "medium" |
 
-On a wide meadow in Autumn all finished effects of a preset together: light 4 %, medium 5 %, high 13 %, ultra 36 % fewer pictures a second.
+On a wide meadow in Autumn all finished effects of a preset together: light 4 %, medium 5 %, high 13 %, ultra 36 % fewer pictures a second. In the deep snow of Winter light 6 %, medium 8 %, high and ultra 16 to 20 %.
 
 ## Usual in other games
 

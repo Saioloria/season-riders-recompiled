@@ -67,6 +67,7 @@ SDL_GPURenderPass *ground_begin(SDL_GPUCommandBuffer *commands, float reach, D3D
         log_line("effects: no room for the map of the ground: %s", SDL_GetError());
         return NULL;
     }
+    const SDL_GPULoadOp begin = map->frame == effects_scene.frame ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
     reach = SDL_max(reach, SMALLEST);
     map->reach = reach;
     map->height = eye[1];
@@ -87,7 +88,7 @@ SDL_GPURenderPass *ground_begin(SDL_GPUCommandBuffer *commands, float reach, D3D
     above.m[3][2] = eye[1] / (2.0f * GROUND_DEEP) + 0.5f;
     map->space = above;
     *space = effects_times(&back, &above);
-    const SDL_GPUColorTargetInfo colors[] = {{.texture = map->color, .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE}, {.texture = map->surface, .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE}};
-    return SDL_BeginGPURenderPass(commands, colors, 2, &(SDL_GPUDepthStencilTargetInfo){.texture = map->depth, .clear_depth = 1.0f, .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE,
+    const SDL_GPUColorTargetInfo colors[] = {{.texture = map->color, .load_op = begin, .store_op = SDL_GPU_STOREOP_STORE}, {.texture = map->surface, .load_op = begin, .store_op = SDL_GPU_STOREOP_STORE}};
+    return SDL_BeginGPURenderPass(commands, colors, 2, &(SDL_GPUDepthStencilTargetInfo){.texture = map->depth, .clear_depth = 1.0f, .load_op = begin, .store_op = SDL_GPU_STOREOP_STORE,
                                   .stencil_load_op = SDL_GPU_LOADOP_DONT_CARE, .stencil_store_op = SDL_GPU_STOREOP_DONT_CARE});
 }

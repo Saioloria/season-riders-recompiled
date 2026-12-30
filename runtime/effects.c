@@ -58,6 +58,16 @@ SDL_GPUTexture *effects_map(SDL_GPUDevice *device, SDL_GPUTextureFormat format, 
                                 .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (depth ? SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET : SDL_GPU_TEXTUREUSAGE_COLOR_TARGET)});
 }
 
+static bool is_winter(void)
+{
+    return strstr(options.game, "winter") != NULL;
+}
+
+static float ground_reach(void)
+{
+    return is_winter() ? levels[SCENE_SNOW] ? snowfield_reach((strength_t)levels[SCENE_SNOW]) : 0.0f : levels[SCENE_GRASS] ? grass_reach((grass_t)levels[SCENE_GRASS]) : 0.0f;
+}
+
 float effects_dot(const float *a, const float *b)
 {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -85,7 +95,7 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
     compared = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_compare = true});
     around = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
-    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) &&
+    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) &&
                SDL_GPUTextureSupportsFormat(gpu, deep, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (!possible)
         log_line("effects: not possible here: %s", SDL_GetError());
@@ -135,12 +145,12 @@ int effects_sway(int kind, float *wind)
 void effects_make_ready(const surroundings_t *around)
 {
     if (effects_possible())
-        grass_make_ready(around);
+        is_winter() ? snowfield_make_ready(around) : grass_make_ready(around);
 }
 
 SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space)
 {
-    SDL_GPURenderPass *pass = ground_begin(commands, grass_reach((grass_t)levels[SCENE_GRASS]), space);
+    SDL_GPURenderPass *pass = ground_begin(commands, ground_reach(), space);
     return pass;
 }
 
@@ -151,8 +161,14 @@ void effects_end_ground(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
 
 void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)
 {
-    if (levels[SCENE_GRASS] && effects_ground.depth)
-        grass_draw(commands, pass, (grass_t)levels[SCENE_GRASS], around, levels[SCENE_SHADOWS] && sun_map ? &sun : NULL, sun_map ? sun_map : no_sun, compared, track_map ? track_map : white, block.track_place);
+    const sun_t *shown_sun = levels[SCENE_SHADOWS] && sun_map ? &sun : NULL;
+    SDL_GPUTexture *from_sun = sun_map ? sun_map : no_sun, *trodden = track_map ? track_map : white;
+    if (!effects_ground.depth || ground_reach() <= 0.0f)
+        return;
+    if (is_winter())
+        snowfield_draw(commands, pass, (strength_t)levels[SCENE_SNOW], around, shown_sun, from_sun, compared, trodden, block.track_place);
+    else
+        grass_draw(commands, pass, (grass_t)levels[SCENE_GRASS], around, shown_sun, from_sun, compared, trodden, block.track_place);
 }
 
 void effects_frame(void)
@@ -204,6 +220,8 @@ static void fill_block(void)
     tint(block.earth, earth, 0.80f);
     memcpy(block.eye, effects_scene.eye, sizeof effects_scene.eye);
     block.shown[0] = (float)shows_kinds;
+    block.shown[1] = is_winter() ? 1.0f : 0.0f;
+    block.shown[2] = is_winter() && levels[SCENE_SNOW] ? 1.0f : 0.0f;
     block.above[0] = effects_ground.middle[0];
     block.above[1] = effects_ground.middle[1];
     block.above[2] = effects_ground.reach > 0.0f ? 0.5f / effects_ground.reach : 0.0f;
@@ -237,7 +255,7 @@ bool effects_view(const D3DMATRIX *view, const D3DMATRIX *projection, const D3DV
     scene->seconds = ground_seconds();
     scene->wind = breeze[levels[SCENE_WIND]];
     sun_find(light);
-    ground_is_old = shows_kinds > 1 || (levels[SCENE_GRASS] && ground_needs_drawing(grass_reach((grass_t)levels[SCENE_GRASS])));
+    ground_is_old = shows_kinds > 1 || (ground_reach() > 0.0f && ground_needs_drawing(ground_reach()));
     fill_block();
     return on;
 }

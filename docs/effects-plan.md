@@ -106,10 +106,10 @@ the pictures in full size and decides.
 
 ### 6. Snow
 
-- [ ] A smooth surface with bluish shade and few, clear sparkles, no grain. Paths stay visible
-- [ ] Real thickness: off, thin, medium, thick. A fine mesh around the camera, pressed down by the tracks, further away only colour
-- [ ] Everything around the horse is pressed flat, not only below the hoofs, and closes like the tracks: after 15 seconds, from the end of the trail. With "stay" it remains as long as the game runs, if the check of the speed allows it
-- [ ] Snow never hides anything to collect
+- [x] A smooth surface with bluish shade and few, clear sparkles, no grain. Paths stay visible
+- [x] Real thickness: off, thin, medium, thick. A fine mesh around the camera, pressed down by the tracks, further away only colour
+- [x] Everything around the horse is pressed flat, not only below the hoofs, and closes like the tracks: after 15 seconds, from the end of the trail. With "stay" it remains as long as the game runs, if the check of the speed allows it
+- [x] Snow never hides anything to collect
 
 ### 7. Water and puddles
 

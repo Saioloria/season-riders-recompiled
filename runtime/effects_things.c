@@ -236,7 +236,7 @@ static void draw_thing(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, 
     thing_block_t block = {.space = *space, .world = c->world};
     effects_sway(c->kind, block.wind);
     const bool soft = c->kind == KIND_SAND || c->kind == KIND_EARTH;
-    const float cut[8] = {c->limit, (c->water ? 0.0f : -0.15f) / (2.0f * GROUND_DEEP), (c->water ? 60.0f : 0.7f) / (2.0f * GROUND_DEEP), 0.0f, 0.0f, soft ? 1.0f : 0.0f, soft ? 0.0f : 1.0f, 1.0f};
+    const float cut[8] = {c->limit, 0.01f / (2.0f * GROUND_DEEP), (c->water ? 60.0f : 0.7f) / (2.0f * GROUND_DEEP), 0.0f, 0.0f, soft ? 1.0f : 0.0f, soft ? 0.0f : 1.0f, 1.0f};
     SDL_BindGPUGraphicsPipeline(pass, pipeline);
     SDL_BindGPUVertexBuffers(pass, 0, (SDL_GPUBufferBinding[]){{c->vertices, c->vertex_offset}, {nothing, 0}}, 2);
     SDL_BindGPUFragmentSamplers(pass, 0, (SDL_GPUTextureSamplerBinding[]){c->picture, {effects_ground.depth, plain}}, purpose == DRAW_COVER ? 2 : 1);
