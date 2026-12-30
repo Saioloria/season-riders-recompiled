@@ -39,7 +39,7 @@ static void change_picture(int what)
         packs_reload();
         notice_reload();
     } else if (what == OLD_PICTURE) {
-        quality_turn_plain();
+        quality_next_edition();
         notice_picture();
     } else if (what == MOOD) {
         shortcuts_turn_mood();

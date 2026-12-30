@@ -186,7 +186,7 @@ static void strength_text(word_t name, int strength, char *text, size_t size)
         SDL_snprintf(text, size, "%s: %s", word(name), word(WORD_OFF));
 }
 
-const char *settings_menu_preset(void)
+static const char *preset_name(void)
 {
     static char text[64];
     preset_t preset = settings_preset();
@@ -249,7 +249,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), screen_name()); break;
     case ITEM_DOCK: SDL_snprintf(text, size, "%s: %s", word(WORD_DOCK), on_off(settings.dock_at_edge)); break;
     case ITEM_EDGES: SDL_snprintf(text, size, "%s: %s", word(WORD_EDGES), settings.edges == EDGES_AUTOMATIC ? word(WORD_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : word(WORD_OFF)); break;
-    case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL)); break;
+    case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), packs_name()[0] ? packs_name() : word(WORD_ORIGINAL)); break;
     case ITEM_QUALITY: quality_text(text, size); break;
     case ITEM_RESOLUTION: SDL_snprintf(text, size, settings.resolution ? "%s: %s %%" : "%s: %s", word(WORD_RESOLUTION), settings.resolution ? settings_resolutions[settings.resolution] : word(WORD_AUTOMATIC)); break;
     case ITEM_RATE: SDL_snprintf(text, size, "%s: %s", word(WORD_RATE), rate_name()); break;
@@ -257,7 +257,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_BAR: SDL_snprintf(text, size, "%s: %s", word(WORD_BAR), word(settings.modern_bar ? WORD_MODERN : WORD_ORIGINAL)); break;
     case ITEM_LOOKS: SDL_strlcpy(text, word(WORD_LOOKS), size); break;
     case ITEM_NATURE: SDL_strlcpy(text, word(WORD_NATURE), size); break;
-    case ITEM_PRESET: SDL_snprintf(text, size, "%s: %s", word(WORD_PRESET), settings_menu_preset()); break;
+    case ITEM_PRESET: SDL_snprintf(text, size, "%s: %s", word(WORD_PRESET), preset_name()); break;
     case ITEM_RELOAD: SDL_strlcpy(text, word(WORD_RELOAD), size); break;
     case ITEM_MUSIC: SDL_snprintf(text, size, "%s: %d", word_of_game("MUSIC_VOLUME", "Music Volume"), settings.music); break;
     case ITEM_EFFECTS: SDL_snprintf(text, size, "%s: %d", word_of_game("EFFECT_VOLUME", "Effects Volume"), settings.effects); break;
@@ -529,9 +529,10 @@ static int stepped(int value, int step, int lowest, bool around)
 static void change_item(item_t item, int step, bool around)
 {
     int *scene = is_scene(item) ? &settings.scene[item - ITEM_SCENE] : NULL;
-    if (scene)
+    if (scene) {
         *scene = stepped(*scene, step, 0, around);
-    else switch (item) {
+        quality_follow_settings();
+    } else switch (item) {
     case ITEM_LANGUAGE:
         if (words_next_language(step)) {
             engine_load_texts(WORDS_FILE);
@@ -604,6 +605,7 @@ static void change_item(item_t item, int step, bool around)
         break;
     case ITEM_PRESET:
         settings_next_preset(step);
+        quality_follow_settings();
         display_picture_changed();
         break;
     case ITEM_TEXTURES:

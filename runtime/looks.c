@@ -109,7 +109,7 @@ static float eye[3], to_sun[3], sun_shown[3], fog_shown[3], water_level = NO_WAT
 static crowns_t crowns;
 static look_block_t block;
 
-static bool is_possible(void)
+bool looks_possible(void)
 {
     return possible && !options.original;
 }
@@ -673,12 +673,13 @@ void looks_frame(void)
     int kept = 0;
     memset(heads, 0xFF, sizeof heads);
     float most = 0.0f;
+    const int *wanted = quality_looks();
     season = season_of_game();
     for (int i = 0; i < SCENE_LOOKS; i++) {
-        amount[i] = (float)SDL_clamp(settings.scene[i], 0, SETTING_STEPS) / SETTING_STEPS;
+        amount[i] = (float)SDL_clamp(wanted[i], 0, SETTING_STEPS) / SETTING_STEPS;
         most = SDL_max(most, amount[i]);
     }
-    bool now = is_possible() && start_in_game() && ((most > 0.0f && quality_wants_looks()) || shows_kinds);
+    bool now = looks_possible() && start_in_game() && ((most > 0.0f && quality_wants_looks()) || shows_kinds);
     for (int i = 0; now && i < known_count; i++) {
         if (!is_kept(&known[i]))
             continue;

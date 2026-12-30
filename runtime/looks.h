@@ -25,6 +25,7 @@ typedef struct {
 
 bool looks_start(SDL_GPUDevice *device, SDL_GPUShader **vertex, SDL_GPUShader **pixel, SDL_GPUShader **map, SDL_GPUShader **water, SDL_GPUShader **earth);
 void looks_frame(void);
+bool looks_possible(void);
 bool looks_on(void);
 bool looks_shadows(void);
 bool looks_tracks(void);

@@ -16,8 +16,10 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "packs.h"
 #include "pad_state.h"
 #include "prompts.h"
+#include "quality.h"
 #include "settings.h"
 #include "view.h"
 
@@ -137,8 +139,8 @@ static void describe(char *text, size_t size, float width, float height)
     at += snprintf(text + at, size - (size_t)at, "\nCPU %.0f %%   %.0f MB", processor_share(), computer_memory_used());
     if (pad_state.place_seen && GetTickCount() - pad_state.place_seen < HALF_SECOND * 2)
         at += snprintf(text + at, size - (size_t)at, "\nX %.1f   Y %.1f   Z %.1f", pad_state.place[0], pad_state.place[1], pad_state.place[2]);
-    if (settings.pack[0])
-        at += snprintf(text + at, size - (size_t)at, "\n%s", settings.pack);
+    if (packs_name()[0] && !quality_hides_packs())
+        at += snprintf(text + at, size - (size_t)at, "\n%s", packs_name());
     snprintf(text + at, size - (size_t)at, "\n%s   " SR_VERSION, engine_info.engine);
 }
 

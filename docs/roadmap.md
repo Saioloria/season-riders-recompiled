@@ -97,10 +97,10 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 |---|---|
 | Younger faces for the rider and the people | made with AI, because nobody paints them by hand. A [texture pack](textures.md) of one's own can do it already. One to share must not come from the pictures of the game |
 | Longer view, fog further away, more detail in the distance, nothing that pops up | which objects appear late, and at which distance, has to be found first |
-| Moving shadows for horse and rider | [there](graphics.md#looks). Still to be measured on Windows and a handheld |
+| Moving shadows for horse and rider | [there](graphics.md#looks). Still to be measured on a handheld |
 | Softer light, such as a sunset, and sharpness, glow and colours that leave the menus alone | partly: the winter mood does it for Winter. [ReShade](reshade.md), on Windows, lies over the menus too |
-| Better water | [there](graphics.md#water). Still to be measured on Windows and a handheld |
-| Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#season-effects). Still to be measured on Windows and a handheld |
+| Better water | [there](graphics.md#water). Still to be measured on a handheld |
+| Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#season-effects). Still to be measured on a handheld |
 | Surround sound, and reverb that fits the place | |
 | Small sounds when an entry is chosen with a controller | the owner chooses them. Where they come from goes into the [credits](../CREDITS.md) or on the [page about AI](ai.md) |
 | Larger texts | |
@@ -123,7 +123,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Games | all four start in both forms, with a new game, walking, riding, saving and loading. On Linux riding and saving were only tried in Autumn. The form from the CD still asks for its disc, as in the original |
 | [Launcher](launcher.md) | all four games in one. It reads the disc, translates it on the player's computer and needs no virtual drive for an ISO. Continue, new game, medals, search in the settings, Discord |
 | Saves | autosave, saving from the menu and before leaving, backups, import and export for another computer |
-| [Picture](controls.md#quality) | any size and shape of the screen, borderless, 30 to 240 FPS or unlimited, smooth edges, a clear ground, a quality that fits the computer, the old picture at the press of a key. Riding speed and jumps were the same from 30 to 400 FPS |
+| [Picture](controls.md#quality) | any size and shape of the screen, borderless, 30 to 240 FPS or unlimited, smooth edges, a clear ground, a quality that fits the computer, three pictures from original to remastered at the press of a key. Riding speed and jumps were the same from 30 to 400 FPS |
 | [Textures](textures.md) | packs made with an AI (on Windows) or by hand, mods made for TexMod, changed while playing |
 | [Controls](controls.md) | keyboard, mouse and controllers, every key can be changed, wheel menu, vibration, pictures of keys and buttons, separate speeds for mouse and stick, modern or original walking |
 | In the game | settings, seven languages, past dialogues, FPS display, modern bar, winter mood, turning the new rider |

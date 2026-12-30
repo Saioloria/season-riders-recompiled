@@ -224,7 +224,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Die Grafikkarte kann den Launcher nicht zeigen, und es ist noch kein Spiel eingelesen. Ein neuer Grafiktreiber kann helfen.",
      "The graphics card cannot show the launcher, and no game has been read yet. A new graphics driver may help."},
     {"Empfindlichkeit Maus", "Mouse sensitivity"},
-    {"Altes und neues Bild", "Old and new picture"},
+    {"Bild wechseln", "Change the picture"},
     {"Grafik-API", "Graphics API"},
     {"Automatisch nimmt Vulkan, wenn die Grafikkarte es kann, sonst DirectX 12. Gilt ab dem nächsten Start des Spiels.",
      "Automatic takes Vulkan if the graphics card can do it, otherwise DirectX 12. It counts from the next start of the game."},

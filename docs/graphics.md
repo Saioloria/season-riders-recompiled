@@ -89,7 +89,7 @@ Original draws 1/2, 1/3 and so on of the window from 1050 lines on, so every pix
 Only the picture changes. `--original` also brings back the original controls and everything else.
 
 In `controls.ini` they are `shadows`, `traced_light`, `smooth_light`, `glow`, `lamps`, `season_mood`, `grass`, `surfaces`, `trees`, `water` and `season_effects`, 0 to 10.
-On a computer that gets the [quality](controls.md#quality) "low", Modern (light) draws no looks. Whoever sets a strength there gets it. F4 changes to the picture of Original and back, for comparison.
+On a computer that gets the [quality](controls.md#quality) "low", Modern (light) draws no looks. Whoever sets a strength there gets it. [F4](controls.md#three-pictures-with-f4) changes between three pictures.
 They start when the player is in the game: the menus, the choice of the figure and the loading screen look as they always did.
 
 | Part | How |
@@ -221,7 +221,14 @@ middle is neutral, so the colour of a surface stays the same on average.
 | Season effects | 0.5 | 1.1 | 0.6 |
 | All together, on top | 2.7 | 2.2 | 3.3 |
 
-Not measured on Windows or a handheld.
+On Windows with Vulkan, a GeForce RTX 4070 SUPER at 1920x1080 with 4 samples, on 2026-12-30, at the place where a saved game near the first stable begins:
+
+| | Autumn | Winter | Spring | Summer |
+|---|---|---|---|---|
+| Without looks, milliseconds a frame | 1.2 | 3.0 | 2.1 | 1.5 |
+| All together at 100 %, on top | 1.1 | 0.9 | 1.3 | 1.4 |
+
+Not measured on a handheld.
 
 ## Winter mood
 

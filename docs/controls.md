@@ -25,7 +25,7 @@ plugged in while the game runs.
 | Quick save | `save` | F5 | |
 | Next [texture pack](textures.md) | `textures` | F6 | |
 | Load the texture pack again | `reload_textures` | F8 | |
-| Picture as in the original and back | `old_picture` | F4 | |
+| Next picture: Original, Remastered, Remastered+ | `old_picture` | F4 | |
 | FPS display: off, FPS, details | `show_frame_rate` | F3 | |
 | Winter mood on and off, only in Winter | `winter_mood` | F7 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
@@ -191,8 +191,18 @@ If the game still stays below 42 pictures a second for 16 seconds, "automatic" g
 because then the graphics card is not the reason. The result is kept until the computer changes or somebody chooses a quality.
 On low, texture packs stay off. `quality.c` holds the numbers. They are estimates: nobody has tried it on an old computer yet.
 
-F4 shows the picture of the original for comparison, as the preset Original of the [looks](graphics.md#looks) draws it, with the game's own textures. If that preset is chosen, F4 shows Original+. It does not change
-the settings and does not reach ReShade.
+## Three pictures with F4
+
+| Picture | What it shows |
+|---|---|
+| Original | the preset Original of the [looks](graphics.md#looks), with the game's own textures |
+| Remastered | the full resolution with smooth edges and a [texture pack](textures.md), no looks |
+| Remastered+ | the same with the looks, as strong as they are set. If all of them are off, as strong as in Modern (light) |
+
+- F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
+- If no texture pack is chosen, F4 takes the first one it finds. If there is none, the line says so and the textures stay as they are.
+- Nothing is saved: the next start shows what the settings say. Choosing a preset or a strength in the menu does so at once, F6 chooses another pack.
+- If the looks do not work with the graphics API, Remastered+ is left out. F4 does not reach ReShade.
 
 ## Saving
 

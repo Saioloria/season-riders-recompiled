@@ -9,7 +9,9 @@
 #include "display.h"
 #include "graphics.h"
 #include "log.h"
+#include "looks.h"
 #include "options.h"
+#include "packs.h"
 #include "pointer.h"
 #include "settings.h"
 
@@ -36,7 +38,8 @@
 #define USUAL_RATE 60.0
 
 static int slow_by;
-static bool plain;
+static bool chosen;
+static edition_t edition;
 
 static quality_t found_level(void)
 {
@@ -66,14 +69,24 @@ quality_t quality_level(void)
     return (quality_t)max((int)found_level() - settings.lowered, LEVEL_LOW);
 }
 
-bool quality_is_plain(void)
+edition_t quality_edition(void)
 {
-    return plain;
+    return chosen ? edition : settings_edition();
 }
 
 bool quality_is_old(void)
 {
-    return !options.original && plain != settings.coarse;
+    return !options.original && quality_edition() == EDITION_ORIGINAL;
+}
+
+bool quality_hides_packs(void)
+{
+    return chosen && edition == EDITION_ORIGINAL;
+}
+
+const int *quality_looks(void)
+{
+    return chosen && edition == EDITION_REMASTERED_PLUS ? settings_looks_of_plus() : settings.scene;
 }
 
 static float old_scale(int height)
@@ -84,11 +97,22 @@ static float old_scale(int height)
     return 1.0f / (times < WHOLE_PIXELS ? times : floorf(times + 0.5f));
 }
 
-void quality_turn_plain(void)
+void quality_next_edition(void)
 {
-    plain = !plain;
-    log_line("picture: %s", quality_is_old() ? "as in the original" : "ours");
+    static const char *const names[EDITIONS] = {"original", "remastered", "remastered+"};
+    edition = (edition_t)((quality_edition() + 1) % EDITIONS);
+    if (edition == EDITION_REMASTERED_PLUS && !looks_possible())
+        edition = EDITION_ORIGINAL;
+    chosen = true;
+    if (edition != EDITION_ORIGINAL)
+        packs_borrow();
+    log_line("picture: %s, textures %s", names[edition], edition != EDITION_ORIGINAL && packs_name()[0] ? packs_name() : "original");
     display_picture_changed();
+}
+
+void quality_follow_settings(void)
+{
+    chosen = false;
 }
 
 int quality_sharpness(void)
@@ -105,7 +129,7 @@ float quality_scale(int width, int height)
         return 1.0f;
     if (quality_is_old())
         return old_scale(height);
-    if (plain || (options.seconds && !settings.resolution && !settings.quality))
+    if (options.seconds && !settings.resolution && !settings.quality)
         return 1.0f;
     if (!settings.resolution) {
         quality_t level = quality_level();
@@ -131,7 +155,9 @@ bool quality_wants_packs(void)
 
 bool quality_wants_looks(void)
 {
-    return !plain && (quality_level() > LEVEL_LOW || settings_preset() != PRESET_MODERN_LIGHT);
+    if (chosen)
+        return edition == EDITION_REMASTERED_PLUS;
+    return quality_level() > LEVEL_LOW || settings_preset() != PRESET_MODERN_LIGHT;
 }
 
 static double wanted_rate(void)

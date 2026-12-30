@@ -63,6 +63,7 @@ static picture_t *pictures;
 static int picture_count, picture_room;
 static order_t queue[QUEUE];
 static unsigned queued, taken, loaded, watched, generation;
+static char borrowed[PACK_NAME];
 
 static HRESULT WINAPI mark_query(IUnknown *self, REFIID id, void **object)
 {
@@ -308,12 +309,12 @@ void packs_reload(void)
     generation++;
     LeaveCriticalSection(&lock);
     read_known();
-    if (settings.pack[0]) {
-        snprintf(folder, sizeof folder, TEXTURE_PACKS "/%s", settings.pack);
+    if (packs_name()[0]) {
+        snprintf(folder, sizeof folder, TEXTURE_PACKS "/%s", packs_name());
         read_folder(folder);
         qsort(pictures, (size_t)picture_count, sizeof *pictures, by_key);
     }
-    log_line("textures: %s, %d of %d known ones", settings.pack[0] ? settings.pack : "original", picture_count, known_count);
+    log_line("textures: %s, %d of %d known ones", packs_name()[0] ? packs_name() : "original", picture_count, known_count);
 }
 
 int packs_count(void)
@@ -337,10 +338,25 @@ void packs_turn(int step)
     char names[PACKS][PACK_NAME];
     int count = packs_find(".", names), now = 0;
     for (int i = 0; i < count; i++)
-        if (!_stricmp(names[i], settings.pack))
+        if (!_stricmp(names[i], packs_name()))
             now = i + 1;
     now = (now + step + count + 1) % (count + 1);
     strcpy_s(settings.pack, sizeof settings.pack, now ? names[now - 1] : "");
+    borrowed[0] = 0;
+    packs_reload();
+}
+
+const char *packs_name(void)
+{
+    return settings.pack[0] ? settings.pack : borrowed;
+}
+
+void packs_borrow(void)
+{
+    char names[PACKS][PACK_NAME];
+    if (packs_name()[0] || !start() || !packs_find(".", names))
+        return;
+    strcpy_s(borrowed, sizeof borrowed, names[0]);
     packs_reload();
 }
 
@@ -452,7 +468,7 @@ IDirect3DBaseTexture9 *packs_instead_of(IDirect3DBaseTexture9 *texture)
 {
     mark_t *mark = NULL;
     DWORD size = sizeof mark;
-    if (!generation || !texture || !settings.pack[0] || quality_is_plain() || FAILED(IDirect3DBaseTexture9_GetPrivateData(texture, &PACK_ID, &mark, &size)))
+    if (!generation || !texture || !packs_name()[0] || quality_hides_packs() || FAILED(IDirect3DBaseTexture9_GetPrivateData(texture, &PACK_ID, &mark, &size)))
         return texture;
     if (mark->generation != generation)
         look_up(mark, (IDirect3DTexture9 *)texture);

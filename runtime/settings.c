@@ -111,6 +111,21 @@ void settings_next_preset(int step)
     settings_use_preset((preset_t)next);
 }
 
+static bool has_looks(void)
+{
+    return memcmp(settings.scene, presets[PRESET_ORIGINAL], sizeof settings.scene) != 0;
+}
+
+edition_t settings_edition(void)
+{
+    return settings.coarse ? EDITION_ORIGINAL : has_looks() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
+}
+
+const int *settings_looks_of_plus(void)
+{
+    return has_looks() ? settings.scene : presets[PRESET_MODERN_LIGHT];
+}
+
 static bool is_recommended(const entry_t *entry)
 {
     for (size_t i = 0; i < SDL_arraysize(recommended); i++)

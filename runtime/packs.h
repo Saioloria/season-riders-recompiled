@@ -21,6 +21,8 @@ kind_t packs_kind(IDirect3DBaseTexture9 *texture);
 int packs_find(const char *game, char names[PACKS][PACK_NAME]);
 void packs_reload(void);
 void packs_turn(int step);
+void packs_borrow(void);
+const char *packs_name(void);
 int packs_count(void);
 int packs_textures(void);
 unsigned packs_waiting(void);

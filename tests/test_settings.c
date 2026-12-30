@@ -125,6 +125,24 @@ static void test_presets(void)
     settings_use_preset(PRESET_MODERN_LIGHT);
 }
 
+static void test_editions(void)
+{
+    static const edition_t of_preset[PRESETS] = {EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITION_REMASTERED_PLUS, EDITION_REMASTERED_PLUS};
+    int light[SCENE_LOOKS];
+    settings_use_preset(PRESET_MODERN_LIGHT);
+    memcpy(light, settings.scene, sizeof light);
+    for (int i = 0; i < PRESETS; i++) {
+        settings_use_preset((preset_t)i);
+        expect("a preset belongs to one of the three pictures", settings_edition() == of_preset[i]);
+    }
+    expect("Remastered+ keeps the chosen strengths", settings_looks_of_plus() == settings.scene);
+    settings_use_preset(PRESET_ORIGINAL_PLUS);
+    expect("Remastered+ has looks when all are off", !memcmp(settings_looks_of_plus(), light, sizeof light));
+    settings.scene[SCENE_WATER] = 1;
+    expect("one look is enough for Remastered+", settings_edition() == EDITION_REMASTERED_PLUS && settings_looks_of_plus() == settings.scene);
+    settings_use_preset(PRESET_MODERN_LIGHT);
+}
+
 static void test_usual(void)
 {
     int language = settings.language, camera = settings.camera_speed;
@@ -182,6 +200,7 @@ int main(int count, char **arguments)
     SDL_RemovePath(file);
     expect("new players start with the light modern picture", settings_are_usual() && settings_preset() == PRESET_MODERN_LIGHT);
     test_presets();
+    test_editions();
     test_file();
     test_changes();
     test_usual();

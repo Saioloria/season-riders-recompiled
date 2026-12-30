@@ -143,6 +143,7 @@ static UINT scan_of(int key)
 
 static void choose_looks(const char *text)
 {
+    quality_follow_settings();
     static const char *const names[PRESETS] = {"original", "original_plus", "modern_light", "modern_medium", "modern"};
     char name[32];
     int amount, used;

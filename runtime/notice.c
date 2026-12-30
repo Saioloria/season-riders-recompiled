@@ -9,7 +9,6 @@
 #include "prompts.h"
 #include "quality.h"
 #include "settings.h"
-#include "settings_menu.h"
 #include "words.h"
 
 #define SHORT 1600u
@@ -54,14 +53,26 @@ void notice_mood(void)
     say(NOTICE_MOOD);
 }
 
+static void describe_picture(char *text, size_t size)
+{
+    static const char *const names[EDITIONS] = {NULL, "Remastered", "Remastered+"};
+    edition_t edition = quality_edition();
+    if (edition == EDITION_ORIGINAL)
+        snprintf(text, size, "%s: %s", word(WORD_PICTURE), word(WORD_ORIGINAL));
+    else if (!packs_name()[0])
+        snprintf(text, size, "%s: %s, %s: %s", word(WORD_PICTURE), names[edition], word(WORD_TEXTURES), word(packs_count() ? WORD_ORIGINAL : WORD_NO_PACKS));
+    else
+        snprintf(text, size, packs_waiting() ? "%s: %s, %s" : "%s: %s", word(WORD_PICTURE), names[edition], word(WORD_LOADING));
+}
+
 static void describe_textures(char *text, size_t size)
 {
     if (!packs_count())
         snprintf(text, size, "%s: %s", word(WORD_TEXTURES), word(WORD_NO_PACKS));
-    else if (settings.pack[0] && packs_waiting())
-        snprintf(text, size, "%s: %s, %s", word(WORD_TEXTURES), settings.pack, word(WORD_LOADING));
+    else if (packs_name()[0] && packs_waiting())
+        snprintf(text, size, "%s: %s, %s", word(WORD_TEXTURES), packs_name(), word(WORD_LOADING));
     else
-        snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL));
+        snprintf(text, size, "%s: %s", word(WORD_TEXTURES), packs_name()[0] ? packs_name() : word(WORD_ORIGINAL));
 }
 
 void notice_show(float width, float height)
@@ -77,7 +88,7 @@ void notice_show(float width, float height)
     else if (shown == NOTICE_RELOAD)
         snprintf(text, sizeof text, packs_waiting() ? "%s: %s" : "%s", word(WORD_RELOAD), word(WORD_LOADING));
     else if (shown == NOTICE_PICTURE)
-        snprintf(text, sizeof text, "%s: %s", word(WORD_PICTURE), quality_is_old() ? word(WORD_ORIGINAL) : settings.coarse ? "Original+" : settings_menu_preset());
+        describe_picture(text, sizeof text);
     else if (shown == NOTICE_MOOD)
         snprintf(text, sizeof text, "%s: %s", word(WORD_MOOD), word(settings.winter_mood ? WORD_ON : WORD_OFF));
     else
