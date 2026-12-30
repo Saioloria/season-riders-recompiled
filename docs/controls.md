@@ -216,11 +216,11 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 | Picture | What it shows |
 |---|---|
 | Original | the [style](graphics.md#styles) Original |
-| Remastered | the full resolution with smooth edges and a [texture pack](textures.md), no looks |
+| Remastered | the full resolution with smooth edges, and the [textures](textures.md) that are chosen: those of the disc or a pack. No looks |
 | Remastered+ | not offered yet: the same with the looks, as strong as they are set. If all of them are off, as strong as with "light" |
 
 - F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
-- If no texture pack is chosen, F4 takes the first one it finds. If there is none, the line says so and the textures stay as they are.
+- F4 never brings a texture pack that was not chosen. Without one the line says "Textures: original".
 - Nothing is saved: the next start shows what the settings say. "Apply" in the menu goes back to the settings, F6 chooses another pack.
 - If the looks do not work with the graphics API, Remastered+ is left out. F4 does not reach ReShade.
 

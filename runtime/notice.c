@@ -59,7 +59,7 @@ static void describe_picture(char *text, size_t size)
     edition_t edition = quality_edition();
     if (edition == EDITION_ORIGINAL)
         snprintf(text, size, "%s: %s", word(WORD_PICTURE), word(WORD_ORIGINAL));
-    else if (!packs_name()[0])
+    else if (!settings.pack[0])
         snprintf(text, size, "%s: %s, %s: %s", word(WORD_PICTURE), names[edition], word(WORD_TEXTURES), word(packs_count() ? WORD_ORIGINAL : WORD_NO_PACKS));
     else
         snprintf(text, size, packs_waiting() ? "%s: %s, %s" : "%s: %s", word(WORD_PICTURE), names[edition], word(WORD_LOADING));
@@ -69,10 +69,10 @@ static void describe_textures(char *text, size_t size)
 {
     if (!packs_count())
         snprintf(text, size, "%s: %s", word(WORD_TEXTURES), word(WORD_NO_PACKS));
-    else if (packs_name()[0] && packs_waiting())
-        snprintf(text, size, "%s: %s, %s", word(WORD_TEXTURES), packs_name(), word(WORD_LOADING));
+    else if (settings.pack[0] && packs_waiting())
+        snprintf(text, size, "%s: %s, %s", word(WORD_TEXTURES), settings.pack, word(WORD_LOADING));
     else
-        snprintf(text, size, "%s: %s", word(WORD_TEXTURES), packs_name()[0] ? packs_name() : word(WORD_ORIGINAL));
+        snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL));
 }
 
 void notice_show(float width, float height)

@@ -103,14 +103,14 @@ bool draft_follow(void)
 
 void draft_apply(void)
 {
-    bool other_pack = strcmp(draft.pack, in_use.pack) || strcmp(draft.pack, packs_name());
+    bool other_pack = strcmp(draft.pack, in_use.pack);
     if (draft.quality != in_use.quality)
         settings.lowered = 0;
     give(&draft);
     in_use = draft;
     quality_follow_settings();
     if (other_pack)
-        packs_follow_settings();
+        packs_reload();
     display_follow_settings();
     display_picture_changed();
     controls_save();

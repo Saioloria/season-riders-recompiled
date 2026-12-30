@@ -22,7 +22,7 @@
 | Remastered | sharp, no effects | a pack, the first one that is there if none is chosen |
 | Remastered+ | sharp, with the effects | a pack, as above |
 
-Remastered+ is switched off until its effects are finished (`settings.unfinished`): grey in the launcher, missing in the game. F4 changes between the others, without Original+. Original+ is for players who love the old games and want them only sharper, so it
+Remastered+ is switched off until its effects are finished (`settings.unfinished`): grey in the launcher, missing in the game. F4 changes between the old and the sharp picture and keeps the textures that are chosen. Original+ is for players who love the old games and want them only sharper, so it
 keeps its place in the menu.
 
 ## What each effect costs

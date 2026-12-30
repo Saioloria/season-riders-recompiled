@@ -12,7 +12,6 @@
 #include "log.h"
 #include "looks.h"
 #include "options.h"
-#include "packs.h"
 #include "pointer.h"
 #include "settings.h"
 
@@ -116,9 +115,7 @@ void quality_next_edition(void)
     if (edition == EDITION_REMASTERED_PLUS && !(settings.unfinished && looks_possible()))
         edition = EDITION_ORIGINAL;
     chosen = true;
-    if (edition != EDITION_ORIGINAL)
-        packs_borrow();
-    log_line("picture: %s, textures %s", names[edition], edition != EDITION_ORIGINAL && packs_name()[0] ? packs_name() : "original");
+    log_line("picture: %s, textures %s", names[edition], edition != EDITION_ORIGINAL && settings.pack[0] ? settings.pack : "original");
     display_picture_changed();
 }
 
