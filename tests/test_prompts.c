@@ -26,7 +26,7 @@ static const char *path;
 static DWORD WINAPI take_picture(LPVOID unused)
 {
     (void)unused;
-    direct3d_request_picture(path);
+    direct3d_request_picture(path, NULL);
     return 0;
 }
 
