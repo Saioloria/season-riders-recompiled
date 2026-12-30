@@ -198,7 +198,17 @@ void light_up()
     vec3 dark = mix(base, min(base, bright * 0.65), smoothstep(0.0, 0.25, dot(facing, to_sun.xyz)));
     if (limits.z == GROUND)
         dark = bright * mix(vec3(1.0), GROUND_SHADE, smoothstep(0.3, 1.0, texture(pictures[0], place(0)).a * 2.0));
-    lit_color.rgb = clamp(mix(dark, bright, sun) * open, 0.0, 1.0);
+    lit_color.rgb = mix(dark, bright, sun) * open;
+    if (lamp_look.x > 0.0) {
+        vec3 warm = vec3(0.0);
+        for (int i = 0; i < int(lamp_look.y); i++) {
+            vec3 way = lamps[i].xyz - world;
+            float away = max(length(way), 0.05), left = clamp(1.0 - away / 9.0, 0.0, 1.0);
+            warm += vec3(1.0, 0.66, 0.32) * left * left * lamps[i].w * (limits.z == LEAVES ? 0.5 : 0.25 + 0.75 * max(dot(facing, way / away), 0.0));
+        }
+        lit_color.rgb += warm * lamp_look.x * (1.0 - clamp(dot(lit_color.rgb, vec3(0.3, 0.59, 0.11)) * 1.25, 0.0, 0.94));
+    }
+    lit_color.rgb = clamp(lit_color.rgb, 0.0, 1.0);
 }
 
 vec3 shown_kind()
@@ -343,6 +353,15 @@ void main()
 #endif
     if (options.w != 0 && floor(found.a * 255.0 + 0.5) < limits.x)
         discard;
+#if defined(EFFECTS) && !defined(GROUND_ONLY) && !defined(WATER)
+    if (lamp_look.x > 0.0 && (kinds[0].x == 1.0 || kinds[0].x == 2.0)) {
+        vec3 own = texture(pictures[0], place(0)).rgb;
+        if (kinds[0].x == 1.0)
+            found.rgb = mix(found.rgb, clamp(own * 1.2 + vec3(0.20, 0.13, 0.08), 0.0, 1.0), lamp_look.x * smoothstep(0.16, 0.34, own.r - own.b));
+        else
+            found.rgb = mix(found.rgb, max(found.rgb, own * vec3(1.08, 1.0, 0.86)), 0.7 * lamp_look.x);
+    }
+#endif
 #ifdef EFFECTS
     if (shown.x > 1.5)
         found.rgb = mix(found.rgb, map_of_ground(world), 0.7);

@@ -81,12 +81,21 @@ def share(difference, least=CLEARLY):
 
 def flicker(plain, changed):
     """The share of pixels that jump for one picture and come back, in what the effects add to the picture."""
-    parts = [ImageChops.subtract(picture(b), picture(a), 2, 128).convert("L") for a, b in zip(plain, changed)]
+    return max(jumps([ImageChops.subtract(picture(b), picture(a), 2, 128).convert("L") for a, b in zip(plain, changed)], CLEARLY // 2), default=0.0)
+
+
+def own_flicker(film):
+    """The same within one run: two rides are never at the same place in the same picture."""
+    found = jumps([picture(path).convert("L") for path in film], CLEARLY)
+    return sum(found) / max(len(found), 1)
+
+
+def jumps(parts, least):
     found = []
     for first, middle, last in zip(parts, parts[1:], parts[2:]):
         jump = ImageChops.subtract(ImageChops.difference(first, middle), ImageChops.difference(first, last))
-        found.append(share(jump, CLEARLY // 2))
-    return max(found, default=0.0)
+        found.append(share(jump, least))
+    return found
 
 
 def films_of(shots):
@@ -128,7 +137,8 @@ def check(game, arguments, effects, folder):
         problems += [f"{name}: {problem}"] if problem else []
     if problems:
         return game, [], problems, [], []
-    results = [(name, flicker(films_of(shots["plain"])[name], films_of(shots["changed"])[name])) for name in FILMS]
+    results = [(name, flicker(films_of(shots["plain"])[name], films_of(shots["changed"])[name])) for name in FILMS if name != "ride"]
+    results += [(f"ride, {name}", own_flicker(films_of(shots[name])["ride"])) for name in ("plain", "changed")]
     for name in "plain", "changed":
         results.append((f"back, {name}", share(ImageChops.difference(picture(shots[name] / "before.png"), picture(shots[name] / "after.png")))))
     results += [("DirectX 12 against Vulkan", both)] if both is not None else []

@@ -117,7 +117,7 @@ the pictures in full size and decides.
 
 ### 8. Lamps and windows
 
-- [ ] Lamps shine by day too, more than in the game: bright glass and a glow around it, each lantern its own. How far they colour what stands near them depends on how dark it is there, so no horse turns orange in the sun. A warm lamp in cold snow is the picture to reach
+- [x] Lamps shine by day too, more than in the game: bright glass and a glow around it, each lantern its own. How far they colour what stands near them depends on how dark it is there, so no horse turns orange in the sun. A warm lamp in cold snow is the picture to reach
 
 ### 9. Air and weather
 

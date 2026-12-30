@@ -20,6 +20,8 @@ layout(set = 3, binding = 1) uniform Effects {
     vec4 track_place;
     vec4 eye_place;
     vec4 waves_now;
+    vec4 lamps[8];
+    vec4 lamp_look;
 };
 
 float water_chance(vec2 at)

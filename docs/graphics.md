@@ -120,6 +120,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 | Wind | a breeze | more | windy | strong |
 | Tracks | "fade" or "stay" instead of strengths | | | |
 | Water | calm | more | lively | strong |
+| Lamps | 55 % | 75 % | 90 % | 100 % |
 | Snow | 6 cm, 18 m far | 12 cm, 24 m | 20 cm, 30 m | 27 cm, 36 m, more sparkles |
 | Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
@@ -175,6 +176,13 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 - Four layers of swell run over it at different speeds, the finest only near the eye. They rock the mirror picture of the game, and at a flat angle the water mirrors more.
 - The sun glitters up to 55 m away, further out it would flicker.
 - The [map of the ground](#grass) says how deep the water is: at the shore it becomes clear, with a little foam.
+
+### Lamps
+
+- `effects_things.c` finds every lantern by the triangles that show the glass of its picture, also when a whole village is one thing. Each gets its own light, the eight nearest within 60 m shine.
+- The glass glows, a halo lies around it, as large as the lantern, and warm light falls 9 m far. The brighter a place already is, the less of it is seen, so nobody turns orange in the sun.
+- Winter draws its lanterns without light and without normals. They take part all the same.
+- The halos are drawn after the last thing of the world and before the menus, by the same step that will draw petals, snowfall and the filters.
 
 ### What a surface is made of
 

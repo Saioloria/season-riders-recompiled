@@ -61,6 +61,18 @@ float grass_reach(grass_t strength);
 void grass_make_ready(const surroundings_t *around);
 void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared, SDL_GPUTexture *tracks, const float *track_place);
 
+#define LAMPS 8
+
+typedef struct {
+    float place[3], strength, size;
+} lamp_t;
+
+int things_lamps(lamp_t *lamps, int most, float furthest);
+
+bool halo_start(SDL_GPUDevice *device);
+void halo_make_ready(const surroundings_t *around);
+void halo_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const lamp_t *lamps, int count, float strength, const surroundings_t *around);
+
 bool snowfield_start(SDL_GPUDevice *device);
 float snowfield_reach(strength_t strength);
 void snowfield_make_ready(const surroundings_t *around);

@@ -67,7 +67,7 @@ typedef struct {
     SDL_Rect scissor;
     uint32_t vertex_offset, index_offset, vertex_block, pixel_block, first, count;
     int32_t base;
-    bool blob, ground;
+    bool blob, ground, world;
     int sways;
 } draw_t;
 
@@ -257,16 +257,55 @@ static void bind_pictures(SDL_GPURenderPass *pass, const draw_t *draw, const dra
         SDL_BindGPUFragmentSamplers(pass, 0, draw->pictures, SAMPLED);
 }
 
-static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass)
+static SDL_GPURenderPass *open_target(SDL_GPUCommandBuffer *commands, const pass_t *pass, bool again)
 {
-    SDL_GPUColorTargetInfo color = {.texture = pass->color, .clear_color = pass->clear, .load_op = pass->clears_color ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD,
+    SDL_GPUColorTargetInfo color = {.texture = pass->color, .clear_color = pass->clear, .load_op = pass->clears_color && !again ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD,
                                     .store_op = pass->resolved ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_STORE, .resolve_texture = pass->resolved};
-    SDL_GPUDepthStencilTargetInfo depth = {.texture = pass->depth, .clear_depth = pass->clear_depth, .load_op = pass->clears_depth ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD,
-                                           .store_op = SDL_GPU_STOREOP_STORE, .stencil_load_op = pass->clears_depth ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD, .stencil_store_op = SDL_GPU_STOREOP_STORE};
-    SDL_GPURenderPass *render = SDL_BeginGPURenderPass(commands, &color, 1, pass->depth ? &depth : NULL);
+    SDL_GPUDepthStencilTargetInfo depth = {.texture = pass->depth, .clear_depth = pass->clear_depth, .load_op = pass->clears_depth && !again ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD,
+                                           .store_op = SDL_GPU_STOREOP_STORE, .stencil_load_op = pass->clears_depth && !again ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD, .stencil_store_op = SDL_GPU_STOREOP_STORE};
+    return SDL_BeginGPURenderPass(commands, &color, 1, pass->depth ? &depth : NULL);
+}
+
+static surroundings_t around_of(const pass_t *pass, const draw_t *draw)
+{
+    static float fog[4];
+    const vertex_block_t *vertex = (const vertex_block_t *)vertex_blocks.at + draw->vertex_block;
+    fog[0] = vertex->fog[0];
+    fog[1] = vertex->fog[1];
+    fog[2] = vertex->flags[0] & RANGED ? 1.0f : 0.0f;
+    fog[3] = vertex->flags[0] & FOG ? 1.0f : 0.0f;
+    return (surroundings_t){fog, ((const pixel_block_t *)pixel_blocks.at)[draw->pixel_block].fog_color, pass->picture->kind, depth_kind, ways_samples(pass->picture->samples)};
+}
+
+static SDL_GPURenderPass *finish_world(SDL_GPUCommandBuffer *commands, const pass_t *pass, SDL_GPURenderPass *render, uint32_t last)
+{
+    const draw_t *all = (const draw_t *)draws.at;
+    if (!pass->depth)
+        return render;
+    const surroundings_t around = around_of(pass, &all[grass_at == UINT32_MAX ? pass->first + last : grass_at]);
+    effects_in_air(commands, render, &around, white);
+    if (effects_finish_picture()) {
+        SDL_EndGPURenderPass(render);
+        effects_finish(commands, pass->resolved ? pass->resolved : pass->color, pass->resolved != NULL, &around, pass->width, pass->height);
+        render = open_target(commands, pass, true);
+        effects_finish_draw(commands, render, &around);
+    }
+    effects_bind(commands, render, white);
+    return render;
+}
+
+static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass, uint32_t finish_at)
+{
+    SDL_GPURenderPass *render = open_target(commands, pass, false);
     const draw_t *last = NULL, *draw = (const draw_t *)draws.at + pass->first;
     effects_bind(commands, render, white);
-    for (uint32_t i = 0; i < pass->count; i++, draw++) {
+    for (uint32_t i = 0; i < pass->count || i == finish_at; i++, draw++) {
+        if (i == finish_at) {
+            render = finish_world(commands, pass, render, i - 1);
+            last = NULL;
+            if (i == pass->count)
+                break;
+        }
         SDL_GPUGraphicsPipeline *pipeline = without_effects ? draw->plain : draw->pipeline;
         if (draw->blob && !without_effects)
             continue;
@@ -296,9 +335,7 @@ static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass)
             SDL_DrawGPUPrimitives(render, draw->count, 1, draw->first, 0);
         last = draw;
         if (pass->first + i == grass_at && !without_effects && pass->depth) {
-            const vertex_block_t *vertex = (const vertex_block_t *)vertex_blocks.at + draw->vertex_block;
-            const float fog[4] = {vertex->fog[0], vertex->fog[1], vertex->flags[0] & RANGED ? 1.0f : 0.0f, vertex->flags[0] & FOG ? 1.0f : 0.0f};
-            const surroundings_t around = {fog, ((const pixel_block_t *)pixel_blocks.at)[draw->pixel_block].fog_color, pass->picture->kind, depth_kind, ways_samples(pass->picture->samples)};
+            const surroundings_t around = around_of(pass, draw);
             effects_on_ground(commands, render, &around, white);
             effects_bind(commands, render, white);
             last = NULL;
@@ -373,8 +410,24 @@ static void draw_ground(SDL_GPUCommandBuffer *commands)
     effects_end_ground(commands, nothing);
 }
 
-static SDL_GPUCommandBuffer *run_all(void)
+static const pass_t *end_of_world(uint32_t *finish_at)
 {
+    const pass_t *found = NULL;
+    ALL(passes, pass_t, pass) {
+        const draw_t *all = (const draw_t *)draws.at + pass->first;
+        for (uint32_t i = 0; pass->picture && i < pass->count; i++)
+            if (all[i].world) {
+                found = pass;
+                *finish_at = i + 1;
+            }
+    }
+    return found;
+}
+
+static SDL_GPUCommandBuffer *run_all(bool whole)
+{
+    uint32_t finish_at = UINT32_MAX;
+    const pass_t *finish = whole && !without_effects && effects_after_world() ? end_of_world(&finish_at) : NULL;
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(render9_gpu);
     if (!commands)
         render9_stop("no commands for the graphics card: %s", SDL_GetError());
@@ -387,7 +440,7 @@ static SDL_GPUCommandBuffer *run_all(void)
         if (pass->from)
             run_copy(commands, pass);
         else
-            run_draws(commands, pass);
+            run_draws(commands, pass, pass == finish ? finish_at : UINT32_MAX);
     }
     return commands;
 }
@@ -454,7 +507,7 @@ static void next_frame(void);
 static void flush(bool whole)
 {
     static uint64_t spent;
-    SDL_GPUCommandBuffer *commands = run_all();
+    SDL_GPUCommandBuffer *commands = run_all(whole);
     if (measures)
         wait_for_turns();
     uint64_t before = SDL_GetTicksNS();
@@ -887,13 +940,14 @@ static bool material_of(const device_t *device, material_t *material)
     SDL_FColor sky = color_of(s[D3DRS_FOGCOLOR]);
     material_t before = *material;
     bool blends = s[D3DRS_ALPHABLENDENABLE] && (s[D3DRS_SRCBLEND] != D3DBLEND_SRCALPHA || s[D3DRS_DESTBLEND] != D3DBLEND_INVSRCALPHA), water = state->stages[0][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAP;
-    bool plant = !state->lit && state->textures[0] && state->textures[0]->picture->made_of == KIND_PLANT;
+    int kind = !(state->lit && s[D3DRS_LIGHTING]) && state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
+    bool plant = kind == KIND_PLANT, shines = kind == KIND_LAMP || kind == KIND_WINDOW;
     *material = MATERIAL_NONE;
     if (!effects_on() || device->target != device->back || (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZ || state->viewport.Width < target->width || state->viewport.Height < target->height ||
-        state->projection.m[2][3] == 0.0f || !s[D3DRS_ZENABLE] || (water && !effects_waves()) || blends || (!plant && !water && (!s[D3DRS_LIGHTING] || !state->lit || light->y >= 0.0f)))
+        state->projection.m[2][3] == 0.0f || !s[D3DRS_ZENABLE] || (water && !effects_waves()) || blends || (!plant && !water && !shines && (!s[D3DRS_LIGHTING] || !state->lit || light->y >= 0.0f)))
         return before != *material;
-    if (plant || water) {
-        *material = !effects_seen(&state->view, &state->projection) ? MATERIAL_NONE : water ? MATERIAL_WATER : MATERIAL_PLANT;
+    if (plant || water || shines) {
+        *material = !effects_seen(&state->view, &state->projection) ? MATERIAL_NONE : water ? MATERIAL_WATER : plant ? MATERIAL_PLANT : MATERIAL_SOLID;
         return before != *material;
     }
     if (effects_view(&state->view, &state->projection, light, &sky.r, target->width, target->height))
@@ -989,6 +1043,8 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     draw.plain = ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_PLAIN);
     draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : material == MATERIAL_WATER ? VARIANT_WATER : VARIANT_WORLD) : draw.plain;
     draw.ground = material == MATERIAL_GROUND;
+    draw.world = effects_on() && pass->picture && (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && state->projection.m[2][3] != 0.0f && state->states[D3DRS_ZENABLE] &&
+                 state->viewport.Width >= pass->width && state->viewport.Height >= pass->height;
     draw.sways = material && state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
     draw.above = material == MATERIAL_GROUND && effects_need_ground() ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_ABOVE) : NULL;
     draw.blob = effects_shadows() && is_blob(state);
@@ -1064,7 +1120,7 @@ bool render9_read(picture_t *from, picture_t *to)
     SDL_GPUTransferBuffer *buffer = SDL_CreateGPUTransferBuffer(render9_gpu, &(SDL_GPUTransferBufferCreateInfo){.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, .size = size});
     if (!buffer || !level->data)
         return false;
-    SDL_GPUCommandBuffer *commands = run_all();
+    SDL_GPUCommandBuffer *commands = run_all(true);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     SDL_DownloadFromGPUTexture(copy, &(SDL_GPUTextureRegion){.texture = from->resolved ? from->resolved : from->gpu, .w = level->width, .h = level->height, .d = 1}, &(SDL_GPUTextureTransferInfo){.transfer_buffer = buffer});
     SDL_EndGPUCopyPass(copy);
@@ -1103,7 +1159,7 @@ bool render9_show(device_t *device)
     SDL_GPUTexture *screen = NULL;
     next_frame();
     Uint32 width, height;
-    SDL_GPUCommandBuffer *commands = run_all();
+    SDL_GPUCommandBuffer *commands = run_all(true);
     bool ok = SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height);
     RECT picture;
     display_bars((int)width, (int)height, &picture);

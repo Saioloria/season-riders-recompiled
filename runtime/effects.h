@@ -53,6 +53,11 @@ int effects_sway(int kind, float *wind);
 void effects_make_ready(const surroundings_t *around);
 SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space);
 void effects_end_ground(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
+bool effects_after_world(void);
+void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
+bool effects_finish_picture(void);
+void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, bool readable, const surroundings_t *around, UINT width, UINT height);
+void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around);
 void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 
 #endif

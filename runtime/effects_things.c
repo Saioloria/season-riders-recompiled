@@ -5,6 +5,7 @@
 
 #include "effect_shaders.h"
 #include "log.h"
+#include "options.h"
 #include "packs.h"
 
 #pragma code_seg(".r9$m")
@@ -17,6 +18,12 @@
 #define NONE (-1)
 #define SPOTS 64
 #define LARGEST_SPOT 8.0f
+#define GLASS_LEFT 0.10f
+#define GLASS_RIGHT 0.86f
+#define GLASS_TOP 0.10f
+#define GLASS_BOTTOM 0.76f
+#define ONE_LAMP 1.4f
+#define KNOWN_LAMPS 512
 
 typedef enum { DRAW_SEEN, DRAW_FROM_SUN, DRAW_COVER } purpose_t;
 
@@ -85,6 +92,83 @@ static bool is_same(const thing_t *a, const thing_t *b)
            !memcmp(&a->world, &b->world, sizeof a->world);
 }
 
+static struct {
+    float place[3], sum[3], size;
+    const SDL_GPUBuffer *from;
+    int count;
+} lamps_known[KNOWN_LAMPS];
+static int lamp_count;
+
+static void find_lamps(const known_t *entry)
+{
+    const thing_t *c = &entry->thing;
+    size_t set = 12 + (c->format & D3DFVF_NORMAL ? 12 : 0) + (c->format & D3DFVF_DIFFUSE ? 4 : 0);
+    int before = lamp_count;
+    for (uint32_t i = 0; i + 2 < c->count && c->format & D3DFVF_TEXCOUNT_MASK; i += c->strip ? 1 : 3) {
+        float x = 0.0f, y = 0.0f, middle[3] = {0}, place[3];
+        for (uint32_t n = i; n < i + 3; n++) {
+            const uint8_t *corner = c->points + (size_t)((c->numbers ? (int32_t)c->numbers[c->first + n] + c->base : (int32_t)(c->first + n))) * c->stride;
+            const float *point = (const float *)corner, *at = (const float *)(corner + set);
+            x += at[0] / 3.0f;
+            y += at[1] / 3.0f;
+            for (int k = 0; k < 3; k++)
+                middle[k] += point[k] / 3.0f;
+        }
+        x -= floorf(x);
+        y -= floorf(y);
+        if (x < GLASS_LEFT || x > GLASS_RIGHT || y < GLASS_TOP || y > GLASS_BOTTOM)
+            continue;
+        for (int k = 0; k < 3; k++)
+            place[k] = c->world.m[3][k] + middle[0] * c->world.m[0][k] + middle[1] * c->world.m[1][k] + middle[2] * c->world.m[2][k];
+        int lamp = 0;
+        while (lamp < lamp_count && (fabsf(lamps_known[lamp].place[0] - place[0]) > ONE_LAMP || fabsf(lamps_known[lamp].place[1] - place[1]) > ONE_LAMP || fabsf(lamps_known[lamp].place[2] - place[2]) > ONE_LAMP))
+            lamp++;
+        if (lamp == KNOWN_LAMPS || (lamp < before && lamp < lamp_count))
+            continue;
+        if (lamp == lamp_count) {
+            memset(&lamps_known[lamp_count], 0, sizeof lamps_known[0]);
+            lamps_known[lamp_count++].from = c->vertices;
+        }
+        lamps_known[lamp].count++;
+        for (int k = 0; k < 3; k++) {
+            lamps_known[lamp].sum[k] += place[k];
+            lamps_known[lamp].place[k] = lamps_known[lamp].sum[k] / (float)lamps_known[lamp].count;
+            lamps_known[lamp].size = SDL_max(lamps_known[lamp].size, fabsf(lamps_known[lamp].place[k] - place[k]));
+        }
+    }
+    for (int i = before; options.seconds && i < lamp_count; i++)
+        log_line("effects: lamp %d at %.2f %.2f %.2f, %.2f wide", i, lamps_known[i].place[0], lamps_known[i].place[1], lamps_known[i].place[2], lamps_known[i].size);
+    if (options.seconds && lamp_count > before)
+        log_line("effects: %d lamps in one thing of %u corners, the first at %.1f %.1f %.1f", lamp_count - before, (unsigned)c->count, lamps_known[before].place[0], lamps_known[before].place[1], lamps_known[before].place[2]);
+}
+
+int things_lamps(lamp_t *lamps, int most, float furthest)
+{
+    float away[LAMPS + 1];
+    int count = 0;
+    for (int i = 0; i < lamp_count; i++) {
+        const float *place = lamps_known[i].place;
+        float way[3] = {place[0] - effects_scene.eye[0], place[1] - effects_scene.eye[1], place[2] - effects_scene.eye[2]}, distance = sqrtf(effects_dot(way, way));
+        if (distance > furthest)
+            continue;
+        int at = SDL_min(count, most);
+        for (; at > 0 && away[at - 1] > distance; at--)
+            if (at < most) {
+                lamps[at] = lamps[at - 1];
+                away[at] = away[at - 1];
+            }
+        if (at >= most)
+            continue;
+        memcpy(lamps[at].place, place, sizeof lamps[at].place);
+        lamps[at].size = lamps_known[i].size;
+        away[at] = distance;
+        count = SDL_min(count + 1, most);
+    }
+    for (int i = 0; i < count; i++)
+        lamps[i].strength = SDL_clamp((furthest - away[i]) / (furthest * 0.25f), 0.0f, 1.0f);
+    return count;
+}
+
 static void measure(known_t *entry)
 {
     const thing_t *c = &entry->thing;
@@ -104,6 +188,8 @@ static void measure(known_t *entry)
     }
     entry->radius = sqrtf(size * largest) / 2.0f;
     entry->measured = true;
+    if (c->kind == KIND_LAMP)
+        find_lamps(entry);
 }
 
 static known_t *find_known(const thing_t *thing, uint32_t hash)
@@ -191,6 +277,11 @@ void effects_changed(const SDL_GPUBuffer *buffer)
     for (int i = 0; i < known_count; i++)
         if (known[i].thing.vertices == buffer || known[i].thing.indices == buffer)
             known[i].thing.vertices = NULL;
+    int kept = 0;
+    for (int i = 0; i < lamp_count; i++)
+        if (lamps_known[i].from != buffer)
+            lamps_known[kept++] = lamps_known[i];
+    lamp_count = kept;
 }
 
 void effects_forget(const SDL_GPUTexture *texture)
