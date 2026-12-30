@@ -57,7 +57,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
   - [ ] All four games end at the start with `--original` in fullscreen. Probably on every system ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher names Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignores "Reduce motion" ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
-  - [ ] Opening scene of Winter, Spring and Summer: a thin line stays open below the lower black bar. Probably on every system ([#50](https://github.com/Saioloria/season-riders-recompiled/issues/50))
+  - [ ] The options flicker when they are opened for the first time. Hidden runs do not show it ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52))
 - [ ] A player on Reddit says that the values of the horse are reset after loading ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)). Not seen in hidden runs of all four games, the game and the values are not known
 
 ## Wishes
