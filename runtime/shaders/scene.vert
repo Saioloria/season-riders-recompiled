@@ -18,6 +18,14 @@ layout(set = 1, binding = 0) uniform Vertex {
     mat4 world;
 };
 
+#ifdef EFFECTS
+layout(set = 1, binding = 1) uniform Wind {
+    vec4 wind;
+};
+
+#include "parts/wind.glsl"
+#endif
+
 layout(location = 0) in vec4 place;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec4 color;
@@ -75,6 +83,14 @@ void main()
         vec3 turned = mat3(normals) * normal;
         gl_Position = projection * in_view;
         out_world = (world * vec4(place.xyz, 1.0)).xyz;
+#ifdef EFFECTS
+        if (wind.z > 0.5) {
+            vec3 off = swayed(out_world, world[3].xyz, set0.y, wind) - out_world;
+            out_world += off;
+            in_view.xyz += mat3(view) * inverse(mat3(world)) * off;
+            gl_Position = projection * in_view;
+        }
+#endif
         if ((flags.x & LIT) != 0) {
             vec4 surface = (flags.x & HAS_COLOR) != 0 ? own : material_diffuse;
             out_color = vec4(clamp(base.rgb + max(dot(turned, light_direction.xyz), 0.0) * light_diffuse.rgb * surface.rgb, 0.0, 1.0), surface.a);

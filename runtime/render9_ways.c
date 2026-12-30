@@ -6,6 +6,7 @@
 #include "display.h"
 #include "log.h"
 #include "options.h"
+#include "packs.h"
 #include "quality.h"
 
 #pragma code_seg(".r9$m")
@@ -212,7 +213,7 @@ SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, 
     while (SDL_GetAtomicInt(&way->progress) != WAY_READY)
         SDL_DelayNS(100000);
     if (is_new && !variant)
-        want_others(&recipe, state->shader != NULL, (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && s[D3DRS_LIGHTING] && s[D3DRS_ZENABLE]);
+        want_others(&recipe, state->shader != NULL, (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && s[D3DRS_ZENABLE] && (s[D3DRS_LIGHTING] || (state->textures[0] && state->textures[0]->picture->made_of == KIND_PLANT)));
     last[variant] = way;
     return way->pipeline;
 }

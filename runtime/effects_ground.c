@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "film.h"
+#include "focus.h"
 #include "log.h"
 
 #pragma code_seg(".r9$m")
@@ -44,7 +45,7 @@ float ground_seconds(void)
     static uint64_t last;
     static double seconds;
     uint64_t now = film_nanoseconds();
-    if (last && now > last && now - last < SDL_NS_PER_SECOND)
+    if (last && now > last && now - last < SDL_NS_PER_SECOND && focus_shows_world())
         seconds += (double)(now - last) / (double)SDL_NS_PER_SECOND;
     last = now;
     seconds = fmod(seconds, 7200.0);

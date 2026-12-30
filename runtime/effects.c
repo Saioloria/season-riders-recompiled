@@ -6,6 +6,7 @@
 #include "effect_shaders.h"
 #include "log.h"
 #include "options.h"
+#include "packs.h"
 #include "quality.h"
 #include "start.h"
 
@@ -73,7 +74,7 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
 {
     const SDL_GPUTextureFormat deep = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
     gpu = device;
-    shaders->vertex = SHADER(device, world_vert, true, 0, 1);
+    shaders->vertex = SHADER(device, world_vert, true, 0, 2);
     shaders->pixel = SHADER(device, world_frag, false, EFFECT_SAMPLERS, 2);
     shaders->ground = SHADER(device, ground_frag, false, EFFECT_SAMPLERS, 2);
     shaders->above = SHADER(device, above_frag, false, EFFECT_SAMPLERS, 2);
@@ -116,6 +117,16 @@ void effects_show_kinds(int what)
 bool effects_need_ground(void)
 {
     return on && effects_scene.seen && ground_is_old;
+}
+
+int effects_sway(int kind, float *wind)
+{
+    int type = effects_scene.wind <= 0.0f ? 0 : kind == KIND_LEAF ? 1 : kind == KIND_BARK || kind == KIND_TRUNK ? 2 : kind == KIND_PLANT ? 3 : 0;
+    wind[0] = effects_scene.seconds;
+    wind[1] = effects_scene.wind;
+    wind[2] = (float)type;
+    wind[3] = 0.0f;
+    return type;
 }
 
 void effects_make_ready(const surroundings_t *around)
@@ -194,11 +205,17 @@ static void fill_block(void)
     block.above[2] = effects_ground.reach > 0.0f ? 0.5f / effects_ground.reach : 0.0f;
 }
 
+bool effects_seen(const D3DMATRIX *view, const D3DMATRIX *projection)
+{
+    const scene_view_t *scene = &effects_scene;
+    return scene->seen && !memcmp(&scene->view, view, sizeof *view) && !memcmp(&scene->projection, projection, sizeof *projection);
+}
+
 bool effects_view(const D3DMATRIX *view, const D3DMATRIX *projection, const D3DVECTOR *light, const float *sky, UINT width, UINT height)
 {
     scene_view_t *scene = &effects_scene;
     if (scene->seen)
-        return !memcmp(&scene->view, view, sizeof *view) && !memcmp(&scene->projection, projection, sizeof *projection);
+        return effects_seen(view, projection);
     scene->seen = true;
     scene->view = *view;
     scene->projection = *projection;
@@ -212,6 +229,9 @@ bool effects_view(const D3DMATRIX *view, const D3DMATRIX *projection, const D3DV
     for (int i = 0; i < 3; i++)
         scene->eye[i] = -(view->m[3][0] * view->m[i][0] + view->m[3][1] * view->m[i][1] + view->m[3][2] * view->m[i][2]);
     memcpy(scene->sky, sky, sizeof scene->sky);
+    static const float breeze[STRENGTHS] = {0.0f, 0.5f, 0.75f, 1.0f, 1.25f};
+    scene->seconds = ground_seconds();
+    scene->wind = breeze[levels[SCENE_WIND]];
     sun_find(light);
     ground_is_old = shows_kinds > 1 || (levels[SCENE_GRASS] && ground_needs_drawing(grass_reach((grass_t)levels[SCENE_GRASS])));
     fill_block();

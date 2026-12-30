@@ -96,7 +96,7 @@ the pictures in full size and decides.
 
 ### 4. Movement
 
-- [ ] Wind for grass, bushes and trees, one gust for all. Trunk and crown never come apart, shadows move along
+- [x] Wind for grass, bushes and trees, one gust for all. Trunk and crown never come apart, shadows move along
 
 ### 5. Tracks
 
@@ -162,7 +162,7 @@ Numbers are where the work begins. The check decides where it ends.
 | Light | for each pixel | and light of the sky | and soft corners, half size | corners in full size |
 | Shadows | soft, 25 m | clearer, 50 m | sharp, 90 m | sharp, 150 m |
 | Grass | few tufts | more tufts | tufts and blades | dense single blades |
-| Movement | trees | and bushes | and grass | and grass that gives way |
+| Movement | a breeze for trees, bushes and grass | more | windy | strong |
 | Snow | thin | medium | thick | thick, more sparkles |
 | Air | few | some | many | many, further away |
 

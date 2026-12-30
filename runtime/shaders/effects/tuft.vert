@@ -30,7 +30,7 @@ void main()
     if (grown <= 0.1)
         return;
     float height = mix(0.30, 0.52, b.z) * look.y * grown;
-    vec2 lean = vec2(b.w - 0.5, a.w - 0.5) * 0.35;
+    vec2 lean = vec2(b.w - 0.5, a.w - 0.5) * 0.35 + WIND_WAY * to_wind(gust_at(root, look.w), root, b.x) * 0.8;
     vec3 place = vec3(foot.x, ground - 0.03, foot.y);
     place.xz += lean * height * on.y;
     place.y += height * on.y;

@@ -1,3 +1,5 @@
+#include "wind.glsl"
+
 layout(set = 0, binding = 0) uniform sampler2D ground_color;
 layout(set = 0, binding = 1) uniform sampler2D surface_map;
 layout(set = 0, binding = 2) uniform sampler2D ground_depth;
@@ -14,6 +16,7 @@ layout(set = 1, binding = 0) uniform Grass {
     vec4 fog;
     vec4 to_sun;
     vec4 shadow;
+    vec4 breeze;
 };
 
 layout(location = 0) out vec4 out_color;
@@ -44,6 +47,11 @@ float height_at(vec2 place)
     float nearest = min(min(deep.x, deep.y), min(deep.z, deep.w));
     deep = mix(deep, vec4(nearest), greaterThanEqual(deep, vec4(1.0)));
     return look.z - (mix(mix(deep.x, deep.y, part.x), mix(deep.z, deep.w, part.x), part.y) - 0.5) * map_place.w;
+}
+
+float to_wind(float gust, vec2 root, float luck)
+{
+    return breeze.x * (0.10 + 0.75 * gust * gust + 0.07 * sin(look.w * (2.6 + 1.4 * luck) + luck * 6.28 + dot(root, vec2(0.8, 0.6))));
 }
 
 float grows_at(vec2 root, float luck)

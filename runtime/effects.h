@@ -5,7 +5,7 @@
 
 #define EFFECT_SAMPLERS 13
 
-typedef enum { MATERIAL_NONE, MATERIAL_GROUND, MATERIAL_SOLID, MATERIAL_LEAVES, MATERIAL_WATER } material_t;
+typedef enum { MATERIAL_NONE, MATERIAL_GROUND, MATERIAL_SOLID, MATERIAL_LEAVES, MATERIAL_WATER, MATERIAL_PLANT } material_t;
 
 typedef struct {
     SDL_GPUBuffer *vertices, *indices;
@@ -34,6 +34,7 @@ bool effects_need_things(void);
 void effects_show_kinds(int what);
 void effects_frame(void);
 bool effects_view(const D3DMATRIX *view, const D3DMATRIX *projection, const D3DVECTOR *light, const float *sky, UINT width, UINT height);
+bool effects_seen(const D3DMATRIX *view, const D3DMATRIX *projection);
 void effects_add(const thing_t *thing);
 void effects_changed(const SDL_GPUBuffer *buffer);
 void effects_forget(const SDL_GPUTexture *texture);
@@ -47,6 +48,7 @@ typedef struct {
 } surroundings_t;
 
 bool effects_need_ground(void);
+int effects_sway(int kind, float *wind);
 void effects_make_ready(const surroundings_t *around);
 SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space);
 void effects_end_ground(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);

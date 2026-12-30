@@ -21,7 +21,8 @@
 typedef enum { DRAW_SEEN, DRAW_FROM_SUN, DRAW_COVER } purpose_t;
 
 typedef struct {
-    D3DMATRIX to_clip;
+    D3DMATRIX space, world;
+    float wind[4];
 } thing_block_t;
 
 typedef struct {
@@ -232,7 +233,8 @@ static void draw_thing(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, 
     SDL_GPUGraphicsPipeline *pipeline = thing_pipeline(c, purpose);
     if (!pipeline)
         return;
-    const thing_block_t block = {.to_clip = effects_times(&c->world, space)};
+    thing_block_t block = {.space = *space, .world = c->world};
+    effects_sway(c->kind, block.wind);
     const bool soft = c->kind == KIND_SAND || c->kind == KIND_EARTH;
     const float cut[8] = {c->limit, (c->water ? 0.0f : -0.15f) / (2.0f * GROUND_DEEP), (c->water ? 60.0f : 0.7f) / (2.0f * GROUND_DEEP), 0.0f, 0.0f, soft ? 1.0f : 0.0f, soft ? 0.0f : 1.0f, 1.0f};
     SDL_BindGPUGraphicsPipeline(pass, pipeline);

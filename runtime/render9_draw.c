@@ -67,6 +67,7 @@ typedef struct {
     uint32_t vertex_offset, index_offset, vertex_block, pixel_block, first, count;
     int32_t base;
     bool blob, ground;
+    int sways;
 } draw_t;
 
 typedef struct {
@@ -281,6 +282,11 @@ static void run_draws(SDL_GPUCommandBuffer *commands, const pass_t *pass)
         bind_pictures(render, draw, last);
         if (!last || draw->vertex_block != last->vertex_block)
             SDL_PushGPUVertexUniformData(commands, 0, (const vertex_block_t *)vertex_blocks.at + draw->vertex_block, sizeof(vertex_block_t));
+        if (!without_effects && (!last || draw->sways != last->sways)) {
+            float wind[4];
+            effects_sway(draw->sways, wind);
+            SDL_PushGPUVertexUniformData(commands, 1, wind, sizeof wind);
+        }
         if (!last || draw->pixel_block != last->pixel_block)
             SDL_PushGPUFragmentUniformData(commands, 0, (const pixel_block_t *)pixel_blocks.at + draw->pixel_block, sizeof(pixel_block_t));
         if (draw->indices)
@@ -351,6 +357,7 @@ static void draw_ground(SDL_GPUCommandBuffer *commands)
         SDL_BindGPUVertexBuffers(render, 0, (SDL_GPUBufferBinding[]){{draw->vertices, draw->vertex_offset}, {nothing, 0}}, 2);
         bind_pictures(render, draw, NULL);
         SDL_PushGPUVertexUniformData(commands, 0, &from_above, sizeof from_above);
+        SDL_PushGPUVertexUniformData(commands, 1, (float[4]){0}, 4 * sizeof(float));
         SDL_PushGPUFragmentUniformData(commands, 0, (const pixel_block_t *)pixel_blocks.at + draw->pixel_block, sizeof(pixel_block_t));
         if (draw->indices) {
             SDL_BindGPUIndexBuffer(render, &(SDL_GPUBufferBinding){draw->indices, draw->index_offset}, SDL_GPU_INDEXELEMENTSIZE_16BIT);
@@ -872,10 +879,15 @@ static bool material_of(const device_t *device, material_t *material)
     SDL_FColor sky = color_of(s[D3DRS_FOGCOLOR]);
     material_t before = *material;
     bool blends = s[D3DRS_ALPHABLENDENABLE] && (s[D3DRS_SRCBLEND] != D3DBLEND_SRCALPHA || s[D3DRS_DESTBLEND] != D3DBLEND_INVSRCALPHA), water = state->stages[0][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAP;
+    bool plant = !state->lit && state->textures[0] && state->textures[0]->picture->made_of == KIND_PLANT;
     *material = MATERIAL_NONE;
     if (!effects_on() || device->target != device->back || (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZ || state->viewport.Width < target->width || state->viewport.Height < target->height ||
-        state->projection.m[2][3] == 0.0f || !s[D3DRS_LIGHTING] || !state->lit || !s[D3DRS_ZENABLE] || water || blends || light->y >= 0.0f)
+        state->projection.m[2][3] == 0.0f || !s[D3DRS_ZENABLE] || water || blends || (!plant && (!s[D3DRS_LIGHTING] || !state->lit || light->y >= 0.0f)))
         return before != *material;
+    if (plant) {
+        *material = effects_seen(&state->view, &state->projection) ? MATERIAL_PLANT : MATERIAL_NONE;
+        return before != *material;
+    }
     if (effects_view(&state->view, &state->projection, light, &sky.r, target->width, target->height))
         *material = state->shader ? MATERIAL_GROUND : s[D3DRS_ALPHATESTENABLE] && (s[D3DRS_ALPHAREF] & 255) > 1 ? MATERIAL_LEAVES : MATERIAL_SOLID;
     return before != *material;
@@ -969,9 +981,10 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     draw.plain = ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_PLAIN);
     draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : VARIANT_WORLD) : draw.plain;
     draw.ground = material == MATERIAL_GROUND;
+    draw.sways = material && state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
     draw.above = material == MATERIAL_GROUND && effects_need_ground() ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_ABOVE) : NULL;
     draw.blob = effects_shadows() && is_blob(state);
-    if (material && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
+    if (material && material != MATERIAL_PLANT && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
         const thing_t thing = thing_of(state, &draw, type, width, data);
         effects_add(&thing);
     }

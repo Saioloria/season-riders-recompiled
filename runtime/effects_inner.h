@@ -10,7 +10,7 @@
 
 typedef struct {
     D3DMATRIX view, projection, to_clip;
-    float eye[3], to_sun[3], sky[3];
+    float eye[3], to_sun[3], sky[3], seconds, wind;
     UINT width, height;
     unsigned frame;
     bool seen, prepared;

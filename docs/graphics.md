@@ -117,6 +117,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 |---|---|---|---|---|
 | Light | worked out for each pixel instead of each corner, with the game's own direction, colours and strength | and what faces up gets a little of the colour of the sky, what faces down a little of the earth | and soft darkness in corners, below roofs and at the ground, from a depth picture of half the size | the same in full size |
 | Shadows | soft, 25 m far | clearer, 50 m | sharp, 90 m | sharp, 150 m |
+| Wind | a breeze | more | windy | strong |
 | Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
 ### Light and shadows
@@ -128,6 +129,14 @@ They start when the player is in the game: the menus, the choice of the figure a
 - The games leave out what is behind the camera. `effects_things.c` remembers what stood still for a few frames while its buffers stay the same, so its shadow does not vanish when the camera turns.
 - `effects_corners.c` draws the depth of the picture once more and looks around each point within 1.5 m. Leaves are left out.
 - An earlier version also followed the sun a short way through that depth picture. At edges it invented shadows, such as a dark line in the snow of Winter, so this one does not.
+
+### Wind
+
+- `shaders/parts/wind.glsl` holds one wind for everything: gusts that roll over the land in one direction. The strength of the effect sets how strong it blows.
+- Trunk and crown of a tree are two objects with the same origin, so both bend by the same amount: little near the ground, more towards the top. Leaves also flutter, and shadows sway along.
+- The games' own flowers and tufts bend from their foot, which is the lower edge of their picture. Grass leans with the gusts.
+- `runtime/kinds.h` names leaves, trunks and plants, so hair, fences and signs stay still. The flat pictures the games use for trees far away stay as they are.
+- All stands still while the game is paused.
 
 ### Grass
 

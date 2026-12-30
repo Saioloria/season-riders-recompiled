@@ -15,6 +15,7 @@ KINDS = (
     ("HORSE", f"^(?!{PEOPLE})[A-Za-z_()]+body(-1| )?$"),
     ("FACE", r"^(Face_(A_)?\d+|(?!snowmen|Dummy)[A-Za-z]+_?(face|head)(Ride|_?\d+)?|Head[A-Za-z]+_Makeup_01)$"),
     ("LEAF", "^(Birch_Leafs_.*|birch_Tree_A2|Bush_.*|Detail_Bush_01|Fern_.*|Heath_Leaf_.*|Heath_Tree_.*|Highland_Pine_.*|Leaf_Branches_.*|Oak_Tree_A|pinetree_0.*|Tree_A_01_Leaves|Tree_[BD]_Branch|Tree_C_01_Leaf|Tree_Leaf_.*|TreeLeaf_New.*|WoodsFoliage.*|Big_Reed.*)$"),
+    ("PLANT", "^(Grass_Detail.*|Detail_Flower_.*|SpringFlower)$"),
     ("TRUNK", "^(birch_Tree_A3?|Tree_[AC]_01_Trunk)$"),
     ("LAMP", "^(VilliageBlackLamp|StableHouse_Lamp)$"),
     ("WINDOW", "^(Buildings_Window01|2_3_window11|metal_light)$"),

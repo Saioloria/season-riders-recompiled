@@ -27,7 +27,8 @@ void main()
     if (grown <= 0.05)
         return;
     float height = mix(0.13, 0.30, b.w) * mix(0.7, 1.25, a.w) * grown;
-    vec2 lean = away * mix(0.25, 0.9, b.y);
+    float gust = gust_at(root, look.w);
+    vec2 lean = away * mix(0.25, 0.9, b.y) + WIND_WAY * to_wind(gust, root, b.z);
     float corners = season.w, corner = float(gl_VertexIndex), level = floor(corner * 0.5) / ((corners - 1.0) * 0.5), side = corner == corners - 1.0 ? 0.0 : mod(corner, 2.0) * 2.0 - 1.0;
     vec2 to_eye = normalize(eye.xz - root), across = vec2(-away.y, away.x), flat_on = vec2(-to_eye.y, to_eye.x);
     across = normalize(flat_on + across * (dot(flat_on, across) < 0.0 ? -0.7 : 0.7));
