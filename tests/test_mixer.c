@@ -47,6 +47,19 @@ static void gains_at(float x, float z, int channels, float gains[2][MIXER_CHANNE
     mixer_gains(&voice, &ear, channels, gains);
 }
 
+static void test_stereo_place(void)
+{
+    float one[2][MIXER_CHANNELS], both[2][MIXER_CHANNELS];
+    voice_t voice = voice_with(steady, sizeof steady);
+    voice.spatial = true;
+    voice.place.position = (vector_t){0.5f, 0, 2};
+    mixer_gains(&voice, &ear, 2, one);
+    voice.channels = 2;
+    mixer_gains(&voice, &ear, 2, both);
+    expect("both halves of a stereo sound come from its place", near_to(both[0][0], both[1][0]) && near_to(both[0][1], both[1][1]));
+    expect("a stereo sound at a place is as loud as one with a single channel", near_to(both[0][0] + both[1][0], one[0][0]) && near_to(both[0][1] + both[1][1], one[0][1]));
+}
+
 static void test_places(void)
 {
     float gains[2][MIXER_CHANNELS];
@@ -153,6 +166,7 @@ int main(void)
         steady[i] = 16384;
     }
     test_places();
+    test_stereo_place();
     test_far_and_cone();
     test_playing();
     test_changes();

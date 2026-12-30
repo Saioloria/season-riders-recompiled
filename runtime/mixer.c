@@ -110,7 +110,9 @@ void mixer_gains(const voice_t *voice, const ear_t *ear, int channels, float gai
     float gain = factor_of((float)voice->volume);
     memset(gains, 0, 2 * sizeof gains[0]);
     if (voice->spatial) {
-        place_sound(voice, ear, gain, channels, gains[0]);
+        place_sound(voice, ear, gain / (float)voice->channels, channels, gains[0]);
+        if (voice->channels == 2)
+            memcpy(gains[1], gains[0], sizeof gains[0]);
         return;
     }
     float left = gain * factor_of((float)(voice->pan > 0 ? -voice->pan : 0));

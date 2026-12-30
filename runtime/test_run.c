@@ -66,7 +66,7 @@ static bool read_script(const char *path)
     while (fgets(line, sizeof line, file)) {
         step_t step = {0};
         number++;
-        int count = sscanf(line, "%lf %15s %127[^\n]", &step.seconds, step.command, step.text);
+        int count = sscanf(line, "%lf %15s %127[^\r\n]", &step.seconds, step.command, step.text);
         if (count <= 0)
             continue;
         if (count < 2 || step_count == MAX_STEPS || !is_command(step.command) ||

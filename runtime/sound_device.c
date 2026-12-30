@@ -525,7 +525,7 @@ static HRESULT WINAPI device_create_buffer(IDirectSound8 *self, const DSBUFFERDE
     voice->in_background = (flags & (DSBCAPS_GLOBALFOCUS | DSBCAPS_STICKYFOCUS)) != 0;
     voice->channels = 2;
     voice->bits = 16;
-    if (!sound->primary && (!use_format(voice, description) || (voice->spatial && voice->channels != 1))) {
+    if (!sound->primary && (!use_format(voice, description) || (options.original && voice->spatial && voice->channels != 1))) {
         guest_memory_free(voice->data);
         free(sound);
         return DSERR_INVALIDPARAM;

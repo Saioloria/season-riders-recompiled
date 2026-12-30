@@ -17,6 +17,7 @@ all of it off. The game files stay as they are: a script is corrected on its way
 | Summer | Cod Point Reining, Castle Bay Pole Bending and Lone Star Reining give every medal for any number of points above 0 | `E4_Race_05`, `06` and `09_B` have no `ScoreCondition` | 90 of 143 fails, 150 wins |
 | Summer | Snake Bite Show Jumping ignores the limit of faults | `E4_Race_03` has no `ErrorCondition` | 12 faults of 8 fail, 4 win |
 | Summer | Castle Bay Pole Bending Training trains nothing | the skill of `E4_Quest_L08_011` is empty | the correction is in the log |
+| Winter | three sounds are never heard | they have two channels but are made for a place in the world, and DirectSound refuses that. Our mixer plays both from the place | no failure in the log. Which sounds they are is not known |
 | Summer | the help of Snake Bite Show Jumping never opens | `E4_Quest_L04_006` opens `Tutorial_WesternPleasure`, the page is called `Tutorial_ShowJump` | the correction is in the log |
 
 The races without a limit use that of `E4_Race_XX`, a template which the game carries but never starts.
