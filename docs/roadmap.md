@@ -55,7 +55,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 - [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
 - [ ] Found on a Mac:
   - [ ] All four games end at the start with `--original` in fullscreen. Probably on every system ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
-  - [ ] On a Retina screen a window of the game is half as wide and half as high as meant ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
+  - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher names Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignores "Reduce motion" ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
   - [ ] Opening scene of Winter, Spring and Summer: a thin line stays open below the lower black bar. Probably on every system ([#50](https://github.com/Saioloria/season-riders-recompiled/issues/50))
 - [ ] A player on Reddit says that the values of the horse are reset after loading ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)). Not seen in hidden runs of all four games, the game and the values are not known

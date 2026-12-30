@@ -188,7 +188,7 @@ Finnish, Czech and Hungarian have not been read by a native speaker yet.
 
 | Mode | |
 |---|---|
-| Window | as large as the launcher says. It can be pulled to any size, and the picture follows |
+| Window | as large as the launcher says. It can be pulled to any size, and the picture follows. On a Retina screen the size counts in points, so the window is as large as on another screen and has more pixels |
 | Fullscreen | without a border, in the size of the screen |
 
 A double click on the title bar fills the screen and leaves the title bar there, a second one brings the old size back. The next start remembers that. Alt and
