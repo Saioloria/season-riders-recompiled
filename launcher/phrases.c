@@ -234,7 +234,11 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"nur FPS", "FPS only"},
     {"Details", "details"},
     {"Suchen", "Search"},
+#ifdef __APPLE__
+    {"Suchen (Cmd+F)", "Search (Cmd+F)"},
+#else
     {"Suchen (Strg+F)", "Search (Ctrl+F)"},
+#endif
     {"Dazu gibt es keine Einstellung.", "There is no setting for that."},
     {"Auf Discord zeigen, was du spielst", "Show on Discord what you play"},
     {"Logos beim Start überspringen", "Skip the logos at the start"},

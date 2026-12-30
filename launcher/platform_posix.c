@@ -1,6 +1,10 @@
 #include "platform.h"
 
 #include <errno.h>
+#ifdef __APPLE__
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,7 +55,13 @@ int platform_headless(void)
 
 bool platform_wants_calm(void)
 {
+#ifdef __APPLE__
+    SEL shared = sel_registerName("sharedWorkspace"), wanted = sel_registerName("accessibilityDisplayShouldReduceMotion");
+    id workspace = ((id(*)(id, SEL))objc_msgSend)((id)objc_getClass("NSWorkspace"), shared);
+    return workspace && ((BOOL(*)(id, SEL))objc_msgSend)(workspace, wanted);
+#else
     return false;
+#endif
 }
 
 bool platform_has_window(SDL_Process *process)

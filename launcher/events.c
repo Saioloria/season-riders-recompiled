@@ -2,6 +2,7 @@
 
 #include "controls.h"
 #include "device.h"
+#include "dock.h"
 #include "draw.h"
 #include "gamepad.h"
 #include "options.h"
@@ -43,7 +44,7 @@ static void take_key(const SDL_KeyboardEvent *key, asked_t *asked)
 {
     if (!key_counts(key->scancode))
         return;
-    if (key->scancode == SDL_SCANCODE_F && key->mod & SDL_KMOD_CTRL) {
+    if (key->scancode == SDL_SCANCODE_F && key->mod & (HAS_DOCK ? SDL_KMOD_GUI : SDL_KMOD_CTRL)) {
         input.search = !key->repeat;
         return;
     }

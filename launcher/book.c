@@ -567,6 +567,10 @@ static void draw_quality(void)
         controls_save();
     }
     SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &screen);
+    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+    const float density = mode ? SDL_max(mode->pixel_density, 1.0f) : 1.0f;
+    screen.w = (int)((float)screen.w * density + 0.5f);
+    screen.h = (int)((float)screen.h * density + 0.5f);
     float scale = quality_scale(screen.w, screen.h);
     SDL_snprintf(text, sizeof text, "%d x %d", (int)((float)screen.w * scale + 0.5f), (int)((float)screen.h * scale + 0.5f));
     SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), text);
@@ -1164,7 +1168,8 @@ static void draw_graphics_page(void)
     draw_style();
     if (*query || settings_style() != STYLE_ORIGINAL)
         draw_quality();
-    draw_graphics();
+    if (!HAS_DOCK)
+        draw_graphics();
     if (settings_style() == STYLE_REMASTERED_PLUS)
         heading(SAY_EACH);
     draw_looks(SCENE_LIGHT, SCENE_AIR);
