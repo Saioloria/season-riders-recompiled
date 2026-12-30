@@ -220,6 +220,12 @@ METHOD(device, Present, 5)
     RETURN(result);
 }
 
+METHOD(device, SetGammaRamp, 4)
+{
+    IDirect3DDevice9_SetGammaRamp(DEVICE, A32(1), A32(2), APTR(3));
+    RETURN(0);
+}
+
 METHOD(device, GetBackBuffer, 5)
 {
     GIVE(GUEST_SURFACE, 4, IDirect3DDevice9_GetBackBuffer(DEVICE, A32(1), A32(2), A32(3), (IDirect3DSurface9 **)&made));
@@ -591,7 +597,7 @@ static const method_t direct3d_methods[] = {
 #define D(name) SLOT(IDirect3DDevice9, device, name)
 static const method_t device_methods[] = {
     FIRST(IDirect3DDevice9, device), D(TestCooperativeLevel), D(GetAvailableTextureMem), D(EvictManagedResources), D(GetDirect3D), D(GetDeviceCaps), D(GetDisplayMode), D(GetCreationParameters),
-    D(GetNumberOfSwapChains), D(Reset), D(Present), D(GetBackBuffer), D(CreateTexture), D(CreateVertexBuffer), D(CreateIndexBuffer), D(CreateRenderTarget), D(CreateDepthStencilSurface),
+    D(GetNumberOfSwapChains), D(Reset), D(Present), D(SetGammaRamp), D(GetBackBuffer), D(CreateTexture), D(CreateVertexBuffer), D(CreateIndexBuffer), D(CreateRenderTarget), D(CreateDepthStencilSurface),
     D(UpdateTexture), D(GetRenderTargetData), D(StretchRect), D(CreateOffscreenPlainSurface), D(SetRenderTarget), D(GetRenderTarget), D(SetDepthStencilSurface), D(GetDepthStencilSurface),
     D(BeginScene), D(EndScene), D(Clear), D(SetTransform), D(GetTransform), D(SetViewport), D(GetViewport), D(SetMaterial), D(SetLight), D(LightEnable), D(SetClipPlane), D(SetRenderState),
     D(GetRenderState), D(CreateStateBlock), D(BeginStateBlock), D(EndStateBlock), D(SetTexture), D(SetTextureStageState), D(SetSamplerState), D(DrawPrimitive), D(DrawIndexedPrimitive),

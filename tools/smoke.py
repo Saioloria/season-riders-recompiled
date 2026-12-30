@@ -14,6 +14,7 @@ CASES = {
     "cd with disc": ("cd", True, [r"file read .*\.ico: ok", *STARTED]),
     "patched": ("patched", False, STARTED),
     "patched fullscreen": ("patched", False, [r"window: fullscreen, \d+ x \d+", *STARTED]),
+    "original fullscreen": ("patched", False, [r"Direct3D device: .* fullscreen", r"gamma: a curve of the game", r"Direct3D device: 00000000", r"first frame:", r"test run over, [1-9]\d* frames"]),
 }
 
 
@@ -24,7 +25,7 @@ def run(game, case, seconds, configuration):
     script = folder / "script.txt"
     script.write_text("4 click\n", encoding="utf-8")
     code, log, _ = play(game, form, folder, seconds, script=script, disc=disc, configuration=configuration,
-                        fullscreen="fullscreen" in case)
+                        fullscreen="fullscreen" in case, extra=("--original",) if "original" in case else ())
     problems = [f"not in the log: {pattern}" for pattern in expected if not re.search(pattern, log)]
     if code:
         problems.insert(0, f"exit code {code}")

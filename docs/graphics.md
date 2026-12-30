@@ -24,6 +24,7 @@ The game only speaks Direct3D 9. Our renderer answers: it offers the same object
 | `render9_draw.c` | collects the draws of a frame and gives them to the graphics card |
 | `render9_ways.c`, `known_ways.h` | the pipelines, and the list of those that are [prepared before the game starts](#preparing-the-shaders) |
 | `loading.c` | the picture with a bar while that takes longer than a moment |
+| `curve.c` | the [gamma curve](#gamma) of the original mode in fullscreen |
 | `shaders/scene.vert`, `shaders/scene.frag` | one pair of shaders for everything the games draw. `tools/shaders.py` compiles them into `scene_shaders.h` |
 | `effects*.c`, `shaders/effects/`, `shaders/parts/` | [looks](#looks), compiled into `effect_shaders.h` |
 | `window.c` | the game's window for SDL, shared with keyboard and mouse |
@@ -103,6 +104,11 @@ a ride the picture stands still for that long. So it happens before the game sta
 
 The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
 smaller ones. `--cold-shaders MS` lets a test run behave like a computer that has never seen these shaders and needs so many milliseconds more for each.
+
+## Gamma
+
+In real fullscreen, which only the original mode uses, the games set a gamma curve once: `(i * 1.1 - 5) * 256` for each of the 256 steps. That is a little more contrast than in a window. With DirectX 9 the graphics card applies it, our renderer
+does the same with `curve.c` in the last step to the window. Pictures of test runs are taken before that step, as with DirectX 9, so they do not show it.
 
 ## Measure
 

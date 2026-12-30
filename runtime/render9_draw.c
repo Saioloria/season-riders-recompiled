@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "curve.h"
 #include "display.h"
 #include "draw_list.h"
 #include "effects.h"
@@ -1120,8 +1121,9 @@ bool render9_show(device_t *device)
     bool ok = SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height);
     RECT picture;
     display_bars((int)width, (int)height, &picture);
-    if (ok && screen && back->gpu)
-        SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = back->resolved ? back->resolved : back->gpu, .w = back->width, .h = back->height},
+    SDL_GPUTexture *shown = back->resolved ? back->resolved : back->gpu;
+    if (ok && screen && back->gpu && !curve_draw(render9_gpu, commands, shown, screen, SDL_GetGPUSwapchainTextureFormat(render9_gpu, window), &picture))
+        SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = shown, .w = back->width, .h = back->height},
                                                         .destination = {.texture = screen, .x = (Uint32)picture.left, .y = (Uint32)picture.top, .w = (Uint32)(picture.right - picture.left), .h = (Uint32)(picture.bottom - picture.top)}, .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = {0.0f, 0.0f, 0.0f, 1.0f}, .filter = SDL_GPU_FILTER_LINEAR});
     SDL_GPUFence *fence = submit(commands, true);
     ok &= fence != NULL;

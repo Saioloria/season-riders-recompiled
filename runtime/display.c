@@ -202,7 +202,7 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
         log_line("window: %s, %d x %d at %d %d", fullscreen ? "fullscreen" : "window", width, height, x, y);
     }
     HWND window = CreateWindowExA(extended, name, title, style, x, y, width, height, parent, menu, instance, data);
-    if (ours)
+    if (ours || (options.original && !parent && !created))
         created = window;
     if (ours && !options.original && !fullscreen && settings.maximized)
         ShowWindow(window, SW_MAXIMIZE);

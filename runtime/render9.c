@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "api.h"
+#include "curve.h"
 #include "graphics.h"
 #include "log.h"
 #include "options.h"
@@ -649,6 +650,14 @@ static HRESULT STDMETHODCALLTYPE device_no_query(IDirect3DDevice9Ex *raw, D3DQUE
 
 #pragma code_seg()
 
+static void STDMETHODCALLTYPE device_ramp(IDirect3DDevice9Ex *raw, UINT chain, DWORD flags, const D3DGAMMARAMP *ramp)
+{
+    (void)raw;
+    (void)chain;
+    (void)flags;
+    LOCKED(curve_set(ramp));
+}
+
 static HRESULT STDMETHODCALLTYPE device_present(IDirect3DDevice9Ex *raw, const RECT *source, const RECT *target, HWND window, const RGNDATA *region)
 {
     bool ok;
@@ -714,6 +723,7 @@ static HRESULT make_device(IDirect3D9Ex *parent, HWND window, DWORD flags, D3DPR
     table.GetNumberOfSwapChains = device_chains;
     table.Reset = device_reset;
     table.Present = device_present;
+    table.SetGammaRamp = device_ramp;
     table.GetBackBuffer = device_back;
     table.CreateTexture = device_texture;
     table.CreateVertexBuffer = device_vertices;

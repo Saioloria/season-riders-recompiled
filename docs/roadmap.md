@@ -46,15 +46,9 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 ## Known faults
 
-- [ ] The [looks](graphics.md#looks), switched off until they are finished ([#41](https://github.com/Saioloria/season-riders-recompiled/issues/41)). They are to be built anew by [a plan](effects-plan.md). Faults so far:
-  - [ ] Winter: the snow on the ground is made of blocks with hard edges ([#44](https://github.com/Saioloria/season-riders-recompiled/issues/44))
-  - [ ] Autumn: grass grows out of the paving at the first stable ([#45](https://github.com/Saioloria/season-riders-recompiled/issues/45))
-  - [ ] Autumn: the lanterns at the first stable share one light between them ([#46](https://github.com/Saioloria/season-riders-recompiled/issues/46))
-  - [ ] DirectX 12: no looks at all, because their shaders have not been compiled on Windows yet
 - [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
 - [ ] Found on a Mac:
-  - [ ] All four games end at the start with `--original` in fullscreen. Probably on every system ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher names Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignores "Reduce motion" ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
   - [ ] The options flicker when they are opened for the first time. Hidden runs do not show it ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52))
