@@ -47,7 +47,7 @@ static void *game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "window", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -284,6 +284,11 @@ static void run_step(const step_t *step)
         change_focus(value != 0);
     } else if (!strcmp(command, "size")) {
         display_ask_size(value, step->values[1]);
+    } else if (!strcmp(command, "title")) {
+        window_test_title();
+    } else if (!strcmp(command, "window")) {
+        settings_use_window((window_mode_t)value);
+        display_ask(settings.fullscreen);
     } else if (!strcmp(command, "fullscreen")) {
         display_ask(value != 0);
     } else if (!strcmp(command, "tremble")) {

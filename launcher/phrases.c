@@ -335,6 +335,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Modern (mittel)", "Modern (medium)"},
     {"Modern (hoch)", "Modern (high)"},
     {"Empfindlichkeit Trackpad", "Trackpad sensitivity"},
+    {"Original 4:3", "original 4:3"},
 };
 
 const char *phrase(phrase_t number)

@@ -156,7 +156,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
-| Picture | Fullscreen | borderless or off, the same as Alt and Enter. On a Mac [half, complete or off](#fullscreen-on-a-mac) |
+| Picture | Mode | [original 4:3, window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
 | | Dock at the edge | only on a Mac: on or off |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
@@ -175,6 +175,17 @@ choice ends after eight seconds, and Escape ends it at once.
 
 Every change is saved at once in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.
+
+## Window
+
+| Mode | |
+|---|---|
+| Original 4:3 | a window of 800 x 600, the size the games had |
+| Window | as large as the launcher says, in the shape of today's screens |
+| Fullscreen | without a border, in the size of the screen |
+
+Both windows can be pulled to any size, and the picture follows. A double click on the title bar fills the screen and leaves the title bar there, a second
+one brings the old size back. The next start remembers that. Alt and Enter change between fullscreen and the last window.
 
 ## Quality
 

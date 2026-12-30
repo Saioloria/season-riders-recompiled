@@ -26,6 +26,11 @@ SDL_Window *window_of(HWND handle)
     return window;
 }
 
+void window_test_title(void)
+{
+    PostMessageA(display_window(), WM_NCLBUTTONDBLCLK, HTCAPTION, 0);
+}
+
 void window_test_mouse(UINT message, WPARAM wide)
 {
     PostMessageA(display_window(), message, wide, 0);

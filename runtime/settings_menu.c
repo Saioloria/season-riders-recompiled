@@ -202,19 +202,24 @@ static const char *preset_name(void)
 
 static const char *screen_name(void)
 {
-    if (!display_is_fullscreen())
-        return word(WORD_OFF);
-    return word(!HAS_DOCK ? WORD_BORDERLESS : settings.half_fullscreen ? WORD_HALF : WORD_WHOLE);
+    static char text[32];
+    if (settings_window() == WINDOW_FREE)
+        return word(WORD_WINDOW);
+    if (settings_window() == WINDOW_FULL)
+        return word(!HAS_DOCK ? WORD_FULLSCREEN : settings.half_fullscreen ? WORD_HALF : WORD_WHOLE);
+    SDL_snprintf(text, sizeof text, "%s 4:3", word(WORD_ORIGINAL));
+    return text;
 }
 
 static void change_screen(int step)
 {
-    int now = !display_is_fullscreen() ? 0 : settings.half_fullscreen ? 1 : 2, count = HAS_DOCK ? 3 : 2;
-    now = (SDL_min(now, count - 1) + step + count) % count;
-    settings.fullscreen = now != 0;
-    if (HAS_DOCK && now)
-        settings.half_fullscreen = now == 1;
-    display_change(settings.fullscreen);
+    static const window_mode_t modes[] = {WINDOW_OLD, WINDOW_FREE, WINDOW_FULL, WINDOW_FULL};
+    int count = HAS_DOCK ? 4 : 3, now = settings_window() == WINDOW_OLD ? 0 : settings_window() == WINDOW_FREE ? 1 : HAS_DOCK && !settings.half_fullscreen ? 3 : 2;
+    now = (now + step + count) % count;
+    settings_use_window(modes[now]);
+    if (HAS_DOCK && now > 1)
+        settings.half_fullscreen = now == 2;
+    display_follow_settings();
 }
 
 static bool is_scene(item_t item)
@@ -246,7 +251,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_VIBRATION: SDL_snprintf(text, size, "%s: %s", word(WORD_VIBRATION), on_off(gamepad_vibration)); break;
     case ITEM_LOOK: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_LOOK), look_name()); break;
     case ITEM_COLOR: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_COLOR), word(settings.white_buttons ? WORD_WHITE : WORD_COLORED)); break;
-    case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_FULLSCREEN), screen_name()); break;
+    case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_MODE), screen_name()); break;
     case ITEM_DOCK: SDL_snprintf(text, size, "%s: %s", word(WORD_DOCK), on_off(settings.dock_at_edge)); break;
     case ITEM_EDGES: SDL_snprintf(text, size, "%s: %s", word(WORD_EDGES), settings.edges == EDGES_AUTOMATIC ? word(WORD_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : word(WORD_OFF)); break;
     case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), packs_name()[0] ? packs_name() : word(WORD_ORIGINAL)); break;

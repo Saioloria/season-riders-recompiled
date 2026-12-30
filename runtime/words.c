@@ -110,6 +110,8 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Dock at the edge", "Dock am Rand", "Dock vid kanten", "Dock ved kanten", "Dock reunassa", "Dock u okraje", "Dock a szélen"},
     {"light", "leicht", "lätt", "lett", "kevyt", "lehké", "enyhe"},
     {"Trackpad sensitivity", "Empfindlichkeit Trackpad", "Känslighet styrplatta", "Følsomhet styreflate", "Ohjauslevyn herkkyys", "Citlivost trackpadu", "Érintőpad érzékenysége"},
+    {"Mode", "Modus", "Läge", "Modus", "Tila", "Režim", "Mód"},
+    {"window", "Fenster", "fönster", "vindu", "ikkuna", "okno", "ablak"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

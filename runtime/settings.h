@@ -7,10 +7,11 @@
 
 typedef enum { SCENE_SHADOWS, SCENE_TRACED, SCENE_LIGHT, SCENE_GLOW, SCENE_LAMPS, SCENE_MOOD, SCENE_GRASS, SCENE_DETAIL, SCENE_TREES, SCENE_WATER, SCENE_SEASON, SCENE_LOOKS } scene_look_t;
 typedef enum { PRESET_ORIGINAL, PRESET_ORIGINAL_PLUS, PRESET_MODERN_LIGHT, PRESET_MODERN_MEDIUM, PRESET_MODERN, PRESETS } preset_t;
+typedef enum { WINDOW_FULL, WINDOW_FREE, WINDOW_OLD, WINDOW_MODES } window_mode_t;
 typedef enum { EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITIONS } edition_t;
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse, old_window, maximized;
     int camera_speed, mouse_speed, swipe_speed, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
     int scene[SCENE_LOOKS];
     char pack[64];
@@ -48,6 +49,8 @@ preset_t settings_preset(void);
 void settings_use_preset(preset_t preset);
 void settings_next_preset(int step);
 edition_t settings_edition(void);
+window_mode_t settings_window(void);
+void settings_use_window(window_mode_t mode);
 const int *settings_looks_of_plus(void);
 bool settings_are_usual(void);
 void settings_make_usual(void);

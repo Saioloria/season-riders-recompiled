@@ -302,6 +302,8 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
+| `title` | a double click on the title bar of the window |
+| `window N` | the way the window is shown, by its place in `window_mode_t`: 0 fullscreen, 1 window, 2 original 4:3 |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |

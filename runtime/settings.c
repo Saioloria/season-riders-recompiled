@@ -41,6 +41,8 @@ static const entry_t entries[] = {
     {"trackpad_speed", NULL, &settings.swipe_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
+    {"window", &settings.old_window, NULL, "original", "free"},
+    {"window_maximized", &settings.maximized, NULL, "on", "off"},
     {"menu_bar", &settings.half_fullscreen, NULL, "reachable", "hidden"},
     {"dock_at_edge", &settings.dock_at_edge, NULL, "on", "off"},
     {"button_pictures", &settings.white_buttons, NULL, "white", "coloured"},
@@ -124,6 +126,18 @@ edition_t settings_edition(void)
 const int *settings_looks_of_plus(void)
 {
     return has_looks() ? settings.scene : presets[PRESET_MODERN_LIGHT];
+}
+
+window_mode_t settings_window(void)
+{
+    return settings.fullscreen ? WINDOW_FULL : settings.old_window ? WINDOW_OLD : WINDOW_FREE;
+}
+
+void settings_use_window(window_mode_t mode)
+{
+    settings.fullscreen = mode == WINDOW_FULL;
+    if (mode != WINDOW_FULL)
+        settings.old_window = mode == WINDOW_OLD;
 }
 
 static bool is_recommended(const entry_t *entry)

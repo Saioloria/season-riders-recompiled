@@ -25,6 +25,10 @@
 #define SMALLEST 64
 #define ARRANGE 30
 #define RIGHT_SIZE 500
+#define OLD_WIDTH 800
+#define OLD_HEIGHT 600
+#define FREE_WIDTH 1280
+#define FREE_HEIGHT 720
 
 typedef struct {
     DWORD x, y, width, height;
@@ -32,7 +36,7 @@ typedef struct {
 } viewport_t;
 
 static HWND created;
-static bool fullscreen;
+static bool fullscreen, old_window;
 static RECT window_place;
 static DWORD arranged;
 static volatile LONG asked = -1, asked_width, asked_height;
@@ -57,6 +61,13 @@ static RECT centered(HWND window, int width, int height)
     place.right = place.left + outer_width;
     place.bottom = place.top + outer_height;
     return place;
+}
+
+static RECT usual_place(HWND window)
+{
+    if (old_window)
+        return centered(window, OLD_WIDTH, OLD_HEIGHT);
+    return centered(window, options.width ? options.width : FREE_WIDTH, options.width ? options.height : FREE_HEIGHT);
 }
 
 static LONG scaled(LONG size, float scale)
@@ -106,8 +117,8 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
 {
     bool ours = style == WS_OVERLAPPEDWINDOW;
     if (ours && !options.original) {
-        window_place = options.width ? centered(NULL, options.width, options.height)
-                                     : (RECT){x, y, x + width, y + height};
+        old_window = settings.old_window;
+        window_place = options.width || old_window ? usual_place(NULL) : (RECT){x, y, x + width, y + height};
         fullscreen = !options.windowed && settings.fullscreen;
         RECT place = fullscreen ? monitor_area(NULL) : window_place;
         if (fullscreen)
@@ -121,6 +132,8 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
     HWND window = CreateWindowExA(extended, name, title, style, x, y, width, height, parent, menu, instance, data);
     if (ours)
         created = window;
+    if (ours && !options.original && !fullscreen && settings.maximized)
+        ShowWindow(window, SW_MAXIMIZE);
     return window;
 }
 
@@ -154,12 +167,34 @@ static void place_window(HWND window, DWORD style, RECT place)
 
 static void change_mode(HWND window, bool wanted)
 {
-    if (wanted == fullscreen)
+    bool other = settings.old_window != old_window;
+    if (wanted == fullscreen && (wanted || !other))
         return;
-    if (wanted)
+    if (!fullscreen && !IsZoomed(window))
         GetWindowRect(window, &window_place);
     fullscreen = wanted;
+    if (!wanted && other) {
+        old_window = settings.old_window;
+        window_place = usual_place(window);
+        settings.maximized &= !old_window;
+    }
     place_window(window, wanted ? WS_POPUP : WS_OVERLAPPEDWINDOW, wanted ? monitor_area(window) : window_place);
+    if (!wanted && settings.maximized)
+        ShowWindow(window, SW_MAXIMIZE);
+}
+
+static void watch_maximized(HWND window)
+{
+    static bool was;
+    if (fullscreen || IsIconic(window))
+        return;
+    bool now = IsZoomed(window);
+    if (now != was && now != settings.maximized) {
+        settings.maximized = now;
+        controls_save();
+        log_line("window: %s", now ? "maximized" : "no longer maximized");
+    }
+    was = now;
 }
 
 void display_picture_changed(void)
@@ -172,11 +207,11 @@ void display_picture_changed(void)
     PostMessageA(window, WM_SIZE, SIZE_RESTORED, MAKELPARAM(area.right, area.bottom));
 }
 
-void display_change(bool wanted)
+void display_follow_settings(void)
 {
     HWND window = pointer_window();
     if (window && direct3d_can_resize())
-        change_mode(window, wanted);
+        change_mode(window, settings.fullscreen);
 }
 
 static void tell_engine(DWORD width, DWORD height)
@@ -250,5 +285,6 @@ void display_update(bool toggle_key)
         change_mode(window, wanted != 0);
     if (width && !fullscreen)
         place_window(window, WS_OVERLAPPEDWINDOW, centered(window, width, asked_height));
+    watch_maximized(window);
     follow_size();
 }

@@ -143,6 +143,23 @@ static void test_editions(void)
     settings_use_preset(PRESET_MODERN_LIGHT);
 }
 
+static void test_windows(void)
+{
+    bool before = settings.fullscreen;
+    for (int i = 0; i < WINDOW_MODES; i++) {
+        settings_use_window((window_mode_t)i);
+        expect("a window mode is recognised", settings_window() == (window_mode_t)i);
+    }
+    settings.fullscreen = true;
+    settings.fullscreen = false;
+    expect("leaving fullscreen brings the last window back", settings_window() == WINDOW_OLD);
+    settings_read("window", "free");
+    settings_read("window_maximized", "on");
+    expect("the window is read from the file", settings_window() == WINDOW_FREE && settings.maximized);
+    settings.maximized = false;
+    settings.fullscreen = before;
+}
+
 static void test_usual(void)
 {
     int language = settings.language, camera = settings.camera_speed;
@@ -201,6 +218,7 @@ int main(int count, char **arguments)
     expect("new players start with the light modern picture", settings_are_usual() && settings_preset() == PRESET_MODERN_LIGHT);
     test_presets();
     test_editions();
+    test_windows();
     test_file();
     test_changes();
     test_usual();

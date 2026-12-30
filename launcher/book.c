@@ -549,14 +549,24 @@ static void draw_quality(void)
             !settings.sharpness ? phrase(SAY_AUTOMATIC) : settings.sharpness > 1 ? settings_sharpnesses[settings.sharpness] : phrase(SAY_OFF));
 }
 
+static void draw_game_display(void)
+{
+    static const phrase_t names[] = {SAY_BORDERLESS, SAY_IN_WINDOW, SAY_OLD_WINDOW};
+    int step = choice(SAY_GAME_DISPLAY, phrase(names[settings_window()]));
+    if (step) {
+        settings_use_window((window_mode_t)((settings_window() + step + WINDOW_MODES) % WINDOW_MODES));
+        controls_save();
+    }
+}
+
 static void draw_mac_display(void)
 {
-    static const phrase_t names[] = {SAY_IN_WINDOW, SAY_HALF, SAY_WHOLE};
-    int now = !settings.fullscreen ? 0 : settings.half_fullscreen ? 1 : 2, step = choice(SAY_GAME_DISPLAY, phrase(names[now]));
+    static const phrase_t names[] = {SAY_OLD_WINDOW, SAY_IN_WINDOW, SAY_HALF, SAY_WHOLE};
+    int now = settings_window() == WINDOW_OLD ? 0 : !settings.fullscreen ? 1 : settings.half_fullscreen ? 2 : 3, step = choice(SAY_GAME_DISPLAY, phrase(names[now]));
     if (step) {
-        now = (now + step + 3) % 3;
-        settings.fullscreen = now != 0;
-        settings.half_fullscreen = now == 1;
+        now = (now + step + 4) % 4;
+        settings_use_window(now > 1 ? WINDOW_FULL : now ? WINDOW_FREE : WINDOW_OLD);
+        settings.half_fullscreen = now == 2;
         controls_save();
     }
     if (settings.fullscreen && !settings.half_fullscreen && toggle(SAY_DOCK, &settings.dock_at_edge, SAY_ON, SAY_OFF))
@@ -575,13 +585,13 @@ static void draw_picture_page(void)
     }
     if (HAS_DOCK)
         draw_mac_display();
-    else if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
-        controls_save();
+    else
+        draw_game_display();
     int width, height;
     preferences_window_size(&width, &height);
     SDL_snprintf(size, sizeof size, "%d x %d", width, height);
     SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), size);
-    step = choice(SAY_WINDOW_SIZE, preferences.size ? size : found);
+    step = settings_window() == WINDOW_FREE ? choice(SAY_WINDOW_SIZE, preferences.size ? size : found) : 0;
     if (step) {
         do
             preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;

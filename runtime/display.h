@@ -9,7 +9,7 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
 bool display_is_fullscreen(void);
 void display_ask(bool fullscreen);
 void display_picture_changed(void);
-void display_change(bool fullscreen);
+void display_follow_settings(void);
 void display_ask_size(int width, int height);
 void display_update(bool toggle_key);
 float display_scale(void);

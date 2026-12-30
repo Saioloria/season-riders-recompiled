@@ -258,6 +258,10 @@ static void place(int x, int y, int width, int height)
     } else {
         SDL_SetWindowFullscreen(window, false);
         SDL_SyncWindow(window);
+        if (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) {
+            SDL_RestoreWindow(window);
+            SDL_SyncWindow(window);
+        }
         SDL_SetWindowSize(window, (int)((float)width / density()), (int)((float)height / density()));
         SDL_SetWindowPosition(window, (int)((float)x / density()), (int)((float)y / density()));
     }
@@ -331,6 +335,19 @@ BOOL WINAPI host_AdjustWindowRect(RECT *area, DWORD wanted, BOOL menu)
 BOOL WINAPI host_IsIconic(HWND handle)
 {
     return handle == WINDOW && (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) != 0;
+}
+
+BOOL WINAPI host_IsZoomed(HWND handle)
+{
+    return handle == WINDOW && (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) != 0;
+}
+
+BOOL WINAPI host_ShowWindow(HWND handle, int how)
+{
+    if (handle != WINDOW || how != SW_MAXIMIZE)
+        return FALSE;
+    SDL_MaximizeWindow(window);
+    return SDL_SyncWindow(window);
 }
 
 HMONITOR WINAPI host_MonitorFromWindow(HWND handle, DWORD flags)
@@ -429,7 +446,21 @@ static SDL_Surface *read_icon(const uint8_t *data, size_t size)
 #undef GetClientRect
 #undef GetWindowRect
 #undef IsIconic
+#undef IsZoomed
+#undef ShowWindow
 #undef PostMessageA
+
+void window_test_title(void)
+{
+#ifdef _WIN32
+    PostMessageA(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL), WM_NCLBUTTONDBLCLK, HTCAPTION, 0);
+#else
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)
+        SDL_RestoreWindow(window);
+    else
+        SDL_MaximizeWindow(window);
+#endif
+}
 
 void window_test_mouse(UINT message, WPARAM wide)
 {

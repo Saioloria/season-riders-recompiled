@@ -46,7 +46,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 | Page in the settings | Content |
 |---|---|
 | General | language of the games and of the launcher (German or English), autosave, the logos at the start (skipped by default), how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, the title pictures sharpened or as on the disc |
-| Picture | launcher borderless, in a window or in fullscreen, game borderless or in a window, on a Mac [half or complete fullscreen and the Dock at the edge](controls.md#fullscreen-on-a-mac), size of the game's window (automatic: the largest that fits the screen well), [quality](controls.md#quality), resolution, smooth edges, frame rate, [effects with ReShade](reshade.md) |
+| Picture | launcher borderless, in a window or in fullscreen, game borderless, in a window or in the [original 4:3](controls.md#window), on a Mac [half or complete fullscreen and the Dock at the edge](controls.md#fullscreen-on-a-mac), size of the game's window (automatic: the largest that fits the screen well), [quality](controls.md#quality), resolution, smooth edges, frame rate, [effects with ReShade](reshade.md) |
 | Looks | a preset (Original, Original+ or Modern in light, medium or high) and a slider for each of the [looks](graphics.md#looks) |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
