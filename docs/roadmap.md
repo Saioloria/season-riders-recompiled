@@ -13,7 +13,7 @@ The one list of this project: what is next, what has to be tried, what is wished
 In this order, set by the owner:
 
 1. Linux: the owner plays and says what does not work. See [the handoff](handoff-linux.md)
-2. macOS: Autumn starts with Metal, in the original mode too, and was played for three minutes. The other three have not been started
+2. macOS: all four games start with Metal in both forms, with a new game up to the opening scene, in hidden runs. Autumn was played for three minutes. The original mode was only tried in Autumn and runs there only in a window ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
 3. [Mods](#mods), then the other wishes
 
 ## Milestones
@@ -52,7 +52,12 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
   - [ ] Autumn: the lanterns at the first stable share one light between them ([#46](https://github.com/Saioloria/season-riders-recompiled/issues/46))
   - [ ] DirectX 12: no looks at all, because their shaders have not been compiled on Windows yet
 - [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
-- [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows
+- [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
+- [ ] Found on a Mac:
+  - [ ] All four games end at the start with `--original` in fullscreen. Probably on every system ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
+  - [ ] On a Retina screen a window of the game is half as wide and half as high as meant ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
+  - [ ] The launcher names Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignores "Reduce motion" ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
+  - [ ] Opening scene of Winter, Spring and Summer: a thin line stays open below the lower black bar. Probably on every system ([#50](https://github.com/Saioloria/season-riders-recompiled/issues/50))
 - [ ] A player on Reddit says that the values of the horse are reset after loading ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)). Not seen in hidden runs of all four games, the game and the values are not known
 
 ## Wishes
