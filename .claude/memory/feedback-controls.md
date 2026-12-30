@@ -16,7 +16,7 @@ metadata:
 - The controller vibrates when the gait changes, when the horse rears and when it stops hard out of a gallop.
 - The A at the own horse does not stay on the screen while riding or walking.
 - A trackpad turns the camera with two fingers. Only a real wheel changes the gait.
-- On a Mac the player chooses between half and complete fullscreen, and whether the Dock comes when the pointer stays at the edge.
+- On a Mac the player chooses between borderless and fullscreen, and whether the Dock comes when the pointer stays at the edge.
 - The way through the windows, the map and the equipment has to feel natural. The owner left its design to us.
 - The pointer is not moved with a controller. Menus are walked through entry by entry, as in a console game, and the button
   to press stands to the right of the chosen entry. It also stands on a person in reach and in a dialogue that goes on. The pointer is not visible meanwhile.

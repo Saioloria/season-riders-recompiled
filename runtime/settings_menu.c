@@ -255,7 +255,7 @@ static const char *screen_name(void)
 {
     if (!settings.fullscreen)
         return word(WORD_WINDOW);
-    return word(!HAS_DOCK ? WORD_FULLSCREEN : settings.half_fullscreen ? WORD_HALF : WORD_WHOLE);
+    return word(HAS_DOCK && settings.half_fullscreen ? WORD_BORDERLESS : WORD_FULLSCREEN);
 }
 
 static void change_screen(int step)

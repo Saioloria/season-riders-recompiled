@@ -69,9 +69,9 @@ degrees in a second, with 10 by about 290. With `--original` the mouse is as fas
 
 | Choice | Menu bar and Dock |
 |---|---|
-| half | come as soon as the pointer touches the upper or lower edge |
-| complete, Dock at the edge on | come after the pointer has stayed at the edge for 0.8 seconds |
-| complete, Dock at the edge off | never come |
+| borderless | come as soon as the pointer touches the upper or lower edge |
+| fullscreen, Dock at the edge on | come after the pointer has stayed at the edge for 0.8 seconds |
+| fullscreen, Dock at the edge off | never come |
 
 The pointer of the system shows meanwhile, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
 
@@ -157,7 +157,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
 | | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks). Softer light is only on or off |
-| Display | Mode | [window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
+| Display | Mode | [window or fullscreen](#window). On a Mac also [borderless](#fullscreen-on-a-mac) |
 | | Aspect ratio | [automatic or original 4:3](#window) |
 | | Dock at the edge | only on a Mac: on or off |
 | | FPS limit | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |

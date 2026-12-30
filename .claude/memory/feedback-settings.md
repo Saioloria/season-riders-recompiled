@@ -15,6 +15,7 @@ metadata:
 - Window, borderless fullscreen and the original 4:3 are all wanted, and a double click on the title bar has to fill the screen.
 - Many players come for the memory of the old games. "As it used to be" always has a place of its own, also "sharper, but with the old textures".
 - Texture packs are always the player's choice. F4 may not bring one that was not chosen.
+- Names are those of other games: "fullscreen" and "borderless". "Half" and "complete" were not understood.
 - A few questions at the first start shall choose the settings, a wish in `docs/roadmap.md`.
 - DLSS for cards of NVIDIA and FSR for all others are planned, not ordered.
 

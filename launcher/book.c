@@ -130,7 +130,7 @@ static const struct {
     {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
     {SAY_SMOOTHER_EDGES, "Weichere Kanten smoother antialiasing MSAA AA FPS"},
     {SAY_DISTANT_TEXTURES, "Ferne Texturen Texturfilterung distant textures anisotrop anisotropic filter"},
-    {SAY_GAME_DISPLAY, "Spiel game Vollbild fullscreen window Fenster randlos borderless"},
+    {SAY_GAME_DISPLAY, "Spiel game Vollbild fullscreen window Fenster randlos borderless halb half komplett complete"},
     {SAY_DOCK, "Vollbild fullscreen Finder Menüleiste menu bar"},
     {SAY_LAUNCHER_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
@@ -583,7 +583,7 @@ static void draw_quality(void)
 
 static void draw_mac_display(void)
 {
-    static const phrase_t names[] = {SAY_IN_WINDOW, SAY_HALF, SAY_WHOLE};
+    static const phrase_t names[] = {SAY_IN_WINDOW, SAY_FRAMELESS, SAY_BORDERLESS};
     int now = !settings.fullscreen ? 0 : settings.half_fullscreen ? 1 : 2, step = choice(SAY_GAME_DISPLAY, phrase(names[now]));
     if (step) {
         now = (now + step + 3) % 3;
