@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "engine.h"
+#include "film.h"
 #include "game_fixes.h"
 #include "log.h"
 #include "options.h"
@@ -19,6 +20,11 @@ static const char *const names[] = {"global/E1_Quest_L00_029", "global/E1_Quest_
                                     "global/E1_Quest_L00_032"};
 static uint32_t *quests[4];
 static int failures;
+
+uint32_t film_ticks(void)
+{
+    return GetTickCount();
+}
 
 uint32_t engine_find(const char *path)
 {

@@ -56,11 +56,15 @@ Speed at 1920x1080 with `--speed`, 20 seconds each, one run each:
 
 ## The steps
 
-Every step ends with the [check](#the-check), a commit, and a look by the owner. The next one starts after the owner's yes.
+Before each step, and whenever a long check has run: look for new or changed pull requests and issues, and whether they touch the same files or name a fault that matters here. What does is dealt with first.
+
+Every step ends with the [check](#the-check) and a commit. The owner wants to be asked only when everything is finished, so no step waits for them: whoever works on it looks at
+the pictures in full size and decides.
 
 ### 0. Groundwork
 
-- [ ] Install `glslc` and `spirv-cross` with the Vulkan SDK. Players do not need it
+- [x] Install `glslc` and `spirv-cross` with the Vulkan SDK. Players do not need it
+- [x] Two equal test runs have to give equal pictures, so that one build can be compared with the next: `--repeatable`, see [Scripts](development.md#scripts)
 - [ ] Take all present effects out, with their shaders and menu rows
 - [ ] Compile every shader for Vulkan, DirectX 12 and Metal from the first one on. The sentence "needs Vulkan or a Mac" goes from the launcher when the first effect runs with DirectX 12
 - [ ] DirectX 12 is a goal of its own: every effect has to run there and look the same as with Vulkan. No effect has ever run there, so more than the missing shaders may turn up. What fails is repaired, not left out
@@ -79,7 +83,7 @@ Every step ends with the [check](#the-check), a commit, and a look by the owner.
 ### 2. Shadows
 
 - [ ] Sun shadows whose maps move only in steps of a whole texel, so edges stay calm while the camera moves
-- [ ] The low sun must not darken a whole yard. Compare a higher sun with a softer shadow and let the owner choose
+- [ ] The low sun must not darken a whole yard. Compare a higher sun with a softer shadow and take what looks right in all four games
 - [ ] No place gets dark twice where the makers painted shade. The round shadows of the game go only while ours are there
 
 ### 3. Grass
@@ -195,7 +199,7 @@ earlier one.
 | Switching | F4 and each strength ten times | no frame above 50 ms |
 | Old look | style Remastered and `--original` | not one pixel differs from before |
 | Speed | `--speed`, twice, nothing else runs | see below |
-| Eye | pictures side by side, then the owner in the real window | the owner says yes |
+| Eye | pictures side by side in full size, at the end the owner in the real window | it fits the old game and nothing looks odd |
 
 **Speed:** all effects of a preset together may cost at most 5 % of the pictures a second in Light, 15 % in Medium, 30 % in High. Ultra has no limit. The slowest hundredth may not fall by a larger share. If a step breaks this,
 it is made faster before the next one begins.

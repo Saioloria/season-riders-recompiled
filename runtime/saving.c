@@ -8,6 +8,7 @@
 
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "focus.h"
 #include "log.h"
 #include "native32.h"
@@ -61,7 +62,7 @@ bool saving_now(void)
     if (!saving_possible())
         return false;
     save();
-    last = GetTickCount();
+    last = film_ticks();
     return true;
 }
 
@@ -124,7 +125,7 @@ void saving_update(bool in_world)
 {
     static DWORD calm_since, looked;
     static bool was_in_world;
-    DWORD now = GetTickCount(), interval = options.seconds ? TEST_INTERVAL : INTERVAL;
+    DWORD now = film_ticks(), interval = options.seconds ? TEST_INTERVAL : INTERVAL;
     if (in_world && !was_in_world && (!last || now - last > interval - ARRIVED))
         last = now - interval + ARRIVED;
     was_in_world = in_world;

@@ -11,6 +11,7 @@
 #include "controls.h"
 #include "bar.h"
 #include "engine_info.h"
+#include "film.h"
 #include "focus.h"
 #include "graphics.h"
 #include "log.h"
@@ -137,7 +138,7 @@ static void describe(char *text, size_t size, float width, float height)
     if (edges)
         at += snprintf(text + at, size - (size_t)at, "   %dx", edges);
     at += snprintf(text + at, size - (size_t)at, "\nCPU %.0f %%   %.0f MB", processor_share(), computer_memory_used());
-    if (pad_state.place_seen && GetTickCount() - pad_state.place_seen < HALF_SECOND * 2)
+    if (pad_state.place_seen && film_ticks() - pad_state.place_seen < HALF_SECOND * 2)
         at += snprintf(text + at, size - (size_t)at, "\nX %.1f   Y %.1f   Z %.1f", pad_state.place[0], pad_state.place[1], pad_state.place[2]);
     if (packs_name()[0] && !quality_hides_packs())
         at += snprintf(text + at, size - (size_t)at, "\n%s", packs_name());
@@ -175,7 +176,7 @@ void hud_show(float width, float height)
     static DWORD last;
     static int mode;
     static float top;
-    DWORD now = GetTickCount();
+    DWORD now = film_ticks();
     if (settings.hud == HUD_OFF || options.original)
         return;
     if (now - last >= HALF_SECOND || mode != settings.hud) {

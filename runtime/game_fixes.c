@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include "engine.h"
+#include "film.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -142,7 +143,7 @@ static void correct(const reward_t *reward)
 void game_fixes_update(void)
 {
     static ULONGLONG next;
-    ULONGLONG now = GetTickCount64();
+    ULONGLONG now = film_ticks();
     if (options.original || now < next)
         return;
     next = now + EVERY_MS;

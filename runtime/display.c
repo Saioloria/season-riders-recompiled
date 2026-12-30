@@ -6,6 +6,7 @@
 #include "controls.h"
 #include "direct3d.h"
 #include "engine_info.h"
+#include "film.h"
 #include "guest.h"
 #include "log.h"
 #include "native32.h"
@@ -290,9 +291,9 @@ static void ask_for_right_size(DWORD width, DWORD height)
     RECT area = {0};
     display_client_area(created, &area);
     bool right = labs((long)width - area.right) < 2 && labs((long)height - area.bottom) < 2;
-    if (!area.right || IsIconic(created) || right || GetTickCount() - last < RIGHT_SIZE)
+    if (!area.right || IsIconic(created) || right || film_ticks() - last < RIGHT_SIZE)
         return;
-    last = GetTickCount();
+    last = film_ticks();
     log_line("window: the game draws %lu x %lu instead of %ld x %ld", width, height, area.right, area.bottom);
     display_picture_changed();
 }
@@ -307,9 +308,9 @@ static void follow_size(void)
         return;
     ask_for_right_size(width, height);
     bool changed = MEM32(engine + ENGINE_WIDTH) != width || MEM32(engine + ENGINE_HEIGHT) != height;
-    if (!changed && GetTickCount() - arranged < ARRANGE)
+    if (!changed && film_ticks() - arranged < ARRANGE)
         return;
-    arranged = GetTickCount();
+    arranged = film_ticks();
     if (changed) {
         settings_menu_wake();
         tell_engine(width, height);

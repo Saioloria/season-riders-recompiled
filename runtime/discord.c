@@ -20,6 +20,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "film.h"
 #include "log.h"
 #include "options.h"
 #include "pad_state.h"
@@ -408,6 +409,6 @@ void discord_frame(void)
     if (!lock || now < next)
         return;
     next = now + LATELY;
-    bool outside = !pad_state.world_seen || GetTickCount() - pad_state.world_seen > LATELY;
+    bool outside = !pad_state.world_seen || film_ticks() - pad_state.world_seen > LATELY;
     discord_show(discord_game_name(options.game), word(outside ? WORD_IN_MENU : pad_state_riding() ? WORD_RIDING : WORD_ON_FOOT));
 }

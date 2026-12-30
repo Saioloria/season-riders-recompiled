@@ -287,6 +287,14 @@ A script plays the game in a test run:
 Each line has the time in seconds since the start, a command and its values. Pictures and the log go to `build/play/`. A test run
 shows 60 frames a second, or as many as `--frame-rate` says, and logs how long the game itself needs for a frame.
 
+With `--repeatable` two equal runs give almost equal pictures, also from two builds, and a run takes as long as the computer needs, not as long as the clock says. Use it with `--load --ride`:
+
+- Until the world appears the clock is the usual one, because the game loads beside its pictures. With the first picture of the world the clock jumps to a fixed time, moves by one frame with each picture from
+  there on, and the random numbers of the game start from a fixed seed. `repeat.c` finds the function that sets it by its code, so no address is kept.
+- The times of the script count from that moment. The game waits for the script before each picture.
+- Begin with `0 move 640 300`. The pointer lies in the corner at first, and there the camera tilts.
+- What is left: the camera is off by less than a pixel, and the flakes of Winter fall differently. In two games 0.05 to 0.07 % of the pixels differed by more than 24 of 255.
+
 | Command | Effect |
 |---|---|
 | `move X Y` | puts the pointer at X, Y in the window |
@@ -342,7 +350,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
 | `looks.c`, `looks_finish.c`, `looks_air.c`, `looks_season.c` | the [looks](graphics.md#looks): shadows and light, what runs over the finished world, what falls through the air, and leaves, dust and mist |
-| `film.c` | the clock of a film for the script command `film` |
+| `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
 | `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) and of the [snow](graphics.md#snow-in-winter) |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
@@ -351,6 +359,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `settings.c`, `settings_menu.c` | the settings, and their pages in the main menu, made of copies of the entry "Credits" |
 | `words.c` | our own words in the seven languages, and the game's words from `Data\Word.pxw` |
 | `menu_extras.c` | our additions to the game's menus. Their scripts begin with `recomp` and reach us through `hook_script.c` |
+| `repeat.c` | the fixed start of a run with `--repeatable` |
 | `start.c` | loads a saved game by itself for `--load` |
 | `device.c` | decides whether the controller or mouse and keyboard are in use, and logs every change |
 | `quest_log.c` | whole dialogues and completed quests in the quest window |

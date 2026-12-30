@@ -4,6 +4,7 @@
 #include "device.h"
 #include "dock.h"
 #include "engine_info.h"
+#include "film.h"
 #include "log.h"
 #include "mouse.h"
 #include "options.h"
@@ -86,7 +87,7 @@ HWND pointer_window(void)
 void pointer_camera(bool held)
 {
     camera_held = held;
-    camera_asked = GetTickCount();
+    camera_asked = film_ticks();
 }
 
 static bool let_go(void)
@@ -103,10 +104,10 @@ void pointer_check_buttons(void)
     static const int buttons[2] = {SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT};
     static bool down[2];
     static DWORD last_frame;
-    bool paused = GetTickCount() - last_frame > PAUSE;
+    bool paused = film_ticks() - last_frame > PAUSE;
     POINT cursor;
     bool inside = true;
-    last_frame = GetTickCount();
+    last_frame = film_ticks();
     if (last_frame - camera_asked >= CAMERA_TIMEOUT)
         let_go();
     if (options.simulated || !read_cursor(&cursor, &inside))
@@ -200,11 +201,11 @@ BOOL WINAPI pointer_get(POINT *point)
         return TRUE;
     POINT pointer = {(LONG)MEM32(engine_info.pointer), (LONG)MEM32(engine_info.pointer + 4)};
     bool focused = pointer_focused();
-    bool turn = focused && camera_held && GetTickCount() - camera_asked < CAMERA_TIMEOUT && (turning || inside);
+    bool turn = focused && camera_held && film_ticks() - camera_asked < CAMERA_TIMEOUT && (turning || inside);
     if (focused && inside)
-        device_mouse(GetTickCount(), cursor.x, cursor.y);
+        device_mouse(film_ticks(), cursor.x, cursor.y);
     if (turn)
-        device_mouse_button(GetTickCount());
+        device_mouse_button(film_ticks());
     turn = turn && !pad_state.in_use;
     if (turn && !turning)
         anchor = cursor;

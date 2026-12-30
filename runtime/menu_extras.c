@@ -8,6 +8,7 @@
 #include "shortcuts.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -52,12 +53,12 @@ void menu_extras_update(bool in_world)
     if (!in_world)
         world_since = 0;
     else if (!world_since)
-        world_since = GetTickCount();
-    if (!world_since || GetTickCount() - world_since < SETTLED)
+        world_since = film_ticks();
+    if (!world_since || film_ticks() - world_since < SETTLED)
         return;
-    if (options.original || GetTickCount() - last < INTERVAL || !engine_info.engine_object)
+    if (options.original || film_ticks() - last < INTERVAL || !engine_info.engine_object)
         return;
-    last = GetTickCount();
+    last = film_ticks();
     quest_log_update();
     uint32_t menu = view_find(MEM32(engine_info.engine_object), "MainMenu");
     for (size_t i = 0; menu && i < ARRAYSIZE(questions); i++) {

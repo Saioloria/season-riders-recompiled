@@ -6,6 +6,7 @@
 #include "system.h"
 
 #include "device.h"
+#include "film.h"
 #include "gamepad.h"
 #include "log.h"
 #include "options.h"
@@ -346,7 +347,7 @@ static bool is_game_key(uint8_t key)
 
 bool pad_state_riding(void)
 {
-    return (uint32_t)(GetTickCount() - pad_state.ridden_seen) < RIDING;
+    return (uint32_t)(film_ticks() - pad_state.ridden_seen) < RIDING;
 }
 
 static float curve(float value)
@@ -378,7 +379,7 @@ static unsigned held(unsigned frames, int function)
 static unsigned stepped(int function, Uint64 *again, bool *down)
 {
     bool pressed = any_input(&functions[function]), first = pressed && !*down;
-    Uint64 now = SDL_GetTicks();
+    Uint64 now = film_ticks();
     *down = pressed;
     if (!pressed || (!first && now < *again))
         return 0;
@@ -415,7 +416,7 @@ static void read_navigation(float stick_x, float stick_y, navigation_t *navigati
     bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
     bool change = any_input(&functions[WINDOWS]), done = any_input(&functions[MENU]);
     bool other = gamepad_pressed(gamepad_input(FOCUS_OTHER));
-    Uint64 now = SDL_GetTicks();
+    Uint64 now = film_ticks();
     if (y)
         x = 0;
     if (x != last_x || y != last_y || ((x || y) && now >= again)) {
@@ -442,7 +443,7 @@ static void add_swipe(bool in_world)
     static float rest_x, rest_y;
     static Uint64 last;
     float x, y;
-    Uint64 now = SDL_GetTicksNS();
+    Uint64 now = film_nanoseconds();
     float seconds = SDL_clamp((float)(now - last) / 1e9f, 0.001f, 0.1f), part = SDL_min(seconds * SWIPE_REST, 1.0f);
     last = now;
     mouse_swiped(!in_world, &x, &y);
@@ -463,7 +464,7 @@ static void add_swipe(bool in_world)
 static void read_pad(controls_state_t *state)
 {
     float left_x, left_y, right_x, right_y;
-    bool in_world = (uint32_t)(GetTickCount() - pad_state.world_seen) < WORLD_TIMEOUT;
+    bool in_world = (uint32_t)(film_ticks() - pad_state.world_seen) < WORLD_TIMEOUT;
     gamepad_update();
     gamepad_stick(settings.swap_sticks, &left_x, &left_y);
     gamepad_stick(!settings.swap_sticks, &right_x, &right_y);
@@ -475,7 +476,7 @@ static void read_pad(controls_state_t *state)
     pad_state.behind = held(pad_state.behind, BEHIND);
     read_gaits();
     if (gamepad_touched())
-        device_pad_touched(GetTickCount());
+        device_pad_touched(film_ticks());
     pad_state.move_x = left_x;
     pad_state.move_y = -left_y;
     pad_state.camera_x = curve(right_x) * settings_camera_factor();
@@ -524,7 +525,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
         return;
     }
     read_pad(state);
-    device_keys(GetTickCount(), pressed);
+    device_keys(film_ticks(), pressed);
     for (int i = 0; i < FUNCTIONS; i++)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;

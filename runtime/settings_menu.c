@@ -10,6 +10,7 @@
 #include "draft.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "focus.h"
 #include "gamepad.h"
 #include "log.h"
@@ -591,7 +592,7 @@ void settings_menu_update(void)
         focus_choose(ROW "01");
     }
     place_parts(menu);
-    if (saved_at && GetTickCount() - saved_at > SAID) {
+    if (saved_at && film_ticks() - saved_at > SAID) {
         saved_at = 0;
         engine_set_text(child_of(menu, SAVE_ENTRY), word_of_game("SAVE", "Save"));
     }
@@ -601,7 +602,7 @@ void settings_menu_update(void)
     }
     if (page != PAGE_CLOSED && draft_follow())
         show_rows(menu);
-    if (waiting >= 0 && GetTickCount() - waiting_since > CAPTURE_TIME) {
+    if (waiting >= 0 && film_ticks() - waiting_since > CAPTURE_TIME) {
         waiting = -1;
         show_rows(menu);
     }
@@ -866,7 +867,7 @@ static void choose_row(int row)
     }
     else {
         waiting = row;
-        waiting_since = GetTickCount();
+        waiting_since = film_ticks();
         released = false;
         show_rows(find_menu());
     }
@@ -881,7 +882,7 @@ void settings_menu_command(const char *command)
         uint32_t entry = child_of(find_menu(), SAVE_ENTRY);
         if (entry && saving_now()) {
             engine_set_text(entry, word_of_game("SAVING_GAME", "Saving Game"));
-            saved_at = GetTickCount();
+            saved_at = film_ticks();
         }
     }
     else if (page != PAGE_CLOSED && SDL_sscanf(command, "row %d", &row) == 1)

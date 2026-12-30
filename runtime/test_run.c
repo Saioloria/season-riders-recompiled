@@ -84,12 +84,28 @@ static bool read_script(const char *path)
 
 static void wait_until(double seconds)
 {
+    if (film_counts()) {
+        film_wait(started + (uint64_t)(seconds * 1e9));
+        return;
+    }
     for (double left; (left = seconds - (double)(film_nanoseconds() - started) / 1e9) > 0;)
         Sleep(film_runs() ? 1 : (DWORD)(left * 1000) + 1);
 }
 
+static void rest(int milliseconds)
+{
+    if (film_counts())
+        film_wait(film_nanoseconds() + (uint64_t)milliseconds * SDL_NS_PER_MS);
+    else
+        Sleep((DWORD)milliseconds);
+}
+
 static void wait_frames(unsigned count)
 {
+    if (film_counts()) {
+        film_wait_pictures((int)count);
+        return;
+    }
     unsigned target = direct3d_frames() + count;
     for (int i = 0; i < 400 && direct3d_frames() < target; i++)
         Sleep(5);
@@ -253,7 +269,7 @@ static void run_step(const step_t *step)
         input_test_key(value, command[0] == 'p');
     } else if (!strcmp(command, "key")) {
         input_test_key(value, true);
-        Sleep(step->values[1] ? (DWORD)step->values[1] : 100);
+        rest(step->values[1] ? step->values[1] : 100);
         input_test_key(value, false);
     } else if (!strcmp(command, "type")) {
         for (const char *c = step->text; *c; c++) {
@@ -319,7 +335,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "window_key")) {
         LPARAM scan = (LPARAM)scan_of(value) << 16 | 1;
         PostMessageA(display_window(), WM_KEYDOWN, (WPARAM)value, scan);
-        Sleep(step->values[1] ? (DWORD)step->values[1] : 100);
+        rest(step->values[1] ? step->values[1] : 100);
         PostMessageA(display_window(), WM_KEYUP, (WPARAM)value, scan | 0xC0000000);
     } else if (!strcmp(command, "profile")) {
         profile_report();
@@ -334,6 +350,8 @@ static int SDLCALL run(void *unused)
 {
     RECT area = {0};
     (void)unused;
+    while (options.repeatable && !film_counts())
+        SDL_Delay(1);
     started = film_nanoseconds();
     for (int i = 0; i < step_count && steps[i].seconds < options.seconds; i++) {
         wait_until(steps[i].seconds);

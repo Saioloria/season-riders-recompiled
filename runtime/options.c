@@ -101,6 +101,9 @@ bool options_parse(int argc, char **argv)
         } else if (!strcmp(name, "--speed")) {
             options.speed = true;
             test_option = name;
+        } else if (!strcmp(name, "--repeatable")) {
+            options.repeatable = true;
+            test_option = name;
         } else if (value && !strcmp(name, "--seconds")) {
             options.seconds = strtoul(value, NULL, 10);
             i++;

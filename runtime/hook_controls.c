@@ -132,9 +132,9 @@ static void report_walk(void)
     float place[3];
     view_place(walker, place);
     highest = max(highest, place[1]);
-    if (GetTickCount() - last < 500)
+    if (film_ticks() - last < 500)
         return;
-    last = GetTickCount();
+    last = film_ticks();
     uint32_t camera = MEM32(walker + WALKER_CAMERA), stack = g_esp, result = g_eax;
     float angle = camera && engine_info.camera_angle ? result_of(engine_info.camera_angle, camera, 0, NULL) : 0.0f;
     g_esp = stack;
@@ -151,7 +151,7 @@ void hook_action_value(void)
 {
     uint32_t action = MEM32(g_esp + 8);
     lifted_action_value();
-    pad_state.world_seen = GetTickCount();
+    pad_state.world_seen = film_ticks();
     if (!options.original) {
         if (action == ACTION_CAMERA_ON) {
             pointer_camera(X87_ST[0] != 0.0);
@@ -246,9 +246,9 @@ static void report(uint32_t horse)
     float place[3];
     view_place(horse, place);
     highest = max(highest, place[1]);
-    if (GetTickCount() - last < 500)
+    if (film_ticks() - last < 500)
         return;
-    last = GetTickCount();
+    last = film_ticks();
     log_line("horse: at %.2f %.2f %.2f, highest %.2f", place[0], place[1], place[2], highest);
     highest = place[1];
     log_line("horse: state %u, paused %u, target speed %.1f of %.1f, steering %.2f, stick %.2f %.2f",
@@ -311,7 +311,7 @@ static void note_place(uint32_t object)
     uint32_t kept = g_ecx;
     view_place(object, pad_state.place);
     g_ecx = kept;
-    pad_state.place_seen = GetTickCount();
+    pad_state.place_seen = film_ticks();
 }
 
 void hook_walk_input(void)
@@ -415,10 +415,10 @@ void hook_horse_input(void)
     uint32_t horse = g_ecx;
     turning = 0.0f;
     note_place(horse);
-    pad_state.ridden_seen = GetTickCount();
+    pad_state.ridden_seen = film_ticks();
     bool stands = MEM32(horse + HORSE_STATE) == HORSE_STANDS && fabsf(*field(horse, HORSE_TARGET_SPEED)) < 1.0f;
     if (stands && !pad_state.standing)
-        pad_state.stopped = GetTickCount();
+        pad_state.stopped = film_ticks();
     pad_state.standing = stands;
     uint32_t state = MEM32(horse + HORSE_STATE);
     pad_state.jumping = state == HORSE_JUMPS;

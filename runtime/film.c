@@ -7,19 +7,38 @@
 #include "options.h"
 
 #define USUAL_RATE 60
+#define ON_FOR (1000 * SDL_NS_PER_SECOND)
+#define LOADED (600 * SDL_NS_PER_SECOND)
 
 static SDL_AtomicInt left;
-static int shown, number;
-static uint64_t began, behind;
+static SDL_AtomicInt shown;
+static int number;
+static uint64_t began, behind, wakes;
+static SDL_AtomicInt waits, counts;
 
 static int rate(void)
 {
     return options.frame_rate ? (int)options.frame_rate : USUAL_RATE;
 }
 
+bool film_counts(void)
+{
+    return SDL_GetAtomicInt(&counts) != 0;
+}
+
 static uint64_t at_picture(int picture)
 {
+    if (film_counts())
+        return ON_FOR + LOADED + (uint64_t)picture * SDL_NS_PER_SECOND / (uint64_t)rate();
     return began + (uint64_t)picture * SDL_NS_PER_SECOND / (uint64_t)rate();
+}
+
+void film_count_from_here(void)
+{
+    if (film_counts())
+        return;
+    SDL_SetAtomicInt(&shown, 0);
+    SDL_SetAtomicInt(&counts, 1);
 }
 
 bool film_runs(void)
@@ -29,7 +48,7 @@ bool film_runs(void)
 
 uint64_t film_nanoseconds(void)
 {
-    return film_runs() ? at_picture(shown) : SDL_GetTicksNS() - behind;
+    return film_counts() || film_runs() ? at_picture(SDL_GetAtomicInt(&shown)) : ON_FOR + SDL_GetTicksNS() - behind;
 }
 
 uint32_t film_ticks(void)
@@ -41,8 +60,10 @@ void film_start(float seconds)
 {
     if (film_runs() || !options.shots[0])
         return;
-    began = film_nanoseconds();
-    shown = 0;
+    if (!film_counts()) {
+        began = film_nanoseconds();
+        SDL_SetAtomicInt(&shown, 0);
+    }
     SDL_SetAtomicInt(&left, (int)(seconds * (float)rate() + 0.5f));
 }
 
@@ -56,12 +77,37 @@ const char *film_picture(void)
     return path;
 }
 
+void film_wait(uint64_t until)
+{
+    if (film_nanoseconds() >= until)
+        return;
+    wakes = until;
+    SDL_SetAtomicInt(&waits, 1);
+    while (film_nanoseconds() < until)
+        SDL_DelayNS(50000);
+    SDL_SetAtomicInt(&waits, 0);
+}
+
+void film_wait_pictures(int count)
+{
+    film_wait(at_picture(SDL_GetAtomicInt(&shown) + count));
+}
+
+static void let_script_act(void)
+{
+    while (!SDL_GetAtomicInt(&waits) || wakes <= film_nanoseconds())
+        SDL_DelayNS(20000);
+}
+
 void film_next(void)
 {
-    uint64_t now = at_picture(++shown);
+    uint64_t now = at_picture(SDL_AddAtomicInt(&shown, 1) + 1);
     if (SDL_GetAtomicInt(&left) == 1) {
-        behind = SDL_GetTicksNS() - now;
+        behind = ON_FOR + SDL_GetTicksNS() - now;
         log_line("film: %d pictures, %d a second", number, rate());
     }
-    SDL_AddAtomicInt(&left, -1);
+    if (film_runs())
+        SDL_AddAtomicInt(&left, -1);
+    if (film_counts())
+        let_script_act();
 }

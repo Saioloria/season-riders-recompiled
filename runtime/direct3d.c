@@ -191,13 +191,16 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         save_picture(device, film_picture());
         render9_finish();
         film_next();
+    } else if (film_counts()) {
+        render9_finish();
+        film_next();
     } else if (options.seconds && !options.speed) {
         render9_finish();
         pace_test_run();
     } else {
         result = real_present(device, source, target, window, region);
         pace_wait();
-        if (GetTickCount() - pad_state.world_seen > OUTSIDE)
+        if (film_ticks() - pad_state.world_seen > OUTSIDE)
             Sleep(1);
         else
             SDL_DelayNS(0);
@@ -570,6 +573,8 @@ bool direct3d_request_picture(const char *path, const char *before)
 {
     before_path = before;
     picture_path = path;
+    if (film_counts())
+        film_wait_pictures(1);
     for (int i = 0; i < 40 && picture_path; i++)
         Sleep(50);
     if (picture_path)

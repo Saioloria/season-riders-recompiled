@@ -9,6 +9,7 @@
 #include "direct3d.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -204,7 +205,7 @@ static int usable_count(void)
 
 bool interact_reaches(void)
 {
-    return target || pressing || GetTickCount() - reached < REACHED;
+    return target || pressing || film_ticks() - reached < REACHED;
 }
 
 static void rest(void)
@@ -275,7 +276,7 @@ static bool shows_button(uint32_t object)
     if (strcmp(view_name(object), SADDLE))
         return true;
     if (pad_state_riding())
-        return GetTickCount() - pad_state.stopped < SHOWN_IN_SADDLE;
+        return film_ticks() - pad_state.stopped < SHOWN_IN_SADDLE;
     return hypotf(pad_state.move_x, pad_state.move_y) <= STICK_RESTS;
 }
 
@@ -304,7 +305,7 @@ bool interact_update(bool confirm)
     }
     update(view_cursor_hit().object);
     if (target)
-        reached = GetTickCount();
+        reached = film_ticks();
     pointer_aim(aim_x * width, aim_y * height);
     wanted = confirm ? WANTED : max(wanted - 1, 0);
     if (!target) {

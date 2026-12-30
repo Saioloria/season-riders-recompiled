@@ -9,6 +9,7 @@
 #include "controls.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "guest.h"
 #include "interact.h"
 #include "letters.h"
@@ -247,7 +248,7 @@ bool focus_fills_screen(void)
 
 bool focus_shows_world(void)
 {
-    return !focus_fills_screen() && GetTickCount() - uncovered > FADE;
+    return !focus_fills_screen() && film_ticks() - uncovered > FADE;
 }
 
 bool focus_active(void)
@@ -409,7 +410,7 @@ static bool click_row(const item_t *list, int wanted)
 static void scroll_texts(float amount)
 {
     static DWORD last;
-    DWORD now = GetTickCount();
+    DWORD now = film_ticks();
     float seconds = (float)min(now - last, 100) / 1000.0f;
     last = now;
     for (int i = 0; i < window_count && amount != 0.0f; i++) {
@@ -657,9 +658,9 @@ static bool is_appearing(void)
 {
     uint32_t front = covered && window_count ? windows[0] : 0;
     if (front != front_window)
-        front_since = GetTickCount();
+        front_since = film_ticks();
     front_window = front;
-    return front && GetTickCount() - front_since < APPEAR;
+    return front && film_ticks() - front_since < APPEAR;
 }
 
 static bool run_press(void)
@@ -697,7 +698,7 @@ static bool click_jumps(void)
 
 bool focus_takes_click(void)
 {
-    return active || GetTickCount() - left_menu <= CALM || !click_jumps();
+    return active || film_ticks() - left_menu <= CALM || !click_jumps();
 }
 
 static bool use_sign(const navigation_t *navigation)
@@ -738,7 +739,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     bool was_full = full_menu, was_covered = covered;
     collect();
     if (was_covered && !covered)
-        uncovered = GetTickCount();
+        uncovered = film_ticks();
     if (!pad_state.in_use) {
         letters_stop();
         active = false;
@@ -749,7 +750,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     type_letter();
     if (was_full && !full_menu) {
         active = false;
-        left_menu = GetTickCount();
+        left_menu = film_ticks();
     }
     bool moved = navigation->x || navigation->y;
     if (on_page && navigation->cancel && !press.frame) {
@@ -802,7 +803,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         press.frame = 0;
         if (in_world && !on_page && focus_shows_world())
             return !use_sign(navigation) &&
-                   interact_update(navigation->confirm && !click_jumps() && GetTickCount() - left_menu > CALM);
+                   interact_update(navigation->confirm && !click_jumps() && film_ticks() - left_menu > CALM);
         interact_stop();
         return false;
     }

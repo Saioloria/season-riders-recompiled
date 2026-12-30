@@ -5,6 +5,7 @@
 #include "display.h"
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "focus.h"
 #include "log.h"
 #include "options.h"
@@ -69,7 +70,7 @@ static bool is_started(uint32_t window)
 
 static bool is_opening(void)
 {
-    return !was_started && GetTickCount() - opened < OPENING;
+    return !was_started && film_ticks() - opened < OPENING;
 }
 
 static void send(int number, uint32_t message)
@@ -107,7 +108,7 @@ static void arrange(void)
 static void open_page(int number)
 {
     page = number;
-    opened = GetTickCount();
+    opened = film_ticks();
     seen = was_started = false;
     if (number < MAP)
         last_page = number;
@@ -122,7 +123,7 @@ void pages_close(void)
     if (page != NONE)
         send(page, MESSAGE_STOP);
     page = NONE;
-    closed = GetTickCount();
+    closed = film_ticks();
 }
 
 static void turn(int step)
@@ -136,7 +137,7 @@ static void take_over(void)
 {
     static DWORD last, since;
     static int found = NONE;
-    DWORD now = GetTickCount();
+    DWORD now = film_ticks();
     if (!pad_state.in_use || now - closed < CLOSING || now - last < LOOK)
         return;
     last = now;
@@ -191,7 +192,7 @@ bool pages_open(void)
 
 bool pages_settled(void)
 {
-    return seen && GetTickCount() - opened > SETTLE;
+    return seen && film_ticks() - opened > SETTLE;
 }
 
 bool pages_can_turn(void)

@@ -5,9 +5,11 @@
 
 #include "engine.h"
 #include "engine_info.h"
+#include "film.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "repeat.h"
 #include "settings.h"
 #include "view.h"
 
@@ -92,6 +94,8 @@ static void watch_game(uint32_t root)
         fresh = false;
     if (now != in_game)
         log_line("start: %s", now ? "in the game" : "outside the game");
+    if (options.repeatable && now && !in_game)
+        repeat_from_here();
     in_game = now;
 }
 
@@ -111,7 +115,7 @@ void start_skip_logos(void)
 
 void start_update(bool in_world)
 {
-    DWORD now = GetTickCount();
+    DWORD now = film_ticks();
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
     watch_game(root);
     if ((!options.load && !options.new_game) || stage == DONE || !root || now - last < STEP)

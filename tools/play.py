@@ -134,6 +134,7 @@ def main():
     parser.add_argument("--ride", action="store_true", help="F9 sits on the horse, with --load it happens by itself")
     parser.add_argument("--verify", action="store_true", help="run both and compare the results")
     parser.add_argument("--trace-graphics", action="store_true", help="log every kind of call to Direct3D and save the shaders")
+    parser.add_argument("--repeatable", action="store_true", help="the clock moves by one frame with each picture, so equal runs give equal pictures")
     parser.add_argument("--speed", action="store_true", help="show frames as fast as possible and log how many")
     parser.add_argument("--setting", action="append", default=[], help="a setting such as graphics=vulkan, may be repeated")
     parser.add_argument("--language", help="texts in another language, such as de")
@@ -148,7 +149,7 @@ def main():
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
         parser.error("--saves and --keep-user exclude each other")
-    extra = [f"--{name}" for name in ("original", "verify", "speed", "trace-graphics", "load", "new", "ride", "first-start")
+    extra = [f"--{name}" for name in ("original", "verify", "speed", "repeatable", "trace-graphics", "load", "new", "ride", "first-start")
              if getattr(arguments, name.replace("-", "_"))]
     extra += ["--frame-rate", arguments.frame_rate]
     if arguments.row:
