@@ -76,7 +76,7 @@ Hidden runs, and every picture looked at in full size:
 - [ ] out of the main menu and out of a running game
 - [ ] a `controls.ini` from before the change: same picture, same keys
 - [ ] the launcher in German and English, the search for the new and the old name, with `--root` set to a scratch folder, because in the
-      project folder it starts to translate the games
+      project folder it starts to translate the games, and "Language of the games" copies texts into `orig/`
 - [ ] `docs/controls.md`, `docs/launcher.md` and the map
 
 `object SettingsEntry` opens the options in a script, `object SettingsRow00` clicks the first row. A test run logs every row that is too long:
