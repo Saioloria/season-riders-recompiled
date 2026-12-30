@@ -118,6 +118,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Wish | There or to be known |
 |---|---|
 | Read more kinds of disc images: `.ccd` with `.img`, `.cue` with `.bin`, `.mdf` | partly: a drive, an ISO, a ZIP and a folder. The others hold larger sectors, and nothing reads those yet |
+| A few questions at the first start, in the game itself, that choose the settings: all as it used to be, sharper with the old textures, with new textures, or with shadows and light too. Many players come for the memory of the old games | partly: the game asks at the first start [how to play](controls.md#first-start), but only about the controls |
 | Settings for one game alone, with a way back | partly: one set for all four |
 | Discord shows more: making the rider, the main menu, the place in the world, a race, the quest at hand | partly: [the game and whether the rider is in the menu, on foot or on the horse](discord.md) |
 | Choose how much the log holds | |

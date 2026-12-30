@@ -9,7 +9,7 @@ style is still called Original, Original+ and Modern there, and "Nature" lies tw
 
 | Page | German | Rows |
 |---|---|---|
-| Graphics | Grafik | Both: style (Original, Remastered, Remastered+ in light, medium or high, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
+| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+ in light, medium or high, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
 | Display | Anzeige | Both: fullscreen, FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
 | Sound | Ton | Both: music, effects |
 | Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, swap sticks, vibration, button pictures and colours, every key and button. Launcher: when the camera swings back |
@@ -17,7 +17,15 @@ style is still called Original, Original+ and Modern there, and "Nature" lies tw
 | Mods | Mods | Launcher: add mods, make textures with an AI, folders. Game: load textures again |
 | Collection, About | Sammlung, Über | Launcher only |
 
-The style is the same thing F4 changes. "Remastered" without a texture pack takes the first one that is there.
+| Style | Picture | Textures |
+|---|---|---|
+| Original | coarse, as it used to be | of the disc |
+| Original+ | sharp, no effects | of the disc |
+| Remastered | sharp, no effects | a pack, the first one that is there if none is chosen |
+| Remastered+ | sharp, with the effects | a pack, as above |
+
+F4 changes between Original, Remastered and Remastered+. Original+ is for players who love the old games and want them only sharper, so it
+keeps its place in the menu.
 
 ## What each effect costs
 
