@@ -145,7 +145,7 @@ ReShade stays what it is, an extra of its own for those who know it. Our filter 
 - [x] The menu: style, effects and textures under Graphics, single effects on a page below, "Filter and weather" as a page of its own. The same in the game and the launcher, in seven languages, with mouse, keyboard and controller
 - [ ] FSR 1 as in the [roadmap](roadmap.md), if older computers need it
 - [ ] Play each game for ten minutes with everything on, memory must not grow
-- [ ] Not an effect, and last of all: F11 changes between fullscreen and window, beside Alt and Enter, and the menu names both. A Mac uses F11 for itself, so it keeps its own way
+- [x] Not an effect, and last of all: F11 changes between fullscreen and window, beside Alt and Enter, and the menu names both. A Mac uses F11 for itself, so it keeps its own way
 - [ ] Remove `unfinished_effects`, close #41, #44, #45 and #46, update Graphics, Controls, Launcher and [Made with AI](ai.md)
 
 ### 12. Mac and Linux

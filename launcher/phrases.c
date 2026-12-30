@@ -370,6 +370,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Das Spiel misst ein paar Sekunden lang, wie schnell dein Computer die Effekte zeichnet, und stellt sie danach ein. Eigene Einstellungen der Effekte werden dabei ersetzt.",
      "For a few seconds the game measures how fast your computer draws the effects and then sets them. Your own choice of effects is replaced."},
     {"Filter und ReShade sind beide an und liegen übereinander.", "The filter and ReShade are both on and lie on top of each other."},
+    {"Im Spiel wechselst du mit F11 oder mit Alt und Enter.", "In the game F11, or Alt and Enter, switch between the two."},
 };
 
 const char *phrase(phrase_t number)

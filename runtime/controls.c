@@ -607,6 +607,15 @@ const char *controls_usual_key_name(const char *name)
     return usual.keys[0] == functions[changeable[number].function].keys[0] ? NULL : name_of(usual.keys[0]);
 }
 
+bool controls_use_key(int key)
+{
+    for (int i = 0; i < FUNCTIONS; i++)
+        for (size_t k = 0; k < SDL_arraysize(functions[i].keys); k++)
+            if (functions[i].keys[k] == key)
+                return true;
+    return false;
+}
+
 bool controls_are_usual(bool controller)
 {
     for (int i = 0; i < FUNCTIONS; i++) {

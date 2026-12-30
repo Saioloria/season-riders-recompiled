@@ -286,6 +286,9 @@ static void test_usual(void)
 
 static void test_mouse_buttons(void)
 {
+    expect("nothing lies on F11 as usual", !controls_use_key(SDL_SCANCODE_F11) && controls_use_key(SDL_SCANCODE_F4));
+    controls_change("map", SDL_SCANCODE_F11, 0);
+    expect("a function of the player on F11 is known", controls_use_key(SDL_SCANCODE_F11));
     controls_change("map", MOUSE_KEY + 4, 0);
     expect("a mouse button has a name", key_is("map", "Mouse 4"));
     expect("a mouse button has a picture", !strcmp(controls_key_picture("map"), "mouse_4"));

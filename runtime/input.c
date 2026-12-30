@@ -7,6 +7,7 @@
 #include "controls.h"
 #include "direct3d.h"
 #include "display.h"
+#include "dock.h"
 #include "engine.h"
 #include "game_fixes.h"
 #include "figure.h"
@@ -88,7 +89,8 @@ void input_read(DWORD size, void *data)
         memset(pressed, 0, sizeof pressed);
     }
     bool alt = pressed[SDL_SCANCODE_LALT] || pressed[SDL_SCANCODE_RALT];
-    display_update(pointer_focused() && alt && pressed[SDL_SCANCODE_RETURN]);
+    bool switches = (alt && pressed[SDL_SCANCODE_RETURN]) || (!HAS_DOCK && pressed[SDL_SCANCODE_F11] && !controls_use_key(SDL_SCANCODE_F11));
+    display_update(pointer_focused() && switches);
     controls_read(pressed, pointer_focused(), &controls);
     if (window)
         memset(data, 0, size);

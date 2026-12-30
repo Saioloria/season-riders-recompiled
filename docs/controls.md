@@ -14,7 +14,7 @@ plugged in while the game runs.
 | Turn the camera | `camera` | right mouse button and mouse, on a Mac also two fingers on the trackpad | right stick |
 | Camera behind the rider or the horse | `behind` | C | press the right stick |
 | Menu, and back to the game | `menu` | Escape | Start, Options or + |
-| Fullscreen or window | | Alt and Enter | |
+| Fullscreen or window | | F11, or Alt and Enter. On a Mac only Alt and Enter, because the system uses F11 itself. A function that you put on F11 comes first | |
 | Choose in menus | | mouse | directional pad or left stick |
 | Confirm, talk, use | `click` | left mouse button | bottom button: A, Cross or B |
 | Go back, close | `cancel` | | right button: B, Circle or A |

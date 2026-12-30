@@ -35,6 +35,7 @@ const char *controls_key_name(const char *name);
 const char *controls_button_name(const char *name);
 const char *controls_key_picture(const char *name);
 const char *controls_usual_key_name(const char *name);
+bool controls_use_key(int key);
 bool controls_are_usual(bool controller);
 void controls_make_usual(bool controller);
 void controls_change(const char *name, SDL_Scancode key, int input);

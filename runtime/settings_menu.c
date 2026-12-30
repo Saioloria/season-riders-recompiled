@@ -329,7 +329,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_QUALITY: quality_text(text, size); break;
     case ITEM_RESOLUTION: SDL_snprintf(text, size, settings.resolution ? "%s: %s %%" : "%s: %s", word(WORD_RESOLUTION), settings.resolution ? settings_resolutions[settings.resolution] : word(WORD_AUTOMATIC)); break;
     case ITEM_EDGES: SDL_snprintf(text, size, settings.edges == EDGES_AUTOMATIC ? "%s: %s (%s)" : "%s: %s", word(WORD_EDGES), settings.edges == EDGES_AUTOMATIC ? word(WORD_AUTOMATIC) : edges_name(settings.edges), edges_name((int)quality_level())); break;
-    case ITEM_SCREEN: SDL_snprintf(text, size, "%s: %s", word(WORD_MODE), screen_name()); break;
+    case ITEM_SCREEN: SDL_snprintf(text, size, HAS_DOCK ? "%s: %s" : "%s: %s (F11)", word(WORD_MODE), screen_name()); break;
     case ITEM_SHAPE: SDL_snprintf(text, size, settings.old_shape ? "%s: %s 4:3" : "%s: %s", word(WORD_SHAPE), word(settings.old_shape ? WORD_ORIGINAL : WORD_AUTOMATIC)); break;
     case ITEM_DOCK: SDL_snprintf(text, size, "%s: %s", word(WORD_DOCK), on_off(settings.dock_at_edge)); break;
     case ITEM_RATE: rate_text(text, size); break;

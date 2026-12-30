@@ -628,6 +628,8 @@ static void draw_display(void)
         draw_mac_display();
     else if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
         controls_save();
+    if (!HAS_DOCK && wanted(SAY_GAME_DISPLAY))
+        paragraph(phrase(SAY_GAME_DISPLAY_WHAT));
     if (toggle(SAY_SHAPE, &settings.old_shape, SAY_OLD_SHAPE, SAY_AUTOMATIC))
         controls_save();
     if (settings.old_shape)
