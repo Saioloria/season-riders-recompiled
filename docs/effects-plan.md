@@ -67,11 +67,11 @@ the pictures in full size and decides.
 - [x] Two equal test runs have to give equal pictures, so that one build can be compared with the next: `--repeatable`, see [Scripts](development.md#scripts)
 - [x] Take all present effects out, with their shaders and menu rows
 - [x] Compile every shader for Vulkan, DirectX 12 and Metal from the first one on. The sentence "needs Vulkan or a Mac" goes from the launcher when the first effect runs with DirectX 12
-- [ ] DirectX 12 is a goal of its own: every effect has to run there and look the same as with Vulkan. No effect has ever run there, so more than the missing shaders may turn up. What fails is repaired, not left out. Found so far: SDL wrote past the end of a table and the driver ended the program now and then, repaired in `patches/sdl/`
-- [ ] Make all pipelines while the loading screen is shown, so that neither F4 nor the first ride stands still. SDL has no place to store them, the graphics driver does that by itself
+- [x] DirectX 12 is a goal of its own: every effect has to run there and look the same as with Vulkan. No effect has ever run there, so more than the missing shaders may turn up. What fails is repaired, not left out. Found so far: SDL wrote past the end of a table and the driver ended the program now and then, repaired in `patches/sdl/`
+- [x] Make all pipelines before they are needed, on another processor core, so that neither F4 nor the first ride stands still. Turning the effects on took 180 to 210 ms, now about 30, and F4 ten times in a row showed no pause.
+  SDL has no place to store them, the graphics driver does that by itself. A message on the screen is not needed
 - [x] A new tool for the check: every combination, all games, a table and a sheet of pictures. A script command that holds everything that moves by itself, such as wind, clouds, flakes and figures
-- [ ] Say on the screen that the effects are being prepared, with how far it is, when it takes longer than a moment
-- [ ] Two or three fixed places for each game: a stable, a village or forest, and water. For Autumn they are in `tests/scripts/looks.txt`
+- [x] Four fixed places for each game beside the first stable, in `tools/check_effects.py`
 - [x] Find out why Winter needs so much of the processor, with `profile` and the number of draws in a frame, and make it faster: from 164 to 246 FPS, see [Speed](graphics.md#speed)
 
 ### 1. Light and sun

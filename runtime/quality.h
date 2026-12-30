@@ -9,6 +9,7 @@ typedef enum { LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_HIGHEST, QUALITIES } q
 
 quality_t quality_level(void);
 int quality_edges(int width, int height);
+int quality_smooth_edges(int width, int height);
 int quality_sharpness(void);
 float quality_scale(int width, int height);
 bool quality_wants_packs(void);

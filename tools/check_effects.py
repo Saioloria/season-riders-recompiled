@@ -16,6 +16,8 @@ from play import play
 
 ROOT = Path(__file__).resolve().parent.parent
 GAMES = "autumn", "winter", "spring", "summer"
+PLACES = {"autumn": ("ScarecrowHill", "Valdale", "Firgrove", "RiverHouse"), "winter": ("CapePoint_Village", "PineHill_Village", "SecretGrove", "Meander_Village"),
+          "spring": ("Rockville_Stables", "Final", "Dressage", "PlayerReturnStartPosition"), "summer": ("Rockville_Stables", "Final", "Dressage", "PlayerReturnStartPosition")}
 CLEARLY = 24
 SMALL = 480, 270
 FILMS = {"stand": (4.0, 0.5, ()), "turn": (6.0, 1.0, ((5.5, "down 1"), *((6.0 + i / 20, "drag 12 0") for i in range(10)), *((6.5 + i / 20, "drag -12 0") for i in range(10)))),
@@ -47,6 +49,14 @@ def film_script(effects, chosen):
         lines += [(at, f"film {seconds}"), *steps]
     lines += [(5.4, "shot before"), (7.2, "shot after")]
     return [f"{at:.2f} {step}" for at, step in sorted(lines, key=lambda line: line[0])], 12.0
+
+
+def place_script(game, effects):
+    lines, now = ["0 move 640 300", f"0.4 {looks(effects, effects)}"], 3.2
+    for place in PLACES[game]:
+        lines += [f'{now:.2f} script global/Horse.SetOrientationByObject("global/WarpPoints/{place}");', f"{now + 1.0:.2f} press 0x11", f"{now + 1.6:.2f} release 0x11", f"{now + 3.4:.2f} compare {place}"]
+        now += 3.8
+    return lines, now + 0.5
 
 
 def run(game, saves, name, script, folder, graphics, size):
@@ -99,20 +109,21 @@ def sheet(rows, path):
 
 def check(game, arguments, effects, folder):
     choices, everything = combinations(effects), tuple(effects)
-    jobs = {"still": still_script(effects, choices), "plain": film_script(effects, ()), "changed": film_script(effects, everything)}
-    with ThreadPoolExecutor(3) as pool:
+    jobs = {"still": still_script(effects, choices), "plain": film_script(effects, ()), "changed": film_script(effects, everything), "places": place_script(game, effects)}
+    with ThreadPoolExecutor(4) as pool:
         done = {name: pool.submit(run, game, arguments.saves, name, script, folder, arguments.graphics, arguments.size) for name, script in jobs.items()}
     shots, problems = {}, []
     for name, job in done.items():
         shots[name], problem = job.result()
         problems += [f"{name}: {problem}"] if problem else []
     if problems:
-        return game, [], problems, []
+        return game, [], problems, [], []
     results = [(name, flicker(films_of(shots["plain"])[name], films_of(shots["changed"])[name])) for name in FILMS]
     for name in "plain", "changed":
         results.append((f"back, {name}", share(ImageChops.difference(picture(shots[name] / "before.png"), picture(shots[name] / "after.png")))))
     row = [("without", shots["still"] / f"{'+'.join(choices[-1])}-before.png"), *(("+".join(chosen), shots["still"] / f"{'+'.join(chosen)}.png") for chosen in choices)]
-    return game, results, problems, row
+    tour = [(f"{place} {title}", shots["places"] / f"{place}{end}.png") for place in PLACES[game] for title, end in (("without", "-before"), ("with", ""))]
+    return game, results, problems, row, tour
 
 
 def main():
@@ -126,15 +137,17 @@ def main():
     arguments = parser.parse_args()
     effects = dict(effect.split("=") for effect in arguments.effects)
     folder = arguments.folder / arguments.graphics
-    rows, failed = [], False
+    rows, tours, failed = [], [], False
     with ThreadPoolExecutor(len(arguments.games)) as pool:
-        for game, results, problems, row in pool.map(lambda game: check(game, arguments, effects, folder), arguments.games):
+        for game, results, problems, row, tour in pool.map(lambda game: check(game, arguments, effects, folder), arguments.games):
             print(f"{game:7}", ", ".join(f"{name} {value:.3f} %" for name, value in results) or "; ".join(problems))
             failed |= bool(problems)
             rows += [row] if row else []
+            tours += [tour[:4], tour[4:]] if tour else []
     if rows:
         sheet(rows, folder / "sheet.jpg")
-        print(folder / "sheet.jpg")
+        sheet(tours, folder / "places.jpg")
+        print(folder / "sheet.jpg", folder / "places.jpg")
     return 1 if failed else 0
 
 

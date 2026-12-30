@@ -22,6 +22,7 @@ The game only speaks Direct3D 9. Our renderer answers: it offers the same object
 | `render9.c` | Direct3D and the device: takes every call and keeps the state |
 | `render9_resource.c` | textures, surfaces, buffers, the ground's pixel shaders, kept states |
 | `render9_draw.c` | collects the draws of a frame and gives them to the graphics card |
+| `render9_ways.c` | the pipelines, prepared ahead on another thread |
 | `shaders/scene.vert`, `shaders/scene.frag` | one pair of shaders for everything the games draw. `tools/shaders.py` compiles them into `scene_shaders.h` |
 | `effects*.c`, `shaders/effects/`, `shaders/parts/` | [looks](#looks), compiled into `effect_shaders.h` |
 | `window.c` | the game's window for SDL, shared with keyboard and mouse |
@@ -137,6 +138,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 - With all of them off the plain shaders draw, and no pixel differs. `runtime/shaders/scene.frag` and `scene.vert` hold both: with `EFFECTS` they become `world` and `ground` in `effect_shaders.h`. The parts in `shaders/parts/` are included there.
 - Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones came out byte for byte the same on 2026-12-30.
 - A pixel's depth needs one sample, so the corners draw their own depth picture instead of using the one with smooth edges.
+- `render9_ways.c` keeps every way to draw (vertices, blending, smooth edges, shader). When the game needs a new one, another thread prepares the same way for the other styles too, so F4 finds everything ready.
 - What nobody needs is not done: without shadows and corners nothing in the world is remembered.
 - `python tools/check_effects.py light=3 shadows=3 --saves FOLDER` draws every combination in all four games and looks for flicker, see the [plan](effects-plan.md#the-check).
 

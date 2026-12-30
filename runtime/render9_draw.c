@@ -12,13 +12,13 @@
 #include "log.h"
 #include "packs.h"
 #include "render9.h"
+#include "render9_ways.h"
 #include "scene_shaders.h"
 #include "snow.h"
 #include "window.h"
 
 #pragma code_seg(".r9$m")
 
-#define PIPELINES 256
 #define SAMPLERS 64
 #define CHUNK (8u << 20)
 #define STREAM (4u << 20)
@@ -52,12 +52,6 @@ typedef struct {
 
 #define TIMES 64
 
-typedef enum { VARIANT_PLAIN, VARIANT_WORLD, VARIANT_GROUND } variant_t;
-
-typedef struct {
-    uint64_t key;
-    SDL_GPUGraphicsPipeline *pipeline;
-} known_pipeline_t;
 
 typedef struct {
     uint32_t key;
@@ -126,9 +120,8 @@ static float frame_times[TIMES];
 static int time_count;
 static SDL_GPUTexture *white;
 static SDL_GPUBuffer *nothing;
-static known_pipeline_t pipelines[PIPELINES];
 static known_sampler_t samplers[SAMPLERS];
-static int pipeline_count, sampler_count;
+static int sampler_count;
 static row_t draws, passes, uploads, vertex_blocks, pixel_blocks, dead_textures, dead_buffers, streams;
 static bool open_pass;
 static struct {
@@ -230,15 +223,10 @@ static SDL_GPUBuffer *stream(const void *data, uint32_t size, uint32_t step, uin
     return found->buffer;
 }
 
-static SDL_GPUSampleCount sample_count(UINT samples)
-{
-    return samples >= 8 ? SDL_GPU_SAMPLECOUNT_8 : samples >= 4 ? SDL_GPU_SAMPLECOUNT_4 : samples >= 2 ? SDL_GPU_SAMPLECOUNT_2 : SDL_GPU_SAMPLECOUNT_1;
-}
-
 static SDL_GPUTexture *make_texture(const picture_t *picture, SDL_GPUTextureUsageFlags usage, UINT count)
 {
     SDL_GPUTexture *texture = SDL_CreateGPUTexture(render9_gpu, &(SDL_GPUTextureCreateInfo){.type = SDL_GPU_TEXTURETYPE_2D, .format = picture->depth ? depth_kind : picture->kind, .usage = usage, .width = picture->width,
-                                                   .height = picture->height, .layer_count_or_depth = 1, .num_levels = (Uint32)picture->count, .sample_count = sample_count(count)});
+                                                   .height = picture->height, .layer_count_or_depth = 1, .num_levels = (Uint32)picture->count, .sample_count = ways_samples(count)});
     if (!texture)
         render9_stop("no picture of %ux%u, format %u: %s", picture->width, picture->height, (unsigned)picture->format, SDL_GetError());
     return texture;
@@ -711,95 +699,6 @@ static uint32_t new_pixel_block(const device_t *device, material_t material)
     return pixel_blocks.count - 1;
 }
 
-static SDL_GPUBlendFactor factor_of(DWORD factor)
-{
-    switch (factor) {
-    case D3DBLEND_ZERO: return SDL_GPU_BLENDFACTOR_ZERO;
-    case D3DBLEND_ONE: return SDL_GPU_BLENDFACTOR_ONE;
-    case D3DBLEND_SRCCOLOR: return SDL_GPU_BLENDFACTOR_SRC_COLOR;
-    case D3DBLEND_INVSRCCOLOR: return SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_COLOR;
-    case D3DBLEND_SRCALPHA: return SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-    case D3DBLEND_INVSRCALPHA: return SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-    case D3DBLEND_DESTCOLOR: return SDL_GPU_BLENDFACTOR_DST_COLOR;
-    case D3DBLEND_INVDESTCOLOR: return SDL_GPU_BLENDFACTOR_ONE_MINUS_DST_COLOR;
-    }
-    render9_stop("blending with %lu", factor);
-}
-
-static SDL_GPUCompareOp compare_of(DWORD function)
-{
-    static const SDL_GPUCompareOp all[] = {SDL_GPU_COMPAREOP_ALWAYS, SDL_GPU_COMPAREOP_NEVER, SDL_GPU_COMPAREOP_LESS, SDL_GPU_COMPAREOP_EQUAL, SDL_GPU_COMPAREOP_LESS_OR_EQUAL,
-                                           SDL_GPU_COMPAREOP_GREATER, SDL_GPU_COMPAREOP_NOT_EQUAL, SDL_GPU_COMPAREOP_GREATER_OR_EQUAL, SDL_GPU_COMPAREOP_ALWAYS};
-    return all[function <= D3DCMP_ALWAYS ? function : 0];
-}
-
-static void lay_out(DWORD format, SDL_GPUVertexAttribute *places)
-{
-    uint32_t at = 0;
-    bool on_screen = (format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW, normal = format & D3DFVF_NORMAL, color = format & D3DFVF_DIFFUSE;
-    int sets = (int)((format & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT);
-    if ((!on_screen && (format & D3DFVF_POSITION_MASK) != D3DFVF_XYZ) || sets > 4 || format & ~(DWORD)(D3DFVF_POSITION_MASK | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEXCOUNT_MASK))
-        render9_stop("vertices of format %08lX", format);
-    places[0] = (SDL_GPUVertexAttribute){0, 0, on_screen ? SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4 : SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, at};
-    at += on_screen ? 16 : 12;
-    places[1] = (SDL_GPUVertexAttribute){1, normal ? 0u : 1u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, normal ? at : 0};
-    at += normal ? 12 : 0;
-    places[2] = (SDL_GPUVertexAttribute){2, color ? 0u : 1u, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, color ? at : 0};
-    at += color ? 4 : 0;
-    for (int i = 0; i < 4; i++) {
-        places[3 + i] = (SDL_GPUVertexAttribute){(Uint32)(3 + i), i < sets ? 0u : 1u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, i < sets ? at : 0};
-        at += i < sets ? 8 : 0;
-    }
-}
-
-static SDL_GPUGraphicsPipeline *make_pipeline(const state_t *state, D3DPRIMITIVETYPE type, UINT stride, const picture_t *color, bool depth, variant_t variant)
-{
-    SDL_GPUVertexAttribute places[7];
-    lay_out(state->format, places);
-    const DWORD *s = state->states;
-    if (s[D3DRS_FILLMODE] != D3DFILL_SOLID || s[D3DRS_STENCILENABLE] || s[D3DRS_BLENDOP] != D3DBLENDOP_ADD || s[D3DRS_SEPARATEALPHABLENDENABLE])
-        render9_stop("fill mode %lu, stencil %lu, blending %lu, own alpha %lu", s[D3DRS_FILLMODE], s[D3DRS_STENCILENABLE], s[D3DRS_BLENDOP], s[D3DRS_SEPARATEALPHABLENDENABLE]);
-    const SDL_GPUVertexBufferDescription buffers[] = {{0, stride, SDL_GPU_VERTEXINPUTRATE_VERTEX, 0}, {1, 16, SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
-    SDL_GPUBlendFactor from = factor_of(s[D3DRS_SRCBLEND]), to = factor_of(s[D3DRS_DESTBLEND]);
-    SDL_GPUColorTargetDescription target = {.format = color->kind, .blend_state = {from, to, SDL_GPU_BLENDOP_ADD, from, to, SDL_GPU_BLENDOP_ADD, .enable_blend = s[D3DRS_ALPHABLENDENABLE] != 0}};
-    SDL_GPUGraphicsPipelineCreateInfo wanted = {
-        .vertex_shader = variant ? effect_shaders.vertex : vertex_shader, .fragment_shader = variant == VARIANT_GROUND ? effect_shaders.ground : variant ? effect_shaders.pixel : pixel_shader, .vertex_input_state = {buffers, 2, places, 7},
-        .primitive_type = type == D3DPT_TRIANGLESTRIP ? SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP : SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-        .rasterizer_state = {.cull_mode = s[D3DRS_CULLMODE] == D3DCULL_CCW ? SDL_GPU_CULLMODE_BACK : s[D3DRS_CULLMODE] == D3DCULL_CW ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE,
-                             .front_face = SDL_GPU_FRONTFACE_CLOCKWISE, .enable_depth_clip = (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW},
-        .multisample_state = {.sample_count = sample_count(color->samples)},
-        .depth_stencil_state = {.compare_op = compare_of(s[D3DRS_ZFUNC]), .enable_depth_test = depth && s[D3DRS_ZENABLE], .enable_depth_write = depth && s[D3DRS_ZENABLE] && s[D3DRS_ZWRITEENABLE]},
-        .target_info = {&target, 1, depth_kind, depth}};
-    SDL_GPUGraphicsPipeline *pipeline = SDL_CreateGPUGraphicsPipeline(render9_gpu, &wanted);
-    if (!pipeline)
-        render9_stop("no pipeline for format %08lX: %s", state->format, SDL_GetError());
-    return pipeline;
-}
-
-static SDL_GPUGraphicsPipeline *pipeline_for(const device_t *device, D3DPRIMITIVETYPE type, UINT stride, bool depth, variant_t variant)
-{
-    const state_t *state = &device->state;
-    const DWORD *s = state->states;
-    const picture_t *color = device->target->picture;
-    uint64_t key = (uint64_t)(state->format & 0xFFFF) | (uint64_t)(stride & 255) << 16 | (uint64_t)(type & 7) << 24 | (uint64_t)(s[D3DRS_CULLMODE] & 3) << 27 | (uint64_t)(s[D3DRS_ZENABLE] != 0) << 29 |
-                   (uint64_t)(s[D3DRS_ZWRITEENABLE] != 0) << 30 | (uint64_t)(s[D3DRS_ZFUNC] & 15) << 31 | (uint64_t)(s[D3DRS_ALPHABLENDENABLE] != 0) << 35 | (uint64_t)(s[D3DRS_SRCBLEND] & 15) << 36 |
-                   (uint64_t)(s[D3DRS_DESTBLEND] & 15) << 40 | (uint64_t)(color->samples & 15) << 44 | (uint64_t)depth << 48 | (uint64_t)(color->kind & 255) << 49 | (uint64_t)(s[D3DRS_FILLMODE] & 3) << 57 | (uint64_t)variant << 59;
-    static int last;
-    if (last < pipeline_count && pipelines[last].key == key)
-        return pipelines[last].pipeline;
-    for (int i = 0; i < pipeline_count; i++) {
-        if (pipelines[i].key != key)
-            continue;
-        last = i;
-        return pipelines[i].pipeline;
-    }
-    if (pipeline_count == PIPELINES)
-        render9_stop("more than %d ways to draw", PIPELINES);
-    last = pipeline_count++;
-    pipelines[last] = (known_pipeline_t){key, make_pipeline(state, type, stride, color, depth, variant)};
-    return pipelines[last].pipeline;
-}
-
 static SDL_GPUSamplerAddressMode address_of(DWORD mode)
 {
     if (mode != D3DTADDRESS_WRAP && mode != D3DTADDRESS_CLAMP && mode != D3DTADDRESS_MIRROR)
@@ -935,7 +834,7 @@ static bool material_of(const device_t *device, material_t *material)
 static bool is_blob(const state_t *state)
 {
     static const uint32_t sums[] = {0xB9F440D5, 0x2BF0E685, 0x5DF32EAE};
-    if (!state->textures[0] || state->textures[0]->picture->width > 1024)
+    if (!state->textures[0] || !state->states[D3DRS_ALPHABLENDENABLE] || state->states[D3DRS_ZWRITEENABLE] || state->shader || state->format & D3DFVF_NORMAL || state->textures[0]->picture->width > 256 || state->textures[0]->picture->height > 256)
         return false;
     uint32_t sum = draw_list_sum(state->textures[0]->picture);
     return sum == sums[0] || sum == sums[1] || sum == sums[2];
@@ -1017,8 +916,8 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     if (device->stale & (STALE_SAMPLERS | STALE_PICTURES))
         use_pictures(state, draw.pictures, device->stale);
     draw.pictures[STAGES] = (SDL_GPUTextureSamplerBinding){tracks ? tracks : white, track_sampler};
-    draw.plain = pipeline_for(device, type, width, pass->depth != NULL, VARIANT_PLAIN);
-    draw.pipeline = material ? pipeline_for(device, type, width, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : VARIANT_WORLD) : draw.plain;
+    draw.plain = ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_PLAIN);
+    draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : VARIANT_WORLD) : draw.plain;
     draw.blob = effects_shadows() && is_blob(state);
     if (material && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
         const thing_t thing = thing_of(state, &draw, type, width, data);
@@ -1175,7 +1074,7 @@ bool render9_window(HWND handle, bool wait)
 
 int render9_samples(int wanted)
 {
-    return SDL_GPUTextureSupportsSampleCount(render9_gpu, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, sample_count((UINT)wanted)) ? wanted : 0;
+    return SDL_GPUTextureSupportsSampleCount(render9_gpu, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, ways_samples((UINT)wanted)) ? wanted : 0;
 }
 
 static SDL_GPUShader *load_shader(SDL_GPUShaderStage stage)
@@ -1214,6 +1113,7 @@ bool render9_start(const char *driver)
     if (!vertex_shader || !pixel_shader)
         return false;
     effects_start(render9_gpu, &effect_shaders);
+    ways_start(vertex_shader, pixel_shader, &effect_shaders, depth_kind);
     SDL_SetGPUAllowedFramesInFlight(render9_gpu, FRAMES_AHEAD);
     picture_t *tiny = picture_create(1, 1, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, 1, false, false);
     need_texture(tiny);

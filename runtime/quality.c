@@ -155,7 +155,12 @@ float quality_scale(int width, int height)
 
 int quality_edges(int width, int height)
 {
-    int step = quality_is_old() ? 0 : settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
+    return quality_is_old() ? 0 : quality_smooth_edges(width, height);
+}
+
+int quality_smooth_edges(int width, int height)
+{
+    int step = settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
     while (step > 0 && (double)width * height * (1 << step) > MOST_SAMPLES)
         step--;
     return step;
