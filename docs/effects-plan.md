@@ -144,7 +144,7 @@ ReShade stays what it is, an extra of its own for those who know it. Our filter 
 - [x] The automatic choice until the test has run: each [quality](controls.md#quality) level gets a preset. Below 42 pictures a second the dearest effect goes down first, not all of them. The menu says what was chosen, such as "Automatic (high)"
 - [x] The menu: style, effects and textures under Graphics, single effects on a page below, "Filter and weather" as a page of its own. The same in the game and the launcher, in seven languages, with mouse, keyboard and controller
 - [ ] FSR 1 as in the [roadmap](roadmap.md), if older computers need it
-- [x] Play each game for ten minutes with everything on, two with Vulkan and two with DirectX 12: no crash. Memory grows by 20 to 34 MB a minute while changing places, with and without effects alike, and not at all while standing still
+- [x] Play each game for ten minutes with everything on, two with Vulkan and two with DirectX 12: no crash. Memory grew by 20 to 34 MB a minute while changing places, with and without effects alike. That was no effect and is [repaired](development.md#libraries-and-patches)
 - [x] Not an effect, and last of all: F11 changes between fullscreen and window, beside Alt and Enter, and the menu names both. A Mac uses F11 for itself, so it keeps its own way
 - [x] Remove `unfinished_effects`, update Graphics, Controls, Launcher and [Made with AI](ai.md)
 - [ ] Close #40, #44, #45 and #46 when this is on GitHub, and bring #41 up to date

@@ -180,6 +180,7 @@ The patches so far:
 | `0002-win32hle-with-sdl3.patch` | the layer for Linux and macOS. All four games run with it on Linux and macOS |
 | `0003-release-every-level.patch` | our own functions no longer stop the threads of the game, tested with 45 starts in which two of fifteen hung before |
 | `0004-read-nan-of-msvc.patch` | `make check` can compare functions whose result is not a number |
+| `0009-no-zero-before-a-heap-block.patch` | the game frees what it no longer needs. 44 changes of place in Autumn took 275 MB before, now about 20. Tested in all four games on Windows |
 
 pcrecomp's code for DOS, NeXTSTEP and consoles still uses SDL2. It is not part of this project's build.
 

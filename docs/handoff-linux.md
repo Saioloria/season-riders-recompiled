@@ -83,5 +83,4 @@ What it needs, and how a system that cannot be changed builds in a container, is
 ## Known and open
 
 - Tested on one computer with Windows and one with Linux, both with a graphics card of NVIDIA. Real controllers and the sound have not been checked by a person
-- The log of Linux often says `free of a block this heap did not hand out`, mostly when the game ends. Nothing follows from it so far, and nobody has looked whether Windows says it too
 - `--verify` belongs to the 32-bit program for comparing and crashes there now and then ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))

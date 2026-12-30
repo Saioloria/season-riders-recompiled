@@ -16,7 +16,7 @@
 typedef struct block {
     uint32_t size, class;
     struct block *next;
-    uint32_t unused;
+    uint32_t never_zero;
 } block_t;
 
 typedef struct {
@@ -71,7 +71,7 @@ static LPVOID WINAPI allocate(HANDLE heap, DWORD flags, SIZE_T size)
         }
     }
     if (block)
-        block->size = (uint32_t)size;
+        block->size = (uint32_t)size, block->never_zero = 1;
     ReleaseSRWLockExclusive(&lock);
     if (block && flags & HEAP_ZERO_MEMORY)
         memset((uint8_t *)block + HEADER, 0, size);

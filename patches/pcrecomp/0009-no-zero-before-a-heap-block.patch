@@ -1,0 +1,40 @@
+Never leave a zero in front of a heap block
+
+The Star Stable games delete some objects as if they were arrays. The compiler
+then reads the four bytes in front of the object as the number of its elements.
+On Windows the heap keeps its own data there, which is never zero while a block
+is in use, so the destructor runs once and everything is freed. Here it was
+always zero: the game took the way of an empty array, never ran the destructor
+and freed an address four bytes too low. Every change of place lost the memory
+of all objects that were unloaded, with their textures.
+
+diff --git a/runtime/win32hle/guest_mem.c b/runtime/win32hle/guest_mem.c
+--- a/runtime/win32hle/guest_mem.c
++++ b/runtime/win32hle/guest_mem.c
+@@ -30,7 +30,7 @@
+ #define MAP_NORESERVE 0
+ #endif
+ 
+-#define HDR   16u            /* [size][magic][class][-] before every heap block */
++#define HDR   16u            /* [size][magic][class][never 0] before every heap block */
+ #define MAGIC 0x48454150u    /* 'HEAP' */
+ #define GRAN  0x10000u       /* the reservation unit */
+ 
+@@ -119,7 +119,7 @@
+ void *hle_heap_alloc(uint32_t n, int zero) {
+     uint8_t *p = (uint8_t *)(zero ? calloc(1, (size_t)n + HDR) : malloc((size_t)n + HDR));
+     if (!p) { if (hle_on_alloc_fail) hle_on_alloc_fail("heap", n); return NULL; }
+-    ((uint32_t *)p)[0] = n, ((uint32_t *)p)[1] = MAGIC;
++    ((uint32_t *)p)[0] = n, ((uint32_t *)p)[1] = MAGIC, ((uint32_t *)p)[3] = 1;
+     return p + HDR;
+ }
+ void hle_heap_free(void *u) {
+@@ -337,7 +337,7 @@
+     pthread_mutex_unlock(&g_mem_lock);
+     if (!va) { if (hle_on_alloc_fail) hle_on_alloc_fail("heap", n); return NULL; }
+     uint32_t *h = (uint32_t *)host(va);
+-    h[0] = n, h[1] = MAGIC, h[2] = c >= 0 ? (uint32_t)c : LARGE, h[3] = 0;
++    h[0] = n, h[1] = MAGIC, h[2] = c >= 0 ? (uint32_t)c : LARGE, h[3] = 1;
+     if (zero) memset(h + 4, 0, n);
+     return h + 4;
+ }

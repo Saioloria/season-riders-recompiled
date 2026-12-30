@@ -133,6 +133,9 @@ message `0x2711`.
 Scripts are plain text. `0x00428560` runs one for an object and writes into the text while it does, so the text must not be
 a constant. The game saves with the script function `SaveHack` of `/Mission`, also from the main menu.
 
+`0x00416CA0` of `2007-12` unloads what nobody uses any more. It deletes single objects as if they were arrays and reads the four bytes in front of them as a count. Windows has data of its heap there, never zero, and then the destructor runs
+once. With a zero there it runs never, and the object stays in memory with its textures.
+
 A new game removes the whole world at once, and things in it can disappear at any time. Never keep the address of an object
 of the world from one frame to the next. Looking through the whole tree takes 0.2 ms on the development PC.
 
