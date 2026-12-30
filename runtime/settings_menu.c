@@ -39,7 +39,6 @@
 #define ROW_HEIGHT 46.0f
 #define ROWS_HEIGHT 600.0f
 #define CAPTURE_TIME 8000
-#define READY 400
 #define SETTLING 5
 #define QUESTION_LINE 2
 #define QUESTION_WIDER 32.0f
@@ -484,10 +483,8 @@ static bool should_ask(void)
 
 void settings_menu_update(void)
 {
-    static DWORD started;
     uint32_t menu = options.original ? 0 : find_menu();
     if (!menu || !view_is_started(menu)) {
-        started = 0;
         if (menu && page != PAGE_CLOSED) {
             page = PAGE_CLOSED;
             waiting = -1;
@@ -496,12 +493,10 @@ void settings_menu_update(void)
         }
         return;
     }
-    if (!started)
-        started = GetTickCount();
-    if (GetTickCount() - started < READY)
-        return;
-    if (!child_of(menu, ENTRY))
+    if (!child_of(menu, ENTRY)) {
         build(menu);
+        just_opened = true;
+    }
     if (should_ask()) {
         asked = true;
         open_page(PAGE_QUESTION);
