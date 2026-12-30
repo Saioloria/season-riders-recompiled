@@ -5,7 +5,10 @@
 
 #define SETTING_STEPS 10
 
-typedef enum { SCENE_LIGHT, SCENE_SHADOWS, SCENE_GRASS, SCENE_WIND, SCENE_TRACKS, SCENE_SNOW, SCENE_WATER, SCENE_LAMPS, SCENE_AIR, SCENE_LOOKS } scene_look_t;
+typedef enum { SCENE_LIGHT, SCENE_SHADOWS, SCENE_GRASS, SCENE_WIND, SCENE_TRACKS, SCENE_SNOW, SCENE_WATER, SCENE_LAMPS, SCENE_AIR, SCENE_BLOOM, SCENE_RAYS, SCENE_VIGNETTE, SCENE_FOCUS, SCENE_LOOKS } scene_look_t;
+typedef enum { FILTER_OFF, FILTER_SEASON, FILTER_NOSTALGIA, FILTERS } filter_t;
+typedef enum { FILTER_LIGHT, FILTER_MEDIUM, FILTER_HIGH, FILTER_STRENGTHS } filter_strength_t;
+typedef enum { RAIN_OFF, RAIN_LIGHT, RAIN_MEDIUM, RAIN_STRONG, RAINS } rain_t;
 typedef enum { GRASS_OFF, GRASS_AS_BEFORE, GRASS_LIGHT, GRASS_MEDIUM, GRASS_HIGH, GRASS_ULTRA, GRASSES } grass_t;
 typedef enum { TRACKS_OFF, TRACKS_FADE, TRACKS_STAY, TRACKS } tracks_t;
 typedef enum { STYLE_ORIGINAL, STYLE_ORIGINAL_PLUS, STYLE_REMASTERED, STYLE_REMASTERED_PLUS, STYLES } style_t;
@@ -14,8 +17,8 @@ typedef enum { GROUP_GRAPHICS, GROUP_DISPLAY, GROUP_SOUND, GROUP_CONTROLS, GROUP
 typedef enum { EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITIONS } edition_t;
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, looks_off, unfinished;
-    int camera_speed, mouse_speed, swipe_speed, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, looks_off, own_effects;
+    int camera_speed, mouse_speed, swipe_speed, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found, filter, filter_strength, rain, effects_found, effects_lowered;
     int scene[SCENE_LOOKS];
     char pack[64];
 } settings_t;
@@ -54,6 +57,10 @@ void settings_next_style(int step, const char *pack, bool with_looks);
 strength_t settings_strength(void);
 void settings_use_strength(strength_t strength);
 void settings_next_strength(int step);
+const int *settings_preset(strength_t strength);
+strength_t settings_suggested(void);
+void settings_follow_effects(void);
+bool settings_lower_effects(void);
 void settings_next_look(scene_look_t look, int step);
 int settings_look_levels(scene_look_t look);
 bool settings_look_is_built(scene_look_t look);

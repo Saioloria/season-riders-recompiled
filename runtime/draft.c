@@ -11,8 +11,8 @@
 #include "settings.h"
 
 typedef struct {
-    int scene[SCENE_LOOKS], quality, resolution, edges, sharpness, rate, hud;
-    bool coarse, looks_off, fullscreen, half_fullscreen, dock_at_edge, old_shape, winter_mood, reshade, vsync;
+    int scene[SCENE_LOOKS], quality, resolution, edges, sharpness, rate, hud, filter, filter_strength, rain, effects_lowered;
+    bool coarse, looks_off, fullscreen, half_fullscreen, dock_at_edge, old_shape, reshade, vsync, own_effects;
     int graphics;
     char pack[sizeof settings.pack];
 } choice_t;
@@ -36,7 +36,11 @@ static void take(choice_t *choice)
     choice->half_fullscreen = settings.half_fullscreen;
     choice->dock_at_edge = settings.dock_at_edge;
     choice->old_shape = settings.old_shape;
-    choice->winter_mood = settings.winter_mood;
+    choice->own_effects = settings.own_effects;
+    choice->filter = settings.filter;
+    choice->filter_strength = settings.filter_strength;
+    choice->rain = settings.rain;
+    choice->effects_lowered = settings.effects_lowered;
     choice->reshade = settings.reshade;
     choice->vsync = settings.vsync;
     choice->graphics = settings.graphics;
@@ -58,7 +62,11 @@ static void give(const choice_t *choice)
     settings.half_fullscreen = choice->half_fullscreen;
     settings.dock_at_edge = choice->dock_at_edge;
     settings.old_shape = choice->old_shape;
-    settings.winter_mood = choice->winter_mood;
+    settings.own_effects = choice->own_effects;
+    settings.filter = choice->filter;
+    settings.filter_strength = choice->filter_strength;
+    settings.rain = choice->rain;
+    settings.effects_lowered = choice->effects_lowered;
     settings.reshade = choice->reshade;
     settings.vsync = choice->vsync;
     settings.graphics = choice->graphics;

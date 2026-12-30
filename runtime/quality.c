@@ -58,6 +58,7 @@ static quality_t found_level(void)
     if (settings.found != found + 1)
         settings.lowered = 0;
     settings.found = found + 1;
+    settings_follow_effects();
     log_line("computer: %u cores, %u MB, level %d of %d, lowered by %d", cores, megabytes, found, LEVEL_HIGHEST, settings.lowered);
     return (quality_t)found;
 }
@@ -114,7 +115,7 @@ void quality_next_edition(void)
 {
     static const char *const names[EDITIONS] = {"original", "remastered", "remastered+"};
     edition = (edition_t)((quality_edition() + 1) % EDITIONS);
-    if (edition == EDITION_REMASTERED_PLUS && !(settings.unfinished && effects_possible()))
+    if (edition == EDITION_REMASTERED_PLUS && !effects_possible())
         edition = EDITION_ORIGINAL;
     chosen = true;
     if (edition != EDITION_ORIGINAL)
@@ -173,8 +174,8 @@ bool quality_wants_packs(void)
 
 bool quality_wants_looks(void)
 {
-    if (is_forced || !settings.unfinished)
-        return is_forced;
+    if (is_forced)
+        return true;
     if (chosen)
         return edition == EDITION_REMASTERED_PLUS;
     return true;
@@ -205,6 +206,12 @@ static void judge(double rate)
         return;
     }
     slow = rate < wanted_rate() * SLOW ? slow + 1 : 0;
+    if (slow >= 2 && quality_edition() == EDITION_REMASTERED_PLUS && settings_lower_effects()) {
+        slow = 0;
+        log_line("effects: only %.0f frames a second, lowered by %d", rate, settings.effects_lowered);
+        controls_save();
+        return;
+    }
     if (slow < 2 || given_up || settings.quality || quality_level() == LEVEL_LOW)
         return;
     before = rate;

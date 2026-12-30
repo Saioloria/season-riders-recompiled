@@ -1,9 +1,10 @@
-layout(set = 2, binding = 9) uniform sampler2DShadow sun_map;
-layout(set = 2, binding = 10) uniform sampler2D shade_map;
-layout(set = 2, binding = 11) uniform sampler2D depth_map;
-layout(set = 2, binding = 12) uniform sampler2D surface_map;
-layout(set = 2, binding = 13) uniform sampler2D track_map;
-layout(set = 2, binding = 14) uniform sampler2D ground_depth;
+layout(set = 2, binding = 8) uniform sampler2DShadow sun_map;
+layout(set = 2, binding = 9) uniform sampler2D shade_map;
+layout(set = 2, binding = 10) uniform sampler2D depth_map;
+layout(set = 2, binding = 11) uniform sampler2D surface_map;
+layout(set = 2, binding = 12) uniform sampler2D track_map;
+layout(set = 2, binding = 13) uniform sampler2D ground_depth;
+layout(set = 2, binding = 14) uniform sampler2D roof_map;
 
 layout(set = 3, binding = 1) uniform Effects {
     mat4 sun_space[3];
@@ -23,7 +24,11 @@ layout(set = 3, binding = 1) uniform Effects {
     vec4 lamps[8];
     vec4 lamp_look;
     vec4 mist;
+    vec4 rain;
+    vec4 roof;
 };
+
+#include "roof.glsl"
 
 #include "mist.glsl"
 
@@ -36,6 +41,8 @@ float water_chance(vec2 at)
     mixed ^= mixed >> 13;
     return float(mixed >> 8) / 16777216.0;
 }
+
+#include "rings.glsl"
 
 vec3 looker()
 {

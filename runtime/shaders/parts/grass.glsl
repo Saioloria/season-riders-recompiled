@@ -82,7 +82,7 @@ vec3 sun_on(vec3 place)
         if (max(abs(at.x), abs(at.y)) > 0.95)
             continue;
         vec2 on = vec2((at.x * 0.5 + 0.5 + float(i)) / shadow.x, 0.5 - at.y * 0.5);
-        return mix(vec3(0.60, 0.64, 0.72), vec3(1.0), textureLod(sun_map, vec3(on, clamp(at.z - 0.0004, 0.0, 1.0)), 0.0));
+        return mix(vec3(0.60, 0.64, 0.72), vec3(1.0), mix(0.6, textureLod(sun_map, vec3(on, clamp(at.z - 0.0004, 0.0, 1.0)), 0.0), to_sun.w));
     }
     return vec3(1.0);
 }

@@ -10,7 +10,7 @@ layout(location = 1) in vec4 looks;
 
 layout(location = 0) out vec4 result;
 
-const float PETAL = 1.0, SEED = 2.0;
+const float PETAL = 1.0, SEED = 2.0, DROP = 4.0, SPLASH = 5.0;
 
 void main()
 {
@@ -26,6 +26,10 @@ void main()
         edge = max(fluff, stem * 0.8);
         shown = mix(color.rgb, vec3(0.62, 0.55, 0.38), stem * step(place.y, -0.45));
     }
+    if (look.x == DROP)
+        edge = (1.0 - abs(place.x)) * (1.0 - place.y * place.y);
+    else if (look.x == SPLASH)
+        edge = smoothstep(0.35, 0.05, abs(length(vec2(place.x, place.y * 0.5 + 0.5)) - 0.55)) * (1.0 - place.y) * 0.5;
     result = vec4(shown, clamp(color.a * edge, 0.0, 1.0) * looks.w);
     if (result.a < 0.004)
         discard;

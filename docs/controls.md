@@ -27,7 +27,7 @@ plugged in while the game runs.
 | Load the texture pack again | `reload_textures` | F8 | |
 | Next picture: Original, Remastered, Remastered+ | `old_picture` | F4 | |
 | FPS display: off, FPS, details | `show_frame_rate` | F3 | |
-| Winter mood on and off, only in Winter | `winter_mood` | F7 | |
+| Next [filter](graphics.md#filter-and-rain): off, season, nostalgia | `filter` | F7 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -150,13 +150,15 @@ The first start asks whether to play with modern or original controls. What that
 
 | Page | Setting | Values |
 |---|---|---|
-| Graphics | Style | Original, Original+ or Remastered, see [there](graphics.md#styles). Remastered+ is not finished and cannot be chosen yet. Remastered needs a [texture pack](textures.md) |
-| | Effects | only with Remastered+: light, medium, high, ultra or own choice |
+| Graphics | Style | Original, Original+, Remastered or Remastered+, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
+| | Effects | only with Remastered+: auto, light, medium, high, ultra or own choice. "Auto" takes what the [computer](graphics.md#as-much-as-the-computer-can-do) can do |
 | | Textures | those of the disc or a [texture pack](textures.md) |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
-| | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks) that is built |
+| | Computer test | only with Remastered+: measures again, as soon as you are back in the game, how strong the effects can be |
+| | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks) in the world |
+| | Filter and weather | a page with the [filter, its strength and rain](graphics.md#filter-and-rain), and with Remastered+ also bloom, sun rays, vignette and depth of field |
 | Display | Mode | [window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
 | | Aspect ratio | [automatic or original 4:3](#window) |
 | | Dock at the edge | only on a Mac: on or off |
@@ -217,7 +219,7 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 |---|---|
 | Original | the [style](graphics.md#styles) Original |
 | Remastered | the full resolution with smooth edges and a [texture pack](textures.md), no looks |
-| Remastered+ | not offered yet: the same with the looks, as strong as they are set. If all of them are off, as strong as with "light" |
+| Remastered+ | the same with the [effects](graphics.md#looks), as strong as they are set, or as the [computer](graphics.md#as-much-as-the-computer-can-do) can do it |
 
 - F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
 - If no texture pack is chosen, F4 takes the first one it finds. If there is none, the line says so and the textures stay as they are.
@@ -270,7 +272,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the
-  name of a folder), `reshade`, `music` and `effects`.
+  name of a folder), `reshade`, `music` and `effects`. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks).
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.
@@ -284,7 +286,7 @@ and `--original` never shows the modern one.
 |---|---|
 | Bottom left | well-being, and below it rest, cleanliness, food and water |
 | Middle, only on the horse | the speed, and with a small mark the speed that was asked for |
-| Bottom right | the four quick slots and a button that folds out help, bag, medals, quests, rider, horse and main menu, in Winter also the [mood](graphics.md#winter-mood) |
+| Bottom right | the four quick slots and a button that folds out help, bag, medals, quests, rider, horse and main menu |
 | Along the bottom | experience |
 | Top left, only in Autumn | the level. The other three games show it themselves |
 

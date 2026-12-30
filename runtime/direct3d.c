@@ -26,6 +26,7 @@
 #include "profile.h"
 #include "prompts.h"
 #include "quality.h"
+#include "trial.h"
 #include "render9.h"
 #include "reshade.h"
 #include "start.h"
@@ -163,7 +164,7 @@ static void pace_test_run(void)
                      (double)longest * 1000 / (double)frequency.QuadPart);
             work = longest = 0;
         }
-        while (now.QuadPart - last.QuadPart < frequency.QuadPart / rate) {
+        while (!trial_runs() && now.QuadPart - last.QuadPart < frequency.QuadPart / rate) {
             Sleep(1);
             QueryPerformanceCounter(&now);
         }
@@ -200,13 +201,15 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         pace_test_run();
     } else {
         result = real_present(device, source, target, window, region);
-        pace_wait();
+        if (!trial_runs())
+            pace_wait();
         if (film_ticks() - pad_state.world_seen > OUTSIDE)
             Sleep(1);
         else
             Sleep(0);
     }
-    if (!film_runs())
+    trial_frame();
+    if (!film_runs() && !trial_runs())
         quality_watch();
     hud_frame();
     if (options.speed && frames % 1024 == 1023)

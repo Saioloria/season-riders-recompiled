@@ -88,9 +88,6 @@ code. In all four games there was no difference, down to the last bit.
 
 ## Looks
 
-**Not finished, so nobody can choose them:** the style Remastered+ stands in grey in the launcher and is missing in the game and on F4. `unfinished_effects = on` in `controls.ini`
-turns it on for work on it. They are built anew, one after the other, by the [plan for the effects](effects-plan.md). What this page describes is there.
-
 Effects for all four games, called "effects" in the menus and "looks" or "scene" in the settings. They belong to the style Remastered+. Each has its own strength, and "Effects" sets all of them at once from a table of
 presets, `presets` in `runtime/settings.c`. A row appears in the menus when its effect is built (`built` there).
 
@@ -101,16 +98,23 @@ presets, `presets` in `runtime/settings.c`. A row appears in the menus when its 
 | Original | the picture of its time: 768 lines as in the real game on today's monitors, enlarged smoothly, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
 | Original+ | full resolution, smooth edges, sharp ground | of the disc |
 | Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
-| Remastered+ | the same with the effects, not offered yet | as chosen |
+| Remastered+ | the same with the effects | as above |
 
-New players start with Original+.
+New players start with Original+, and everything new is off. In `controls.ini` it is `remastered_plus = on`. A file of an older version never turns it on: its line `looks` counts no more.
 
-`looks = off` in `controls.ini` keeps the strengths of the effects while another style is used.
+### As much as the computer can do
+
+"Effects" stands on "auto" until the player chooses a strength or changes a single effect. Then `effects_choice` is `own`, and nothing changes it any more.
+
+- Before anything was measured, the [quality](controls.md#quality) that was found for the computer decides: light, medium or high.
+- When the player rides with Remastered+ for the first time, the computer test runs, `runtime/trial.c`. For about five seconds the game draws as fast as it can, without effects and with each of the four presets, and takes the strongest one whose
+  time on the graphics card fits into 55 % of a frame. A frame is as long as the FPS limit or the monitor says, between 60 and 100 FPS. "Computer test" in the menu runs it again.
+- If the game stays below 42 pictures a second for 16 seconds, the dearest effect goes down one step, `lower_dearest` in `runtime/settings.c`. The quality follows only when none is left.
 
 Original draws 768 lines and stretches them over the window. A window of fewer lines is drawn as it is. The game asks for plain filters only (linear, without a bias or anisotropy), and so does this style.
 Only the picture changes. `--original` also brings back the original controls and everything else.
 
-In `controls.ini` they are `light`, `shadows`, `grass`, `wind`, `tracks`, `snow`, `water`, `lamps` and `air`: `off`, `light`, `medium`, `high` or `ultra`. Grass also knows `as_before`, tracks are `off`, `fade` or `stay`.
+In `controls.ini` they are `light`, `shadows`, `grass`, `wind`, `tracks`, `snow`, `water`, `lamps`, `air`, `bloom`, `sun_rays`, `vignette` and `depth_of_field`: `off`, `light`, `medium`, `high` or `ultra`. Grass also knows `as_before`, tracks are `off`, `fade` or `stay`.
 They start when the player is in the game: the menus, the choice of the figure and the loading screen look as they always did.
 
 | Effect | Light | Medium | High | Ultra |
@@ -122,6 +126,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 | Water | calm | more | lively | strong |
 | Lamps | 55 % | 75 % | 90 % | 100 % |
 | Air | little | more | much | very much |
+| Bloom, sun rays, vignette, depth of field | little | more | much | very much |
 | Snow | 6 cm, 18 m far | 12 cm, 24 m | 20 cm, 30 m | 27 cm, 36 m, more sparkles |
 | Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
@@ -195,6 +200,14 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 - Fast hooves throw up dust on soft ground and lumps of snow in snow, nothing on stone and grass. In Winter horses and people breathe.
 - Mist lies over water in Autumn and Winter. All water of a game is one large thing, so only the height above it counts.
 
+### The finished picture
+
+`effects_finish.c` works on the picture after the last thing of the world and before the menus, so menus, map and bar stay as they are.
+
+- **Bloom**: the bright parts are made smaller six times and put together again. The brighter the whole picture, the less is added, and white itself takes less than what lies around it. So snow and white horses keep their drawing.
+- **Sun rays** come from the sky around the painted sun, where nothing stands in front of it.
+- **Vignette** and **depth of field** are off in every preset.
+
 ### What a surface is made of
 
 `runtime/kinds.h` says for 206 textures of the world whether they are lamp, lit window, water, grass, sand, paving, earth, rock, bark, wood, planks, a thing to collect or part of a course. A texture is known by the fingerprint of the original, so a
@@ -203,7 +216,7 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 ### How they work
 
 - With all of them off the plain shaders draw, and no pixel differs. `runtime/shaders/scene.frag` and `scene.vert` hold both: with `EFFECTS` they become `world` and `ground` in `effect_shaders.h`. The parts in `shaders/parts/` are included there.
-- Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones came out byte for byte the same on 2026-12-30.
+- Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones changed on 2026-12-30, when the old Winter mood was taken out of them. The pictures stayed the same.
 - A pixel's depth needs one sample, so the corners draw their own depth picture instead of using the one with smooth edges.
 - `render9_ways.c` keeps every way to draw (vertices, blending, smooth edges, shader). When the game needs a new one, another thread prepares the same way for the other styles too, so F4 finds everything ready.
 - What nobody needs is not done: without shadows and corners nothing in the world is remembered.
@@ -211,19 +224,18 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 
 What they cost stands in the [menu map](../.claude/skills/menus/references/menu-map.md#what-each-effect-costs) as a share of the pictures a second. The processor sets the limit, not the graphics card.
 
-## Winter mood
+## Filter and rain
 
-An extra for Winter that is off by default: tracks in the snow, a light haze and colours that fit together. The key F7, the snowflake in the [modern bar](controls.md#the-modern-bar) and "Winter mood" in the
-launcher turn it on. It works with Vulkan and DirectX 12. Like the looks it starts when the player is in the game.
+Both are off by default and work with every style, not only with Remastered+. Only `--original` has none of them. The key F7 goes to the next filter.
 
-| Part | How |
+| Setting | |
 |---|---|
-| Tracks | `runtime/snow.c` keeps a map of 1024 by 1024 cells of 4 cm around the camera. The renderer knows every corner of the ground and of each animated figure. What touches the ground presses the snow in, so other horses and people leave tracks too. In about two minutes a track is full again |
-| Snow | the shader for the ground looks into the tracks at an angle, darkens them and lights their edges. It does so only where the ground is white, so paths, rocks and floors stay as they are |
-| Haze and colours | every part of the world gets them while it is drawn. Menus, map and bar are drawn apart and stay clear |
+| `filter = season` | fresh in Spring, warm and bright in Summer, orange in Autumn, cool in Winter |
+| `filter = nostalgia` | a soft, milky glow around everything bright, yellowish light, olive green, warm brown ground, a deep blue sky, slightly soft edges and darker corners. It brings its own glow, whatever "Bloom" says. The look is our own, drawn from memories and pictures of Star Stable Online from 2014 to 2017, no code and no values were taken |
+| `filter_strength` | `light`, `medium` or `high` |
+| `rain` | `off`, `light`, `medium` or `strong` |
 
-The tracks are only drawn into the ground, its shape stays flat. Where the camera has moved more than 20 metres away, they are gone. On the development PC a ride through the forest at 1920x1080 ran at 117 FPS
-instead of 127.
+Rain falls nowhere below a roof. The ground gets dark, puddles stand in hollows of soft ground and paving and mirror the sky, drops leave rings in them and on water, and the light turns grey. In Winter it takes the place of the snowfall.
+It has no sound yet.
 
-Techniques of this kind are described openly, for example [snow trails](https://www.kodeco.com/5760-creating-snow-trails-in-unreal-engine-4) with a picture that remembers them and
-[parallax occlusion mapping](https://advances.realtimerendering.com/s2006/Chapter5-Parallax_Occlusion_Mapping_for_detailed_surface_rendering.pdf). The code is our own.
+The Winter mood of older versions is gone: its colours became the filter of the season, its tracks the [tracks](#tracks). `winter_mood = on` in an old file is read as `filter = season`.

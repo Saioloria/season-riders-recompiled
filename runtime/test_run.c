@@ -22,6 +22,7 @@
 #include "mouse.h"
 #include "options.h"
 #include "settings.h"
+#include "trial.h"
 #include "quality.h"
 #include "render9.h"
 #include "pointer.h"
@@ -35,7 +36,7 @@
 typedef struct {
     double seconds;
     char command[16];
-    char text[128];
+    char text[256];
     int values[2];
 } step_t;
 
@@ -47,7 +48,7 @@ static void *game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -57,7 +58,7 @@ static bool is_command(const char *name)
 static bool read_script(const char *path)
 {
     FILE *file;
-    char line[256];
+    char line[320];
     int number = 0;
     if (fopen_s(&file, path, "r")) {
         log_line("cannot read the script %s", path);
@@ -66,7 +67,7 @@ static bool read_script(const char *path)
     while (fgets(line, sizeof line, file)) {
         step_t step = {0};
         number++;
-        int count = sscanf(line, "%lf %15s %127[^\r\n]", &step.seconds, step.command, step.text);
+        int count = sscanf(line, "%lf %15s %255[^\r\n]", &step.seconds, step.command, step.text);
         if (count <= 0)
             continue;
         if (count < 2 || step_count == MAX_STEPS || !is_command(step.command) ||
@@ -160,7 +161,7 @@ static UINT scan_of(int key)
 static void choose_looks(const char *text)
 {
     quality_follow_settings();
-    settings.unfinished = true;
+    settings.own_effects = true;
     static const struct {
         const char *name;
         style_t style;
@@ -178,9 +179,19 @@ static void choose_looks(const char *text)
                 if (known[i].style != STYLE_REMASTERED)
                     SDL_strlcpy(settings.pack, pack, sizeof settings.pack);
                 quality_test_looks(NULL);
+                settings.filter = settings.rain = 0;
                 if (known[i].strength != STRENGTHS)
                     settings_use_strength(known[i].strength);
                 display_picture_changed();
+            }
+        const struct {
+            const char *name;
+            int *number, count;
+        } others[] = {{"filter", &settings.filter, FILTERS}, {"filter_strength", &settings.filter_strength, FILTER_STRENGTHS}, {"rain", &settings.rain, RAINS}};
+        for (int i = 0; i < 3; i++)
+            if (!strcmp(name, others[i].name) && sscanf(text, "%d%n", &amount, &used) == 1) {
+                *others[i].number = SDL_clamp(amount, 0, others[i].count - 1);
+                text += used;
             }
         for (int i = 0; i < SCENE_LOOKS; i++)
             if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
@@ -298,6 +309,8 @@ static void run_step(const step_t *step)
         wait_frames(3);
     } else if (!strcmp(command, "kinds")) {
         render9_show_kinds(value);
+    } else if (!strcmp(command, "trial")) {
+        trial_ask();
     } else if (!strcmp(command, "measure")) {
         measure(step->text);
     } else if (!strcmp(command, "film")) {

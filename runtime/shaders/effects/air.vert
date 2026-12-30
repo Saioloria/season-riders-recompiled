@@ -20,7 +20,7 @@ layout(location = 1) out vec4 out_look;
 #include "../parts/chance.glsl"
 #include "../parts/roof.glsl"
 
-const float FLAKE = 0.0, PETAL = 1.0, SEED = 2.0, POLLEN = 3.0;
+const float FLAKE = 0.0, PETAL = 1.0, SEED = 2.0, POLLEN = 3.0, DROP = 4.0, SPLASH = 5.0;
 
 void main()
 {
@@ -41,10 +41,26 @@ void main()
         across = right.xyz * cos(lean) + up.xyz * sin(lean);
         along = up.xyz * cos(lean) - right.xyz * sin(lean);
     }
+    if (look.x == SPLASH) {
+        float turn = time * (3.2 + chance.w) + chance.z * 7.0, part = fract(turn);
+        vec4 again = chances(uint(gl_InstanceIndex) + uint(floor(turn)) * 7919u);
+        middle.xz = eye.xz + mod(again.xy * box.xz - eye.xz, box.xz) - box.xz * 0.5;
+        middle.y = roof_at(middle.xz) + 0.02 + 0.05 * part;
+        float wide = box.w * (0.5 + 1.2 * part), distant = distance(middle, eye.xyz);
+        out_look = vec4(chance.xyz, (1.0 - part) * smoothstep(0.6, 1.6, distant) * (1.0 - smoothstep(0.35, 0.5, max(abs(middle.x - eye.x) / box.x, abs(middle.z - eye.z) / box.z))));
+        out_place = corner;
+        gl_Position = middle.y < NO_ROOF * 0.5 ? vec4(0.0, 0.0, 2.0, 1.0) : to_clip * vec4(middle + (right.xyz * corner.x + vec3(0.0, 1.0, 0.0) * (corner.y * 0.5 + 0.5)) * max(wide, distant * look.y), 1.0);
+        return;
+    }
     vec3 away = abs(middle - eye.xyz) / (box.xyz * 0.5);
     float close = length(middle - eye.xyz), edge = max(max(away.x, away.z), away.y), size = max(box.w * (0.55 + 0.9 * chance.z), close * look.y);
     float shown = smoothstep(0.35, 1.2, close) * (1.0 - smoothstep(0.75, 1.0, edge));
     out_look = vec4(chance.xyz, shown);
     out_place = corner;
+    if (look.x == DROP) {
+        along = normalize(fall.xyz) * box.w * (0.7 + 0.6 * chance.z);
+        across = normalize(cross(along, middle - eye.xyz)) * max(0.0035, close * look.y);
+        size = 1.0;
+    }
     gl_Position = shown <= 0.0 || middle.y < roof_at(middle.xz) ? vec4(0.0, 0.0, 2.0, 1.0) : to_clip * vec4(middle + (across * corner.x + along * corner.y) * size, 1.0);
 }

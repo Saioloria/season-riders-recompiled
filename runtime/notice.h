@@ -5,7 +5,8 @@ void notice_saved(void);
 void notice_textures(void);
 void notice_reload(void);
 void notice_picture(void);
-void notice_mood(void);
+void notice_filter(void);
+void notice_trial(void);
 void notice_show(float width, float height);
 
 #endif

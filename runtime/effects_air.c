@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "effect_shaders.h"
+#include "film.h"
 #include "log.h"
 
 #pragma code_seg(".r9$m")
@@ -12,13 +13,13 @@
 #define ROOF_SIZE 1024
 #define ROOF_REACH 42.0f
 #define ROOF_MOVED 4.0f
-#define ROOF_FRAMES 60
+#define ROOF_LASTS 1500000000u
 #define POINTS 128
 #define PICTURES 8
 #define CHOOSE_AGAIN 15
 #define LEAVES_REACH 46.0f
 
-typedef enum { FLAKE, PETAL, FLOATING_SEED, POLLEN } floating_t;
+typedef enum { FLAKE, PETAL, FLOATING_SEED, POLLEN, DROP, SPLASH } floating_t;
 
 typedef struct {
     D3DMATRIX to_clip;
@@ -47,6 +48,8 @@ static const floating_kind_t snowfall = {{26.0f, 14.0f, 26.0f}, 0.021f, {0.5f, -
                              petals = {{24.0f, 9.0f, 24.0f}, 0.030f, {0.55f, -0.32f, 0.4f}, 0.6f, {1.0f, 0.78f, 0.86f, 0.95f}, PETAL, 1.8f, {0, 160, 300, 520, 850}},
                              fluff = {{30.0f, 8.0f, 30.0f}, 0.045f, {0.42f, -0.03f, 0.3f}, 0.5f, {1.0f, 1.0f, 0.97f, 0.9f}, FLOATING_SEED, 2.2f, {0, 40, 80, 130, 200}},
                              pollen = {{16.0f, 8.0f, 16.0f}, 0.0065f, {0.28f, -0.03f, 0.2f}, 0.45f, {1.0f, 0.97f, 0.72f, 0.7f}, POLLEN, 1.0f, {0, 300, 700, 1300, 2000}};
+static const floating_kind_t drops = {{22.0f, 13.0f, 22.0f}, 0.20f, {1.3f, -10.5f, 1.0f}, 0.0f, {0.80f, 0.86f, 0.93f, 0.42f}, DROP, 0.55f, {0, 2600, 5200, 9500}},
+                             splashes = {{18.0f, 1.0f, 18.0f}, 0.035f, {0.0f, 0.0f, 0.0f}, 0.0f, {0.86f, 0.91f, 0.96f, 0.75f}, SPLASH, 1.2f, {0, 500, 1100, 2200}};
 static const int leaves_each[STRENGTHS] = {0, 6, 14, 22, 34};
 
 static SDL_GPUDevice *gpu;
@@ -106,7 +109,7 @@ void air_make_ready(const surroundings_t *around)
 void air_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
 {
     const float *eye = effects_scene.eye;
-    if (roof.depth && effects_scene.frame - roof.frame < ROOF_FRAMES && fabsf(eye[0] - roof.middle[0]) < ROOF_MOVED && fabsf(eye[2] - roof.middle[1]) < ROOF_MOVED && fabsf(eye[1] - roof.height) < ROOF_MOVED * 4.0f)
+    if (roof.depth && film_nanoseconds() - roof.drawn < ROOF_LASTS && fabsf(eye[0] - roof.middle[0]) < ROOF_MOVED && fabsf(eye[2] - roof.middle[1]) < ROOF_MOVED && fabsf(eye[1] - roof.height) < ROOF_MOVED * 4.0f)
         return;
     if (!roof.depth)
         roof.depth = effects_map(gpu, SDL_GPU_TEXTUREFORMAT_D32_FLOAT, ROOF_SIZE, ROOF_SIZE, true);
@@ -114,7 +117,7 @@ void air_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
         return;
     const float cell = 2.0f * ROOF_REACH / ROOF_SIZE;
     roof.reach = ROOF_REACH;
-    roof.frame = effects_scene.frame;
+    roof.drawn = film_nanoseconds();
     roof.height = eye[1];
     roof.middle[0] = floorf(eye[0] / cell) * cell;
     roof.middle[1] = floorf(eye[2] / cell) * cell;
@@ -240,6 +243,20 @@ static void draw_floating(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pas
     SDL_DrawGPUPrimitives(pass, 4, (Uint32)kind->count[strength], 0, 0);
 }
 
+void rain_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, rain_t strength, const surroundings_t *around)
+{
+    int way = way_for(around);
+    if (way < 0)
+        return;
+    draw_floating(commands, pass, (strength_t)strength, ways[way].air, &splashes);
+    draw_floating(commands, pass, (strength_t)strength, ways[way].air, &drops);
+}
+
+const roof_map_t *air_roof(void)
+{
+    return roof.depth ? &roof : NULL;
+}
+
 void air_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_t strength, const surroundings_t *around)
 {
     int way = way_for(around);
@@ -250,7 +267,8 @@ void air_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_
         draw_leaves(commands, pass, strength, ways[way].leaves);
         break;
     case SEASON_WINTER:
-        draw_floating(commands, pass, strength, ways[way].air, &snowfall);
+        if (!settings.rain)
+            draw_floating(commands, pass, strength, ways[way].air, &snowfall);
         break;
     case SEASON_SPRING:
         draw_floating(commands, pass, strength, ways[way].air, &petals);

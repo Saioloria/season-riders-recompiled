@@ -38,7 +38,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 - [ ] Real controllers of the Xbox, the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)): button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
 - [ ] The sound. It was only measured
-- [ ] The winter mood ([#40](https://github.com/Saioloria/season-riders-recompiled/issues/40))
+- [ ] The effects of [Remastered+](graphics.md#looks), the filters and the rain in the real window, on other graphics cards and on a Mac ([#41](https://github.com/Saioloria/season-riders-recompiled/issues/41))
 - [ ] Saves of an old installation, saves taken to another system, and saves after an update
 - [ ] Reading a disc that is interrupted, for example because the computer is switched off
 - [ ] An old computer, and a graphics card of AMD or Intel
@@ -103,10 +103,10 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Younger faces for the rider and the people | made with AI, because nobody paints them by hand. A [texture pack](textures.md) of one's own can do it already. One to share must not come from the pictures of the game |
 | Longer view, fog further away, more detail in the distance, nothing that pops up | which objects appear late, and at which distance, has to be found first |
 | Moving shadows for horse and rider | [there](graphics.md#looks). Still to be measured on a handheld |
-| Softer light, such as a sunset, and sharpness, glow and colours that leave the menus alone | partly: the winter mood does it for Winter. [ReShade](reshade.md), on Windows, lies over the menus too |
+| Softer light, such as a sunset, and sharpness, glow and colours that leave the menus alone | [there](graphics.md#filter-and-rain) as filters. [ReShade](reshade.md), on Windows, lies over the menus too |
 | FSR and DLSS, for more frames with the [looks](graphics.md#looks) | in this order: FSR 1, a shader under the MIT licence that needs only the finished picture and runs on every card. Then the renderer works out how each point moved since the last picture, which the later FSR and DLSS both need. DLSS does not go into our packages, because its licence does not fit the GPL. The launcher fetches the file from NVIDIA when the player presses a button, as it does with ReShade, and offers it only with an RTX card. [Recompia](https://github.com/Dittobyte/Recompia), also under the GPL, does it that way. SDL_GPU does not hand out the device of Vulkan or DirectX that DLSS needs, so SDL needs a patch. Both help only where the graphics card is the limit, such as in 4K or on a handheld |
 | Better water | [there](graphics.md#water). Still to be measured on a handheld |
-| Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#season-effects). Still to be measured on a handheld |
+| Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#air). Still to be measured on a handheld |
 | Surround sound, and reverb that fits the place | |
 | Small sounds when an entry is chosen with a controller | the owner chooses them. Where they come from goes into the [credits](../CREDITS.md) or on the [page about AI](ai.md) |
 | Rain as an extra, a colour filter for each season and one for nostalgia, snow with thickness, tracks that stay, grass in the manner of the old tufts, bloom, vignette and depth of field | steps 3 to 10 of the [plan for the effects](effects-plan.md) |
@@ -134,7 +134,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | [Picture](controls.md#quality) | any size and shape of the screen, borderless, 30 to 240 FPS or unlimited, smooth edges, a clear ground, a quality that fits the computer, three pictures from original to remastered at the press of a key. Riding speed and jumps were the same from 30 to 400 FPS |
 | [Textures](textures.md) | packs made with an AI (on Windows) or by hand, mods made for TexMod, changed while playing |
 | [Controls](controls.md) | keyboard, mouse and controllers, every key can be changed, wheel menu, vibration, pictures of keys and buttons, separate speeds for mouse and stick, modern or original walking |
-| In the game | settings, seven languages, past dialogues, FPS display, modern bar, winter mood, turning the new rider |
+| In the game | settings, seven languages, past dialogues, FPS display, modern bar, effects, filters and rain, turning the new rider |
 | Repairs | [mistakes of the originals](game-notes/bugs.md), such as races that could not be won |
 | The original | one switch turns every change off |
 

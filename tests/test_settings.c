@@ -111,20 +111,51 @@ static void test_old_jump(const char *path)
     expect("a button chosen later stays too", button_is("jump", "east"));
 }
 
-static void test_unfinished(void)
+static void test_new_effects(void)
 {
-    int seen = 0;
-    for (int i = 0; i < STYLES * 2; i++) {
-        settings_next_style(1, "Pack", settings.unfinished);
-        seen |= 1 << settings_style();
-    }
-    expect("unfinished effects cannot be chosen", seen == (1 << STYLE_ORIGINAL | 1 << STYLE_ORIGINAL_PLUS | 1 << STYLE_REMASTERED));
-    settings_use_strength(STRENGTH_ULTRA);
-    settings.looks_off = false;
-    settings.coarse = false;
-    expect("strengths from an older file do not turn them on", settings_edition() == EDITION_REMASTERED);
+    settings_read("looks", "on");
+    settings_read("unfinished_effects", "on");
+    settings_read("light", "ultra");
+    expect("an older file does not turn the new effects on", settings_edition() == EDITION_REMASTERED && !settings.filter && !settings.rain);
+    settings_read("winter_mood", "on");
+    expect("the Winter mood of before is the filter of the season", settings.filter == FILTER_SEASON);
+    settings_read("filter", "nostalgia");
+    settings_read("winter_mood", "on");
+    expect("a chosen filter stays", settings.filter == FILTER_NOSTALGIA);
+    settings.filter = FILTER_OFF;
+}
+
+static void test_automatic(void)
+{
+    settings.own_effects = false;
+    settings.effects_found = settings.effects_lowered = settings.found = 0;
+    settings_use_style(STYLE_REMASTERED_PLUS, "");
+    expect("a computer nobody knows gets the lightest effects", settings_strength() == STRENGTH_LIGHT);
+    settings.found = SETTING_QUALITIES - 1;
+    settings_follow_effects();
+    expect("a strong computer gets more", settings_strength() == STRENGTH_HIGH);
+    settings.effects_found = STRENGTH_ULTRA;
+    settings_follow_effects();
+    expect("the test of the computer decides", settings_strength() == STRENGTH_ULTRA);
+    expect("the dearest effect goes down first", settings_lower_effects() && settings.scene[SCENE_GRASS] == GRASS_HIGH && settings.scene[SCENE_SHADOWS] == STRENGTH_ULTRA);
+    settings_use_style(STYLE_ORIGINAL, "");
+    settings_use_style(STYLE_REMASTERED_PLUS, "");
+    expect("what was lowered stays lowered", settings.scene[SCENE_GRASS] == GRASS_HIGH);
+    for (int i = 0; i < 40; i++)
+        settings_lower_effects();
+    expect("lowering ends", settings.effects_lowered == SETTING_STEPS && !settings_lower_effects());
+    expect("Remastered+ is a change of the page", !settings_group_is_usual(GROUP_GRAPHICS));
+    settings_use_style(STYLE_ORIGINAL_PLUS, "");
+    expect("without Remastered+ the page is as usual", settings_group_is_usual(GROUP_GRAPHICS));
+    settings_use_style(STYLE_REMASTERED_PLUS, "");
+    settings_next_look(SCENE_WATER, 1);
+    int water = settings.scene[SCENE_WATER];
+    settings.effects_found = STRENGTH_LIGHT;
+    settings_follow_effects();
+    expect("an own choice is never changed", settings.own_effects && settings.scene[SCENE_WATER] == water && !settings_lower_effects());
+    settings.effects_found = settings.effects_lowered = settings.found = 0;
     settings_use_strength(STRENGTH_LIGHT);
-    settings.pack[0] = 0;
+    settings_use_style(STYLE_ORIGINAL_PLUS, "");
 }
 
 static void test_levels(void)
@@ -185,8 +216,9 @@ static void test_styles(void)
     for (int i = STRENGTH_LIGHT; i < STRENGTHS; i++) {
         settings_use_strength((strength_t)i);
         expect("a strength is recognised", settings_strength() == (strength_t)i);
+        settings.own_effects = true;
         settings_next_strength(1);
-        expect("the next strength follows", settings_strength() == (strength_t)(i + 1 < STRENGTHS ? i + 1 : STRENGTH_LIGHT));
+        expect("the next strength follows, after ultra comes automatic", i + 1 < STRENGTHS ? settings.own_effects && settings_strength() == (strength_t)(i + 1) : !settings.own_effects);
     }
     test_levels();
     settings_use_strength(STRENGTH_LIGHT);
@@ -299,12 +331,13 @@ int main(int count, char **arguments)
     snprintf(file, sizeof file, "%s/controls.ini", options.user);
     SDL_RemovePath(file);
     expect("new players start with the sharp picture and the textures of the disc", settings_are_usual() && settings_style() == STYLE_ORIGINAL_PLUS);
-    test_unfinished();
-    settings.unfinished = true;
+    test_new_effects();
+    test_automatic();
+    settings.own_effects = true;
     test_styles();
+    settings.own_effects = true;
     test_editions();
     test_groups();
-    settings.unfinished = false;
     test_windows();
     test_file();
     test_changes();

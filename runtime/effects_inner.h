@@ -10,7 +10,7 @@
 
 typedef struct {
     D3DMATRIX view, projection, to_clip;
-    float eye[3], to_sun[3], sky[3], mist[4], seconds, wind;
+    float eye[3], to_sun[3], sun_shown[3], sky[3], mist[4], seconds, wind, clear;
     UINT width, height;
     unsigned frame;
     bool seen, prepared;
@@ -26,6 +26,7 @@ typedef struct {
     D3DMATRIX space;
     float middle[2], reach, height, ahead[2];
     unsigned frame;
+    uint64_t drawn;
     SDL_GPUTexture *color, *surface, *depth;
 } ground_map_t;
 
@@ -64,7 +65,7 @@ void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t
 typedef struct {
     D3DMATRIX space;
     float middle[2], reach, height;
-    unsigned frame;
+    uint64_t drawn;
     SDL_GPUTexture *depth;
 } roof_map_t;
 
@@ -88,12 +89,25 @@ void things_from_above(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, co
 
 bool air_start(SDL_GPUDevice *device);
 void air_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
+void rain_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, rain_t strength, const surroundings_t *around);
+const roof_map_t *air_roof(void);
 void air_make_ready(const surroundings_t *around);
 void air_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_t strength, const surroundings_t *around);
 
 bool puffs_start(SDL_GPUDevice *device);
 void puffs_make_ready(const surroundings_t *around);
 void puffs_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, strength_t strength, const surroundings_t *around);
+
+typedef struct {
+    int bloom, rays, vignette, focus, filter, strength, rain;
+    SDL_GPUTexture *depth;
+} finish_t;
+
+bool finish_start(SDL_GPUDevice *device);
+void finish_make_ready(const surroundings_t *around);
+void finish_prepare(SDL_GPUCommandBuffer *commands, const finish_t *wanted, SDL_GPUTexture *picture, bool readable, SDL_GPUTextureFormat format, UINT width, UINT height);
+void finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
+SDL_GPUTexture *corners_depth(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
 
 SDL_GPUGraphicsPipeline *effects_floating(SDL_GPUDevice *device, SDL_GPUShader *vertex, SDL_GPUShader *pixel, const surroundings_t *around);
 

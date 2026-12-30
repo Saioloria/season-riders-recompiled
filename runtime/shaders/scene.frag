@@ -6,7 +6,7 @@
 #define ON_GROUND false
 #endif
 
-layout(set = 2, binding = 0) uniform sampler2D pictures[9];
+layout(set = 2, binding = 0) uniform sampler2D pictures[8];
 
 layout(set = 3, binding = 0) uniform Pixel {
     vec4 factor;
@@ -16,11 +16,6 @@ layout(set = 3, binding = 0) uniform Pixel {
     ivec4 alpha_stage[2];
     ivec4 options;
     vec4 limits;
-    vec4 mood;
-    vec4 eye;
-    vec4 haze;
-    vec4 sun;
-    vec4 tracks;
 #ifdef EFFECTS
     vec4 kinds[2];
 #endif
@@ -107,53 +102,6 @@ vec4 stages()
     return current;
 }
 
-const float DEEP = 0.14, LEVEL = 128.0 / 255.0;
-
-float grain(vec2 at)
-{
-    vec2 cell = floor(at), part = fract(at);
-    part = part * part * (3.0 - 2.0 * part);
-    vec4 all = fract(sin(vec4(dot(cell, vec2(127.1, 311.7)), dot(cell + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(cell + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(cell + vec2(1.0), vec2(127.1, 311.7)))) * 43758.5453);
-    return mix(mix(all.x, all.y, part.x), mix(all.z, all.w, part.x), part.y);
-}
-
-float pressed_height(vec2 at)
-{
-    return (textureLod(pictures[8], at / tracks.z, 0.0).r - LEVEL) / LEVEL * DEEP;
-}
-
-float snow_height(vec2 at)
-{
-    const float wide = 0.04;
-    float pressed = pressed_height(at) * 2.0 + pressed_height(at + vec2(wide, wide)) + pressed_height(at + vec2(-wide, wide)) + pressed_height(at + vec2(wide, -wide)) + pressed_height(at - vec2(wide, wide));
-    return pressed / 6.0 + (grain(at * 5.0) + 0.5 * grain(at * 13.0)) * 0.012;
-}
-
-vec4 snowy(vec4 surface)
-{
-    float bright = min(surface.r, min(surface.g, surface.b)), dull = max(surface.r, max(surface.g, surface.b)) - bright;
-    float cover = smoothstep(tracks.w - 0.1, tracks.w + 0.08, bright) * (1.0 - smoothstep(0.16, 0.3, dull));
-    vec2 aside = abs(world.xz - tracks.xy) / tracks.z;
-    float distance_away = distance(eye.xyz, world), near = 1.0 - smoothstep(0.36, 0.46, max(aside.x, aside.y));
-    if (mood.z < 0.5 || cover * near <= 0.0)
-        return surface;
-    vec3 look_at = normalize(eye.xyz - world);
-    vec2 step_along = -look_at.xz / max(look_at.y, 0.25) * DEEP / 20.0, at = world.xz;
-    float deep = 0.0;
-    for (int i = 0; i < 20 && pressed_height(at) < -deep; i++) {
-        at += step_along;
-        deep += DEEP / 20.0;
-    }
-    const vec2 right = vec2(0.05, 0.0), down = vec2(0.0, 0.05);
-    float here = snow_height(at);
-    vec3 normal = normalize(vec3(here - snow_height(at + right), 0.05, here - snow_height(at + down)));
-    float light = (0.45 + 0.55 * max(dot(normal, sun.xyz), 0.0)) / (0.45 + 0.55 * max(sun.y, 0.05)), pressed = clamp(-here / DEEP, 0.0, 1.0);
-    vec3 lit = surface.rgb * clamp(light, 0.35, 1.5) * mix(vec3(1.0), vec3(0.62, 0.72, 0.88), pressed);
-    float spark = fract(sin(dot(floor(world.xz * 60.0), vec2(12.9898, 78.233)) + dot(floor(look_at * 24.0), vec3(3.1, 7.7, 5.3))) * 43758.5453);
-    lit += vec3(0.35) * step(0.9985, spark) * (1.0 - pressed) * (1.0 - smoothstep(6.0, 12.0, distance_away));
-    return vec4(mix(surface.rgb, lit, cover * near), surface.a);
-}
-
 vec4 ground(int kind)
 {
     vec4 mask = look(0, place(0)), first = look(1, place(1)), second = look(2, place(2)), third = look(3, place(3));
@@ -163,12 +111,12 @@ vec4 ground(int kind)
         mixed = mix(mixed, texture(pictures[4], place(3)), mask.b);
         mixed = mix(mixed, texture(pictures[5], place(3)), more.r);
         mixed = mix(mixed, texture(pictures[6], place(3)), more.g);
-        return snowy(mix(mixed, texture(pictures[7], place(3)), more.b));
+        return mix(mixed, texture(pictures[7], place(3)), more.b);
     }
     vec4 mixed = mix(first, second, mask.g);
     if (kind == 2)
-        return snowy(mix(mixed, third, mask.b)) * color * mask.a * 2.0;
-    vec3 all = snowy(vec4(mix(mixed.rgb, third.rgb, mask.b), 1.0)).rgb;
+        return mix(mixed, third, mask.b) * color * mask.a * 2.0;
+    vec3 all = mix(mixed.rgb, third.rgb, mask.b);
     if (kind == 3)
         return vec4(all * color.rgb * mask.a * 2.0, clamp(clamp(mask.g + mask.b, 0.0, 1.0) + mask.r, 0.0, 1.0));
     vec4 lit = vec4(all, clamp(limits.y + mask.a, 0.0, 1.0)) * color;
@@ -192,7 +140,7 @@ void light_up()
     vec3 even = whole > 0.0 ? max(dot(turned.xyz * turned.w / whole, light_from), 0.0) * gain : vec3(0.0);
     vec3 direct = mix(max(color.rgb - ambient.rgb, 0.0), even, light.x), bright = clamp(base + direct, 0.0, 1.0);
     if (to_sun.w > 0.0)
-        sun = sun_reaches(limits.z == LEAVES ? to_sun.xyz : facing);
+        sun = mix(0.6, sun_reaches(limits.z == LEAVES ? to_sun.xyz : facing), to_sun.w);
     if (light.z > 0.0 && limits.z != LEAVES)
         open = mix(1.0, corners(), 0.85);
     vec3 dark = mix(base, min(base, bright * 0.65), smoothstep(0.0, 0.25, dot(facing, to_sun.xyz)));
@@ -274,18 +222,24 @@ float below_water(vec2 at)
     return deep >= 1.0 ? 9.0 : world.y - (shown.w - (deep - 0.5) * 240.0);
 }
 
+vec2 rained(vec2 at, float far)
+{
+    return rain.x > 0.0 && far < 24.0 ? rings(at, waves_now.x) * rain.x * (1.0 - smoothstep(12.0, 24.0, far)) : vec2(0.0);
+}
+
 vec4 watery()
 {
     vec3 way = looker() - world;
     float far = length(way), close = 1.0 - smoothstep(10.0, 34.0, far), strength = waves_now.y, seconds = waves_now.x;
     way /= far;
     vec2 wave = waves(world.xz, seconds, close) * (1.0 - smoothstep(60.0, 160.0, far));
-    rocking = wave * 0.035 * strength;
+    wave += rained(world.xz, far) * 1.6;
+    rocking = wave * 0.035 * max(strength, rain.x);
     vec4 before = clamp(stages(), 0.0, 1.0);
     vec3 up = normalize(vec3(-wave.x * 0.22 * strength, 1.0, -wave.y * 0.22 * strength));
     float mirror = clamp((0.03 + 0.97 * pow(1.0 - max(dot(up, way), 0.0), 5.0)) * 1.2, 0.0, 1.0);
     vec4 all = vec4(mix(before.rgb, mirrored, mirror * 0.8 * strength), mix(before.a, 1.0, mirror * strength));
-    float sun = to_sun.w > 0.0 ? sun_reaches(vec3(0.0, 1.0, 0.0)) : 1.0;
+    float sun = to_sun.w > 0.0 ? mix(0.6, sun_reaches(vec3(0.0, 1.0, 0.0)), to_sun.w) : 1.0;
     vec2 slope = wave * 0.5;
     float spark = pow(max(dot(normalize(vec3(-slope.x, 1.0, -slope.y)), normalize(way + to_sun.xyz)), 0.0), 420.0);
     all.rgb = mix(all.rgb * 0.94, all.rgb, sun) + vec3(1.0, 0.96, 0.84) * min(spark * 1.1, 0.8) * sun * strength * (1.0 - smoothstep(22.0, 55.0, far));
@@ -322,6 +276,33 @@ vec3 marked(vec3 surface)
 }
 #endif
 
+#if defined(EFFECTS) && !defined(WATER) && !defined(ABOVE)
+vec3 wetted(vec3 surface)
+{
+    float cover = roof_at(world.xz), open = cover > NO_ROOF ? 1.0 - smoothstep(0.6, 1.0, cover - world.y) : 1.0, up = dot(normal, normal) > 0.0 ? normalize(normal).y : 0.0;
+    float gray = dot(surface, vec3(0.3, 0.59, 0.11)), wet = rain.x * open * smoothstep(0.15, 0.75, up);
+    if (wet <= 0.0)
+        return surface;
+    vec3 way = looker() - world;
+    float far = length(way);
+    way /= far;
+    vec3 heaven = vec3(0.60, 0.65, 0.70);
+#ifdef GROUND_ONLY
+    vec3 share = shares(options.x);
+    float white = shown.y > 0.5 ? share.r : 0.0, green = shown.y > 0.5 ? 0.0 : share.r, bare = clamp(share.g + share.b, 0.0, 1.0);
+    vec3 dark = surface * mix(1.0, mix(0.62, 0.86, max(green, white)), wet);
+    float hollow = mist_grain(world.xz * 0.33) * 0.7 + mist_grain(world.xz * 1.1 + 31.0) * 0.3, puddle = smoothstep(0.61 - 0.09 * rain.x, 0.67 - 0.09 * rain.x, hollow) * bare * smoothstep(0.955, 0.985, up) * wet * (1.0 - smoothstep(35.0, 60.0, far));
+    vec2 slope = far < 20.0 ? rings(world.xz, waves_now.x) * (1.0 - smoothstep(10.0, 20.0, far)) : vec2(0.0);
+    vec3 level = normalize(vec3(-slope.x * 0.35, 1.0, -slope.y * 0.35));
+    float mirror = 0.10 + 0.90 * pow(1.0 - max(dot(level, way), 0.0), 3.0), shine = (0.03 + 0.35 * pow(1.0 - max(dot(normalize(normal), way), 0.0), 4.0)) * share.b * wet;
+    dark = mix(dark, heaven, shine);
+    return mix(dark, mix(surface * 0.42, heaven, clamp(mirror, 0.0, 0.85)), puddle);
+#else
+    return mix(surface, surface * 0.80 + heaven * 0.10 * pow(1.0 - max(dot(normalize(normal), way), 0.0), 3.0), wet * (limits.z == LEAVES ? 0.5 : 1.0));
+#endif
+}
+#endif
+
 void main()
 {
     if (fog_and_clip.y < 0.0)
@@ -339,6 +320,10 @@ void main()
     vec4 found = clamp(watery(), 0.0, 1.0);
 #else
     vec4 found = clamp(ON_GROUND ? ground(options.x) : stages(), 0.0, 1.0);
+#endif
+#if defined(EFFECTS) && !defined(WATER) && !defined(ABOVE)
+    if (rain.x > 0.0)
+        found.rgb = wetted(found.rgb);
 #endif
 #ifdef GROUND_ONLY
     if (shown.z > 0.0) {
@@ -373,11 +358,5 @@ void main()
 #else
     vec3 seen = mix(fog_color.rgb, found.rgb, fog_and_clip.x);
 #endif
-    if (mood.x > 0.0) {
-        float away = distance(eye.xyz, world);
-        seen = mix(vec3(dot(seen, vec3(0.3, 0.59, 0.11))), seen, 1.0 - 0.28 * mood.x) * mix(vec3(1.0), vec3(0.95, 0.99, 1.05), mood.x);
-        seen = mix(seen, haze.rgb, mood.y * (1.0 - exp(-away / eye.w)));
-        seen = mix(seen, seen * 0.93 + vec3(0.045, 0.055, 0.075), mood.w);
-    }
     result = vec4(seen, found.a);
 }

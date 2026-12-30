@@ -29,7 +29,7 @@ have but these do not need. A setting stands in one place only. New things follo
 - At most 13 rows on a page of the game, with "Apply" and "Back". More get smaller and closer than the game's own.
 - On a page: the choice that changes most comes first, single values follow, pages below come last, then "Apply", then "Back".
 - A row shows only while it does something here: no Dock on Windows, no empty page, no "coming soon". What needs
-  the shaders of the looks is hidden when `looks_possible()` says no.
+  the shaders of the looks is hidden when `effects_possible()` says no.
 
 ## 2. Write the row
 
@@ -39,7 +39,7 @@ have but these do not need. A setting stands in one place only. New things follo
 | Length in the game | name, colon and longest value together at most 28 characters, in all seven languages. More runs out of the picture at 800x600. Older rows that break this are shortened when their page is touched |
 | Value | a word. Levels are off, light, medium, high and ultra, never percent: the owner finds that nobody knows what 70 % of a lantern is. Loudness and sensitivity may keep numbers. What has only two states says on and off. "automatic" names in brackets what it chose, if that fits into the 28 characters |
 | Explanation in the launcher | two short sentences below the row: what changes, and what it costs: "Costs a lot of speed.", "Costs some speed." or "Costs hardly any speed." The cost comes from the script command `measure`, never from a guess |
-| Preset | the style sets the coarse picture, whether the effects are on, and the textures. "Effects" sets the eleven effects, the quality sets resolution, smooth edges and distant textures. Changing an effect shows "Own choice". Every other row stays as it is |
+| Preset | the style sets the coarse picture, whether the effects are on, and the textures. "Effects" sets the thirteen effects, the quality sets resolution, smooth edges and distant textures. Changing an effect shows "Own choice". Every other row stays as it is |
 
 ## 3. Decide when a change counts
 

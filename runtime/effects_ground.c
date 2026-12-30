@@ -10,7 +10,7 @@
 #pragma code_seg(".r9$m")
 
 #define SIZE 1024
-#define FRAMES 10
+#define LASTS 250000000u
 #define MOVED 1.0f
 #define TURNED 0.9995f
 #define SMALLEST 24.0f
@@ -37,7 +37,7 @@ bool ground_needs_drawing(float reach)
     const ground_map_t *map = &effects_ground;
     float ahead[2], side = effects_scene.eye[0] - map->middle[0], along = effects_scene.eye[2] - map->middle[1];
     look_ahead(ahead);
-    return !map->depth || map->reach != SDL_max(reach, SMALLEST) || effects_scene.frame - map->frame >= FRAMES || side * side + along * along > MOVED * MOVED || ahead[0] * map->ahead[0] + ahead[1] * map->ahead[1] < TURNED;
+    return !map->depth || map->reach != SDL_max(reach, SMALLEST) || film_nanoseconds() - map->drawn >= LASTS || side * side + along * along > MOVED * MOVED || ahead[0] * map->ahead[0] + ahead[1] * map->ahead[1] < TURNED;
 }
 
 float ground_seconds(void)
@@ -72,6 +72,7 @@ SDL_GPURenderPass *ground_begin(SDL_GPUCommandBuffer *commands, float reach, D3D
     map->reach = reach;
     map->height = eye[1];
     map->frame = effects_scene.frame;
+    map->drawn = film_nanoseconds();
     look_ahead(map->ahead);
     map->middle[0] = floorf(eye[0] / cell) * cell;
     map->middle[1] = floorf(eye[2] / cell) * cell;

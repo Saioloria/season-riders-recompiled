@@ -89,7 +89,7 @@ static const binding_t bindings[] = {
     {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
     {SAY_OLD_PICTURE, "old_picture", "old_picture", NULL, NULL},
     {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
-    {SAY_MOOD, "winter_mood", "winter_mood", NULL, NULL},
+    {SAY_NEXT_FILTER, "filter", "filter", NULL, NULL},
 };
 
 static tab_t tab;
@@ -110,7 +110,14 @@ static const struct {
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
-    {SAY_MOOD, "Schnee snow Filter Farben colours Nebel fog Spuren tracks"},
+    {SAY_FILTER, "Winterstimmung Winter mood Stimmung Farben colours Look Jahreszeit season Nostalgie nostalgia"},
+    {SAY_FILTER_STRENGTH, "Farben colours Look Stimmung mood"},
+    {SAY_RAIN, "Wetter weather Pfützen puddles nass wet"},
+    {SAY_BLOOM, "Leuchten Schein glow"},
+    {SAY_RAYS, "Licht light god rays Sonne sun"},
+    {SAY_VIGNETTE, "Ecken Rand dunkel corners dark"},
+    {SAY_FOCUS, "Unschärfe blur DOF"},
+    {SAY_TRIAL, "Benchmark Leistung FPS automatisch automatic"},
     {SAY_LIGHT, "Licht light Sonne sun Ecken corners AO ambient occlusion"},
     {SAY_SHADOWS, "Schatten shadow Licht light Sonne sun FPS"},
     {SAY_GRASS, "Wiese Halme Büschel meadow blades tufts FPS"},
@@ -296,15 +303,6 @@ static bool act(phrase_t name, const char *value)
     draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
     top += ROW;
     return pressed;
-}
-
-static void closed_row(phrase_t name, phrase_t why)
-{
-    if (!wanted(name))
-        return;
-    name_row(0, phrase(name));
-    draw_fitting(FONT_TEXT, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, draw_color("#7d89a6", 1.0f), phrase(why));
-    top += ROW;
 }
 
 static bool toggle(phrase_t name, bool *flag, phrase_t on, phrase_t off)
@@ -1073,6 +1071,32 @@ static const char *first_pack(void)
 
 static const phrase_t strengths[STRENGTHS + 1] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_ULTRA, SAY_OWN_CHOICE};
 
+static void save_effects(void)
+{
+    settings_use_style(STYLE_REMASTERED_PLUS, first_pack());
+    controls_save();
+}
+
+static void draw_strength(void)
+{
+    bool plus = settings_style() == STYLE_REMASTERED_PLUS;
+    if (!plus && !*query)
+        return;
+    int step = choice(SAY_STRENGTH, settings.own_effects ? phrase(strengths[settings_strength()]) : by_itself(phrase(strengths[settings_suggested()])));
+    if (step) {
+        settings_next_strength(step);
+        save_effects();
+    }
+    if (act(SAY_TRIAL, phrase(!settings.own_effects && !settings.effects_found ? SAY_TRIAL_WAITS : SAY_TRIAL_NOW))) {
+        settings.own_effects = false;
+        settings.effects_found = settings.effects_lowered = 0;
+        settings_follow_effects();
+        save_effects();
+    }
+    if (wanted(SAY_TRIAL))
+        paragraph(phrase(SAY_TRIAL_WHAT));
+}
+
 static void draw_style(void)
 {
     static const struct {
@@ -1081,47 +1105,56 @@ static void draw_style(void)
     const char *pack = first_pack();
     int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
     if (step) {
-        settings_next_style(step, pack, settings.unfinished);
+        settings_next_style(step, pack, true);
         controls_save();
     }
     paragraph(phrase(styles[settings_style()].what));
     if (!*pack)
         paragraph(phrase(SAY_NEEDS_PACK));
     gap(8.0f);
-    if (!settings.unfinished)
-        closed_row(SAY_REMASTERED_PLUS, SAY_LATER);
-    if (settings_style() == STYLE_REMASTERED_PLUS && (step = choice(SAY_STRENGTH, phrase(strengths[settings_strength()])))) {
-        settings_next_strength(step);
-        controls_save();
-    }
+    draw_strength();
     if (*pack && (*query || settings_style() != STYLE_ORIGINAL)) {
         draw_pack_choice(games[preferences.game].folder);
         draw_pack_credit(games[preferences.game].folder);
     }
 }
 
-static void draw_each(void)
+static void draw_looks(scene_look_t from, scene_look_t to)
 {
     static const struct {
         phrase_t name, what;
-    } scene[SCENE_LOOKS] = {{SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_WIND, SAY_WIND_WHAT}, {SAY_TRACKS, SAY_TRACKS_WHAT}, {SAY_SNOW, SAY_SNOW_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_AIR, SAY_AIR_WHAT}};
+    } scene[SCENE_LOOKS] = {{SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_WIND, SAY_WIND_WHAT}, {SAY_TRACKS, SAY_TRACKS_WHAT}, {SAY_SNOW, SAY_SNOW_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_AIR, SAY_AIR_WHAT},
+                            {SAY_BLOOM, SAY_BLOOM_WHAT}, {SAY_RAYS, SAY_RAYS_WHAT}, {SAY_VIGNETTE, SAY_VIGNETTE_WHAT}, {SAY_FOCUS, SAY_FOCUS_WHAT}};
     static const phrase_t grass[GRASSES] = {SAY_OFF, SAY_AS_BEFORE, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_ULTRA}, tracks[TRACKS] = {SAY_OFF, SAY_FADE, SAY_STAY};
-    if (!settings.unfinished || (!*query && settings_style() != STYLE_REMASTERED_PLUS))
+    if (!*query && settings_style() != STYLE_REMASTERED_PLUS)
         return;
-    heading(SAY_EACH);
-    for (int i = 0; i < SCENE_LOOKS; i++) {
-        if (!settings_look_is_built((scene_look_t)i))
-            continue;
+    for (int i = from; i <= (int)to; i++) {
         const phrase_t *levels = i == SCENE_GRASS ? grass : i == SCENE_TRACKS ? tracks : strengths;
-        int step = choice(scene[i].name, phrase(levels[settings.scene[i]]));
+        int step = settings_look_is_built((scene_look_t)i) ? choice(scene[i].name, phrase(levels[settings.scene[i]])) : 0;
         if (step) {
             settings_next_look((scene_look_t)i, step);
-            settings_use_style(STYLE_REMASTERED_PLUS, first_pack());
-            controls_save();
+            save_effects();
         }
         if (wanted(scene[i].name))
             paragraph(phrase(scene[i].what));
     }
+}
+
+static void draw_weather(void)
+{
+    static const phrase_t filters[FILTERS] = {SAY_OFF, SAY_SEASON, SAY_NOSTALGIA}, rains[RAINS] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONG};
+    heading(SAY_WEATHER_PART);
+    setting(SAY_FILTER, &settings.filter, FILTERS, phrase(filters[settings.filter]));
+    paragraph(phrase(SAY_FILTER_WHAT));
+    if (settings.filter || *query)
+        setting(SAY_FILTER_STRENGTH, &settings.filter_strength, FILTER_STRENGTHS, phrase(strengths[STRENGTH_LIGHT + settings.filter_strength]));
+#ifdef _WIN32
+    if (settings.filter && settings.reshade)
+        paragraph(phrase(SAY_BOTH_FILTERS));
+#endif
+    setting(SAY_RAIN, &settings.rain, RAINS, phrase(rains[settings.rain]));
+    paragraph(phrase(SAY_RAIN_WHAT));
+    draw_looks(SCENE_BLOOM, SCENE_FOCUS);
 }
 
 static void draw_graphics_page(void)
@@ -1130,11 +1163,10 @@ static void draw_graphics_page(void)
     if (*query || settings_style() != STYLE_ORIGINAL)
         draw_quality();
     draw_graphics();
-    draw_each();
-    heading(SAY_MOOD_PART);
-    if (toggle(SAY_MOOD, &settings.winter_mood, SAY_ON, SAY_OFF))
-        controls_save();
-    paragraph(phrase(SAY_MOOD_WHAT));
+    if (settings_style() == STYLE_REMASTERED_PLUS)
+        heading(SAY_EACH);
+    draw_looks(SCENE_LIGHT, SCENE_AIR);
+    draw_weather();
 #ifdef _WIN32
     draw_reshade();
 #endif

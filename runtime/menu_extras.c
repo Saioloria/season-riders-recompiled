@@ -82,8 +82,6 @@ void menu_extras_command(uint32_t object, const char *command)
         quest_log_switch();
     else if (!strcmp(command, "bar"))
         bar_turn();
-    else if (!strcmp(command, "mood"))
-        shortcuts_turn_mood();
     else if (!strncmp(command, "settings ", 9))
         settings_menu_command(command + 9);
     else if (!strcmp(command, "save_and_quit") || !strcmp(command, "save_and_new"))

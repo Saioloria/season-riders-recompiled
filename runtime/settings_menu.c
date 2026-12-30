@@ -24,6 +24,7 @@
 #include "settings.h"
 #include "packs.h"
 #include "sound.h"
+#include "trial.h"
 #include "view.h"
 #include "words.h"
 
@@ -53,11 +54,11 @@
 #define ROWS_ASIDE 60.0f
 #define ASIDE_SPEED 14.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
-typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_GAME,
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_WEATHER, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_CONTROLLER, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
+typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_WEATHER, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_CONTROLLER, ITEM_GAME,
                ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
                ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE,
-               ITEM_MUSIC, ITEM_EFFECTS, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
+               ITEM_MUSIC, ITEM_EFFECTS, ITEM_FILTER, ITEM_FILTER_STRENGTH, ITEM_RAIN, ITEM_TRIAL, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
 typedef enum { ROW_HEADING, ROW_FIRST, ROW_SECOND, QUESTION_ROWS } question_row_t;
 
 typedef struct {
@@ -68,8 +69,9 @@ typedef struct {
 
 static const item_t rows[PAGES][ROWS] = {
     [PAGE_MAIN] = {ITEM_GRAPHICS, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_GAME},
-    [PAGE_GRAPHICS] = {ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_EACH, ITEM_RESET, ITEM_APPLY},
+    [PAGE_GRAPHICS] = {ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_TRIAL, ITEM_EACH, ITEM_WEATHER, ITEM_RESET, ITEM_APPLY},
     [PAGE_EACH] = {ITEM_SCENE + SCENE_LIGHT, ITEM_SCENE + SCENE_SHADOWS, ITEM_SCENE + SCENE_GRASS, ITEM_SCENE + SCENE_WIND, ITEM_SCENE + SCENE_TRACKS, ITEM_SCENE + SCENE_SNOW, ITEM_SCENE + SCENE_WATER, ITEM_SCENE + SCENE_LAMPS, ITEM_SCENE + SCENE_AIR, ITEM_APPLY},
+    [PAGE_WEATHER] = {ITEM_FILTER, ITEM_FILTER_STRENGTH, ITEM_RAIN, ITEM_SCENE + SCENE_BLOOM, ITEM_SCENE + SCENE_RAYS, ITEM_SCENE + SCENE_VIGNETTE, ITEM_SCENE + SCENE_FOCUS, ITEM_APPLY},
     [PAGE_DISPLAY] = {ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE, ITEM_RESET, ITEM_APPLY},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR},
@@ -80,7 +82,7 @@ static const struct {
     page_t page, above;
     item_t item;
 } branches[] = {
-    {PAGE_GRAPHICS, PAGE_MAIN, ITEM_GRAPHICS}, {PAGE_EACH, PAGE_GRAPHICS, ITEM_EACH}, {PAGE_DISPLAY, PAGE_MAIN, ITEM_DISPLAY}, {PAGE_SOUND, PAGE_MAIN, ITEM_SOUND},
+    {PAGE_GRAPHICS, PAGE_MAIN, ITEM_GRAPHICS}, {PAGE_EACH, PAGE_GRAPHICS, ITEM_EACH}, {PAGE_WEATHER, PAGE_GRAPHICS, ITEM_WEATHER}, {PAGE_DISPLAY, PAGE_MAIN, ITEM_DISPLAY}, {PAGE_SOUND, PAGE_MAIN, ITEM_SOUND},
     {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_KEYS, PAGE_MAIN, ITEM_KEYS}, {PAGE_KEYBOARD, PAGE_KEYS, ITEM_KEYBOARD}, {PAGE_CONTROLLER, PAGE_KEYS, ITEM_CONTROLLER}, {PAGE_GAME, PAGE_MAIN, ITEM_GAME},
 };
 static const binding_t keyboard[] = {
@@ -145,7 +147,7 @@ static bool is_question(void)
 
 static bool is_drafted(void)
 {
-    return page == PAGE_GRAPHICS || page == PAGE_EACH || page == PAGE_DISPLAY;
+    return page == PAGE_GRAPHICS || page == PAGE_EACH || page == PAGE_WEATHER || page == PAGE_DISPLAY;
 }
 
 static group_t group_of_page(void)
@@ -162,10 +164,13 @@ static bool is_offered(item_t item)
 {
     style_t style = settings_style();
     if (is_scene(item))
-        return settings_look_is_built((scene_look_t)(item - ITEM_SCENE));
+        return style == STYLE_REMASTERED_PLUS && settings_look_is_built((scene_look_t)(item - ITEM_SCENE));
     switch (item) {
     case ITEM_STRENGTH:
+    case ITEM_TRIAL:
     case ITEM_EACH: return style == STYLE_REMASTERED_PLUS;
+    case ITEM_WEATHER: return effects_possible();
+    case ITEM_FILTER_STRENGTH: return settings.filter;
     case ITEM_TEXTURES: return style != STYLE_ORIGINAL && packs_count();
     case ITEM_QUALITY:
     case ITEM_RESOLUTION:
@@ -283,7 +288,8 @@ static bool is_number(item_t item)
 
 static void item_text(item_t item, char *text, size_t size)
 {
-    static const word_t scene[SCENE_LOOKS] = {WORD_LIGHT, WORD_SHADOWS, WORD_GRASS, WORD_WIND, WORD_TRACKS, WORD_SNOW, WORD_WATER, WORD_LAMPS, WORD_AIR};
+    static const word_t scene[SCENE_LOOKS] = {WORD_LIGHT, WORD_SHADOWS, WORD_GRASS, WORD_WIND, WORD_TRACKS, WORD_SNOW, WORD_WATER, WORD_LAMPS, WORD_AIR, WORD_BLOOM, WORD_RAYS, WORD_VIGNETTE, WORD_FOCUS};
+    static const word_t filters[FILTERS] = {WORD_OFF, WORD_SEASON, WORD_NOSTALGIA}, powers[FILTER_STRENGTHS] = {WORD_LIGHTLY, WORD_MEDIUM, WORD_HIGH}, rains[RAINS] = {WORD_OFF, WORD_LIGHTLY, WORD_MEDIUM, WORD_STRONG};
     if (is_scene(item)) {
         SDL_snprintf(text, size, "%s: %s", word(scene[item - ITEM_SCENE]), look_strength((scene_look_t)(item - ITEM_SCENE)));
         return;
@@ -293,6 +299,11 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_RESET: SDL_strlcpy(text, word(WORD_RESET), size); break;
     case ITEM_GRAPHICS: SDL_strlcpy(text, word(WORD_GRAPHICS), size); break;
     case ITEM_EACH: SDL_strlcpy(text, word(WORD_EACH), size); break;
+    case ITEM_WEATHER: SDL_strlcpy(text, word(WORD_WEATHER_PAGE), size); break;
+    case ITEM_FILTER: SDL_snprintf(text, size, "%s: %s", word(WORD_FILTER), word(filters[settings.filter])); break;
+    case ITEM_FILTER_STRENGTH: SDL_snprintf(text, size, "%s: %s", word(WORD_FILTER_STRENGTH), word(powers[settings.filter_strength])); break;
+    case ITEM_RAIN: SDL_snprintf(text, size, "%s: %s", word(WORD_RAIN), word(rains[settings.rain])); break;
+    case ITEM_TRIAL: SDL_snprintf(text, size, "%s: %s", word(WORD_TRIAL), word(trial_is_asked() ? WORD_IN_GAME : WORD_START)); break;
     case ITEM_DISPLAY: SDL_strlcpy(text, word(WORD_DISPLAY), size); break;
     case ITEM_SOUND: SDL_strlcpy(text, word(WORD_SOUND), size); break;
     case ITEM_CONTROLS: SDL_strlcpy(text, word(WORD_CONTROLS), size); break;
@@ -313,7 +324,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_LOOK: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_LOOK), look_name()); break;
     case ITEM_COLOR: SDL_snprintf(text, size, "%s: %s", word(WORD_BUTTON_COLOR), word(settings.white_buttons ? WORD_WHITE : WORD_COLORED)); break;
     case ITEM_STYLE: SDL_snprintf(text, size, "%s: %s", word(WORD_STYLE), style_name()); break;
-    case ITEM_STRENGTH: SDL_snprintf(text, size, "%s: %s", word(WORD_STRENGTH), strength_name(settings_strength())); break;
+    case ITEM_STRENGTH: SDL_snprintf(text, size, settings.own_effects ? "%s: %s" : "%s: auto (%s)", word(WORD_STRENGTH), strength_name(settings.own_effects ? settings_strength() : settings_suggested())); break;
     case ITEM_TEXTURES: SDL_snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL)); break;
     case ITEM_QUALITY: quality_text(text, size); break;
     case ITEM_RESOLUTION: SDL_snprintf(text, size, settings.resolution ? "%s: %s %%" : "%s: %s", word(WORD_RESOLUTION), settings.resolution ? settings_resolutions[settings.resolution] : word(WORD_AUTOMATIC)); break;
@@ -742,7 +753,7 @@ static void change_item(item_t item, int step, bool around)
         prompts_forget();
         break;
     case ITEM_STYLE:
-        settings_next_style(step, packs_first(), settings.unfinished && effects_possible());
+        settings_next_style(step, packs_first(), effects_possible());
         break;
     case ITEM_STRENGTH:
         settings_next_strength(step);
@@ -775,6 +786,18 @@ static void change_item(item_t item, int step, bool around)
         break;
     case ITEM_SHOW_RATE:
         settings.hud = (settings.hud + step + SETTING_HUDS) % SETTING_HUDS;
+        break;
+    case ITEM_FILTER:
+        settings.filter = (settings.filter + step + FILTERS) % FILTERS;
+        break;
+    case ITEM_FILTER_STRENGTH:
+        settings.filter_strength = (settings.filter_strength + step + FILTER_STRENGTHS) % FILTER_STRENGTHS;
+        break;
+    case ITEM_RAIN:
+        settings.rain = (settings.rain + step + RAINS) % RAINS;
+        break;
+    case ITEM_TRIAL:
+        trial_ask();
         break;
     case ITEM_RESET:
         settings_reset_group(group_of_page());

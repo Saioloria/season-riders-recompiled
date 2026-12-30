@@ -143,7 +143,13 @@ static int SDLCALL work_ahead(void *unused)
 
 static way_t *look_up(const recipe_t *recipe, bool *is_new)
 {
-    uint32_t slot = SDL_crc32(0, recipe, sizeof *recipe) % SEATS;
+    uint32_t parts[sizeof *recipe / sizeof(uint32_t)], slot = 2166136261u;
+    memcpy(parts, recipe, sizeof parts);
+    for (size_t i = 0; i < SDL_arraysize(parts); i++) {
+        slot = (slot ^ parts[i]) * 2246822519u;
+        slot ^= slot >> 15;
+    }
+    slot %= SEATS;
     while (slots[slot]) {
         way_t *way = &ways[slots[slot] - 1];
         if (!memcmp(&way->recipe, recipe, sizeof *recipe))
@@ -170,7 +176,7 @@ static void want(const recipe_t *recipe)
     SDL_SignalSemaphore(more);
 }
 
-static void want_others(const recipe_t *recipe, bool ground, bool lit)
+static void want_others(const recipe_t *recipe, bool ground, bool water, bool lit)
 {
     RECT area = {0};
     display_area(&area);
@@ -183,7 +189,7 @@ static void want_others(const recipe_t *recipe, bool ground, bool lit)
     if (!lit || !effects_possible())
         return;
     other.samples = recipe->samples > 1 ? recipe->samples : other.samples;
-    other.variant = ground ? VARIANT_GROUND : VARIANT_WORLD;
+    other.variant = ground ? VARIANT_GROUND : water ? VARIANT_WATER : VARIANT_WORLD;
     want(&other);
     other.variant = VARIANT_ABOVE;
     if (!ground)
@@ -212,8 +218,10 @@ SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, 
         finish(way);
     while (SDL_GetAtomicInt(&way->progress) != WAY_READY)
         SDL_DelayNS(100000);
+    const bool water = state->stages[0][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAP;
+    const int kind = state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
     if (is_new && !variant)
-        want_others(&recipe, state->shader != NULL, (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && s[D3DRS_ZENABLE] && (s[D3DRS_LIGHTING] || (state->textures[0] && state->textures[0]->picture->made_of == KIND_PLANT)));
+        want_others(&recipe, state->shader != NULL, water, (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && s[D3DRS_ZENABLE] && (s[D3DRS_LIGHTING] || water || kind == KIND_PLANT || kind == KIND_LAMP || kind == KIND_WINDOW));
     last[variant] = way;
     return way->pipeline;
 }

@@ -11,11 +11,11 @@
 #include "effects_tracks.h"
 #include "guest.h"
 #include "log.h"
+#include "pace.h"
 #include "packs.h"
 #include "render9.h"
 #include "render9_ways.h"
 #include "scene_shaders.h"
-#include "snow.h"
 #include "window.h"
 
 #pragma code_seg(".r9$m")
@@ -48,7 +48,7 @@ typedef struct {
 typedef struct {
     float factor[4], fog_color[4], bump[4];
     int32_t color_stage[2][4], alpha_stage[2][4], options[4];
-    float limits[4], mood[4], eye[4], haze[4], sun[4], tracks[4], kinds[STAGES];
+    float limits[4], kinds[STAGES];
 } pixel_block_t;
 
 #define TIMES 64
@@ -62,7 +62,7 @@ typedef struct {
 typedef struct {
     SDL_GPUGraphicsPipeline *pipeline, *plain, *above;
     SDL_GPUBuffer *vertices, *indices;
-    SDL_GPUTextureSamplerBinding pictures[SAMPLED];
+    SDL_GPUTextureSamplerBinding pictures[STAGES];
     SDL_GPUViewport viewport;
     SDL_Rect scissor;
     uint32_t vertex_offset, index_offset, vertex_block, pixel_block, first, count;
@@ -134,9 +134,6 @@ static struct {
 } turns[TURNS];
 static int turn;
 static vertex_block_t vertex_block;
-static SDL_GPUTexture *tracks;
-static SDL_GPUSampler *track_sampler;
-static bool mood;
 static unsigned frames_shown;
 static pixel_block_t pixel_block;
 
@@ -254,7 +251,7 @@ static void need_texture(picture_t *picture)
 static void bind_pictures(SDL_GPURenderPass *pass, const draw_t *draw, const draw_t *last)
 {
     if (!last || memcmp(draw->pictures, last->pictures, sizeof draw->pictures))
-        SDL_BindGPUFragmentSamplers(pass, 0, draw->pictures, SAMPLED);
+        SDL_BindGPUFragmentSamplers(pass, 0, draw->pictures, STAGES);
 }
 
 static SDL_GPURenderPass *open_target(SDL_GPUCommandBuffer *commands, const pass_t *pass, bool again)
@@ -288,7 +285,7 @@ static SDL_GPURenderPass *finish_world(SDL_GPUCommandBuffer *commands, const pas
         SDL_EndGPURenderPass(render);
         effects_finish(commands, pass->resolved ? pass->resolved : pass->color, pass->resolved != NULL, &around, pass->width, pass->height);
         render = open_target(commands, pass, true);
-        effects_finish_draw(commands, render, &around);
+        effects_finish_draw(commands, render, &around, white);
     }
     effects_bind(commands, render, white);
     return render;
@@ -504,17 +501,14 @@ static void forget_frame(void)
 
 static void next_frame(void);
 
-static void flush(bool whole)
+static SDL_GPUFence *submit(SDL_GPUCommandBuffer *commands, bool whole)
 {
     static uint64_t spent;
-    SDL_GPUCommandBuffer *commands = run_all(whole);
     if (measures)
         wait_for_turns();
     uint64_t before = SDL_GetTicksNS();
     SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    if (!fence)
-        render9_stop("the graphics card takes nothing more: %s", SDL_GetError());
-    if (measures) {
+    if (measures && fence) {
         SDL_WaitForGPUFences(render9_gpu, true, &fence, 1);
         spent += SDL_GetTicksNS() - before;
         if (whole && time_count < TIMES)
@@ -522,6 +516,14 @@ static void flush(bool whole)
     }
     if (whole)
         spent = 0;
+    return fence;
+}
+
+static void flush(bool whole)
+{
+    SDL_GPUFence *fence = submit(run_all(whole), whole);
+    if (!fence)
+        render9_stop("the graphics card takes nothing more: %s", SDL_GetError());
     take_turn(fence);
     forget_frame();
     if (current)
@@ -698,49 +700,12 @@ static bool is_world(const device_t *device)
 {
     const state_t *state = &device->state;
     const picture_t *target = device->target->picture;
-    return (mood || tracks_follow()) && device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
+    return device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
            state->projection.m[2][3] != 0.0f;
-}
-
-static void set_mood(const device_t *device)
-{
-    const state_t *state = &device->state;
-    DWORD from = state->states[D3DRS_SRCBLEND], to = state->states[D3DRS_DESTBLEND];
-    bool blends = state->states[D3DRS_ALPHABLENDENABLE], covers = !blends || (from == D3DBLEND_SRCALPHA && to == D3DBLEND_INVSRCALPHA), adds = blends && to == D3DBLEND_ONE;
-    if (!mood || !is_world(device) || (!covers && !adds))
-        return;
-    set_four(pixel_block.mood, 1.0f, covers ? 0.55f : 0.0f, state->shader ? 1.0f : 0.0f, covers ? 1.0f : 0.0f);
-    find_eye(&state->view, pixel_block.eye);
-    pixel_block.eye[3] = 160.0f;
-    set_four(pixel_block.haze, 0.70f, 0.77f, 0.86f, 0.0f);
-    const D3DVECTOR *d = &state->light.Direction;
-    float length = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);
-    if (length > 0.0f && d->y < 0.0f)
-        set_four(pixel_block.sun, -d->x / length, -d->y / length, -d->z / length, 0.0f);
-    else
-        set_four(pixel_block.sun, 0.45f, 0.77f, 0.45f, 0.0f);
-    snow_middle(&pixel_block.tracks[0], &pixel_block.tracks[1]);
-    pixel_block.tracks[2] = SNOW_SIZE;
-    pixel_block.tracks[3] = 0.6f;
-}
-
-static void load_tracks(void)
-{
-    static const level_t whole = {.width = SNOW_CELLS, .height = SNOW_CELLS, .pitch = SNOW_CELLS, .rows = SNOW_CELLS};
-    bool changed;
-    const uint8_t *cells = snow_picture(&changed);
-    if (!tracks)
-        tracks = SDL_CreateGPUTexture(render9_gpu, &(SDL_GPUTextureCreateInfo){.type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER, .width = SNOW_CELLS,
-                                                                               .height = SNOW_CELLS, .layer_count_or_depth = 1, .num_levels = 1});
-    if (tracks && changed)
-        load_level(tracks, &whole, 0, cells);
 }
 
 static void next_frame(void)
 {
-    if (mood)
-        load_tracks();
-    mood = mood_wanted();
     draw_list_frame();
     frames_shown++;
 }
@@ -755,19 +720,13 @@ static void follow_mesh(const device_t *device, D3DPRIMITIVETYPE type, UINT firs
         float eye[3];
         followed = frames_shown;
         find_eye(&state->view, eye);
-        if (mood)
-            snow_frame(eye);
         tracks_frame(eye);
     }
-    const snow_mesh_t mesh = {.vertices = state->vertices->data + state->offset, .indices = indexed ? (const uint16_t *)state->indices->data : NULL, .world = &state->world.m[0][0], .stride = state->stride,
+    const mesh_t mesh = {.vertices = state->vertices->data + state->offset, .indices = indexed ? (const uint16_t *)state->indices->data : NULL, .world = &state->world.m[0][0], .stride = state->stride,
                               .first = first, .count = count, .base = base, .strip = type == D3DPT_TRIANGLESTRIP};
     if (state->shader) {
-        if (mood)
-            snow_ground(&mesh);
         tracks_ground(&mesh);
     } else if (indexed) {
-        if (mood)
-            snow_figure(&mesh, lowest, vertices);
         tracks_figure(&mesh, lowest, vertices, state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE);
     }
 }
@@ -812,7 +771,6 @@ static uint32_t new_pixel_block(const device_t *device, material_t material)
     pixel_block.limits[2] = (float)material;
     for (int i = 0; material && i < STAGES; i++)
         pixel_block.kinds[i] = state->textures[i] ? (float)state->textures[i]->picture->made_of : 0.0f;
-    set_mood(device);
     *ADD(pixel_blocks, pixel_block_t) = pixel_block;
     return pixel_blocks.count - 1;
 }
@@ -1026,27 +984,26 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     }
     draw.count = count;
     draw_list_add(device, type, count, indexed, data != NULL);
-    if ((mood || tracks_follow()) && !data)
+    if (tracks_follow() && !data)
         follow_mesh(device, type, first, count, indexed, base, lowest, vertices);
     if (device->stale & (STALE_VERTEX | STALE_PIPELINE))
         vertex_number = new_vertex_block(device);
     static material_t material;
     if (effects_on() || material)
         device->stale |= material_of(device, &material) ? STALE_PIXEL : 0;
-    if (device->stale & (mood ? STALE_PIXEL | STALE_VERTEX | STALE_PIPELINE : STALE_PIXEL))
+    if (device->stale & STALE_PIXEL)
         pixel_number = new_pixel_block(device, material);
     draw.vertex_block = vertex_number;
     draw.pixel_block = pixel_number;
     if (device->stale & (STALE_SAMPLERS | STALE_PICTURES))
         use_pictures(state, draw.pictures, device->stale);
-    draw.pictures[STAGES] = (SDL_GPUTextureSamplerBinding){tracks ? tracks : white, track_sampler};
     draw.plain = ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_PLAIN);
     draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : material == MATERIAL_WATER ? VARIANT_WATER : VARIANT_WORLD) : draw.plain;
     draw.ground = material == MATERIAL_GROUND;
-    draw.world = effects_on() && pass->picture && (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && state->projection.m[2][3] != 0.0f && state->states[D3DRS_ZENABLE] &&
+    draw.world = effects_watch() && pass->picture && (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZ && state->projection.m[2][3] != 0.0f && state->states[D3DRS_ZENABLE] &&
                  state->viewport.Width >= pass->width && state->viewport.Height >= pass->height;
     draw.sways = material && state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
-    draw.above = material == MATERIAL_GROUND && effects_need_ground() ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_ABOVE) : NULL;
+    draw.above = material == MATERIAL_GROUND && effects_need_ground() && effects_ground_is_old() ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_ABOVE) : NULL;
     draw.blob = effects_shadows() && is_blob(state);
     if (material && material != MATERIAL_PLANT && material != MATERIAL_WATER && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
         const thing_t thing = thing_of(state, &draw, type, width, data);
@@ -1166,7 +1123,7 @@ bool render9_show(device_t *device)
     if (ok && screen && back->gpu)
         SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = back->resolved ? back->resolved : back->gpu, .w = back->width, .h = back->height},
                                                         .destination = {.texture = screen, .x = (Uint32)picture.left, .y = (Uint32)picture.top, .w = (Uint32)(picture.right - picture.left), .h = (Uint32)(picture.bottom - picture.top)}, .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = {0.0f, 0.0f, 0.0f, 1.0f}, .filter = SDL_GPU_FILTER_LINEAR});
-    SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    SDL_GPUFence *fence = submit(commands, true);
     ok &= fence != NULL;
     take_turn(fence);
     static int told;
@@ -1190,6 +1147,19 @@ static void show_nothing(void)
     SDL_SubmitGPUCommandBuffer(commands);
 }
 
+static bool show_with(bool wait)
+{
+    SDL_GPUPresentMode mode = wait ? SDL_GPU_PRESENTMODE_VSYNC : SDL_WindowSupportsGPUPresentMode(render9_gpu, window, SDL_GPU_PRESENTMODE_IMMEDIATE) ? SDL_GPU_PRESENTMODE_IMMEDIATE
+                              : SDL_WindowSupportsGPUPresentMode(render9_gpu, window, SDL_GPU_PRESENTMODE_MAILBOX) ? SDL_GPU_PRESENTMODE_MAILBOX : SDL_GPU_PRESENTMODE_VSYNC;
+    return SDL_SetGPUSwapchainParameters(render9_gpu, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+}
+
+void render9_hurry(bool on)
+{
+    if (window)
+        show_with(!on && pace_interval() == D3DPRESENT_INTERVAL_DEFAULT);
+}
+
 bool render9_window(HWND handle, bool wait)
 {
     SDL_Window *found = window_of(handle);
@@ -1199,9 +1169,7 @@ bool render9_window(HWND handle, bool wait)
         return false;
     bool is_new = found != window;
     window = found;
-    SDL_GPUPresentMode mode = wait ? SDL_GPU_PRESENTMODE_VSYNC : SDL_WindowSupportsGPUPresentMode(render9_gpu, window, SDL_GPU_PRESENTMODE_IMMEDIATE) ? SDL_GPU_PRESENTMODE_IMMEDIATE
-                              : SDL_WindowSupportsGPUPresentMode(render9_gpu, window, SDL_GPU_PRESENTMODE_MAILBOX) ? SDL_GPU_PRESENTMODE_MAILBOX : SDL_GPU_PRESENTMODE_VSYNC;
-    bool ok = SDL_SetGPUSwapchainParameters(render9_gpu, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+    bool ok = show_with(wait);
     if (ok && is_new)
         show_nothing();
     return ok;
@@ -1216,7 +1184,7 @@ static SDL_GPUShader *load_shader(SDL_GPUShaderStage stage)
 {
     SDL_GPUShaderFormat format = SDL_GetGPUShaderFormats(render9_gpu);
     bool vertex = stage == SDL_GPU_SHADERSTAGE_VERTEX;
-    SDL_GPUShaderCreateInfo wanted = {.stage = stage, .num_samplers = vertex ? 0u : SAMPLED, .num_uniform_buffers = 1, .entrypoint = "main"};
+    SDL_GPUShaderCreateInfo wanted = {.stage = stage, .num_samplers = vertex ? 0u : STAGES, .num_uniform_buffers = 1, .entrypoint = "main"};
     if (format & SDL_GPU_SHADERFORMAT_SPIRV) {
         wanted.format = SDL_GPU_SHADERFORMAT_SPIRV;
         wanted.code = vertex ? scene_vert_spirv : scene_frag_spirv;
@@ -1255,9 +1223,6 @@ bool render9_start(const char *driver)
     white = tiny->gpu;
     load_level(white, &tiny->levels[0], 0, (const uint8_t *)&bright);
     free(tiny);
-    track_sampler = SDL_CreateGPUSampler(render9_gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
-    if (!track_sampler)
-        return false;
     nothing = make_buffer(sizeof zeros, SDL_GPU_BUFFERUSAGE_VERTEX);
     load_buffer(nothing, 0, zeros, sizeof zeros);
     return true;

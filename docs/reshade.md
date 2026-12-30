@@ -5,7 +5,7 @@ it and switches it on and off: settings, page "Graphics", "Effects with ReShade"
 
 | Key in the game | |
 |---|---|
-| F7 | next look |
+| F9 | next look. It was F7 in older versions, and a ReShade that is already there keeps that key |
 | F10 | effects on and off |
 | Home | opens the menu of ReShade, where every effect can be changed |
 

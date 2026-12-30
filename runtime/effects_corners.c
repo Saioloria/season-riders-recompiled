@@ -63,6 +63,15 @@ static void draw_whole(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, S
     SDL_EndGPURenderPass(pass);
 }
 
+SDL_GPUTexture *corners_depth(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
+{
+    UINT width = SDL_max(effects_scene.width / 2, 1), height = SDL_max(effects_scene.height / 2, 1);
+    if (!make_maps(width, height))
+        return NULL;
+    things_seen(commands, depth_map, width, height, nothing);
+    return depth_map;
+}
+
 SDL_GPUTexture *corners_draw(SDL_GPUCommandBuffer *commands, strength_t strength, SDL_GPUBuffer *nothing, SDL_GPUTexture **depth)
 {
     const D3DMATRIX *lens = &effects_scene.projection;

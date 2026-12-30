@@ -7,7 +7,7 @@
 #define SPEED_STEP 0.09f
 
 #define ALL_LIGHT {[SCENE_LIGHT] = STRENGTH_LIGHT, [SCENE_GRASS] = GRASS_AS_BEFORE, [SCENE_WIND] = STRENGTH_LIGHT, [SCENE_TRACKS] = TRACKS_FADE, [SCENE_SNOW] = STRENGTH_LIGHT, [SCENE_WATER] = STRENGTH_LIGHT, [SCENE_AIR] = STRENGTH_LIGHT}
-#define USUAL {.fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .scene = ALL_LIGHT}
+#define USUAL {.looks_off = true, .fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .filter_strength = FILTER_MEDIUM, .scene = ALL_LIGHT}
 
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
@@ -27,6 +27,9 @@ const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x", "aut
 static const char *const strength_names[STRENGTHS] = {"off", "light", "medium", "high", "ultra"};
 static const char *const grass_names[GRASSES] = {"off", "as_before", "light", "medium", "high", "ultra"};
 static const char *const tracks_names[TRACKS] = {"off", "fade", "stay"};
+static const char *const filter_names[FILTERS] = {"off", "season", "nostalgia"};
+static const char *const filter_strengths[FILTER_STRENGTHS] = {"light", "medium", "high"};
+static const char *const rain_names[RAINS] = {"off", "light", "medium", "strong"};
 
 typedef struct {
     const char *name;
@@ -57,7 +60,6 @@ static const entry_t entries[] = {
     {"vsync", &settings.vsync, NULL, "on", "off"},
     {"discord", &settings.discord, NULL, "on", "off"},
     {"interface", &settings.modern_bar, NULL, "modern", "original"},
-    {"winter_mood", &settings.winter_mood, NULL, "on", "off"},
     {"reshade", &settings.reshade, NULL, "on", "off"},
     {"graphics", NULL, &settings.graphics, NULL, NULL, settings_graphics, SETTING_GRAPHICS},
     {"hud", NULL, &settings.hud, NULL, NULL, settings_huds, SETTING_HUDS},
@@ -71,8 +73,10 @@ static const entry_t entries[] = {
     {"camera_return", NULL, &settings.camera_return, NULL, NULL, settings_returns, SETTING_RETURNS},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"pixels", &settings.coarse, NULL, "original", "sharp"},
-    {"looks", &settings.looks_off, NULL, "off", "on"},
-    {"unfinished_effects", &settings.unfinished, NULL, "on", "off"},
+    {"remastered_plus", &settings.looks_off, NULL, "off", "on"},
+    {"effects_choice", &settings.own_effects, NULL, "own", "automatic"},
+    {"effects_found", NULL, &settings.effects_found, NULL, NULL},
+    {"effects_lowered", NULL, &settings.effects_lowered, NULL, NULL},
     {"light", NULL, &settings.scene[SCENE_LIGHT], NULL, NULL, strength_names, STRENGTHS},
     {"shadows", NULL, &settings.scene[SCENE_SHADOWS], NULL, NULL, strength_names, STRENGTHS},
     {"grass", NULL, &settings.scene[SCENE_GRASS], NULL, NULL, grass_names, GRASSES},
@@ -82,21 +86,28 @@ static const entry_t entries[] = {
     {"water", NULL, &settings.scene[SCENE_WATER], NULL, NULL, strength_names, STRENGTHS},
     {"lamps", NULL, &settings.scene[SCENE_LAMPS], NULL, NULL, strength_names, STRENGTHS},
     {"air", NULL, &settings.scene[SCENE_AIR], NULL, NULL, strength_names, STRENGTHS},
+    {"bloom", NULL, &settings.scene[SCENE_BLOOM], NULL, NULL, strength_names, STRENGTHS},
+    {"sun_rays", NULL, &settings.scene[SCENE_RAYS], NULL, NULL, strength_names, STRENGTHS},
+    {"vignette", NULL, &settings.scene[SCENE_VIGNETTE], NULL, NULL, strength_names, STRENGTHS},
+    {"depth_of_field", NULL, &settings.scene[SCENE_FOCUS], NULL, NULL, strength_names, STRENGTHS},
+    {"filter", NULL, &settings.filter, NULL, NULL, filter_names, FILTERS},
+    {"filter_strength", NULL, &settings.filter_strength, NULL, NULL, filter_strengths, FILTER_STRENGTHS},
+    {"rain", NULL, &settings.rain, NULL, NULL, rain_names, RAINS},
     {"music", NULL, &settings.music, NULL, NULL},
     {"effects", NULL, &settings.effects, NULL, NULL},
 };
 
-static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "winter_mood", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "looks", "shape", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air"};
+static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "remastered_plus", "effects_choice", "shape", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "bloom", "sun_rays", "vignette", "depth_of_field", "filter", "filter_strength", "rain"};
 
-const char *const settings_scene_names[SCENE_LOOKS] = {"light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air"};
+const char *const settings_scene_names[SCENE_LOOKS] = {"light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "bloom", "sun_rays", "vignette", "depth_of_field"};
 
 static const int presets[STRENGTHS][SCENE_LOOKS] = {
     [STRENGTH_LIGHT] = ALL_LIGHT,
-    [STRENGTH_MEDIUM] = {[SCENE_LIGHT] = STRENGTH_MEDIUM, [SCENE_SHADOWS] = STRENGTH_LIGHT, [SCENE_GRASS] = GRASS_LIGHT, [SCENE_WIND] = STRENGTH_MEDIUM, [SCENE_TRACKS] = TRACKS_FADE, [SCENE_SNOW] = STRENGTH_MEDIUM, [SCENE_WATER] = STRENGTH_MEDIUM, [SCENE_LAMPS] = STRENGTH_LIGHT, [SCENE_AIR] = STRENGTH_MEDIUM},
-    [STRENGTH_HIGH] = {[SCENE_LIGHT] = STRENGTH_HIGH, [SCENE_SHADOWS] = STRENGTH_HIGH, [SCENE_GRASS] = GRASS_HIGH, [SCENE_WIND] = STRENGTH_HIGH, [SCENE_TRACKS] = TRACKS_STAY, [SCENE_SNOW] = STRENGTH_HIGH, [SCENE_WATER] = STRENGTH_HIGH, [SCENE_LAMPS] = STRENGTH_HIGH, [SCENE_AIR] = STRENGTH_MEDIUM},
-    [STRENGTH_ULTRA] = {[SCENE_LIGHT] = STRENGTH_ULTRA, [SCENE_SHADOWS] = STRENGTH_ULTRA, [SCENE_GRASS] = GRASS_ULTRA, [SCENE_WIND] = STRENGTH_ULTRA, [SCENE_TRACKS] = TRACKS_STAY, [SCENE_SNOW] = STRENGTH_ULTRA, [SCENE_WATER] = STRENGTH_ULTRA, [SCENE_LAMPS] = STRENGTH_ULTRA, [SCENE_AIR] = STRENGTH_HIGH},
+    [STRENGTH_MEDIUM] = {[SCENE_LIGHT] = STRENGTH_MEDIUM, [SCENE_SHADOWS] = STRENGTH_LIGHT, [SCENE_GRASS] = GRASS_LIGHT, [SCENE_WIND] = STRENGTH_MEDIUM, [SCENE_TRACKS] = TRACKS_FADE, [SCENE_SNOW] = STRENGTH_MEDIUM, [SCENE_WATER] = STRENGTH_MEDIUM, [SCENE_LAMPS] = STRENGTH_LIGHT, [SCENE_AIR] = STRENGTH_MEDIUM, [SCENE_BLOOM] = STRENGTH_LIGHT},
+    [STRENGTH_HIGH] = {[SCENE_LIGHT] = STRENGTH_HIGH, [SCENE_SHADOWS] = STRENGTH_HIGH, [SCENE_GRASS] = GRASS_HIGH, [SCENE_WIND] = STRENGTH_HIGH, [SCENE_TRACKS] = TRACKS_STAY, [SCENE_SNOW] = STRENGTH_HIGH, [SCENE_WATER] = STRENGTH_HIGH, [SCENE_LAMPS] = STRENGTH_HIGH, [SCENE_AIR] = STRENGTH_MEDIUM, [SCENE_BLOOM] = STRENGTH_MEDIUM, [SCENE_RAYS] = STRENGTH_LIGHT},
+    [STRENGTH_ULTRA] = {[SCENE_LIGHT] = STRENGTH_ULTRA, [SCENE_SHADOWS] = STRENGTH_ULTRA, [SCENE_GRASS] = GRASS_ULTRA, [SCENE_WIND] = STRENGTH_ULTRA, [SCENE_TRACKS] = TRACKS_STAY, [SCENE_SNOW] = STRENGTH_ULTRA, [SCENE_WATER] = STRENGTH_ULTRA, [SCENE_LAMPS] = STRENGTH_ULTRA, [SCENE_AIR] = STRENGTH_HIGH, [SCENE_BLOOM] = STRENGTH_MEDIUM, [SCENE_RAYS] = STRENGTH_MEDIUM},
 };
-static const bool built[SCENE_LOOKS] = {[SCENE_LIGHT] = true, [SCENE_SHADOWS] = true, [SCENE_GRASS] = true, [SCENE_WIND] = true, [SCENE_TRACKS] = true, [SCENE_SNOW] = true, [SCENE_WATER] = true, [SCENE_LAMPS] = true, [SCENE_AIR] = true};
+static const bool built[SCENE_LOOKS] = {[SCENE_LIGHT] = true, [SCENE_SHADOWS] = true, [SCENE_GRASS] = true, [SCENE_WIND] = true, [SCENE_TRACKS] = true, [SCENE_SNOW] = true, [SCENE_WATER] = true, [SCENE_LAMPS] = true, [SCENE_AIR] = true, [SCENE_BLOOM] = true, [SCENE_RAYS] = true, [SCENE_VIGNETTE] = true, [SCENE_FOCUS] = true};
 
 int settings_look_levels(scene_look_t look)
 {
@@ -118,12 +129,12 @@ static bool has_amounts(void)
 
 edition_t settings_edition(void)
 {
-    return settings.coarse ? EDITION_ORIGINAL : settings.unfinished && !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
+    return settings.coarse ? EDITION_ORIGINAL : !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
 }
 
 const int *settings_looks_of_plus(void)
 {
-    return has_amounts() ? settings.scene : presets[STRENGTH_LIGHT];
+    return has_amounts() ? settings.scene : presets[settings_suggested()];
 }
 
 style_t settings_style(void)
@@ -145,7 +156,8 @@ void settings_use_style(style_t style, const char *pack)
     settings.coarse = style == STYLE_ORIGINAL;
     settings.looks_off = style != STYLE_REMASTERED_PLUS;
     if (style == STYLE_REMASTERED_PLUS && !has_amounts())
-        settings_use_strength(STRENGTH_LIGHT);
+        settings.own_effects = false;
+    settings_follow_effects();
     if (style == STYLE_ORIGINAL_PLUS)
         settings.pack[0] = 0;
     else if (style != STYLE_ORIGINAL && !settings.pack[0])
@@ -174,16 +186,70 @@ void settings_use_strength(strength_t strength)
     memcpy(settings.scene, presets[strength], sizeof settings.scene);
 }
 
+const int *settings_preset(strength_t strength)
+{
+    return presets[strength];
+}
+
+strength_t settings_suggested(void)
+{
+    static const strength_t of_level[] = {STRENGTH_LIGHT, STRENGTH_LIGHT, STRENGTH_LIGHT, STRENGTH_MEDIUM, STRENGTH_HIGH};
+    if (settings.effects_found)
+        return (strength_t)SDL_clamp(settings.effects_found, STRENGTH_LIGHT, STRENGTH_ULTRA);
+    return of_level[SDL_clamp(settings.found, 0, (int)SDL_arraysize(of_level) - 1)];
+}
+
+static bool lower_dearest(void)
+{
+    static const struct {
+        scene_look_t look;
+        int from;
+    } dearest[] = {{SCENE_GRASS, GRASS_ULTRA}, {SCENE_SHADOWS, STRENGTH_ULTRA}, {SCENE_LIGHT, STRENGTH_ULTRA}, {SCENE_SHADOWS, STRENGTH_HIGH}, {SCENE_LIGHT, STRENGTH_HIGH}, {SCENE_GRASS, GRASS_HIGH},
+                   {SCENE_RAYS, STRENGTH_LIGHT}, {SCENE_AIR, STRENGTH_HIGH}, {SCENE_SNOW, STRENGTH_HIGH}, {SCENE_GRASS, GRASS_MEDIUM}, {SCENE_SHADOWS, STRENGTH_MEDIUM}, {SCENE_SHADOWS, STRENGTH_LIGHT},
+                   {SCENE_GRASS, GRASS_LIGHT}, {SCENE_AIR, STRENGTH_LIGHT}, {SCENE_SNOW, STRENGTH_LIGHT}, {SCENE_BLOOM, STRENGTH_LIGHT}, {SCENE_GRASS, GRASS_AS_BEFORE}, {SCENE_LAMPS, STRENGTH_LIGHT}, {SCENE_WATER, STRENGTH_LIGHT}};
+    for (size_t i = 0; i < SDL_arraysize(dearest); i++)
+        if (settings.scene[dearest[i].look] >= dearest[i].from) {
+            settings.scene[dearest[i].look]--;
+            return true;
+        }
+    return false;
+}
+
+void settings_follow_effects(void)
+{
+    if (settings.own_effects)
+        return;
+    settings_use_strength(settings_suggested());
+    for (int i = 0; i < settings.effects_lowered; i++)
+        lower_dearest();
+}
+
+bool settings_lower_effects(void)
+{
+    if (settings.own_effects || settings.effects_lowered >= SETTING_STEPS || !lower_dearest())
+        return false;
+    settings.effects_lowered++;
+    return true;
+}
+
 void settings_next_strength(int step)
 {
     strength_t now = settings_strength();
-    int count = STRENGTHS - STRENGTH_LIGHT, at = now == STRENGTHS ? (step > 0 ? 0 : count - 1) : ((int)now - STRENGTH_LIGHT + step + count) % count;
-    settings_use_strength((strength_t)(STRENGTH_LIGHT + at));
+    int at = !settings.own_effects ? 0 : now != STRENGTHS ? (int)now : step > 0 ? STRENGTHS - 1 : 0;
+    at = (at + step + STRENGTHS) % STRENGTHS;
+    settings.own_effects = at != 0;
+    if (at) {
+        settings_use_strength((strength_t)at);
+        return;
+    }
+    settings.effects_lowered = 0;
+    settings_follow_effects();
 }
 
 void settings_next_look(scene_look_t look, int step)
 {
     int count = settings_look_levels(look);
+    settings.own_effects = true;
     settings.scene[look] = (settings.scene[look] + step + count) % count;
 }
 
@@ -208,8 +274,15 @@ static const void *usual_of(const void *value)
     return (const char *)&usual + ((const char *)value - (const char *)&settings);
 }
 
+static bool is_effect(const entry_t *entry)
+{
+    return entry->number >= settings.scene && entry->number < settings.scene + SCENE_LOOKS;
+}
+
 static bool is_usual(const entry_t *entry)
 {
+    if (is_effect(entry) && !settings.own_effects)
+        return true;
     return entry->flag ? *entry->flag == *(const bool *)usual_of(entry->flag) : *entry->number == *(const int *)usual_of(entry->number);
 }
 
@@ -234,12 +307,13 @@ void settings_make_usual(void)
     for (size_t i = 0; i < SDL_arraysize(entries); i++)
         if (is_recommended(&entries[i]))
             make_usual(&entries[i]);
-    settings.lowered = 0;
+    settings.lowered = settings.effects_lowered = 0;
     settings.pack[0] = 0;
+    settings_follow_effects();
 }
 
-static const char *const groups[GROUPS][24] = {
-    [GROUP_GRAPHICS] = {"pixels", "looks", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "quality", "resolution", "distant_textures", "smooth_edges", "winter_mood", "reshade", "graphics"},
+static const char *const groups[GROUPS][32] = {
+    [GROUP_GRAPHICS] = {"pixels", "remastered_plus", "effects_choice", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "quality", "resolution", "distant_textures", "smooth_edges", "reshade", "graphics", "bloom", "sun_rays", "vignette", "depth_of_field", "filter", "filter_strength", "rain"},
     [GROUP_DISPLAY] = {"fullscreen", "shape", "menu_bar", "dock_at_edge", "vsync", "hud", "frame_rate"},
     [GROUP_SOUND] = {"music", "effects"},
     [GROUP_CONTROLS] = {"controls", "camera_speed", "mouse_speed", "trackpad_speed", "invert_camera", "button_pictures", "buttons", "camera_return"},
@@ -267,8 +341,9 @@ void settings_reset_group(group_t group)
         if (is_in_group(&entries[i], group))
             make_usual(&entries[i]);
     if (group == GROUP_GRAPHICS) {
-        settings.lowered = 0;
+        settings.lowered = settings.effects_lowered = 0;
         settings.pack[0] = 0;
+        settings_follow_effects();
     }
     if (group == GROUP_CONTROLS)
         settings.swap_sticks = false;
@@ -286,6 +361,13 @@ bool settings_read(const char *name, const char *value)
 {
     if (!strcmp(name, "texture_pack")) {
         SDL_strlcpy(settings.pack, strcmp(value, "original") ? value : "", sizeof settings.pack);
+        return true;
+    }
+    if (!strcmp(name, "looks") || !strcmp(name, "unfinished_effects"))
+        return true;
+    if (!strcmp(name, "winter_mood")) {
+        if (!strcmp(value, "on") && !settings.filter)
+            settings.filter = FILTER_SEASON;
         return true;
     }
     if (!strcmp(name, "show_frame_rate")) {

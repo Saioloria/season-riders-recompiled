@@ -16,7 +16,6 @@
 #include "pad_state.h"
 #include "paint.h"
 #include "settings.h"
-#include "snow.h"
 #include "view.h"
 #include "words.h"
 
@@ -46,8 +45,7 @@
 #define SLANT 4.0f
 #define UNFOLDS 140.0f
 #define AWAY 4000.0f
-#define ENTRIES 8
-#define MOOD "SeasonRidersMood"
+#define ENTRIES 7
 #define COVERED (1 + ENTRIES + SLOTS)
 #define MOVED 48
 #define TURN "SeasonRidersBar"
@@ -71,7 +69,6 @@ static const struct {
     const char *button, *picture, *key, *otherwise;
     word_t word;
 } entries[ENTRIES] = {
-    {MOOD, "snow", NULL, NULL, WORD_MOOD},
     {"HelptButton", "question", NULL, NULL, WORD_HELP},         {"InventoryButton", "bag", "INVENTORY", "Inventory", WORDS},
     {"MedalButton", "rosette", "MEDALS", "Medals", WORDS},      {"QuestButton", "book", "GUI_QUESTLOG", "Quest Log", WORDS},
     {"CharacterSheetButton", "helmet", NULL, NULL, WORD_RIDER}, {"HorseSheetButton", "shoe", NULL, NULL, WORD_HORSE},
@@ -89,7 +86,7 @@ static const D3DCOLOR speeds[] = {0xFF7FC241, 0xFFE8D63A, 0xFFF2A03A, 0xFFEE6A34
 
 static moved_t moved[MOVED];
 static int moved_count;
-static uint32_t gui, turn, mood, riders_level;
+static uint32_t gui, turn, riders_level;
 static bool ready, unfolded, painted, measured;
 static corner_t covered[COVERED];
 static DWORD changed;
@@ -140,9 +137,8 @@ static void put_back(void)
     for (int i = 0; i < moved_count; i++)
         view_move(moved[i].object, moved[i].own_x, moved[i].own_y);
     keep_active(turn, false);
-    keep_active(mood, false);
     moved_count = 0;
-    turn = mood = 0;
+    turn = 0;
     ready = unfolded = false;
 }
 
@@ -241,7 +237,7 @@ void bar_update(bool in_world)
     uint32_t now = engine_info.engine_object && MEM32(engine_info.engine_object) ? engine_find("global/GameUI/GUIView") : 0;
     if (now != gui) {
         gui = now;
-        turn = mood = 0;
+        turn = 0;
         moved_count = 0;
         ready = unfolded = false;
     }
@@ -256,10 +252,7 @@ void bar_update(bool in_world)
     wide = (float)area.right / scale;
     if (!turn)
         turn = own_button(TURN, "recomp bar");
-    if (!mood && mood_possible())
-        mood = own_button(MOOD, "recomp mood");
     keep_active(turn, true);
-    keep_active(mood, true);
     place(gui, 0.0f, AWAY);
     place_button(turn, wide - EDGE - PLATE, row_top(), true);
     bool shown = opening() > 0.0f;
@@ -359,12 +352,10 @@ static void draw_entries(uint32_t hovered)
     int chosen = -1;
     if (strength <= 0.0f)
         return;
-    for (int i = mood ? 0 : 1; i < ENTRIES; i++) {
+    for (int i = 0; i < ENTRIES; i++) {
         bool over = hovered && hovered == view_find(gui, entries[i].button);
         draw_button(entries[i].picture, entry_left(i), top, over, strength);
         chosen = over ? i : chosen;
-        if (i == 0 && settings.winter_mood)
-            slanted(entry_left(i) + 9.0f, top + PLATE - 7.0f, PLATE - 20.0f, 3.0f, 1.0f, fade(season(), strength));
     }
     if (chosen < 0 || strength < 1.0f)
         return;

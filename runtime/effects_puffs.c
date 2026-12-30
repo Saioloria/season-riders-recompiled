@@ -123,14 +123,14 @@ void puffs_hoof(const float *place, const float *way)
     }
 }
 
-static void corner_of(const snow_mesh_t *mesh, uint32_t number, float *place)
+static void corner_of(const mesh_t *mesh, uint32_t number, float *place)
 {
     const float *from = (const float *)(mesh->vertices + ((int32_t)number + mesh->base) * (int32_t)mesh->stride), *m = mesh->world;
     for (int i = 0; i < 3; i++)
         place[i] = from[0] * m[i] + from[1] * m[4 + i] + from[2] * m[8 + i] + m[12 + i];
 }
 
-static void find_mouth(breather_t *who, const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices, const float *middle)
+static void find_mouth(breather_t *who, const mesh_t *mesh, uint32_t lowest, uint32_t vertices, const float *middle)
 {
     float highest[3] = {0, -1e9f, 0}, bottom = 1e9f, furthest = -1e9f, place[3];
     for (uint32_t i = lowest; i < lowest + vertices; i++) {
@@ -156,7 +156,7 @@ static void find_mouth(breather_t *who, const snow_mesh_t *mesh, uint32_t lowest
     }
 }
 
-void puffs_breathe(const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices, int kind, const float *middle, const float *way, float seconds)
+void puffs_breathe(const mesh_t *mesh, uint32_t lowest, uint32_t vertices, int kind, const float *middle, const float *way, float seconds)
 {
     static float ahead[3] = {0, 0, 1};
     bool horse = kind == KIND_HORSE;

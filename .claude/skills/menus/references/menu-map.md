@@ -6,7 +6,7 @@
 
 | Page | German | Rows |
 |---|---|---|
-| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (light, medium, high, ultra, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
+| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (auto, light, medium, high, ultra, own choice), textures, quality, resolution of the picture, smooth edges, computer test. Below it "Each effect" with the nine of the world, and "Filter and weather" with filter, its strength, rain, bloom, sun rays, vignette and depth of field. Launcher: distant textures, graphics API, ReShade |
 | Display | Anzeige | Both: mode (window, fullscreen), aspect ratio (automatic, original 4:3), FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
 | Sound | Ton | Both: music, effects |
 | Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, left-handed sticks, vibration, button pictures and colours. Launcher: when the camera swings back, every key and button |
@@ -22,7 +22,7 @@
 | Remastered | sharp, no effects | a pack, the first one that is there if none is chosen |
 | Remastered+ | sharp, with the effects | a pack, as above |
 
-Remastered+ is switched off until its effects are finished (`settings.unfinished`): grey in the launcher, missing in the game. F4 changes between the others, without Original+. Original+ is for players who love the old games and want them only sharper, so it
+Remastered+ and all its rows show only where the renderer can do them (`effects_possible`). F4 changes between Original, Remastered and Remastered+. Original+ is for players who love the old games and want them only sharper, so it
 keeps its place in the menu.
 
 ## What each effect costs
@@ -32,10 +32,10 @@ In Autumn at 1920x1080 on a GeForce RTX 4070 SUPER, 2026-12-30. The [plan](../..
 | Cost | Effects |
 |---|---|
 | a lot | shadows and light from "high" on, grass with "ultra" |
-| some | grass with "high" |
-| hardly any | light up to "medium", shadows "light", grass "as before" to "medium", wind, tracks, snow up to "medium" |
+| some | grass with "high", rain, air in Autumn |
+| hardly any | everything else |
 
-On a wide meadow in Autumn all finished effects of a preset together: light 4 %, medium 5 %, high 13 %, ultra 36 % fewer pictures a second. In the deep snow of Winter light 6 %, medium 8 %, high and ultra 16 to 20 %.
+All effects of a preset together at the first stable of each game, 500 pictures a second in Autumn and 220 to 370 in the others, fewer pictures a second: light 2 to 8 %, medium 8 to 13 %, high 13 to 25 %. A filter costs up to 3 %, rain 3 to 6 %. The processor sets the limit there, not the graphics card.
 
 ## Usual in other games
 
@@ -50,7 +50,7 @@ On a wide meadow in Autumn all finished effects of a preset together: light 4 %,
 | Size of the texts, colours for colour-blind players | missing. Together with the row above they would be a page "Accessibility" of its own |
 | Distance of the camera, field of view | a wish in the roadmap |
 | Subtitles | the dialogues are text anyway |
-| Motion blur, camera shake, film grain, depth of field | the games do not have them, so there is nothing to switch off |
+| Motion blur, camera shake, film grain | the games do not have them, so there is nothing to switch off |
 | Aim assist, crosshair, damage numbers, difficulty, voice chat, server status | not in these games |
 | Safe mode | "How to play: original" in the launcher, and a graphics API that fails is replaced at the next start |
 

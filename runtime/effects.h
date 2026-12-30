@@ -31,6 +31,8 @@ bool effects_possible(void);
 bool effects_on(void);
 bool effects_shadows(void);
 bool effects_waves(void);
+bool effects_watch(void);
+bool effects_ground_is_old(void);
 bool effects_need_things(void);
 void effects_show_kinds(int what);
 void effects_frame(void);
@@ -57,7 +59,7 @@ bool effects_after_world(void);
 void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 bool effects_finish_picture(void);
 void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, bool readable, const surroundings_t *around, UINT width, UINT height);
-void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around);
+void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 
 #endif

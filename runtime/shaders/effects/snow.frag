@@ -37,7 +37,7 @@ void main()
     vec3 normal = normalize(vec3((west - east) * 1.9, 2.0 * wide, (north - south) * 1.9)), to_eye = normalize(eye.xyz - place);
     vec2 pressed = trodden(place.xz);
     vec3 color = textureLod(ground_color, map_at(place.xz), 2.0).rgb;
-    float gray = dot(color, vec3(0.3, 0.59, 0.11)), sun = to_sun.w > 0.0 ? sun_on(place + normal * 0.03) : 1.0;
+    float gray = dot(color, vec3(0.3, 0.59, 0.11)), sun = to_sun.w > 0.0 ? mix(0.6, sun_on(place + normal * 0.03), to_sun.w) : 1.0;
     gray = gray / (1.0 + 0.16 * gray * gray);
     color = mix(color / (1.0 + 0.16 * color * color), vec3(gray) * vec3(0.975, 1.0, 1.035), 0.75);
     float light = (0.42 + 0.58 * max(dot(normal, to_sun.xyz), 0.0)) / (0.42 + 0.58 * to_sun.y);

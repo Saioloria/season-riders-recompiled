@@ -241,7 +241,7 @@ void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t
             memcpy(block.season, seasons[i].tip, sizeof seasons[i].tip);
     if (sun) {
         memcpy(block.sun_space, sun->space, sizeof block.sun_space);
-        block.to_sun[3] = 1.0f;
+        block.to_sun[3] = effects_scene.clear;
         block.shadow[0] = (float)sun->parts;
     }
     const SDL_GPUTextureSamplerBinding pictures[] = {{map->color, plain}, {map->surface, plain}, {map->depth, plain}, {sun_map, compared}, {tracks, repeated}};

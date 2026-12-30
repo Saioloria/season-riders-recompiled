@@ -33,10 +33,12 @@
 #define PRINTS 16
 #define FLAT 0.38f
 #define STAYS 15000
-#define ROWS 32
+#define BANDS 32
+#define BAND (CELLS / BANDS)
 #define CLOSES 12000
 #define TILE 64
 #define TILES 6144
+#define OFTEN 12000000u
 
 typedef struct {
     float x, z;
@@ -52,8 +54,8 @@ typedef struct {
     float middle[3], heading[2];
     print_t prints[PRINTS];
     int next_print;
-    unsigned frame;
-    bool placed;
+    unsigned frame, used;
+    bool placed, fresh;
 } figure_t;
 
 typedef struct {
@@ -120,13 +122,15 @@ void tracks_animated(const void *vertices)
         figure = &figures[figure_count++];
         figure->vertices = vertices;
     }
-    if (!figure || (figure->at && figure->frame == frames))
+    uint64_t now = film_nanoseconds();
+    if (!figure || (figure->at && (figure->frame == frames || now - figure->at < OFTEN)))
         return;
+    figure->fresh = true;
+    figure->used = 0;
     figure->frame = frames;
     float(*old)[2] = figure->before;
     figure->before = figure->now;
     figure->now = old;
-    uint64_t now = film_nanoseconds();
     figure->step = now - figure->at;
     figure->at = now;
 }
@@ -233,13 +237,13 @@ static void move_window(const float *eye)
 
 static void close_slowly(void)
 {
-    static DWORD last[ROWS];
+    static DWORD last[BANDS];
     static int turn;
     DWORD now = film_ticks(), passed = now - last[turn];
     uint16_t clock = clock_now();
     int step = (int)SDL_min(passed * LEVEL / CLOSES + 1, LEVEL);
     last[turn] = now;
-    for (int row = turn; row < CELLS && wanted == TRACKS_FADE; row += ROWS) {
+    for (int row = turn * BAND; row < (turn + 1) * BAND && wanted == TRACKS_FADE; row++) {
         bool any = false;
         for (int column = 0; column < CELLS; column++) {
             uint8_t *cell = cells[row][column];
@@ -252,7 +256,7 @@ static void close_slowly(void)
         if (any)
             mark_dirty(row);
     }
-    turn = (turn + 1) % ROWS;
+    turn = (turn + 1) % BANDS;
 }
 
 void tracks_frame(const float *eye)
@@ -269,6 +273,11 @@ void tracks_frame(const float *eye)
         known_count = 0;
         started = true;
     }
+    static uint64_t closed;
+    uint64_t now = film_nanoseconds();
+    if (now - closed < OFTEN)
+        return;
+    closed = now;
     close_slowly();
 }
 
@@ -295,7 +304,7 @@ static void triangle(const float *a, const float *b, const float *c)
         }
 }
 
-void tracks_ground(const snow_mesh_t *mesh)
+void tracks_ground(const mesh_t *mesh)
 {
     uint32_t mark = (uint32_t)(uintptr_t)mesh->vertices * 31u ^ mesh->first * 7u ^ (uint32_t)mesh->base * 13u ^ mesh->count;
     if (!started)
@@ -414,10 +423,17 @@ static bool leaves_print(figure_t *figure, float x, float z)
     return here->stamped;
 }
 
-void tracks_figure(const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices, int kind)
+void tracks_figure(const mesh_t *mesh, uint32_t lowest, uint32_t vertices, int kind)
 {
     figure_t *figure = find_figure(mesh->vertices);
-    if (!started || !figure || !make_room(figure, (uint32_t)((int32_t)(lowest + vertices) + mesh->base)))
+    if (!figure || !figure->fresh)
+        return;
+    if (figure->used && figure->used != frames) {
+        figure->fresh = false;
+        return;
+    }
+    figure->used = frames;
+    if (!started || !make_room(figure, (uint32_t)((int32_t)(lowest + vertices) + mesh->base)))
         return;
     struct {
         float x, z;
@@ -502,8 +518,11 @@ SDL_GPUTexture *tracks_map(SDL_GPUCommandBuffer *commands, float *place)
     place[1] = middle_z;
     place[2] = WIDE;
     place[3] = started ? 1.0f : 0.0f;
-    if (dirty_from >= dirty_to)
+    static uint64_t loaded;
+    uint64_t now = film_nanoseconds();
+    if (dirty_from >= dirty_to || now - loaded < OFTEN)
         return map;
+    loaded = now;
     size_t line = sizeof cells[0], size = (size_t)(dirty_to - dirty_from) * line;
     uint8_t *mapped = SDL_MapGPUTransferBuffer(gpu, buffer, true);
     if (!mapped)

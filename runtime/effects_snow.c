@@ -103,7 +103,7 @@ void snowfield_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, str
     memcpy(block.mist, effects_scene.mist, sizeof block.mist);
     if (sun) {
         memcpy(block.sun_space, sun->space, sizeof block.sun_space);
-        block.to_sun[3] = 1.0f;
+        block.to_sun[3] = effects_scene.clear;
         block.shadow[0] = (float)sun->parts;
         block.shadow[1] = 1.0f / (float)sun->size;
         block.shadow[2] = 1.6f;

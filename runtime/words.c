@@ -85,7 +85,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"On the horse", "Auf dem Pferd", "Till häst", "Til hest", "Ratsailla", "V sedle", "Lóháton"},
     {"On foot", "Zu Fuß", "Till fots", "Til fots", "Jalan", "Pěšky", "Gyalog"},
     {"HUD bar", "HUD-Leiste", "HUD-fält", "HUD-linje", "HUD-palkki", "HUD lišta", "HUD sáv"},
-    {"Winter mood", "Winterstimmung", "Vinterstämning", "Vinterstemning", "Talvitunnelma", "Zimní nálada", "Téli hangulat"},
+    {"Filter", "Filter", "Filter", "Filter", "Suodatin", "Filtr", "Szűrő"},
     {"Light", "Licht", "Ljus", "Lys", "Valo", "Světlo", "Fény"},
     {"Shadows", "Schatten", "Skuggor", "Skygger", "Varjot", "Stíny", "Árnyékok"},
     {"Grass", "Gras", "Gräs", "Gress", "Ruoho", "Tráva", "Fű"},
@@ -124,6 +124,19 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"No", "Nein", "Nej", "Nei", "Ei", "Ne", "Nem"},
     {"ultra", "ultra", "ultra", "ultra", "ultra", "ultra", "ultra"},
     {"Keybinds", "Tastenbelegung", "Tangenter", "Taster", "Näppäimet", "Klávesy", "Billentyűk"},
+    {"Filter and weather", "Filter und Wetter", "Filter och väder", "Filter og vær", "Suodatin ja sää", "Filtr a počasí", "Szűrő és időjárás"},
+    {"season", "Jahreszeit", "årstid", "årstid", "vuodenaika", "roční období", "évszak"},
+    {"nostalgia", "Nostalgie", "nostalgi", "nostalgi", "nostalgia", "nostalgie", "nosztalgia"},
+    {"Filter strength", "Filterstärke", "Filterstyrka", "Filterstyrke", "Suodattimen teho", "Síla filtru", "Szűrő ereje"},
+    {"Rain", "Regen", "Regn", "Regn", "Sade", "Déšť", "Eső"},
+    {"strong", "stark", "kraftigt", "kraftig", "rankka", "silný", "erős"},
+    {"Bloom", "Bloom", "Bloom", "Bloom", "Bloom", "Bloom", "Bloom"},
+    {"Sun rays", "Sonnenstrahlen", "Solstrålar", "Solstråler", "Auringonsäteet", "Sluneční paprsky", "Napsugarak"},
+    {"Vignette", "Vignette", "Vinjett", "Vignett", "Vinjetti", "Vinětace", "Vignetta"},
+    {"Depth of field", "Tiefenunschärfe", "Skärpedjup", "Dybdeskarphet", "Syväterävyys", "Hloubka ostrosti", "Mélységélesség"},
+    {"Computer test", "Computertest", "Datortest", "Datatest", "Tietokonetesti", "Test počítače", "Géptesztelés"},
+    {"start", "starten", "starta", "start", "aloita", "spustit", "indítás"},
+    {"in the game", "im Spiel", "i spelet", "i spillet", "pelissä", "ve hře", "a játékban"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

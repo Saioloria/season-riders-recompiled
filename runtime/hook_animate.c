@@ -11,7 +11,6 @@
 #include "native32.h"
 #include "options.h"
 #include "effects_tracks.h"
-#include "snow.h"
 
 #define METHOD_LOCK 0x60
 #define METHOD_UNLOCK 0x64
@@ -161,8 +160,6 @@ void hook_animate(void)
         vertex_t *vertices = lock_buffer(buffer);
         for (uint32_t i = 0; i < count; i++)
             animate_vertex(&source[i], bones, vertices[i].position, vertices[i].normal);
-        if (mood_wanted())
-            snow_animated(vertices);
         if (tracks_follow())
             tracks_animated(vertices);
         unlock_buffer(buffer);

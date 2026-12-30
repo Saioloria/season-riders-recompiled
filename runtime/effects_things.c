@@ -86,7 +86,12 @@ static uint32_t hash_of(const thing_t *c)
     uint32_t parts[8] = {(uint32_t)(uintptr_t)c->vertices, (uint32_t)(uintptr_t)c->indices, c->vertex_offset, c->first, (uint32_t)c->base, c->count};
     memcpy(&parts[6], &c->world.m[3][0], 4);
     memcpy(&parts[7], &c->world.m[3][2], 4);
-    return SDL_crc32(0, parts, sizeof parts);
+    uint32_t hash = 2166136261u;
+    for (size_t i = 0; i < SDL_arraysize(parts); i++) {
+        hash = (hash ^ parts[i]) * 2246822519u;
+        hash ^= hash >> 15;
+    }
+    return hash;
 }
 
 static bool is_same(const thing_t *a, const thing_t *b)

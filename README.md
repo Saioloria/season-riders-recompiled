@@ -164,7 +164,7 @@ The translated code comes from the game, so it stays on your computer and is nev
 
 The code of this project was written with Claude, an AI, but not blindly. The owner, a graphic designer by profession, decides what is built and how it looks, and somebody trained in IT helps. The result is compared with the original games, and what nobody has tried yet is
 said openly. No image generator was used for its pictures, and there are no new voices and no new music.
-New light, grass and weather are on at a low strength. The modern bar, the winter mood and the texture packs are off until you choose them, and one switch gives you the original back. [Every part by name](docs/ai.md).
+New light, grass, weather and filters, the modern bar and the texture packs are off until you choose them, and one switch gives you the original back. [Every part by name](docs/ai.md).
 
 ## Take part
 

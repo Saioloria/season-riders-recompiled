@@ -16,7 +16,7 @@
 #pragma code_seg(".r9$m")
 
 typedef struct {
-    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4], lamps[LAMPS][4], lamp_look[4], mist[4];
+    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4], lamps[LAMPS][4], lamp_look[4], mist[4], rain[4], roof[4];
 } effect_block_t;
 
 scene_view_t effects_scene = {.frame = 1};
@@ -28,7 +28,7 @@ static SDL_GPUSampler *compared, *plain, *around;
 static int sun_width;
 static bool possible, on;
 static int shows_kinds;
-static bool ground_is_old;
+static bool ground_is_old, finishes;
 static lamp_t lamps[LAMPS];
 static int lamp_count;
 static int levels[SCENE_LOOKS];
@@ -110,7 +110,7 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
     compared = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_compare = true});
     around = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
-    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) && halo_start(device) && air_start(device) && puffs_start(device) &&
+    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) && halo_start(device) && air_start(device) && puffs_start(device) && finish_start(device) &&
                SDL_GPUTextureSupportsFormat(gpu, deep, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (!possible)
         log_line("effects: not possible here: %s", SDL_GetError());
@@ -132,6 +132,16 @@ bool effects_shadows(void)
     return on && levels[SCENE_SHADOWS];
 }
 
+bool effects_ground_is_old(void)
+{
+    return ground_is_old;
+}
+
+bool effects_watch(void)
+{
+    return on || finishes;
+}
+
 bool effects_waves(void)
 {
     return on && levels[SCENE_WATER];
@@ -139,7 +149,7 @@ bool effects_waves(void)
 
 bool effects_need_things(void)
 {
-    return on && (levels[SCENE_SHADOWS] || levels[SCENE_LIGHT] >= STRENGTH_HIGH || levels[SCENE_LAMPS] || levels[SCENE_AIR] || effects_need_ground());
+    return on && (levels[SCENE_SHADOWS] || levels[SCENE_LIGHT] >= STRENGTH_HIGH || levels[SCENE_LAMPS] || levels[SCENE_AIR] || settings.rain || levels[SCENE_RAYS] || levels[SCENE_FOCUS] || effects_need_ground());
 }
 
 void effects_show_kinds(int what)
@@ -164,11 +174,13 @@ int effects_sway(int kind, float *wind)
 
 bool effects_after_world(void)
 {
-    return on && effects_scene.seen && (levels[SCENE_LAMPS] || levels[SCENE_AIR]);
+    return finishes || (on && effects_scene.seen && (levels[SCENE_LAMPS] || levels[SCENE_AIR]));
 }
 
 void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)
 {
+    if (!on || !effects_scene.seen)
+        return;
     (void)white;
     if (lamp_count)
         halo_draw(commands, pass, lamps, lamp_count, block.lamp_look[0], around);
@@ -176,21 +188,25 @@ void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, con
         puffs_draw(commands, pass, (strength_t)levels[SCENE_AIR], around);
         air_draw(commands, pass, (strength_t)levels[SCENE_AIR], around);
     }
+    if (settings.rain)
+        rain_draw(commands, pass, (rain_t)settings.rain, around);
 }
 
 bool effects_finish_picture(void)
 {
-    return false;
+    return finishes;
 }
 
 void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, bool readable, const surroundings_t *around, UINT width, UINT height)
 {
-    (void)commands, (void)picture, (void)readable, (void)around, (void)width, (void)height;
+    const bool whole = on && effects_scene.seen;
+    const finish_t wanted = {levels[SCENE_BLOOM], levels[SCENE_RAYS], levels[SCENE_VIGNETTE], levels[SCENE_FOCUS], settings.filter, settings.filter_strength, settings.rain, whole && (levels[SCENE_RAYS] || levels[SCENE_FOCUS]) ? depth_map : NULL};
+    finish_prepare(commands, &wanted, picture, readable, around->format, width, height);
 }
 
-void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around)
+void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)
 {
-    (void)commands, (void)pass, (void)around;
+    finish_draw(commands, pass, around, white);
 }
 
 void effects_make_ready(const surroundings_t *around)
@@ -201,6 +217,7 @@ void effects_make_ready(const surroundings_t *around)
     halo_make_ready(around);
     air_make_ready(around);
     puffs_make_ready(around);
+    finish_make_ready(around);
 }
 
 SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space)
@@ -232,7 +249,10 @@ void effects_frame(void)
     memcpy(levels, quality_looks(), sizeof levels);
     for (int i = 0; i < SCENE_LOOKS; i++)
         most = SDL_max(most, levels[i]);
-    bool now = effects_possible() && start_in_game() && ((most && quality_wants_looks()) || shows_kinds);
+    bool now = effects_possible() && start_in_game() && ((most && quality_wants_looks()) || shows_kinds || settings.rain);
+    if (!quality_wants_looks())
+        memset(levels, 0, sizeof levels);
+    finishes = effects_possible() && start_in_game() && (settings.filter || settings.rain || (now && (levels[SCENE_BLOOM] || levels[SCENE_RAYS] || levels[SCENE_VIGNETTE] || levels[SCENE_FOCUS])));
     if (now != on)
         log_line("effects: %s", now ? "on" : "off");
     on = now;
@@ -302,6 +322,11 @@ static void fill_block(void)
     }
     block.lamp_look[0] = shine[levels[SCENE_LAMPS]];
     block.lamp_look[1] = (float)lamp_count;
+    static const float wetness[RAINS] = {0.0f, 0.55f, 0.8f, 1.0f};
+    block.rain[0] = wetness[settings.rain];
+    effects_scene.clear = 1.0f - 0.72f * wetness[settings.rain];
+    if (shadows)
+        block.to_sun[3] = effects_scene.clear;
     find_mist();
     memcpy(block.mist, effects_scene.mist, sizeof block.mist);
     block.shown[0] = (float)shows_kinds;
@@ -367,9 +392,18 @@ void effects_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
     else
         block.to_sun[3] = 0.0f;
     shade_map = levels[SCENE_LIGHT] >= STRENGTH_HIGH ? corners_draw(commands, (strength_t)levels[SCENE_LIGHT], nothing, &depth_map) : NULL;
+    if (!shade_map && (levels[SCENE_RAYS] || levels[SCENE_FOCUS]))
+        depth_map = corners_depth(commands, nothing);
     block.light[2] = shade_map ? 1.0f : 0.0f;
-    if (levels[SCENE_AIR])
+    if (levels[SCENE_AIR] || settings.rain)
         air_prepare(commands, nothing);
+    const roof_map_t *roof = settings.rain ? air_roof() : NULL;
+    if (roof) {
+        block.roof[0] = roof->middle[0];
+        block.roof[1] = roof->middle[1];
+        block.roof[2] = 0.5f / roof->reach;
+        block.roof[3] = roof->height;
+    }
     track_map = tracks_wanted() ? tracks_map(commands, block.track_place) : NULL;
     things_drawn();
     effects_scene.prepared = true;
@@ -379,6 +413,7 @@ void effects_bind(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_G
 {
     if (!on || !effects_scene.seen)
         return;
-    SDL_BindGPUFragmentSamplers(pass, 9, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, around}, {effects_ground.depth ? effects_ground.depth : white, plain}}, 6);
+    const roof_map_t *roof = air_roof();
+    SDL_BindGPUFragmentSamplers(pass, 8, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, around}, {effects_ground.depth ? effects_ground.depth : white, plain}, {roof ? roof->depth : white, plain}}, 7);
     SDL_PushGPUFragmentUniformData(commands, 1, &block, sizeof block);
 }

@@ -52,7 +52,7 @@ Speed at 1920x1080 with `--speed`, 20 seconds each, one run each:
 - With effects a frame of about a quarter of a second follows when they are turned on. The pipelines are made at their first use.
 - DirectX 12 has no effects only because their shaders were never compiled for it. `tools/shaders.py` can do it, `fxc` is here, `glslc` and `spirv-cross` are missing.
 - ReShade makes the game take DirectX 12. So ReShade and Remastered+ exclude each other today.
-- F7 means two things: winter mood, and the next look of ReShade.
+- F7 meant two things: winter mood, and the next look of ReShade.
 
 ## The steps
 
@@ -125,24 +125,24 @@ the pictures in full size and decides.
 - [x] Leaves in Autumn that clearly fall from the trees
 - [x] Snow from the sky in Winter, together with the flakes the game already has
 - [x] Mist, dust and breath
-- [ ] Rain: off, light, medium, strong. Never below a roof, with wet ground, rings on water and puddles from step 7. The games bring pictures of rain (`ParticleRain`), find out whether it rains anywhere. The sound needs a free recording that the owner chooses
+- [x] Rain: off, light, medium, strong. Never below a roof, with wet ground, rings on water and puddles from step 7. The games bring pictures of rain (`ParticleRain`), find out whether it rains anywhere. The sound needs a free recording that the owner chooses
 
 ### 10. Filters and the finished picture
 
-- [ ] One filter for each game: fresh in Spring, warm and bright in Summer, orange in Autumn, cool in Winter. Off, light, medium, high. It works with every style except the original controls and picture of `--original`, and leaves menus, map and bar alone
-- [ ] A second filter, "Nostalgia", for all four games: as Star Stable Online of 2014 and 2015 is remembered. What makes it is the soft, milky glow around everything bright, above all white horses and clouds. With it yellowish light, olive green, warm brown ground, a deep blue sky, slightly soft edges and somewhat darker corners. Snow turns a little beige, an evening orange. It brings its glow along, whatever the row "Bloom" says
-- [ ] White horses and snow glow but keep their drawing, faces and texts stay readable
-- [ ] Two rows in the menu: which filter (off, season, nostalgia) and how strong (light, medium, high)
-- [ ] The winter mood goes into the season filter, its tracks into step 5. Suggested: F7 then switches the filter in all four games, and ReShade gets another key
-- [ ] Bloom, sun rays, vignette, depth of field. The last two are off in every preset
+- [x] One filter for each game: fresh in Spring, warm and bright in Summer, orange in Autumn, cool in Winter. Off, light, medium, high. It works with every style except the original controls and picture of `--original`, and leaves menus, map and bar alone
+- [x] A second filter, "Nostalgia", for all four games: as Star Stable Online of 2014 and 2015 is remembered. What makes it is the soft, milky glow around everything bright, above all white horses and clouds. With it yellowish light, olive green, warm brown ground, a deep blue sky, slightly soft edges and somewhat darker corners. Snow turns a little beige, an evening orange. It brings its glow along, whatever the row "Bloom" says
+- [x] White horses and snow glow but keep their drawing, faces and texts stay readable
+- [x] Two rows in the menu: which filter (off, season, nostalgia) and how strong (light, medium, high)
+- [x] The winter mood goes into the season filter, its tracks into step 5. F7 switches the filter in all four games, ReShade takes F9
+- [x] Bloom, sun rays, vignette, depth of field. The last two are off in every preset
 
 ReShade stays what it is, an extra of its own for those who know it. Our filter works on every system and leaves the menus alone, ReShade can do neither. If both are on, the launcher says so.
 
 ### 11. All together
 
-- [ ] A test of the computer: when Remastered+ is chosen for the first time, the game draws a few seconds with different strengths, measures the time and picks the preset. A row in the menu runs it again. Its base, the measuring, comes in step 0, so that every step uses the same numbers
-- [ ] The automatic choice until the test has run: each [quality](controls.md#quality) level gets a preset. Below 42 pictures a second the dearest effect goes down first, not all of them. The menu says what was chosen, such as "Automatic (high)"
-- [ ] The menu: style, effects and textures under Graphics, single effects on a page below, "Filter and weather" as a page of its own. The same in the game and the launcher, in seven languages, with mouse, keyboard and controller
+- [x] A test of the computer: when Remastered+ is chosen for the first time, the game draws a few seconds with different strengths, measures the time and picks the preset. A row in the menu runs it again. Its base, the measuring, comes in step 0, so that every step uses the same numbers
+- [x] The automatic choice until the test has run: each [quality](controls.md#quality) level gets a preset. Below 42 pictures a second the dearest effect goes down first, not all of them. The menu says what was chosen, such as "Automatic (high)"
+- [x] The menu: style, effects and textures under Graphics, single effects on a page below, "Filter and weather" as a page of its own. The same in the game and the launcher, in seven languages, with mouse, keyboard and controller
 - [ ] FSR 1 as in the [roadmap](roadmap.md), if older computers need it
 - [ ] Play each game for ten minutes with everything on, memory must not grow
 - [ ] Not an effect, and last of all: F11 changes between fullscreen and window, beside Alt and Enter, and the menu names both. A Mac uses F11 for itself, so it keeps its own way

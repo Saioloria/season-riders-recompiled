@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "effects.h"
 #include "engine.h"
 #include "engine_info.h"
 #include "hud.h"
@@ -13,19 +14,18 @@
 #include "packs.h"
 #include "quality.h"
 #include "settings.h"
-#include "snow.h"
 #include "view.h"
 
 static const char *const buttons[SHORTCUTS] = {"InventoryButton", "CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
 
-enum { SAVE = 6, TEXTURES, RELOAD, OLD_PICTURE, FRAME_RATE, MOOD };
+enum { SAVE = 6, TEXTURES, RELOAD, OLD_PICTURE, FRAME_RATE, NEXT_FILTER };
 
-void shortcuts_turn_mood(void)
+static void next_filter(void)
 {
-    if (!mood_possible())
+    if (!effects_possible())
         return;
-    settings.winter_mood = !settings.winter_mood;
-    notice_mood();
+    settings.filter = (settings.filter + 1) % FILTERS;
+    notice_filter();
     controls_save();
 }
 
@@ -41,8 +41,8 @@ static void change_picture(int what)
     } else if (what == OLD_PICTURE) {
         quality_next_edition();
         notice_picture();
-    } else if (what == MOOD) {
-        shortcuts_turn_mood();
+    } else if (what == NEXT_FILTER) {
+        next_filter();
     } else {
         hud_next();
     }

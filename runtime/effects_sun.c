@@ -15,10 +15,11 @@ void sun_find(const D3DVECTOR *light)
     if (length <= 0.0f || way[1] <= 0.0f) {
         sun[0] = sun[2] = 0.0f;
         sun[1] = 1.0f;
+        memcpy(effects_scene.sun_shown, sun, sizeof effects_scene.sun_shown);
         return;
     }
     for (int i = 0; i < 3; i++)
-        sun[i] = way[i] / length;
+        sun[i] = effects_scene.sun_shown[i] = way[i] / length;
     if (sun[1] >= LOWEST || flat <= 0.0f)
         return;
     float wide = sqrtf(1.0f - LOWEST * LOWEST) / flat;

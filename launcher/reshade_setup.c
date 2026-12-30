@@ -22,7 +22,7 @@ static const download_t shaders[] = {
 
 static const text_file_t settings_files[] = {
     {"ReShade.ini", "[GENERAL]\nEffectSearchPaths=.\\Shaders\\**\nTextureSearchPaths=.\\Textures\\**\nPresetPath=.\\Presets\\1 Clear.ini\n\n"
-                    "[INPUT]\nKeyOverlay=36,0,0,0\nKeyNextPreset=118,0,0,0\nKeyEffects=121,0,0,0\n\n[OVERLAY]\nTutorialProgress=4\n"},
+                    "[INPUT]\nKeyOverlay=36,0,0,0\nKeyNextPreset=120,0,0,0\nKeyEffects=121,0,0,0\n\n[OVERLAY]\nTutorialProgress=4\n"},
     {"Presets/1 Clear.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx\nTechniqueSorting=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx\n\n"
                              "[CAS.fx]\nContrast=0.000000\nSharpening=0.700000\n\n[Vibrance.fx]\nVibrance=0.200000\n"},
     {"Presets/2 Rich.ini", "Techniques=ContrastAdaptiveSharpen@CAS.fx,Vibrance@Vibrance.fx,HDR@FakeHDR.fx\n"
