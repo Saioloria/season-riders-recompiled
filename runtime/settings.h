@@ -5,7 +5,9 @@
 
 #define SETTING_STEPS 10
 
-typedef enum { SCENE_SHADOWS, SCENE_TRACED, SCENE_LIGHT, SCENE_GLOW, SCENE_LAMPS, SCENE_MOOD, SCENE_GRASS, SCENE_DETAIL, SCENE_TREES, SCENE_WATER, SCENE_SEASON, SCENE_LOOKS } scene_look_t;
+typedef enum { SCENE_LIGHT, SCENE_SHADOWS, SCENE_GRASS, SCENE_WIND, SCENE_TRACKS, SCENE_SNOW, SCENE_WATER, SCENE_LAMPS, SCENE_AIR, SCENE_LOOKS } scene_look_t;
+typedef enum { GRASS_OFF, GRASS_AS_BEFORE, GRASS_LIGHT, GRASS_MEDIUM, GRASS_HIGH, GRASS_ULTRA, GRASSES } grass_t;
+typedef enum { TRACKS_OFF, TRACKS_FADE, TRACKS_STAY, TRACKS } tracks_t;
 typedef enum { STYLE_ORIGINAL, STYLE_ORIGINAL_PLUS, STYLE_REMASTERED, STYLE_REMASTERED_PLUS, STYLES } style_t;
 typedef enum { STRENGTH_OFF, STRENGTH_LIGHT, STRENGTH_MEDIUM, STRENGTH_HIGH, STRENGTH_ULTRA, STRENGTHS } strength_t;
 typedef enum { GROUP_GRAPHICS, GROUP_DISPLAY, GROUP_SOUND, GROUP_CONTROLS, GROUPS } group_t;
@@ -53,8 +55,8 @@ strength_t settings_strength(void);
 void settings_use_strength(strength_t strength);
 void settings_next_strength(int step);
 void settings_next_look(scene_look_t look, int step);
-bool settings_look_is_switch(scene_look_t look);
-void settings_amounts(const int *levels, int *amounts);
+int settings_look_levels(scene_look_t look);
+bool settings_look_is_built(scene_look_t look);
 bool settings_group_is_usual(group_t group);
 void settings_reset_group(group_t group);
 edition_t settings_edition(void);

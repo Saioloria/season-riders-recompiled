@@ -129,26 +129,32 @@ static void test_unfinished(void)
 
 static void test_levels(void)
 {
-    int amounts[SCENE_LOOKS], before = 0;
-    for (int i = STRENGTH_OFF; i < STRENGTHS; i++) {
+    int before[SCENE_LOOKS] = {0};
+    for (int i = STRENGTH_LIGHT; i < STRENGTHS; i++) {
         settings_use_strength((strength_t)i);
-        settings_amounts(settings.scene, amounts);
-        expect("each level is stronger than the one before", i == STRENGTH_OFF ? amounts[SCENE_GRASS] == 0 : amounts[SCENE_GRASS] > before);
-        before = amounts[SCENE_GRASS];
+        bool weaker = false;
+        for (int k = 0; k < SCENE_LOOKS; k++)
+            weaker |= settings.scene[k] < before[k];
+        expect("no part of a preset is weaker than in the one before", !weaker && memcmp(before, settings.scene, sizeof before));
+        memcpy(before, settings.scene, sizeof before);
     }
-    expect("ultra is all there is", before == SETTING_STEPS);
-    settings_use_strength(STRENGTH_HIGH);
+    settings_use_strength(STRENGTH_LIGHT);
+    expect("the lightest preset has no shadows and grass as before", settings.scene[SCENE_SHADOWS] == STRENGTH_OFF && settings.scene[SCENE_GRASS] == GRASS_AS_BEFORE);
+    settings_use_strength(STRENGTH_ULTRA);
     settings_next_look(SCENE_GRASS, 1);
-    settings_next_look(SCENE_GRASS, 1);
-    expect("after ultra comes off", settings.scene[SCENE_GRASS] == STRENGTH_OFF && settings_strength() == STRENGTHS);
-    settings_next_look(SCENE_LIGHT, 1);
-    expect("softer light is only on or off", settings.scene[SCENE_LIGHT] == STRENGTH_OFF);
+    expect("after ultra comes off", settings.scene[SCENE_GRASS] == GRASS_OFF && settings_strength() == STRENGTHS);
+    settings_next_look(SCENE_TRACKS, 1);
+    expect("tracks are off, fade or stay", settings.scene[SCENE_TRACKS] == TRACKS_OFF);
+    settings_next_look(SCENE_TRACKS, -1);
+    expect("and back", settings.scene[SCENE_TRACKS] == TRACKS_STAY);
     settings_read("grass", "medium");
-    settings_read("water", "9");
-    settings_read("lamps", "0");
-    settings_read("smooth_light", "10");
-    expect("levels are read by name, older numbers become the nearest level", settings.scene[SCENE_GRASS] == STRENGTH_MEDIUM && settings.scene[SCENE_WATER] == STRENGTH_HIGH &&
-                                                                                  settings.scene[SCENE_LAMPS] == STRENGTH_OFF && settings.scene[SCENE_LIGHT] == STRENGTH_LIGHT);
+    settings_read("tracks", "fade");
+    settings_read("lamps", "off");
+    settings_read("shadows", "high");
+    expect("levels are read by name", settings.scene[SCENE_GRASS] == GRASS_MEDIUM && settings.scene[SCENE_TRACKS] == TRACKS_FADE && settings.scene[SCENE_LAMPS] == STRENGTH_OFF &&
+                                          settings.scene[SCENE_SHADOWS] == STRENGTH_HIGH);
+    settings_read("grass", "9");
+    expect("a level nobody knows is off", settings.scene[SCENE_GRASS] == GRASS_OFF);
 }
 
 static void test_styles(void)
@@ -208,7 +214,7 @@ static void test_groups(void)
 {
     settings.music = 3;
     settings.rate = 2;
-    settings.scene[SCENE_GRASS] = STRENGTH_ULTRA;
+    settings.scene[SCENE_GRASS] = GRASS_ULTRA;
     expect("a changed page is not the usual one", !settings_group_is_usual(GROUP_GRAPHICS) && !settings_group_is_usual(GROUP_SOUND));
     settings_reset_group(GROUP_GRAPHICS);
     expect("resetting one page leaves the others", settings_group_is_usual(GROUP_GRAPHICS) && settings.music == 3 && settings.rate == 2);

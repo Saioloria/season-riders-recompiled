@@ -156,7 +156,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
-| | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks). Softer light is only on or off |
+| | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks) that is built |
 | Display | Mode | [window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
 | | Aspect ratio | [automatic or original 4:3](#window) |
 | | Dock at the edge | only on a Mac: on or off |

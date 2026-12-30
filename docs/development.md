@@ -167,7 +167,7 @@ in `build/deps/`, which `make clean` keeps. To change the version, change the ad
 | Folder | Patches for | Applied by |
 |---|---|---|
 | `patches/pcrecomp/` | the submodule | `tools/toolkit.py`, to the copy in `build/pcrecomp/` |
-| `patches/sdl/` | SDL3 | CMake, after the download. There are none yet |
+| `patches/sdl/` | SDL3 | CMake, after the download |
 
 A patch is a file from `git diff` with the reason above it. The number at the start of its name gives the order. The
 submodule itself stays unchanged, and the tools refuse to run if it is not.
@@ -349,7 +349,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
 | `crash.c` | writes a report when the game crashes |
-| `looks.c`, `looks_finish.c`, `looks_air.c`, `looks_season.c` | the [looks](graphics.md#looks): shadows and light, what runs over the finished world, what falls through the air, and leaves, dust and mist |
+| `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, and darkness in corners |
 | `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
 | `snow.c` | the tracks of the [Winter mood](graphics.md#winter-mood) and of the [snow](graphics.md#snow-in-winter) |

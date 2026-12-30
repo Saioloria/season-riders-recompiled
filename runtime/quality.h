@@ -17,7 +17,7 @@ bool quality_is_old(void);
 bool quality_hides_packs(void);
 edition_t quality_edition(void);
 const int *quality_looks(void);
-void quality_test_looks(const int *amounts);
+void quality_test_looks(const int *levels);
 void quality_next_edition(void);
 void quality_follow_settings(void);
 void quality_watch(void);

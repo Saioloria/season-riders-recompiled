@@ -18,13 +18,10 @@ typedef struct {
 
 bool mood_possible(void);
 bool mood_wanted(void);
-bool snow_wanted(void);
 void snow_animated(const void *vertices);
-bool snow_is_figure(const void *vertices);
 void snow_frame(const float *eye);
 void snow_ground(const snow_mesh_t *mesh);
-void snow_figure(const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices, int kind);
-bool snow_height(float x, float z, float *height);
+void snow_figure(const snow_mesh_t *mesh, uint32_t lowest, uint32_t vertices);
 const uint8_t *snow_picture(bool *changed);
 void snow_middle(float *x, float *z);
 

@@ -23,7 +23,7 @@ The game only speaks Direct3D 9. Our renderer answers: it offers the same object
 | `render9_resource.c` | textures, surfaces, buffers, the ground's pixel shaders, kept states |
 | `render9_draw.c` | collects the draws of a frame and gives them to the graphics card |
 | `shaders/scene.vert`, `shaders/scene.frag` | one pair of shaders for everything the games draw. `tools/shaders.py` compiles them into `scene_shaders.h` |
-| `looks*.c`, `shaders/looks/` | [looks](#looks), compiled into `look_shaders.h` |
+| `effects*.c`, `shaders/effects/`, `shaders/parts/` | [looks](#looks), compiled into `effect_shaders.h` |
 | `window.c` | the game's window for SDL, shared with keyboard and mouse |
 | `api.c` | the choice above |
 
@@ -77,13 +77,10 @@ code. In all four games there was no difference, down to the last bit.
 ## Looks
 
 **Not finished, so nobody can choose them:** the style Remastered+ stands in grey in the launcher and is missing in the game and on F4. `unfinished_effects = on` in `controls.ini`
-turns it on for work on it. Their faults are collected in [#41](https://github.com/Saioloria/season-riders-recompiled/issues/41).
+turns it on for work on it. They are built anew, one after the other, by the [plan for the effects](effects-plan.md). What this page describes is there.
 
-Effects for all four games, called "effects" in the menus and "looks" in the code. They belong to the style Remastered+. Each can be off, light, medium, high or ultra, and "Effects" sets all of them at once. Softer light is only on
-or off. 
-
-What a level means for an effect stands in one table, `amounts_of` in `runtime/settings.c`, from 0 to 10. The menus and `controls.ini` only know the names of the levels, so the shaders can be
-tuned without touching either. A number in an older `controls.ini` becomes the nearest level.
+Effects for all four games, called "effects" in the menus and "looks" or "scene" in the settings. They belong to the style Remastered+. Each has its own strength, and "Effects" sets all of them at once from a table of
+presets, `presets` in `runtime/settings.c`. A row appears in the menus when its effect is built (`built` there).
 
 ### Styles
 
@@ -101,148 +98,46 @@ New players start with Original+.
 Original draws 768 lines and stretches them over the window. A window of fewer lines is drawn as it is. The game asks for plain filters only (linear, without a bias or anisotropy), and so does this style.
 Only the picture changes. `--original` also brings back the original controls and everything else.
 
-In `controls.ini` they are `shadows`, `traced_light`, `smooth_light`, `glow`, `lamps`, `season_mood`, `grass`, `surfaces`, `trees`, `water` and `season_effects`: `off`, `light`, `medium`, `high` or `ultra`.
-On a computer that gets the [quality](controls.md#quality) "low", the strength light draws none of them. Whoever sets a strength there gets it. [F4](controls.md#three-pictures-with-f4) changes between three pictures.
+In `controls.ini` they are `light`, `shadows`, `grass`, `wind`, `tracks`, `snow`, `water`, `lamps` and `air`: `off`, `light`, `medium`, `high` or `ultra`. Grass also knows `as_before`, tracks are `off`, `fade` or `stay`.
 They start when the player is in the game: the menus, the choice of the figure and the loading screen look as they always did.
 
-| Part | How |
-|---|---|
-| Sun shadows | everything solid is drawn once more as seen from the sun, into three maps of 2048 by 2048 around the camera. A place that the sun does not reach keeps the game's own ambient light, so shade is never black. The games let the sun stand very low, our shadows treat it as at least 25 degrees high |
-| Things behind the camera | the games leave them out. What stood still for a few frames is remembered while its buffers stay the same, so its shadow does not vanish when the camera turns |
-| Traced light | rays run through a depth picture of half the size: around each point for corners and the ground, and a short way towards the sun for small things. This is not ray tracing by the graphics card, which SDL_GPU does not offer |
-| Sky light | belongs to traced light: what faces up gets a little of the colour of the sky, which is the colour of the game's fog, what faces down a little of the earth |
-| Smoother light | the game's own light is worked out for each pixel instead of each corner, with the same direction, colours and strength |
-| Glow and sun rays | a faint glow around bright things, and rays from the place in the sky where the game's light comes from. The sun painted on the sky stands there too |
-| Lamps | the black lanterns and the lamps of the stables cast a warm light 14 m far, their glass shines, and so do lit windows. The place of a lamp is the middle of the corners that show glass. The eight nearest ones count, up to 46 m away, and fade in |
-| Season colours | warm in Autumn, clear and cool in Winter, fresh in Spring, bright in Summer, in one step without a curve |
-| Grass | blades on the meadows of Autumn, Spring and Summer, see below. None in Winter |
-| Fine surfaces | rock, earth, sand, paving, bark and wood get a fine structure up close, see below |
-| Trees in the wind | trees and bushes sway, crowns look round, the sun shines through leaves, see below |
-| Water | small waves, a calmer mirror, glitter in the sun and a soft shore, see below |
-| Season effects | leaves, mist, petals, puddles, dust and fireflies, and much more snow in Winter, see below |
-| Left alone | sky, water, markers, distant flat trees, menus, map and bar. The games' own round shadows below horse and people go while the sun shadows are on |
+| Effect | Light | Medium | High | Ultra |
+|---|---|---|---|---|
+| Light | worked out for each pixel instead of each corner, with the game's own direction, colours and strength | and what faces up gets a little of the colour of the sky, what faces down a little of the earth | and soft darkness in corners, below roofs and at the ground, from a depth picture of half the size | the same in full size |
+| Shadows | soft, 25 m far | clearer, 50 m | sharp, 90 m | sharp, 150 m |
 
-### Season effects
+### Light and shadows
 
-All of them are sparse on purpose: the landscape comes first. The strength sets how many there are and how strong they look.
-
-| Game | What | How |
-|---|---|---|
-| Autumn | Falling leaves | ten in the air below each crown that is not green, up to 24 crowns within 45 m. Their colour is the average of the crown's own texture |
-| Autumn | Leaves on the ground | up to 300 around each of these trees, on grass, earth and paving, never on water or below a roof. A gallop through them throws some up |
-| Autumn | Mist | thin, in the valleys, from the level of the water up to 2.6 m above it |
-| Spring | Petals and pollen | 260 petals and 1300 grains in a box around the camera |
-| Spring | Wet ground | up to 3.4 m above the water the earth gets darker, stones along the shore shine, and puddles that mirror the sky lie in the hollows of a noise |
-| Summer | Old Swamp | low mist and up to 170 fireflies. The game does not name the place, so three trees with the bark of the swamp within 60 m decide |
-| Summer | Sea breeze | the gusts over the [grass](#grass) are stronger |
-| Autumn, Spring, Summer | Hoof marks | in earth and sand, with the map of the [tracks](#snow-in-winter). They fade within two minutes |
-| Autumn, Spring, Summer | Dust behind the horse | from 3 m/s on, in the colour of the ground below the hoof. None on grass, in water or where the horse walks |
-| Winter | Snow dust, breath, blowing snow | the dust flies from the hoofs, not below a roof. Horses and people breathe out, a horse at the foremost corner of the upper half of its body. Now and then a wisp of snow drifts over open ground |
-| All four | Haze | far things fade a little into the colour of the game's own fog. The sky just above the horizon gets the same, because distant flat trees are not in the depth picture |
-
-- `looks_season.c` draws leaves, dust and mist, `looks_air.c` what floats around the camera. Everything moves by the clock of the game and stands still while it is paused.
-- All water of the four games lies at the height 20. The renderer reads it from the water it draws, nothing is written down.
-- In Spring and Summer the game moves the corners of a figure twice for each picture. `snow.c` counts only the first, or no hoof would ever stand still and leave a mark.
-
-### Snow in Winter
-
-"Season effects" lays snow over the world of Winter. The strength sets how much: at 40 % the paths stay brown, at 100 % only some patches of earth are left.
-
-| Part | How |
-|---|---|
-| Snow on the ground | grows from the places where the ground is white already, in patches of noise that are fixed in the world. Steep ground stays bare |
-| Snow on roofs, fences, stones and wells | lies on what faces up, on everything that stands still and is larger than 0.7 m. Horses, people and small things such as collectibles get none |
-| Snow on trees | on leaves and twigs, in patches |
-| Dry below a roof | a depth picture of 1024 by 1024 from straight above, 128 m wide, drawn anew every 30 frames or after 8 m. No snow lies and none falls where something is above |
-| Tracks | the map of the winter mood, with smaller prints. A corner of a figure presses only while it stands, slower than 1.1 m/s, so a hoof leaves a print and no furrow. The prints are up to 20 cm deep, have a raised edge, a lit and a dark side, and fill within two minutes |
-| Glitter | single grains that light up when the camera moves, in the sun only, up to 40 m |
-| Falling snow | up to 9000 flakes in a box around the camera, without any data from the processor. They stand still while the game is paused |
-
-- Patterns fade where a pixel is wider than they are, so nothing shimmers far away.
-- The winter mood can be on at the same time. It adds its haze, the snow and tracks are the new ones.
-- `looks_air.c` draws the flakes after the last draw of the world, before glow and colours.
-
-### Grass
-
-| Part | How |
-|---|---|
-| Where | each frame the ground is drawn once more from straight above, 70 m wide, into two pictures of 768 by 768: its colour with light and shadow, and how much of it is grass. Grass is a layer [made of grass](#what-a-surface-is-made-of) whose own colour is green too, so paths, painted stones and rocks stay bare |
-| Kept free | whatever solid touches the ground clears its outline, a collectible a ring of half a metre around it, jumps, checkpoints and arrows two metres. Slopes above about 40 degrees stay bare |
-| Blades | up to 260 a square metre in tufts of five, thinner and wider towards 34 m, where they end. The vertex shader works out all of them from the number of the blade, so there is no model and no texture. Each has a fixed place in the world |
-| Colour | of the ground below it, a little yellower in Autumn |
-| Movement | gusts roll over the meadow. Horses and people press the blades down, with the map of the [tracks](#snow-in-winter), and they rise again within two minutes. All stands still while the game is paused |
-
-### Fine surfaces
-
-`looks_detail.c` makes six patterns of 256 by 256 out of noise when a look is first turned on: sand, earth, rock, paving, bark, wood. Nothing comes from the games' textures. A pattern holds a height and its slope, and its
-middle is neutral, so the colour of a surface stays the same on average.
-
-| Part | How |
-|---|---|
-| Size | two at once: one repeats every 1.25 m and ends at 55 m, the finer one every 45 cm and ends at 20 m |
-| Light | the slope turns the surface towards or away from the sun |
-| Place | rock, earth, sand and paving take it from the place in the world, from the side where the ground is steep. Two parts of the pattern alternate, so it does not repeat visibly. Bark and wood take it from the texture, along the grain: `KIND_PLANK` is wood with its grain across the texture |
-| Left out | green parts, because they are moss or grass. Paving gets less, so its joints stay clear |
-
-### Trees in the wind
-
-- Trunk and crown of a tree are two objects with the same origin, so `runtime/shaders/parts/wind.glsl` bends both by the same amount: little near the ground, more towards the top. Leaves also flutter. Grass
-  uses the same gusts.
-- Each crown is lit as one round volume: brighter on the side of the sun, darker inside. Towards the sun the leaves glow. The shadows sway with the tree.
-- Far away the small versions of a leaf picture lose their edges, and the crown would get holes. The shader makes them a little denser there.
-- `runtime/kinds.h` names the leaves, so hair, fences and signs stay still. The flat pictures the games use for trees far away stay as they are.
-
-### Water
-
-- The games already mirror the landscape in lakes and rivers. The look keeps that picture and its colours, but moves it with finer waves.
-- At a flat angle the mirror is stronger, as on real water. The sun glitters where a wave turns it towards the player, and not in the shade.
-- The depth picture says how deep the water is, so the edge at the shore gets soft and has a little foam.
+- `effects_sun.c` lays one to three maps around the camera, seen from the sun. They move only in steps of a whole texel, so edges stay calm while the camera moves, and at its rim one map fades into the next.
+- The games let the sun stand very low. Shadows treat it as at least 40 degrees high, or a single house would darken a whole yard.
+- A place without sun keeps the light of the game that comes from everywhere. The ground hardly gets sun in the games, so its shade is set: 60 to 72 %, and weaker where the makers painted shade themselves.
+- The ground itself casts no shadow, because the makers painted the shade of hills. The games' round shadows below horse and people go while ours are on.
+- The games leave out what is behind the camera. `effects_things.c` remembers what stood still for a few frames while its buffers stay the same, so its shadow does not vanish when the camera turns.
+- `effects_corners.c` draws the depth of the picture once more and looks around each point within 1.5 m. Leaves are left out.
+- An earlier version also followed the sun a short way through that depth picture. At edges it invented shadows, such as a dark line in the snow of Winter, so this one does not.
 
 ### What a surface is made of
 
 `runtime/kinds.h` says for 206 textures of the world whether they are lamp, lit window, water, grass, sand, paving, earth, rock, bark, wood, planks, a thing to collect or part of a course. A texture is known by the fingerprint of the original, so a
 [pack](textures.md) changes nothing about it. `tools/kinds.py` writes the list from the names in the games' own files: `python tools/kinds.py`. The script command `kinds 1` colours the world by it.
 
-### How the looks work
+### How they work
 
-- With all at 0 the old shaders draw, and no pixel differs. The script command `compare NAME` saves the same frame without and with the looks.
-- The light of a corner is already mixed into the picture that arrives in the shader for the ground: the alpha of its mask holds the shade painted by the makers. Our shadows are weaker there, so nothing gets dark twice.
-- The low sun of the games hardly lights flat ground, so taking it away hardly shows. A shadow on the ground therefore darkens to 56 to 68 % at least. The ground itself casts none, because the makers painted
-  the shade of hills.
-- A frame is collected before it is drawn, so `render9_draw.c` knows the last draw of the world: the last one with perspective, depth and the whole picture. `looks_finish.c` works between it and the first draw of
-  the bar, on the picture with its edges already smoothed. Glow and colours also reach markers that stand in the world.
-- The ground, the things on it and the water have their own version of the shader, made from `scene.frag` with `EARTH`, `LOOKS` and `WATER`. One shader for all of them is too long: the compiler of Metal gives up on it.
-- A pixel's depth needs one sample, so the looks draw their own depth picture instead of using the one with smooth edges.
-- The first time a look is turned on, the game stands still for up to a second while the graphics driver prepares the shaders. The driver keeps them, so this happens once for each version.
-- They work with Vulkan and Metal. For DirectX 12 `tools/shaders.py` has to run on Windows once, until then the log says "not possible here".
-- The script command [`measure`](development.md#scripts) says what each look costs. On a Mac with an M5 Pro at 1920x1080 with 4 samples, on 2026-12-28, each alone at 100 %, in milliseconds a frame.
-  Part of it comes with the first look that is on, whichever it is:
+- With all of them off the plain shaders draw, and no pixel differs. `runtime/shaders/scene.frag` and `scene.vert` hold both: with `EFFECTS` they become `world` and `ground` in `effect_shaders.h`. The parts in `shaders/parts/` are included there.
+- Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones came out byte for byte the same on 2026-12-30.
+- A pixel's depth needs one sample, so the corners draw their own depth picture instead of using the one with smooth edges.
+- What nobody needs is not done: without shadows and corners nothing in the world is remembered.
+- `python tools/check_effects.py light=3 shadows=3 --saves FOLDER` draws every combination in all four games and looks for flicker, see the [plan](effects-plan.md#the-check).
 
-| Look | Autumn, River House | Winter, first stable | Summer, Old Swamp |
-|---|---|---|---|
-| Without looks | 1.7 | 2.7 | 0.9 |
-| Sun shadows | 0.7 | 1.1 | 1.1 |
-| Traced light | 0.4 | 0.5 | 0.5 |
-| Smoother light | 0.2 | 0.4 | 0.3 |
-| Glow and sun rays | 0.3 | 1.1 | 0.5 |
-| Lamps | 0.2 | 0.4 | 0.4 |
-| Season colours | 0.2 | 0.6 | 0.4 |
-| Grass | 1.2 | 0.5 | 1.0 |
-| Fine surfaces | 0.3 | 0.7 | 0.4 |
-| Trees in the wind | 0.2 | 0.4 | 0.3 |
-| Water | 0.2 | 0.5 | 0.4 |
-| Season effects | 0.5 | 1.1 | 0.6 |
-| All together, on top | 2.7 | 2.2 | 3.3 |
+Speed on Windows with Vulkan, a GeForce RTX 4070 SUPER and a Ryzen 7 9800X3D at 1920x1080 with 8 samples, `--speed`, on 2026-12-30, one run each. The processor sets the limit, not the graphics card:
 
-On Windows with Vulkan, a GeForce RTX 4070 SUPER at 1920x1080 with 4 samples, on 2026-12-30, at the place where a saved game near the first stable begins:
-
-| | Autumn | Winter | Spring | Summer |
-|---|---|---|---|---|
-| Without looks, milliseconds a frame | 1.2 | 3.0 | 2.1 | 1.5 |
-| All together at 100 %, on top | 1.1 | 0.9 | 1.3 | 1.4 |
-
-Not measured on a handheld.
-
+| | Autumn, first stable | Winter, first stable |
+|---|---|---|
+| Without looks | 393 FPS | 164 FPS |
+| Light: light | 385 | 158 |
+| Light: medium, shadows: light | 383 | 152 |
+| Light and shadows: high | 335 | 148 |
+| Light and shadows: ultra | 330 | 147 |
 ## Winter mood
 
 An extra for Winter that is off by default: tracks in the snow, a light haze and colours that fit together. The key F7, the snowflake in the [modern bar](controls.md#the-modern-bar) and "Winter mood" in the

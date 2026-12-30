@@ -65,26 +65,26 @@ the pictures in full size and decides.
 
 - [x] Install `glslc` and `spirv-cross` with the Vulkan SDK. Players do not need it
 - [x] Two equal test runs have to give equal pictures, so that one build can be compared with the next: `--repeatable`, see [Scripts](development.md#scripts)
-- [ ] Take all present effects out, with their shaders and menu rows
-- [ ] Compile every shader for Vulkan, DirectX 12 and Metal from the first one on. The sentence "needs Vulkan or a Mac" goes from the launcher when the first effect runs with DirectX 12
-- [ ] DirectX 12 is a goal of its own: every effect has to run there and look the same as with Vulkan. No effect has ever run there, so more than the missing shaders may turn up. What fails is repaired, not left out
+- [x] Take all present effects out, with their shaders and menu rows
+- [x] Compile every shader for Vulkan, DirectX 12 and Metal from the first one on. The sentence "needs Vulkan or a Mac" goes from the launcher when the first effect runs with DirectX 12
+- [ ] DirectX 12 is a goal of its own: every effect has to run there and look the same as with Vulkan. No effect has ever run there, so more than the missing shaders may turn up. What fails is repaired, not left out. Found so far: SDL wrote past the end of a table and the driver ended the program now and then, repaired in `patches/sdl/`
 - [ ] Make all pipelines while the loading screen is shown, so that neither F4 nor the first ride stands still. SDL has no place to store them, the graphics driver does that by itself
-- [ ] A new tool for the check: every combination, all games, a table and a sheet of pictures. A script command that holds everything that moves by itself, such as wind, clouds, flakes and figures
+- [x] A new tool for the check: every combination, all games, a table and a sheet of pictures. A script command that holds everything that moves by itself, such as wind, clouds, flakes and figures
 - [ ] Say on the screen that the effects are being prepared, with how far it is, when it takes longer than a moment
 - [ ] Two or three fixed places for each game: a stable, a village or forest, and water. For Autumn they are in `tests/scripts/looks.txt`
 - [ ] Find out why Winter needs so much of the processor, with `profile` and the number of draws in a frame, and make it faster. Compare with `--verify`
 
 ### 1. Light and sun
 
-- [ ] Light for each pixel, from the same direction as the sun painted on the sky
-- [ ] Light from the sky from above, soft darkness in corners and below things
-- [ ] The dark line in the snow of Winter must be explained first, it may come from the data and not from the old shader
+- [x] Light for each pixel, from the same direction as the sun painted on the sky
+- [x] Light from the sky from above, soft darkness in corners and below things
+- [x] The dark line in the snow of Winter came from the old shader: it followed the sun through the depth picture and took an edge for a wall. That part is gone
 
 ### 2. Shadows
 
-- [ ] Sun shadows whose maps move only in steps of a whole texel, so edges stay calm while the camera moves
-- [ ] The low sun must not darken a whole yard. Compare a higher sun with a softer shadow and take what looks right in all four games
-- [ ] No place gets dark twice where the makers painted shade. The round shadows of the game go only while ours are there
+- [x] Sun shadows whose maps move only in steps of a whole texel, so edges stay calm while the camera moves
+- [x] The low sun must not darken a whole yard: shadows treat it as at least 40 degrees high
+- [x] No place gets dark twice where the makers painted shade. The round shadows of the game go only while ours are there
 
 ### 3. Grass
 

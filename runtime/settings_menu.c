@@ -8,13 +8,13 @@
 #include "display.h"
 #include "dock.h"
 #include "draft.h"
+#include "effects.h"
 #include "engine.h"
 #include "engine_info.h"
 #include "film.h"
 #include "focus.h"
 #include "gamepad.h"
 #include "log.h"
-#include "looks.h"
 #include "native32.h"
 #include "options.h"
 #include "prompts.h"
@@ -69,8 +69,7 @@ typedef struct {
 static const item_t rows[PAGES][ROWS] = {
     [PAGE_MAIN] = {ITEM_GRAPHICS, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_GAME},
     [PAGE_GRAPHICS] = {ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_EACH, ITEM_RESET, ITEM_APPLY},
-    [PAGE_EACH] = {ITEM_SCENE + SCENE_SHADOWS, ITEM_SCENE + SCENE_TRACED, ITEM_SCENE + SCENE_LIGHT, ITEM_SCENE + SCENE_GLOW, ITEM_SCENE + SCENE_LAMPS, ITEM_SCENE + SCENE_MOOD,
-                   ITEM_SCENE + SCENE_GRASS, ITEM_SCENE + SCENE_DETAIL, ITEM_SCENE + SCENE_TREES, ITEM_SCENE + SCENE_WATER, ITEM_SCENE + SCENE_SEASON, ITEM_APPLY},
+    [PAGE_EACH] = {ITEM_SCENE + SCENE_LIGHT, ITEM_SCENE + SCENE_SHADOWS, ITEM_SCENE + SCENE_GRASS, ITEM_SCENE + SCENE_WIND, ITEM_SCENE + SCENE_TRACKS, ITEM_SCENE + SCENE_SNOW, ITEM_SCENE + SCENE_WATER, ITEM_SCENE + SCENE_LAMPS, ITEM_SCENE + SCENE_AIR, ITEM_APPLY},
     [PAGE_DISPLAY] = {ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE, ITEM_RESET, ITEM_APPLY},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR},
@@ -154,9 +153,16 @@ static group_t group_of_page(void)
     return page == PAGE_DISPLAY ? GROUP_DISPLAY : GROUP_GRAPHICS;
 }
 
+static bool is_scene(item_t item)
+{
+    return item >= ITEM_SCENE && item < ITEM_SCENE_END;
+}
+
 static bool is_offered(item_t item)
 {
     style_t style = settings_style();
+    if (is_scene(item))
+        return settings_look_is_built((scene_look_t)(item - ITEM_SCENE));
     switch (item) {
     case ITEM_STRENGTH:
     case ITEM_EACH: return style == STYLE_REMASTERED_PLUS;
@@ -249,7 +255,9 @@ static const char *strength_name(strength_t strength)
 
 static const char *look_strength(scene_look_t look)
 {
-    return settings_look_is_switch(look) ? on_off(settings.scene[look] != 0) : strength_name((strength_t)settings.scene[look]);
+    static const word_t grass[GRASSES] = {WORD_OFF, WORD_AS_BEFORE, WORD_LIGHTLY, WORD_MEDIUM, WORD_HIGH, WORD_ULTRA}, tracks[TRACKS] = {WORD_OFF, WORD_FADE, WORD_STAY};
+    int level = settings.scene[look];
+    return look == SCENE_GRASS ? word(grass[level]) : look == SCENE_TRACKS ? word(tracks[level]) : strength_name((strength_t)level);
 }
 
 static const char *screen_name(void)
@@ -273,14 +281,9 @@ static bool is_number(item_t item)
     return item == ITEM_SPEED || item == ITEM_MOUSE_SPEED || item == ITEM_SWIPE_SPEED || item == ITEM_MUSIC || item == ITEM_EFFECTS;
 }
 
-static bool is_scene(item_t item)
-{
-    return item >= ITEM_SCENE && item < ITEM_SCENE_END;
-}
-
 static void item_text(item_t item, char *text, size_t size)
 {
-    static const word_t scene[SCENE_LOOKS] = {WORD_SHADOWS, WORD_TRACED, WORD_LIGHT, WORD_GLOW, WORD_LAMPS, WORD_SEASON_COLORS, WORD_GRASS, WORD_SURFACES, WORD_TREES, WORD_WATER, WORD_SEASON_EFFECTS};
+    static const word_t scene[SCENE_LOOKS] = {WORD_LIGHT, WORD_SHADOWS, WORD_GRASS, WORD_WIND, WORD_TRACKS, WORD_SNOW, WORD_WATER, WORD_LAMPS, WORD_AIR};
     if (is_scene(item)) {
         SDL_snprintf(text, size, "%s: %s", word(scene[item - ITEM_SCENE]), look_strength((scene_look_t)(item - ITEM_SCENE)));
         return;
@@ -739,7 +742,7 @@ static void change_item(item_t item, int step, bool around)
         prompts_forget();
         break;
     case ITEM_STYLE:
-        settings_next_style(step, packs_first(), settings.unfinished && looks_possible());
+        settings_next_style(step, packs_first(), settings.unfinished && effects_possible());
         break;
     case ITEM_STRENGTH:
         settings_next_strength(step);

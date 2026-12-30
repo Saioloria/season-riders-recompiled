@@ -111,17 +111,15 @@ static const struct {
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_MOOD, "Schnee snow Filter Farben colours Nebel fog Spuren tracks"},
+    {SAY_LIGHT, "Licht light Sonne sun Ecken corners AO ambient occlusion"},
     {SAY_SHADOWS, "Schatten shadow Licht light Sonne sun FPS"},
-    {SAY_TRACED, "Strahlenlicht traced Raytracing ray tracing RTX AO Schatten shadow Licht light FPS"},
-    {SAY_LIGHT, "Licht light per pixel"},
+    {SAY_GRASS, "Wiese Halme Büschel meadow blades tufts FPS"},
+    {SAY_WIND, "Baum Blätter Laub Bewegung movement leaves tree"},
+    {SAY_TRACKS, "Hufspuren Fußspuren Abdruck hoof prints footprints"},
+    {SAY_SNOW, "Schnee Dicke Glitzern glitter thickness"},
+    {SAY_WATER, "Fluss See Wellen Spiegelung Pfützen river lake waves reflection puddles"},
     {SAY_LAMPS, "Lampe Laterne lamp lantern Fenster window Licht light"},
-    {SAY_GLOW, "Leuchten glow Bloom Sonne sun rays Licht light"},
-    {SAY_GRASS, "Wiese Halme meadow blades Wind"},
-    {SAY_SURFACES, "Fels Erde Sand Holz Rinde Struktur rock earth wood detail"},
-    {SAY_TREES, "Baum Blätter Laub Wind leaves tree"},
-    {SAY_WATER, "Fluss See Wellen Spiegelung river lake waves reflection"},
-    {SAY_SEASON_EFFECTS, "Schnee snow Spuren tracks Glitzern glitter Wetter weather Laub leaves Nebel mist Staub dust Pfützen puddles Pollen Glühwürmchen fireflies Atem breath"},
-    {SAY_SEASON_COLORS, "Farben colours Filter grade"},
+    {SAY_AIR, "Blüten Blätter Laub Schneefall Nebel Staub petals leaves snowfall mist dust"},
     {SAY_STYLE, "Grafik graphics Original Remastered Modern Looks Aussehen Vorlage preset"},
     {SAY_STRENGTH, "Shader Schatten shadows Licht light Looks Aussehen"},
     {SAY_SHAPE, "4:3 16:9 Seitenverhältnis Breitbild widescreen Balken bars"},
@@ -1106,14 +1104,16 @@ static void draw_each(void)
 {
     static const struct {
         phrase_t name, what;
-    } scene[SCENE_LOOKS] = {{SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_TRACED, SAY_TRACED_WHAT}, {SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_GLOW, SAY_GLOW_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_SEASON_COLORS, SAY_SEASON_COLORS_WHAT},
-                              {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_SURFACES, SAY_SURFACES_WHAT}, {SAY_TREES, SAY_TREES_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_SEASON_EFFECTS, SAY_SEASON_EFFECTS_WHAT}};
+    } scene[SCENE_LOOKS] = {{SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_WIND, SAY_WIND_WHAT}, {SAY_TRACKS, SAY_TRACKS_WHAT}, {SAY_SNOW, SAY_SNOW_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_AIR, SAY_AIR_WHAT}};
+    static const phrase_t grass[GRASSES] = {SAY_OFF, SAY_AS_BEFORE, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_ULTRA}, tracks[TRACKS] = {SAY_OFF, SAY_FADE, SAY_STAY};
     if (!settings.unfinished || (!*query && settings_style() != STYLE_REMASTERED_PLUS))
         return;
     heading(SAY_EACH);
     for (int i = 0; i < SCENE_LOOKS; i++) {
-        bool on_or_off = settings_look_is_switch((scene_look_t)i);
-        int step = choice(scene[i].name, phrase(on_or_off && settings.scene[i] ? SAY_ON : strengths[settings.scene[i]]));
+        if (!settings_look_is_built((scene_look_t)i))
+            continue;
+        const phrase_t *levels = i == SCENE_GRASS ? grass : i == SCENE_TRACKS ? tracks : strengths;
+        int step = choice(scene[i].name, phrase(levels[settings.scene[i]]));
         if (step) {
             settings_next_look((scene_look_t)i, step);
             settings_use_style(STYLE_REMASTERED_PLUS, first_pack());

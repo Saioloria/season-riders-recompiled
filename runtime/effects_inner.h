@@ -1,0 +1,45 @@
+#ifndef SR_EFFECTS_INNER_H
+#define SR_EFFECTS_INNER_H
+
+#include "effects.h"
+#include "settings.h"
+
+#define SUN_PARTS 3
+
+typedef struct {
+    D3DMATRIX view, projection, to_clip;
+    float eye[3], to_sun[3], sky[3];
+    UINT width, height;
+    unsigned frame;
+    bool seen, prepared;
+} scene_view_t;
+
+typedef struct {
+    D3DMATRIX space[SUN_PARTS];
+    float reach[SUN_PARTS];
+    int parts, size;
+} sun_t;
+
+extern scene_view_t effects_scene;
+
+SDL_GPUShader *effects_shader(SDL_GPUDevice *device, bool vertex, Uint32 samplers, Uint32 blocks, const unsigned char *spirv, size_t spirv_size, const unsigned char *dxbc, size_t dxbc_size, const unsigned char *msl, size_t msl_size);
+SDL_GPUTexture *effects_map(SDL_GPUDevice *device, SDL_GPUTextureFormat format, UINT width, UINT height, bool depth);
+D3DMATRIX effects_times(const D3DMATRIX *a, const D3DMATRIX *b);
+float effects_dot(const float *a, const float *b);
+
+#define SHADER(device, name, vertex, samplers, blocks) \
+    effects_shader(device, vertex, samplers, blocks, name##_spirv, sizeof name##_spirv, name##_dxbc, sizeof name##_dxbc, name##_msl, sizeof name##_msl)
+
+bool things_start(SDL_GPUDevice *device);
+void things_frame(bool on);
+void things_drawn(void);
+void things_seen(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, UINT width, UINT height, SDL_GPUBuffer *nothing);
+void things_from_sun(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *depth, const sun_t *sun, SDL_GPUBuffer *nothing);
+
+void sun_aim(sun_t *sun, strength_t strength);
+void sun_find(const D3DVECTOR *light);
+
+bool corners_start(SDL_GPUDevice *device);
+SDL_GPUTexture *corners_draw(SDL_GPUCommandBuffer *commands, strength_t strength, SDL_GPUBuffer *nothing, SDL_GPUTexture **depth);
+
+#endif

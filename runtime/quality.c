@@ -8,9 +8,9 @@
 
 #include "controls.h"
 #include "display.h"
+#include "effects.h"
 #include "graphics.h"
 #include "log.h"
-#include "looks.h"
 #include "options.h"
 #include "packs.h"
 #include "pointer.h"
@@ -89,19 +89,20 @@ static bool is_forced;
 
 const int *quality_looks(void)
 {
-    static const int none[SCENE_LOOKS];
-    static int amounts[SCENE_LOOKS];
+    static int levels[SCENE_LOOKS];
+    const int *wanted = settings.looks_off && !(chosen && edition == EDITION_REMASTERED_PLUS) ? NULL : chosen ? settings_looks_of_plus() : settings.scene;
     if (is_forced)
         return forced;
-    settings_amounts(chosen && edition == EDITION_REMASTERED_PLUS ? settings_looks_of_plus() : settings.looks_off ? none : settings.scene, amounts);
-    return amounts;
+    for (int i = 0; i < SCENE_LOOKS; i++)
+        levels[i] = wanted && settings_look_is_built((scene_look_t)i) ? wanted[i] : 0;
+    return levels;
 }
 
-void quality_test_looks(const int *amounts)
+void quality_test_looks(const int *levels)
 {
-    is_forced = amounts != NULL;
-    if (amounts)
-        memcpy(forced, amounts, sizeof forced);
+    is_forced = levels != NULL;
+    if (levels)
+        memcpy(forced, levels, sizeof forced);
 }
 
 static float old_scale(int height)
@@ -113,7 +114,7 @@ void quality_next_edition(void)
 {
     static const char *const names[EDITIONS] = {"original", "remastered", "remastered+"};
     edition = (edition_t)((quality_edition() + 1) % EDITIONS);
-    if (edition == EDITION_REMASTERED_PLUS && !(settings.unfinished && looks_possible()))
+    if (edition == EDITION_REMASTERED_PLUS && !(settings.unfinished && effects_possible()))
         edition = EDITION_ORIGINAL;
     chosen = true;
     if (edition != EDITION_ORIGINAL)
@@ -171,7 +172,7 @@ bool quality_wants_looks(void)
         return is_forced;
     if (chosen)
         return edition == EDITION_REMASTERED_PLUS;
-    return quality_level() > LEVEL_LOW || settings_strength() != STRENGTH_LIGHT;
+    return true;
 }
 
 static double wanted_rate(void)

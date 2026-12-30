@@ -1,8 +1,4 @@
 #version 450
-#ifdef LOOKS
-#extension GL_GOOGLE_include_directive : require
-#include "parts/wind.glsl"
-#endif
 
 layout(set = 1, binding = 0) uniform Vertex {
     mat4 view;
@@ -22,12 +18,6 @@ layout(set = 1, binding = 0) uniform Vertex {
     mat4 world;
 };
 
-#ifdef LOOKS
-layout(set = 1, binding = 1) uniform Wind {
-    vec4 wind;
-};
-#endif
-
 layout(location = 0) in vec4 place;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec4 color;
@@ -40,9 +30,9 @@ layout(location = 0) out vec4 out_color;
 layout(location = 1) out vec4 out_places[4];
 layout(location = 5) out vec2 out_fog_and_clip;
 layout(location = 6) out vec3 out_world;
-#ifdef LOOKS
+#ifdef EFFECTS
 layout(location = 7) out vec3 out_normal;
-layout(location = 8) out vec4 out_shade;
+layout(location = 8) out vec4 out_ambient;
 layout(location = 9) out vec4 out_turned;
 layout(location = 10) out vec3 out_gain;
 layout(location = 11) flat out vec3 out_light;
@@ -69,12 +59,9 @@ void main()
     vec4 own = (flags.x & HAS_COLOR) != 0 ? color.bgra : vec4(1.0);
     out_fog_and_clip = vec2(1.0);
     out_world = vec3(0.0);
-#ifdef LOOKS
-    out_normal = vec3(0.0);
-    out_shade = vec4(0.0);
-    out_turned = vec4(0.0);
-    out_gain = vec3(0.0);
-    out_light = vec3(0.0);
+#ifdef EFFECTS
+    out_normal = out_gain = out_light = vec3(0.0);
+    out_ambient = out_turned = vec4(0.0);
 #endif
     if ((flags.x & ON_SCREEN) != 0) {
         float depth = place.w != 0.0 ? 1.0 / place.w : 1.0;
@@ -88,21 +75,12 @@ void main()
         vec3 turned = mat3(normals) * normal;
         gl_Position = projection * in_view;
         out_world = (world * vec4(place.xyz, 1.0)).xyz;
-#ifdef LOOKS
-        if (wind.z > 0.5) {
-            vec3 off = swayed(out_world, world[3].xyz, wind) - out_world;
-            mat3 way = mat3(view) * inverse(mat3(world));
-            out_world += off;
-            in_view.xyz += way * off;
-            gl_Position = projection * in_view;
-        }
-#endif
         if ((flags.x & LIT) != 0) {
             vec4 surface = (flags.x & HAS_COLOR) != 0 ? own : material_diffuse;
             out_color = vec4(clamp(base.rgb + max(dot(turned, light_direction.xyz), 0.0) * light_diffuse.rgb * surface.rgb, 0.0, 1.0), surface.a);
-#ifdef LOOKS
+#ifdef EFFECTS
             out_normal = mat3(world) * normal;
-            out_shade = vec4(base.rgb, 1.0);
+            out_ambient = vec4(base.rgb, 1.0);
             out_turned = vec4(turned, length(turned));
             out_gain = light_diffuse.rgb * surface.rgb;
             out_light = light_direction.xyz;

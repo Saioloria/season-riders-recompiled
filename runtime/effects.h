@@ -1,0 +1,43 @@
+#ifndef SR_EFFECTS_H
+#define SR_EFFECTS_H
+
+#include "render9_inner.h"
+
+#define EFFECT_SAMPLERS 12
+
+typedef enum { MATERIAL_NONE, MATERIAL_GROUND, MATERIAL_SOLID, MATERIAL_LEAVES, MATERIAL_WATER } material_t;
+
+typedef struct {
+    SDL_GPUBuffer *vertices, *indices;
+    SDL_GPUTextureSamplerBinding picture;
+    const uint8_t *points;
+    const uint16_t *numbers;
+    uint32_t vertex_offset, index_offset, first, count, stride;
+    int32_t base;
+    DWORD format;
+    SDL_GPUCullMode cull;
+    float limit;
+    D3DMATRIX world;
+    int kind;
+    bool strip, fixed, ground;
+} thing_t;
+
+typedef struct {
+    SDL_GPUShader *vertex, *pixel, *ground;
+} effect_shaders_t;
+
+bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders);
+bool effects_possible(void);
+bool effects_on(void);
+bool effects_shadows(void);
+bool effects_need_things(void);
+void effects_show_kinds(bool show);
+void effects_frame(void);
+bool effects_view(const D3DMATRIX *view, const D3DMATRIX *projection, const D3DVECTOR *light, const float *sky, UINT width, UINT height);
+void effects_add(const thing_t *thing);
+void effects_changed(const SDL_GPUBuffer *buffer);
+void effects_forget(const SDL_GPUTexture *texture);
+void effects_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
+void effects_bind(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_GPUTexture *white);
+
+#endif

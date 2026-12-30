@@ -27,13 +27,12 @@ keeps its place in the menu.
 
 ## What each effect costs
 
-Milliseconds a frame at 100 %, GeForce RTX 4070 SUPER, 1920x1080, the most of the four games, from `measure` on 2026-12-30:
+In Autumn at 1920x1080 on a GeForce RTX 4070 SUPER, 2026-12-30. The [plan](../../../../docs/effects-plan.md) says how much a preset may cost at most:
 
 | Cost | Effects |
 |---|---|
-| a lot, above 0.4 | sun shadows 0.7 |
-| some, 0.2 to 0.4 | season effects 0.4, shade in corners 0.3, grass 0.3, fine surfaces 0.2, glow and sun rays 0.2 |
-| hardly any, below 0.2 | softer light, lamps, season colours, trees in the wind, water |
+| a lot | shadows and light from "high" on, 15 % of the pictures a second together |
+| hardly any | light up to "medium", shadows "light", 3 % together |
 
 ## Usual in other games
 

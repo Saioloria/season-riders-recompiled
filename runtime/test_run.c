@@ -184,10 +184,10 @@ static void choose_looks(const char *text)
             }
         for (int i = 0; i < SCENE_LOOKS; i++)
             if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
-                int amounts[SCENE_LOOKS];
-                memcpy(amounts, quality_looks(), sizeof amounts);
-                amounts[i] = amount;
-                quality_test_looks(amounts);
+                int levels[SCENE_LOOKS];
+                memcpy(levels, quality_looks(), sizeof levels);
+                levels[i] = SDL_clamp(amount, 0, settings_look_levels((scene_look_t)i) - 1);
+                quality_test_looks(levels);
                 text += used;
             }
     }
@@ -195,9 +195,9 @@ static void choose_looks(const char *text)
 
 #define ROUNDS 13
 
-static float measure_looks(const int *amounts)
+static float measure_looks(const int *levels)
 {
-    quality_test_looks(amounts);
+    quality_test_looks(levels);
     wait_frames(12);
     render9_measure(true);
     wait_frames(20);
@@ -226,10 +226,10 @@ static void measure(const char *name)
     options.frame_rate = 1000;
     for (int round = -1; round < ROUNDS; round++)
         for (int i = 0; i < SCENE_LOOKS + 2; i++) {
-            int amounts[SCENE_LOOKS];
+            int levels[SCENE_LOOKS];
             for (int k = 0; k < SCENE_LOOKS; k++)
-                amounts[k] = i == k + 1 || i == SCENE_LOOKS + 1 ? 10 : 0;
-            float took = measure_looks(amounts);
+                levels[k] = settings_look_is_built((scene_look_t)k) && (i == k + 1 || i == SCENE_LOOKS + 1) ? settings_look_levels((scene_look_t)k) - 1 : 0;
+            float took = measure_looks(levels);
             if (round < 0)
                 continue;
             times[i][round] = took;

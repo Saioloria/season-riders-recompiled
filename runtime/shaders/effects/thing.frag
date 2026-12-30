@@ -3,13 +3,13 @@
 layout(set = 2, binding = 0) uniform sampler2D picture;
 
 layout(set = 3, binding = 0) uniform Cut {
-    vec4 limit;
+    vec4 cut;
 };
 
-layout(location = 0) in vec2 place;
+layout(location = 0) in vec2 on_picture;
 
 void main()
 {
-    if (limit.x > 0.0 && texture(picture, place).a < limit.x)
+    if (cut.x > 0.0 && texture(picture, on_picture).a < cut.x)
         discard;
 }

@@ -197,9 +197,14 @@ FUNCTION(ExitProcess, 1)
     hle_exit((int)code);
 }
 
+#define FIRST_SEED 2007
+
 FUNCTION(GetTickCount, 0)
 {
-    RETURN(film_ticks());
+    static bool sets_seed = true;
+    uint32_t now = options.repeatable && sets_seed ? FIRST_SEED : film_ticks();
+    sets_seed = false;
+    RETURN(now);
 }
 
 FUNCTION(timeGetTime, 0)

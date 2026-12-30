@@ -1,9 +1,9 @@
 # From ReSettlered4 by fthomys, https://github.com/fthomys/ReSettlered4
 # License: GPL-3.0-or-later. Changed for this project on 2026-12-27.
-"""Compile runtime/shaders for Vulkan, Metal and Direct3D 12 and write runtime/scene_shaders.h and runtime/look_shaders.h.
+"""Compile runtime/shaders for Vulkan, Metal and Direct3D 12 and write runtime/scene_shaders.h and runtime/effect_shaders.h.
 
-The header is in the repository, so a normal build needs no tools for shaders. This needs glslc and spirv-cross in the PATH, and fxc of the
-Windows SDK.
+The header is in the repository, so a normal build needs no tools for shaders. This needs glslc and spirv-cross of the
+Vulkan SDK, and fxc of the Windows SDK.
 """
 import os
 import shutil
@@ -15,11 +15,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "runtime" / "shaders"
 OUTPUT = ROOT / "runtime" / "scene_shaders.h"
-LOOKS = ROOT / "runtime" / "look_shaders.h"
+EFFECTS = ROOT / "runtime" / "effect_shaders.h"
 KITS = Path("C:/Program Files (x86)/Windows Kits/10/bin")
+VULKAN = sorted(Path("C:/VulkanSDK").glob("*/Bin"))
 
 
-def run(*command):
+def run(program, *arguments):
+    found = shutil.which(str(program), path=os.pathsep.join([os.environ.get("PATH", ""), *map(str, VULKAN)]))
+    command = [found or program, *arguments]
     result = subprocess.run([str(part) for part in command], capture_output=True)
     if result.returncode:
         sys.exit(f"{command[0]} failed:\n{result.stdout.decode(errors='replace')}{result.stderr.decode(errors='replace')}")
@@ -61,9 +64,10 @@ def main():
     if fxc:
         write(OUTPUT, "SR_SCENE_SHADERS_H", [(path, path.stem, []) for path in scene], fxc)
     else:
-        print(f"no fxc: {OUTPUT.name} stays as it is, and the looks do not work with DirectX 12 until this has run on Windows")
-    looks = [(path, "look", ["-DLOOKS"]) for path in scene] + [(SOURCE / "scene.frag", "map", ["-DLOOKS", "-DMAP"]), (SOURCE / "scene.frag", "water", ["-DLOOKS", "-DWATER"]), (SOURCE / "scene.frag", "earth", ["-DLOOKS", "-DEARTH"])] + [(path, path.stem, ["-DLOOKS"]) for path in sorted((SOURCE / "looks").glob("*.*"))]
-    write(LOOKS, "SR_LOOK_SHADERS_H", looks, fxc)
+        print(f"no fxc: {OUTPUT.name} stays as it is, and the effects do not work with DirectX 12 until this has run on Windows")
+    effects = [(path, "world", ["-DEFFECTS"]) for path in scene] + [(SOURCE / "scene.frag", "ground", ["-DEFFECTS", "-DGROUND_ONLY"])]
+    effects += [(path, path.stem, ["-DEFFECTS"]) for path in sorted((SOURCE / "effects").glob("*.*"))]
+    write(EFFECTS, "SR_EFFECT_SHADERS_H", effects, fxc)
 
 
 if __name__ == "__main__":
