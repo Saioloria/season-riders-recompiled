@@ -119,6 +119,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 | Shadows | soft, 25 m far | clearer, 50 m | sharp, 90 m | sharp, 150 m |
 | Wind | a breeze | more | windy | strong |
 | Tracks | "fade" or "stay" instead of strengths | | | |
+| Water | calm | more | lively | strong |
 | Snow | 6 cm, 18 m far | 12 cm, 24 m | 20 cm, 30 m | 27 cm, 36 m, more sparkles |
 | Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
@@ -168,6 +169,12 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
   roots just below it, which first cut holes into the snow.
 - It is smooth, with gentle drifts and a bluish shade. Few crystals sparkle, depending on where the sun and the eye are.
 - With [tracks](#tracks) on, feet press it flat in a lane, with a wall at each side and the prints at its bottom. A thin layer always stays, or the ground of the game would show through.
+
+### Water
+
+- Four layers of swell run over it at different speeds, the finest only near the eye. They rock the mirror picture of the game, and at a flat angle the water mirrors more.
+- The sun glitters up to 55 m away, further out it would flicker.
+- The [map of the ground](#grass) says how deep the water is: at the shore it becomes clear, with a little foam.
 
 ### What a surface is made of
 

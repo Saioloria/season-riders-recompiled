@@ -3,6 +3,7 @@ layout(set = 2, binding = 10) uniform sampler2D shade_map;
 layout(set = 2, binding = 11) uniform sampler2D depth_map;
 layout(set = 2, binding = 12) uniform sampler2D surface_map;
 layout(set = 2, binding = 13) uniform sampler2D track_map;
+layout(set = 2, binding = 14) uniform sampler2D ground_depth;
 
 layout(set = 3, binding = 1) uniform Effects {
     mat4 sun_space[3];
@@ -18,7 +19,18 @@ layout(set = 3, binding = 1) uniform Effects {
     vec4 above;
     vec4 track_place;
     vec4 eye_place;
+    vec4 waves_now;
 };
+
+float water_chance(vec2 at)
+{
+    uvec2 seed = uvec2(ivec2(floor(at)) + 65536);
+    uint mixed = seed.x * 1597334673u ^ seed.y * 3812015801u;
+    mixed ^= mixed >> 15;
+    mixed *= 2246822519u;
+    mixed ^= mixed >> 13;
+    return float(mixed >> 8) / 16777216.0;
+}
 
 vec3 looker()
 {

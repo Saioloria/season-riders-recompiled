@@ -14,7 +14,7 @@
 #pragma code_seg(".r9$m")
 
 typedef struct {
-    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4];
+    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4];
 } effect_block_t;
 
 scene_view_t effects_scene = {.frame = 1};
@@ -65,7 +65,8 @@ static bool is_winter(void)
 
 static float ground_reach(void)
 {
-    return is_winter() ? levels[SCENE_SNOW] ? snowfield_reach((strength_t)levels[SCENE_SNOW]) : 0.0f : levels[SCENE_GRASS] ? grass_reach((grass_t)levels[SCENE_GRASS]) : 0.0f;
+    float plants = is_winter() ? snowfield_reach((strength_t)levels[SCENE_SNOW]) : grass_reach((grass_t)levels[SCENE_GRASS]);
+    return levels[SCENE_WATER] ? SDL_max(plants, 30.0f) : plants;
 }
 
 float effects_dot(const float *a, const float *b)
@@ -90,12 +91,13 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
     shaders->pixel = SHADER(device, world_frag, false, EFFECT_SAMPLERS, 2);
     shaders->ground = SHADER(device, ground_frag, false, EFFECT_SAMPLERS, 2);
     shaders->above = SHADER(device, above_frag, false, EFFECT_SAMPLERS, 2);
+    shaders->water = SHADER(device, water_frag, false, EFFECT_SAMPLERS, 2);
     no_sun = effects_map(gpu, deep, 1, 1, true);
     plain = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
     compared = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_compare = true});
     around = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
-    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) &&
+    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) &&
                SDL_GPUTextureSupportsFormat(gpu, deep, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (!possible)
         log_line("effects: not possible here: %s", SDL_GetError());
@@ -115,6 +117,11 @@ bool effects_on(void)
 bool effects_shadows(void)
 {
     return on && levels[SCENE_SHADOWS];
+}
+
+bool effects_waves(void)
+{
+    return on && levels[SCENE_WATER];
 }
 
 bool effects_need_things(void)
@@ -163,7 +170,7 @@ void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, 
 {
     const sun_t *shown_sun = levels[SCENE_SHADOWS] && sun_map ? &sun : NULL;
     SDL_GPUTexture *from_sun = sun_map ? sun_map : no_sun, *trodden = track_map ? track_map : white;
-    if (!effects_ground.depth || ground_reach() <= 0.0f)
+    if (!effects_ground.depth || !(is_winter() ? levels[SCENE_SNOW] : levels[SCENE_GRASS]))
         return;
     if (is_winter())
         snowfield_draw(commands, pass, (strength_t)levels[SCENE_SNOW], around, shown_sun, from_sun, compared, trodden, block.track_place);
@@ -191,7 +198,7 @@ static void tint(float *color, const float *from, float brightness)
 {
     float gray = from[0] * 0.3f + from[1] * 0.59f + from[2] * 0.11f;
     for (int i = 0; i < 3; i++)
-        color[i] = gray > 0.0f ? brightness * (0.8f + 0.2f * from[i] / gray) : brightness;
+        color[i] = gray > 0.0f ? brightness * (0.9f + 0.1f * from[i] / gray) : brightness;
 }
 
 static void fill_block(void)
@@ -218,7 +225,11 @@ static void fill_block(void)
     block.lens[1] = effects_scene.projection.m[2][2];
     tint(block.sky, effects_scene.sky, 1.12f);
     tint(block.earth, earth, 0.80f);
+    static const float swell[STRENGTHS] = {0.0f, 0.5f, 0.7f, 0.9f, 1.0f};
     memcpy(block.eye, effects_scene.eye, sizeof effects_scene.eye);
+    block.waves[0] = effects_scene.seconds;
+    block.waves[1] = swell[levels[SCENE_WATER]];
+    block.shown[3] = effects_ground.height;
     block.shown[0] = (float)shows_kinds;
     block.shown[1] = is_winter() ? 1.0f : 0.0f;
     block.shown[2] = is_winter() && levels[SCENE_SNOW] ? 1.0f : 0.0f;
@@ -292,6 +303,6 @@ void effects_bind(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_G
 {
     if (!on || !effects_scene.seen)
         return;
-    SDL_BindGPUFragmentSamplers(pass, 9, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, around}}, 5);
+    SDL_BindGPUFragmentSamplers(pass, 9, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, around}, {effects_ground.depth ? effects_ground.depth : white, plain}}, 6);
     SDL_PushGPUFragmentUniformData(commands, 1, &block, sizeof block);
 }

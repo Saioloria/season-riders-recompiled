@@ -75,6 +75,11 @@ vec4 combine(int operation, vec4 first, vec4 second, vec4 current)
     }
 }
 
+#ifdef WATER
+vec2 rocking = vec2(0.0);
+vec3 mirrored = vec3(0.0);
+#endif
+
 vec4 stages()
 {
     vec4 current = color;
@@ -84,8 +89,15 @@ vec4 stages()
             break;
         vec4 picture = (options.y & 1 << i) != 0 ? look(i, place(i) + shift) : vec4(1.0);
         shift = vec2(0.0);
+#ifdef WATER
+        if (i == 1)
+            mirrored = picture.rgb;
+#endif
         if (color_stage[i].x == BUMP) {
             shift = vec2(bump.x * picture.r + bump.z * picture.g, bump.y * picture.r + bump.w * picture.g);
+#ifdef WATER
+            shift += rocking;
+#endif
             continue;
         }
         vec4 mixed = combine(color_stage[i].x, argument(color_stage[i].y, picture, current), argument(color_stage[i].z, picture, current), current);
@@ -227,6 +239,54 @@ vec3 shares(int kind)
 }
 #endif
 
+#ifdef WATER
+vec3 swell(vec2 at)
+{
+    vec2 cell = floor(at), part = fract(at), smooth_part = part * part * (3.0 - 2.0 * part), rise = 6.0 * part * (1.0 - part);
+    float a = water_chance(cell), b = water_chance(cell + vec2(1.0, 0.0)), c = water_chance(cell + vec2(0.0, 1.0)), d = water_chance(cell + 1.0);
+    return vec3(mix(mix(a, b, smooth_part.x), mix(c, d, smooth_part.x), smooth_part.y), rise.x * mix(b - a, d - c, smooth_part.y), rise.y * mix(c - a, d - b, smooth_part.x));
+}
+
+vec2 waves(vec2 at, float seconds, float close)
+{
+    vec2 all = swell(at * 0.45 + seconds * vec2(0.26, 0.17)).yz * 0.45 + swell(at.yx * 1.1 + seconds * vec2(-0.38, 0.29)).zy * 0.40;
+    if (close > 0.0)
+        all += (swell(at * 2.9 + seconds * vec2(0.62, -0.71)).yz * 0.32 + swell(at.yx * 6.3 + seconds * vec2(-0.9, 0.8)).zy * 0.20) * close;
+    return all;
+}
+
+float below_water(vec2 at)
+{
+    vec2 on = (at - above.xy) * above.z;
+    if (max(abs(on.x), abs(on.y)) > 0.49)
+        return 9.0;
+    float deep = textureLod(ground_depth, vec2(0.5 + on.x, 0.5 - on.y), 0.0).r;
+    return deep >= 1.0 ? 9.0 : world.y - (shown.w - (deep - 0.5) * 240.0);
+}
+
+vec4 watery()
+{
+    vec3 way = looker() - world;
+    float far = length(way), close = 1.0 - smoothstep(10.0, 34.0, far), strength = waves_now.y, seconds = waves_now.x;
+    way /= far;
+    vec2 wave = waves(world.xz, seconds, close) * (1.0 - smoothstep(60.0, 160.0, far));
+    rocking = wave * 0.035 * strength;
+    vec4 before = clamp(stages(), 0.0, 1.0);
+    vec3 up = normalize(vec3(-wave.x * 0.22 * strength, 1.0, -wave.y * 0.22 * strength));
+    float mirror = clamp((0.03 + 0.97 * pow(1.0 - max(dot(up, way), 0.0), 5.0)) * 1.2, 0.0, 1.0);
+    vec4 all = vec4(mix(before.rgb, mirrored, mirror * 0.8 * strength), mix(before.a, 1.0, mirror * strength));
+    float sun = to_sun.w > 0.0 ? sun_reaches(vec3(0.0, 1.0, 0.0)) : 1.0;
+    vec2 slope = wave * 0.5;
+    float spark = pow(max(dot(normalize(vec3(-slope.x, 1.0, -slope.y)), normalize(way + to_sun.xyz)), 0.0), 420.0);
+    all.rgb = mix(all.rgb * 0.94, all.rgb, sun) + vec3(1.0, 0.96, 0.84) * min(spark * 1.1, 0.8) * sun * strength * (1.0 - smoothstep(22.0, 55.0, far));
+    float below = below_water(world.xz + wave * 0.12);
+    float foam = (1.0 - smoothstep(0.02, 0.16, below)) * smoothstep(0.38, 0.62, swell(world.xz * 3.1 + vec2(seconds * 0.25, seconds * 0.1)).x + 0.16 * sin(seconds * 0.9 + world.x * 0.4 + world.z * 0.3));
+    all.rgb = mix(all.rgb, vec3(0.86, 0.91, 0.93), foam * 0.42 * strength);
+    all.a *= mix(1.0, smoothstep(-0.01, 0.22, below), 0.92 * strength);
+    return all;
+}
+#endif
+
 #ifdef GROUND_ONLY
 float print_at(vec2 at)
 {
@@ -265,7 +325,11 @@ void main()
     light_up();
 #endif
 #ifdef EFFECTS
+#ifdef WATER
+    vec4 found = clamp(watery(), 0.0, 1.0);
+#else
     vec4 found = clamp(ON_GROUND ? ground(options.x) : stages(), 0.0, 1.0);
+#endif
 #ifdef GROUND_ONLY
     if (shown.z > 0.0) {
         float least = min(found.r, min(found.g, found.b)), white = smoothstep(0.42, 0.62, least) * (1.0 - smoothstep(0.18, 0.32, max(found.r, max(found.g, found.b)) - least)), gray = dot(found.rgb, vec3(0.3, 0.59, 0.11));

@@ -890,10 +890,10 @@ static bool material_of(const device_t *device, material_t *material)
     bool plant = !state->lit && state->textures[0] && state->textures[0]->picture->made_of == KIND_PLANT;
     *material = MATERIAL_NONE;
     if (!effects_on() || device->target != device->back || (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZ || state->viewport.Width < target->width || state->viewport.Height < target->height ||
-        state->projection.m[2][3] == 0.0f || !s[D3DRS_ZENABLE] || water || blends || (!plant && (!s[D3DRS_LIGHTING] || !state->lit || light->y >= 0.0f)))
+        state->projection.m[2][3] == 0.0f || !s[D3DRS_ZENABLE] || (water && !effects_waves()) || blends || (!plant && !water && (!s[D3DRS_LIGHTING] || !state->lit || light->y >= 0.0f)))
         return before != *material;
-    if (plant) {
-        *material = effects_seen(&state->view, &state->projection) ? MATERIAL_PLANT : MATERIAL_NONE;
+    if (plant || water) {
+        *material = !effects_seen(&state->view, &state->projection) ? MATERIAL_NONE : water ? MATERIAL_WATER : MATERIAL_PLANT;
         return before != *material;
     }
     if (effects_view(&state->view, &state->projection, light, &sky.r, target->width, target->height))
@@ -987,12 +987,12 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
         use_pictures(state, draw.pictures, device->stale);
     draw.pictures[STAGES] = (SDL_GPUTextureSamplerBinding){tracks ? tracks : white, track_sampler};
     draw.plain = ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_PLAIN);
-    draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : VARIANT_WORLD) : draw.plain;
+    draw.pipeline = material ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, material == MATERIAL_GROUND ? VARIANT_GROUND : material == MATERIAL_WATER ? VARIANT_WATER : VARIANT_WORLD) : draw.plain;
     draw.ground = material == MATERIAL_GROUND;
     draw.sways = material && state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
     draw.above = material == MATERIAL_GROUND && effects_need_ground() ? ways_find(state, type, width, device->target->picture, pass->depth != NULL, VARIANT_ABOVE) : NULL;
     draw.blob = effects_shadows() && is_blob(state);
-    if (material && material != MATERIAL_PLANT && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
+    if (material && material != MATERIAL_PLANT && material != MATERIAL_WATER && effects_need_things() && state->states[D3DRS_ZWRITEENABLE] && !draw.blob && !(state->shader && state->states[D3DRS_ALPHABLENDENABLE])) {
         const thing_t thing = thing_of(state, &draw, type, width, data);
         effects_add(&thing);
     }

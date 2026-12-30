@@ -4,7 +4,7 @@
 #include "effects.h"
 #include "render9_inner.h"
 
-typedef enum { VARIANT_PLAIN, VARIANT_WORLD, VARIANT_GROUND, VARIANT_ABOVE, VARIANTS } variant_t;
+typedef enum { VARIANT_PLAIN, VARIANT_WORLD, VARIANT_GROUND, VARIANT_ABOVE, VARIANT_WATER, VARIANTS } variant_t;
 
 bool ways_start(SDL_GPUShader *vertex, SDL_GPUShader *pixel, const effect_shaders_t *effects, SDL_GPUTextureFormat depth);
 SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, UINT stride, const picture_t *color, bool depth, variant_t variant);

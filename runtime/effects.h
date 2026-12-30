@@ -3,7 +3,7 @@
 
 #include "render9_inner.h"
 
-#define EFFECT_SAMPLERS 14
+#define EFFECT_SAMPLERS 15
 
 typedef enum { MATERIAL_NONE, MATERIAL_GROUND, MATERIAL_SOLID, MATERIAL_LEAVES, MATERIAL_WATER, MATERIAL_PLANT } material_t;
 
@@ -23,13 +23,14 @@ typedef struct {
 } thing_t;
 
 typedef struct {
-    SDL_GPUShader *vertex, *pixel, *ground, *above;
+    SDL_GPUShader *vertex, *pixel, *ground, *above, *water;
 } effect_shaders_t;
 
 bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders);
 bool effects_possible(void);
 bool effects_on(void);
 bool effects_shadows(void);
+bool effects_waves(void);
 bool effects_need_things(void);
 void effects_show_kinds(int what);
 void effects_frame(void);

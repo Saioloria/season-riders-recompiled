@@ -96,7 +96,7 @@ static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
     SDL_GPUColorTargetDescription target = {.format = recipe->kind, .blend_state = {from, to, SDL_GPU_BLENDOP_ADD, from, to, SDL_GPU_BLENDOP_ADD, .enable_blend = recipe->blends != 0}};
     SDL_GPUGraphicsPipelineCreateInfo wanted = {
         .vertex_shader = recipe->variant ? effect_shaders.vertex : vertex_shader,
-        .fragment_shader = recipe->variant == VARIANT_GROUND ? effect_shaders.ground : recipe->variant ? effect_shaders.pixel : pixel_shader, .vertex_input_state = {buffers, 2, places, 7},
+        .fragment_shader = recipe->variant == VARIANT_GROUND ? effect_shaders.ground : recipe->variant == VARIANT_WATER ? effect_shaders.water : recipe->variant ? effect_shaders.pixel : pixel_shader, .vertex_input_state = {buffers, 2, places, 7},
         .primitive_type = recipe->type == D3DPT_TRIANGLESTRIP ? SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP : SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .rasterizer_state = {.cull_mode = recipe->cull == D3DCULL_CCW ? SDL_GPU_CULLMODE_BACK : recipe->cull == D3DCULL_CW ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE,
                              .front_face = SDL_GPU_FRONTFACE_CLOCKWISE, .enable_depth_clip = (recipe->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW},

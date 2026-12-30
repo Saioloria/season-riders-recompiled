@@ -113,7 +113,7 @@ the pictures in full size and decides.
 
 ### 7. Water and puddles
 
-- [ ] Small waves, a calm mirror, glitter in the sun, a soft shore. Puddles in hollows of the ground
+- [x] Small waves, a calm mirror, glitter in the sun, a soft shore. Puddles belong to the rain
 
 ### 8. Lamps and windows
 
