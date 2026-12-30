@@ -44,7 +44,8 @@ Milliseconds a frame at 100 %, GeForce RTX 4070 SUPER, 1920x1080, the most of th
 | Master volume, dialogue, interface | the sound code only tells music and effects apart |
 | Choice of the monitor, brightness | missing, would fit into Display |
 | Sharpening, FSR | missing, would fit into Graphics. FSR 1 first, see the roadmap |
-| DLSS, XeSS | the licence does not fit a GPL program, see the roadmap |
+| DLSS | a wish. Never in our packages, the launcher would fetch it from NVIDIA at the press of a button and only show it with an RTX card, see the roadmap |
+| XeSS | not looked into |
 | Dead zone of the sticks, strength of the vibration, sprint by pressing once | missing, would fit into Controls. The dead zone is fixed at 15 % |
 | Size of the texts, colours for colour-blind players | missing. Together with the row above they would be a page "Accessibility" of its own |
 | Distance of the camera, field of view | a wish in the roadmap |
