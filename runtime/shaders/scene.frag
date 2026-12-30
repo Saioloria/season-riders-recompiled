@@ -198,7 +198,9 @@ vec3 shown_kind()
 
 #ifdef ABOVE
 layout(location = 1) out vec4 surface;
+#endif
 
+#ifdef GROUND_ONLY
 const float SAND = 5.0, PAVING = 6.0, EARTH = 7.0, ROCK = 8.0;
 
 vec3 share_of(int stage, vec3 found)
@@ -221,6 +223,31 @@ vec3 shares(int kind)
 }
 #endif
 
+#ifdef GROUND_ONLY
+float print_at(vec2 at)
+{
+    return textureLod(track_map, at / track_place.z, 0.0).r * 1.9921875 - 1.0;
+}
+
+vec3 marked(vec3 surface)
+{
+    vec2 aside = abs(world.xz - track_place.xy) / max(track_place.z, 1.0);
+    float near = (1.0 - smoothstep(0.34, 0.42, max(aside.x, aside.y))) * (1.0 - smoothstep(9.0, 14.0, distance(looker(), world)));
+    if (track_place.w <= 0.0 || near <= 0.0)
+        return surface;
+    const float wide = 0.022;
+    float here = print_at(world.xz), east = print_at(world.xz + vec2(wide, 0.0)), west = print_at(world.xz - vec2(wide, 0.0)), south = print_at(world.xz + vec2(0.0, wide)), north = print_at(world.xz - vec2(0.0, wide));
+    if (abs(here) + abs(east) + abs(west) + abs(south) + abs(north) < 0.01)
+        return surface;
+    float bright = min(surface.r, min(surface.g, surface.b)), dull = max(surface.r, max(surface.g, surface.b)) - bright;
+    float white = smoothstep(0.42, 0.6, bright) * (1.0 - smoothstep(0.16, 0.3, dull)), soft = max(shares(options.x).g, white);
+    vec3 normal = normalize(vec3((west - east) * 0.6, 1.0, (north - south) * 0.6));
+    float light = (0.35 + 0.65 * max(dot(normal, to_sun.xyz), 0.0)) / (0.35 + 0.65 * to_sun.y), pressed = clamp(-here, 0.0, 1.0);
+    vec3 shaded = surface * clamp(light, 0.55, 1.35) * mix(vec3(1.0), mix(vec3(0.74, 0.71, 0.68), vec3(0.76, 0.84, 0.95), white), pressed);
+    return mix(surface, shaded, soft * near);
+}
+#endif
+
 void main()
 {
     if (fog_and_clip.y < 0.0)
@@ -235,6 +262,9 @@ void main()
 #endif
 #ifdef EFFECTS
     vec4 found = clamp(ON_GROUND ? ground(options.x) : stages(), 0.0, 1.0);
+#ifdef GROUND_ONLY
+    found.rgb = marked(found.rgb);
+#endif
 #else
     vec4 found = clamp(options.x == 0 ? stages() : ground(options.x), 0.0, 1.0);
 #endif

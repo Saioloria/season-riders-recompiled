@@ -2,6 +2,7 @@ layout(set = 2, binding = 9) uniform sampler2DShadow sun_map;
 layout(set = 2, binding = 10) uniform sampler2D shade_map;
 layout(set = 2, binding = 11) uniform sampler2D depth_map;
 layout(set = 2, binding = 12) uniform sampler2D surface_map;
+layout(set = 2, binding = 13) uniform sampler2D track_map;
 
 layout(set = 3, binding = 1) uniform Effects {
     mat4 sun_space[3];
@@ -15,7 +16,14 @@ layout(set = 3, binding = 1) uniform Effects {
     vec4 earth;
     vec4 shown;
     vec4 above;
+    vec4 track_place;
+    vec4 eye_place;
 };
+
+vec3 looker()
+{
+    return eye_place.xyz;
+}
 
 layout(location = 7) in vec3 normal;
 layout(location = 8) in vec4 ambient;

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "effect_shaders.h"
+#include "effects_tracks.h"
 #include "log.h"
 #include "options.h"
 #include "packs.h"
@@ -13,14 +14,15 @@
 #pragma code_seg(".r9$m")
 
 typedef struct {
-    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4];
+    float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4];
 } effect_block_t;
 
 scene_view_t effects_scene = {.frame = 1};
 
 static SDL_GPUDevice *gpu;
 static SDL_GPUTexture *sun_map, *no_sun, *shade_map, *depth_map;
-static SDL_GPUSampler *compared, *plain;
+static SDL_GPUTexture *track_map;
+static SDL_GPUSampler *compared, *plain, *around;
 static int sun_width;
 static bool possible, on;
 static int shows_kinds;
@@ -82,7 +84,8 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
     plain = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
     compared = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_compare = true});
-    possible = shaders->vertex && shaders->pixel && shaders->ground && shaders->above && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) &&
+    around = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
+    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) &&
                SDL_GPUTextureSupportsFormat(gpu, deep, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (!possible)
         log_line("effects: not possible here: %s", SDL_GetError());
@@ -148,9 +151,8 @@ void effects_end_ground(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
 
 void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)
 {
-    (void)white;
     if (levels[SCENE_GRASS] && effects_ground.depth)
-        grass_draw(commands, pass, (grass_t)levels[SCENE_GRASS], around, levels[SCENE_SHADOWS] && sun_map ? &sun : NULL, sun_map ? sun_map : no_sun, compared);
+        grass_draw(commands, pass, (grass_t)levels[SCENE_GRASS], around, levels[SCENE_SHADOWS] && sun_map ? &sun : NULL, sun_map ? sun_map : no_sun, compared, track_map ? track_map : white, block.track_place);
 }
 
 void effects_frame(void)
@@ -164,6 +166,7 @@ void effects_frame(void)
         log_line("effects: %s", now ? "on" : "off");
     on = now;
     things_frame(on);
+    tracks_use(on ? (tracks_t)levels[SCENE_TRACKS] : TRACKS_OFF);
     effects_scene.seen = effects_scene.prepared = false;
     effects_scene.frame++;
 }
@@ -199,6 +202,7 @@ static void fill_block(void)
     block.lens[1] = effects_scene.projection.m[2][2];
     tint(block.sky, effects_scene.sky, 1.12f);
     tint(block.earth, earth, 0.80f);
+    memcpy(block.eye, effects_scene.eye, sizeof effects_scene.eye);
     block.shown[0] = (float)shows_kinds;
     block.above[0] = effects_ground.middle[0];
     block.above[1] = effects_ground.middle[1];
@@ -261,6 +265,7 @@ void effects_prepare(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing)
         block.to_sun[3] = 0.0f;
     shade_map = levels[SCENE_LIGHT] >= STRENGTH_HIGH ? corners_draw(commands, (strength_t)levels[SCENE_LIGHT], nothing, &depth_map) : NULL;
     block.light[2] = shade_map ? 1.0f : 0.0f;
+    track_map = tracks_wanted() ? tracks_map(commands, block.track_place) : NULL;
     things_drawn();
     effects_scene.prepared = true;
 }
@@ -269,6 +274,6 @@ void effects_bind(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_G
 {
     if (!on || !effects_scene.seen)
         return;
-    SDL_BindGPUFragmentSamplers(pass, 9, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}}, 4);
+    SDL_BindGPUFragmentSamplers(pass, 9, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, around}}, 5);
     SDL_PushGPUFragmentUniformData(commands, 1, &block, sizeof block);
 }

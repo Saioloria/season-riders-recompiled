@@ -4,6 +4,7 @@ layout(set = 0, binding = 0) uniform sampler2D ground_color;
 layout(set = 0, binding = 1) uniform sampler2D surface_map;
 layout(set = 0, binding = 2) uniform sampler2D ground_depth;
 layout(set = 0, binding = 3) uniform sampler2DShadow sun_map;
+layout(set = 0, binding = 4) uniform sampler2D track_map;
 
 layout(set = 1, binding = 0) uniform Grass {
     mat4 to_clip;
@@ -17,6 +18,7 @@ layout(set = 1, binding = 0) uniform Grass {
     vec4 to_sun;
     vec4 shadow;
     vec4 breeze;
+    vec4 track_place;
 };
 
 layout(location = 0) out vec4 out_color;
@@ -52,6 +54,12 @@ float height_at(vec2 place)
 float to_wind(float gust, vec2 root, float luck)
 {
     return breeze.x * (0.10 + 0.75 * gust * gust + 0.07 * sin(look.w * (2.6 + 1.4 * luck) + luck * 6.28 + dot(root, vec2(0.8, 0.6))));
+}
+
+float pressed_at(vec2 root)
+{
+    vec2 aside = abs(root - track_place.xy) / max(track_place.z, 1.0);
+    return track_place.w > 0.0 && max(aside.x, aside.y) < 0.42 ? textureLod(track_map, root / track_place.z, 0.0).g : 0.0;
 }
 
 float grows_at(vec2 root, float luck)

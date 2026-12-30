@@ -118,6 +118,7 @@ They start when the player is in the game: the menus, the choice of the figure a
 | Light | worked out for each pixel instead of each corner, with the game's own direction, colours and strength | and what faces up gets a little of the colour of the sky, what faces down a little of the earth | and soft darkness in corners, below roofs and at the ground, from a depth picture of half the size | the same in full size |
 | Shadows | soft, 25 m far | clearer, 50 m | sharp, 90 m | sharp, 150 m |
 | Wind | a breeze | more | windy | strong |
+| Tracks | "fade" or "stay" instead of strengths | | | |
 | Grass, and "as before": few, higher tufts in the manner of the old ones | tufts, 26 m far | more tufts, 32 m | tufts and blades, 36 m | dense blades and some tufts, 42 m |
 
 ### Light and shadows
@@ -147,6 +148,15 @@ They start when the player is in the game: the menus, the choice of the figure a
 - **How it looks:** the foot of each tuft and blade has the colour of the ground below it, the tip a lighter one that fits the season. That keeps the colours of the old games, also with a [texture pack](textures.md).
 - The tufts are painted by `effects_grass.c` when the program starts, nothing comes from the games. Each tuft and blade has a fixed place in the world, worked out from its number, so nothing jumps while the camera moves.
 - Meadows of dry straw, as at the end of Summer, stay without: the games call them earth and planted flowers there themselves.
+
+### Tracks
+
+- `effects_tracks.c` keeps a map of 1024 by 1024 cells of 3 cm around the camera. It knows the height of the ground and every corner of each animated figure. Corners near the ground that hardly move form a foot, and a foot that
+  stands for 30 ms leaves one print: a horseshoe for horses, a sole for people, turned the way the figure goes. Other horses and people leave tracks too.
+- Prints show on sand, earth and snow, by the same rule that says [where grass grows](#grass), and never on paving, rock, wood or things that lie on the ground.
+- "Fade": after 15 seconds a print begins to close and is gone about 12 seconds later, the oldest first, so the end of the trail runs after the horse. "Stay": nothing closes, and what lies outside the map is kept in tiles of
+  2 m, at most 6144 of them, until the game ends.
+- Below and beside each foot everything is pressed flat, which the grass follows.
 
 ### What a surface is made of
 

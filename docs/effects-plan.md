@@ -100,9 +100,9 @@ the pictures in full size and decides.
 
 ### 5. Tracks
 
-- [ ] Prints of hoofs and feet in sand, earth and snow, never on stone, wood or in water
+- [x] Prints of hoofs and feet in sand, earth and snow, never on stone, wood or in water
 - [ ] The games bring pictures for steps (`HorseStepDecal`, `CharacterStepDecal`). Find out where they show, so that nothing appears twice
-- [ ] Own row: off, fade, stay. "Fade" is the usual one: after 15 seconds a print begins to close slowly, the oldest first, so the trail follows the horse and its end runs after it. That also saves time and memory
+- [x] Own row: off, fade, stay. "Fade" is the usual one: after 15 seconds a print begins to close slowly, the oldest first, so the trail follows the horse and its end runs after it. That also saves time and memory
 
 ### 6. Snow
 

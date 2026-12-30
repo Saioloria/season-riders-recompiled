@@ -3,7 +3,7 @@
 
 #include "render9_inner.h"
 
-#define EFFECT_SAMPLERS 13
+#define EFFECT_SAMPLERS 14
 
 typedef enum { MATERIAL_NONE, MATERIAL_GROUND, MATERIAL_SOLID, MATERIAL_LEAVES, MATERIAL_WATER, MATERIAL_PLANT } material_t;
 

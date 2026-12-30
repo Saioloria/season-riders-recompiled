@@ -19,7 +19,7 @@
 
 typedef struct {
     D3DMATRIX to_clip, sun_space[SUN_PARTS];
-    float map_place[4], eye[4], tile[4], look[4], season[4], fog[4], to_sun[4], shadow[4], breeze[4];
+    float map_place[4], eye[4], tile[4], look[4], season[4], fog[4], to_sun[4], shadow[4], breeze[4], track_place[4];
 } grass_block_t;
 
 typedef struct {
@@ -36,7 +36,7 @@ static const struct {
 static SDL_GPUDevice *gpu;
 static SDL_GPUShader *blade_vertex, *blade_pixel, *tuft_vertex, *tuft_pixel;
 static SDL_GPUTexture *picture;
-static SDL_GPUSampler *plain, *sharp;
+static SDL_GPUSampler *plain, *sharp, *repeated;
 static way_t ways[WAYS];
 static int way_count;
 
@@ -140,15 +140,16 @@ static bool load_picture(void)
 bool grass_start(SDL_GPUDevice *device)
 {
     gpu = device;
-    blade_vertex = SHADER(device, blade_vert, true, 4, 1);
+    blade_vertex = SHADER(device, blade_vert, true, 5, 1);
     blade_pixel = SHADER(device, blade_frag, false, 0, 1);
-    tuft_vertex = SHADER(device, tuft_vert, true, 4, 1);
+    tuft_vertex = SHADER(device, tuft_vert, true, 5, 1);
     tuft_pixel = SHADER(device, tuft_frag, false, 1, 1);
     plain = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                   .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
     sharp = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR, .max_lod = 5.0f,
                                   .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
-    return blade_vertex && blade_pixel && tuft_vertex && tuft_pixel && plain && sharp && load_picture();
+    repeated = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
+    return repeated && blade_vertex && blade_pixel && tuft_vertex && tuft_pixel && plain && sharp && load_picture();
 }
 
 float grass_reach(grass_t strength)
@@ -219,7 +220,7 @@ static void draw_tiles(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, 
         }
 }
 
-void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared)
+void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared, SDL_GPUTexture *tracks, const float *track_place)
 {
     static const struct {
         const char *game;
@@ -231,6 +232,7 @@ void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t
         return;
     grass_block_t block = {.to_clip = effects_scene.to_clip, .map_place = {map->middle[0], map->middle[1], 0.5f / map->reach, 2.0f * GROUND_DEEP}, .look = {ways_to_grow[strength].reach, ways_to_grow[strength].height, map->height, effects_scene.seconds}, .breeze = {effects_scene.wind}};
     memcpy(block.eye, effects_scene.eye, sizeof effects_scene.eye);
+    memcpy(block.track_place, track_place, sizeof block.track_place);
     memcpy(block.fog, around->fog, sizeof block.fog);
     memcpy(block.to_sun, effects_scene.to_sun, sizeof effects_scene.to_sun);
     for (size_t i = 0; i < SDL_arraysize(seasons); i++)
@@ -241,14 +243,14 @@ void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t
         block.to_sun[3] = 1.0f;
         block.shadow[0] = (float)sun->parts;
     }
-    const SDL_GPUTextureSamplerBinding pictures[] = {{map->color, plain}, {map->surface, plain}, {map->depth, plain}, {sun_map, compared}};
+    const SDL_GPUTextureSamplerBinding pictures[] = {{map->color, plain}, {map->surface, plain}, {map->depth, plain}, {sun_map, compared}, {tracks, repeated}};
     float color[4] = {around->fog_color[0], around->fog_color[1], around->fog_color[2], around->samples > SDL_GPU_SAMPLECOUNT_1 ? 1.0f : 0.0f};
     for (int tufts = 0; tufts < 2; tufts++) {
         float each_meter = tufts ? ways_to_grow[strength].tufts : ways_to_grow[strength].blades;
         if (each_meter <= 0.0f)
             continue;
         SDL_BindGPUGraphicsPipeline(pass, tufts ? way->tufts : way->blades);
-        SDL_BindGPUVertexSamplers(pass, 0, pictures, 4);
+        SDL_BindGPUVertexSamplers(pass, 0, pictures, 5);
         if (tufts)
             SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){picture, sharp}, 1);
         SDL_PushGPUFragmentUniformData(commands, 0, color, sizeof color);

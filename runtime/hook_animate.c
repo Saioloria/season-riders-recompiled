@@ -10,6 +10,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "effects_tracks.h"
 #include "snow.h"
 
 #define METHOD_LOCK 0x60
@@ -162,6 +163,8 @@ void hook_animate(void)
             animate_vertex(&source[i], bones, vertices[i].position, vertices[i].normal);
         if (mood_wanted())
             snow_animated(vertices);
+        if (tracks_wanted())
+            tracks_animated(vertices);
         unlock_buffer(buffer);
         g_eax = 1;
     }

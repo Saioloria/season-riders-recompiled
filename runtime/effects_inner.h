@@ -53,10 +53,13 @@ bool ground_needs_drawing(float reach);
 SDL_GPURenderPass *ground_begin(SDL_GPUCommandBuffer *commands, float reach, D3DMATRIX *space);
 float ground_seconds(void);
 
+bool tracks_start(SDL_GPUDevice *device);
+SDL_GPUTexture *tracks_map(SDL_GPUCommandBuffer *commands, float *place);
+
 bool grass_start(SDL_GPUDevice *device);
 float grass_reach(grass_t strength);
 void grass_make_ready(const surroundings_t *around);
-void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared);
+void grass_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, grass_t strength, const surroundings_t *around, const sun_t *sun, SDL_GPUTexture *sun_map, SDL_GPUSampler *compared, SDL_GPUTexture *tracks, const float *track_place);
 
 void sun_aim(sun_t *sun, strength_t strength);
 void sun_find(const D3DVECTOR *light);

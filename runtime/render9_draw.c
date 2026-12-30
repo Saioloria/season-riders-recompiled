@@ -8,6 +8,7 @@
 #include "display.h"
 #include "draw_list.h"
 #include "effects.h"
+#include "effects_tracks.h"
 #include "guest.h"
 #include "log.h"
 #include "packs.h"
@@ -644,7 +645,7 @@ static bool is_world(const device_t *device)
 {
     const state_t *state = &device->state;
     const picture_t *target = device->target->picture;
-    return mood && device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
+    return (mood || tracks_wanted()) && device->target == device->back && (state->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW && state->viewport.Width >= target->width && state->viewport.Height >= target->height &&
            state->projection.m[2][3] != 0.0f;
 }
 
@@ -653,7 +654,7 @@ static void set_mood(const device_t *device)
     const state_t *state = &device->state;
     DWORD from = state->states[D3DRS_SRCBLEND], to = state->states[D3DRS_DESTBLEND];
     bool blends = state->states[D3DRS_ALPHABLENDENABLE], covers = !blends || (from == D3DBLEND_SRCALPHA && to == D3DBLEND_INVSRCALPHA), adds = blends && to == D3DBLEND_ONE;
-    if (!is_world(device) || (!covers && !adds))
+    if (!mood || !is_world(device) || (!covers && !adds))
         return;
     set_four(pixel_block.mood, 1.0f, covers ? 0.55f : 0.0f, state->shader ? 1.0f : 0.0f, covers ? 1.0f : 0.0f);
     find_eye(&state->view, pixel_block.eye);
@@ -701,14 +702,21 @@ static void follow_mesh(const device_t *device, D3DPRIMITIVETYPE type, UINT firs
         float eye[3];
         followed = frames_shown;
         find_eye(&state->view, eye);
-        snow_frame(eye);
+        if (mood)
+            snow_frame(eye);
+        tracks_frame(eye);
     }
     const snow_mesh_t mesh = {.vertices = state->vertices->data + state->offset, .indices = indexed ? (const uint16_t *)state->indices->data : NULL, .world = &state->world.m[0][0], .stride = state->stride,
                               .first = first, .count = count, .base = base, .strip = type == D3DPT_TRIANGLESTRIP};
-    if (state->shader)
-        snow_ground(&mesh);
-    else if (indexed)
-        snow_figure(&mesh, lowest, vertices);
+    if (state->shader) {
+        if (mood)
+            snow_ground(&mesh);
+        tracks_ground(&mesh);
+    } else if (indexed) {
+        if (mood)
+            snow_figure(&mesh, lowest, vertices);
+        tracks_figure(&mesh, lowest, vertices, state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE);
+    }
 }
 
 static uint32_t new_pixel_block(const device_t *device, material_t material)
@@ -964,7 +972,7 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     }
     draw.count = count;
     draw_list_add(device, type, count, indexed, data != NULL);
-    if (mood && !data)
+    if ((mood || tracks_wanted()) && !data)
         follow_mesh(device, type, first, count, indexed, base, lowest, vertices);
     if (device->stale & (STALE_VERTEX | STALE_PIPELINE))
         vertex_number = new_vertex_block(device);
