@@ -19,6 +19,7 @@
 #include "sharpen.h"
 #include "ui.h"
 #include "updates.h"
+#include "window.h"
 #include "work.h"
 
 static int failures;
@@ -62,6 +63,26 @@ static void test_phrases(void)
         expect(what, german && english && *german && *english && count_marks(german, 's') == count_marks(english, 's') &&
                          count_marks(german, 'd') == count_marks(english, 'd') && !strstr(german, "\xE2\x80\x94") && !strstr(english, "\xE2\x80\x94"));
     }
+}
+
+static void test_pointer(void)
+{
+    static const struct {
+        int size;
+        float density;
+        int points, pictures;
+    } cases[] = {{27, 1.0f, 27, 1}, {54, 2.0f, 27, 2}, {40, 1.5f, 27, 2}, {54, 1.0f, 54, 1}};
+    SDL_Surface *picture = SDL_CreateSurface(128, 128, SDL_PIXELFORMAT_ARGB8888);
+    for (int i = 0; i < 4; i++) {
+        int count = 0;
+        SDL_Surface *made = window_pointer_picture(picture, cases[i].size, cases[i].density);
+        SDL_Surface **pictures = made ? SDL_GetSurfaceImages(made, &count) : NULL;
+        expect("the pointer is as large in points as it should be", made && made->w == cases[i].points && made->h == cases[i].points);
+        expect("the pointer keeps every pixel of the screen", count == cases[i].pictures && pictures[count - 1]->w == cases[i].size);
+        SDL_free(pictures);
+        SDL_DestroySurface(made);
+    }
+    SDL_DestroySurface(picture);
 }
 
 static const SDL_FRect everything = {0, 0, 1280, 720};
@@ -575,6 +596,7 @@ int main(int argc, char **argv)
     test_pack_files(root);
     test_texmod(root);
     test_lists();
+    test_pointer();
     test_archive(root);
     test_medal();
     test_sharpening(argv[2]);

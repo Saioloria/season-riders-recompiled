@@ -18,6 +18,7 @@
 static SDL_Surface *pointer_picture;
 static SDL_Cursor *pointer;
 static int pointer_size;
+static float pointer_density;
 
 int window_good_width(int smallest, int largest)
 {
@@ -106,21 +107,38 @@ void window_set_icon(SDL_Window *window)
     pictures_free(icon);
 }
 
-void window_set_pointer(float scale)
+SDL_Surface *window_pointer_picture(SDL_Surface *picture, int size, float density)
 {
+    int width = SDL_max((int)((float)size / density + 0.5f), 1);
+    SDL_Surface *small = SDL_ScaleSurface(picture, width, SDL_max(width * picture->h / picture->w, 1), SDL_SCALEMODE_LINEAR);
+    if (!small || width == size)
+        return small;
+    SDL_Surface *sharp = SDL_ScaleSurface(picture, size, size * picture->h / picture->w, SDL_SCALEMODE_LINEAR);
+    if (sharp)
+        SDL_AddSurfaceAlternateImage(small, sharp);
+    SDL_DestroySurface(sharp);
+    return small;
+}
+
+void window_set_pointer(SDL_Window *window, float scale)
+{
+    float density = SDL_max(SDL_GetWindowPixelDensity(window), 1.0f);
     int size = (int)(POINTER_SIZE * scale + 0.5f);
     if (input.device == DEVICE_MOUSE)
         SDL_ShowCursor();
     else
         SDL_HideCursor();
-    if (!pointer_picture || size == pointer_size || size < 8)
+    if (!pointer_picture || (size == pointer_size && density == pointer_density) || size < 8)
         return;
-    SDL_Surface *surface = SDL_ScaleSurface(pointer_picture, size, size * pointer_picture->h / pointer_picture->w, SDL_SCALEMODE_LINEAR);
-    SDL_Cursor *made = surface ? SDL_CreateColorCursor(surface, (int)((float)size * 0.095f), (int)((float)size * 0.105f)) : NULL;
+    SDL_Surface *surface = window_pointer_picture(pointer_picture, size, density);
+    SDL_Cursor *made = surface ? SDL_CreateColorCursor(surface, (int)((float)surface->w * 0.095f), (int)((float)surface->w * 0.105f)) : NULL;
+    if (made)
+        log_line("pointer: %d x %d, density %.2f", surface->w, surface->h, density);
     SDL_DestroySurface(surface);
     pointer_size = size;
+    pointer_density = density;
     if (!made) {
-        log_line("the pointer stays the one of Windows: %s", SDL_GetError());
+        log_line("the pointer stays the one of the system: %s", SDL_GetError());
         return;
     }
     SDL_SetCursor(made);

@@ -291,7 +291,7 @@ static int run(void)
             SDL_Delay(60);
             continue;
         }
-        window_set_pointer(area.w / STAGE_WIDTH);
+        window_set_pointer(window, area.w / STAGE_WIDTH);
         if (stage == STAGE_LEAVING && (input.confirm || input.clicked) && scene_leaving() > MENU_FADE)
             scene_hurry();
         picture_wanted = options.seconds && script_wants_picture(path, sizeof path);
