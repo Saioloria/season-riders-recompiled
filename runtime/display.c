@@ -122,6 +122,17 @@ bool display_to_picture(float x, float y, int width, int height, float scale, PO
     return x >= (float)picture.left && y >= (float)picture.top && x < (float)picture.right && y < (float)picture.bottom;
 }
 
+bool display_keep_in_picture(POINT *point)
+{
+    RECT area = {0};
+    if (!fullscreen || options.original)
+        return false;
+    display_area(&area);
+    point->x = SDL_clamp(point->x, 0, area.right - 1);
+    point->y = SDL_clamp(point->y, 0, area.bottom - 1);
+    return true;
+}
+
 void display_to_window(POINT point, int width, int height, float scale, float *x, float *y)
 {
     RECT picture;

@@ -73,7 +73,7 @@ degrees in a second, with 10 by about 290. With `--original` the mouse is as fas
 | fullscreen, Dock at the edge on | come after the pointer has stayed at the edge for 0.8 seconds |
 | fullscreen, Dock at the edge off | never come |
 
-The pointer of the system shows meanwhile, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
+Meanwhile the pointer of the system shows and that of the game is away, so that another program can be opened. It goes 0.7 seconds after it has left the edge.
 
 In the original the camera tilts while the pointer lies within 10 pixels of the upper or lower edge. In fullscreen on a Mac it stays calm
 there, unless the Dock never comes or the controls are set to original.
@@ -194,7 +194,7 @@ Finnish, Czech and Hungarian have not been read by a native speaker yet.
 A double click on the title bar fills the screen and leaves the title bar there, a second one brings the old size back. The next start remembers that. Alt and
 Enter change between fullscreen and the window.
 
-The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides. The real game opened a window of 800 x 600 and then changed to fullscreen: 1024 x 768, or on a monitor wider than 1.4 to 1 a wide mode with 768 lines.
+The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides. In fullscreen the pointer stops at the edge of the picture when the mouse goes on into the bars. The real game opened a window of 800 x 600 and then changed to fullscreen: 1024 x 768, or on a monitor wider than 1.4 to 1 a wide mode with 768 lines.
 
 ## Quality
 

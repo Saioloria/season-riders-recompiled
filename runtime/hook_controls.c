@@ -338,7 +338,7 @@ void hook_pointer_shown(void)
     pointer_frame = g_esp;
     lifted_pointer_shown();
     bool carrying = engine_info.carried && MEM32(engine_info.carried);
-    if (!options.original && pad_state.in_use && !carrying)
+    if (!options.original && ((pad_state.in_use && !carrying) || pointer_gives_way()))
         g_eax = 0;
     pointer_comes = g_eax && !options.original;
 }

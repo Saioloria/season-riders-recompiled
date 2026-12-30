@@ -124,6 +124,14 @@ static float scale_of_picture(void)
     return display_scale() * (density > 0.0f ? density : 1.0f);
 }
 
+static bool on_our_screen(void)
+{
+    SDL_Rect screen;
+    float x, y;
+    SDL_GetGlobalMouseState(&x, &y);
+    return SDL_GetDisplayBounds(SDL_GetDisplayForWindow(sdl_window), &screen) && x >= (float)screen.x && x < (float)(screen.x + screen.w) && y >= (float)screen.y && y < (float)(screen.y + screen.h);
+}
+
 bool mouse_place(POINT *client, bool *inside)
 {
     float x, y;
@@ -134,7 +142,11 @@ bool mouse_place(POINT *client, bool *inside)
     SDL_GetGlobalMouseState(&x, &y);
     x -= (float)left;
     y -= (float)top;
-    *inside = display_to_picture(x, y, width, height, scale_of_picture(), client) && SDL_GetMouseFocus() == sdl_window;
+    bool on_picture = display_to_picture(x, y, width, height, scale_of_picture(), client);
+    if (!on_picture && on_our_screen())
+        *inside = display_keep_in_picture(client);
+    else
+        *inside = on_picture && SDL_GetMouseFocus() == sdl_window;
     return true;
 }
 
