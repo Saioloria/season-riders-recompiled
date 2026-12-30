@@ -46,7 +46,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 ## Known faults
 
-- [ ] The [looks](graphics.md#looks), switched off until they are finished ([#41](https://github.com/Saioloria/season-riders-recompiled/issues/41)), in this order:
+- [ ] The [looks](graphics.md#looks), switched off until they are finished ([#41](https://github.com/Saioloria/season-riders-recompiled/issues/41)). They are to be built anew by [a plan](effects-plan.md). Faults so far:
   - [ ] Winter: the snow on the ground is made of blocks with hard edges ([#44](https://github.com/Saioloria/season-riders-recompiled/issues/44))
   - [ ] Autumn: grass grows out of the paving at the first stable ([#45](https://github.com/Saioloria/season-riders-recompiled/issues/45))
   - [ ] Autumn: the lanterns at the first stable share one light between them ([#46](https://github.com/Saioloria/season-riders-recompiled/issues/46))
@@ -109,6 +109,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Leaves, pollen, dust and puddles that fit the season | [there](graphics.md#season-effects). Still to be measured on a handheld |
 | Surround sound, and reverb that fits the place | |
 | Small sounds when an entry is chosen with a controller | the owner chooses them. Where they come from goes into the [credits](../CREDITS.md) or on the [page about AI](ai.md) |
+| Rain as an extra, a colour filter for each season and one for nostalgia, snow with thickness, tracks that stay, grass in the manner of the old tufts, bloom, vignette and depth of field | steps 3 to 10 of the [plan for the effects](effects-plan.md) |
 | Larger texts | |
 
 ### Launcher and start

@@ -11,6 +11,7 @@
 | [Launcher](launcher.md) | what it does, how it is built and tested |
 | [Texture packs](textures.md) | larger textures, with an AI or your own |
 | [Graphics API and speed](graphics.md) | DirectX 9, DirectX 12 and Vulkan, and what makes the game fast |
+| [Plan for the effects](effects-plan.md) | how the effects of Remastered+ are built anew, step by step, and how each is checked |
 | [ReShade](reshade.md) | effects over the picture |
 | [Setup](setup.md) | the window that installs the launcher |
 | [Updates](updates.md) | how the launcher finds and installs a newer version |
