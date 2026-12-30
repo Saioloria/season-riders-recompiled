@@ -185,7 +185,7 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 
 ### Lamps
 
-- `effects_things.c` finds every lantern by the triangles that show the glass of its picture, also when a whole village is one thing. Each gets its own light, the eight nearest within 60 m shine.
+- `effects_things.c` finds every lantern by the triangles that show the glass of its picture, also when a whole village is one thing. Each gets its own light, the eight nearest within 60 m light up what stands around them and the 24 nearest have a halo. One fades before another takes its place.
 - The glass glows, a halo lies around it, as large as the lantern, and warm light falls 9 m far. The brighter a place already is, the less of it is seen, so nobody turns orange in the sun.
 - Winter draws its lanterns without light and without normals. They take part all the same.
 - The halos are drawn after the last thing of the world and before the menus, by the same step that will draw petals, snowfall and the filters.

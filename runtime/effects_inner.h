@@ -112,12 +112,14 @@ SDL_GPUTexture *corners_depth(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *not
 SDL_GPUGraphicsPipeline *effects_floating(SDL_GPUDevice *device, SDL_GPUShader *vertex, SDL_GPUShader *pixel, const surroundings_t *around);
 
 #define LAMPS 8
+#define HALOS 24
 
 typedef struct {
-    float place[3], strength, size;
+    float place[3], strength, size, away;
 } lamp_t;
 
-int things_lamps(lamp_t *lamps, int most, float furthest);
+int things_lamps(lamp_t *lamps, float furthest);
+float lamp_fade(const lamp_t *lamps, int count, int number, int most, float furthest);
 
 bool halo_start(SDL_GPUDevice *device);
 void halo_make_ready(const surroundings_t *around);

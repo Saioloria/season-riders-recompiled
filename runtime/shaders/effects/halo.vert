@@ -5,8 +5,8 @@ layout(set = 1, binding = 0) uniform Halo {
     vec4 right;
     vec4 up;
     vec4 eye;
-    vec4 lamps[8];
-    vec4 sizes[8];
+    vec4 lamps[24];
+    vec4 sizes[24];
     vec4 fog;
     vec4 look;
 };

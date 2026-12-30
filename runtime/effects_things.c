@@ -189,30 +189,32 @@ static void find_lamps(const known_t *entry)
         log_line("effects: %d lamps in one thing of %u corners, the first at %.1f %.1f %.1f", lamp_count - before, (unsigned)c->count, lamps_known[before].place[0], lamps_known[before].place[1], lamps_known[before].place[2]);
 }
 
-int things_lamps(lamp_t *lamps, int most, float furthest)
+float lamp_fade(const lamp_t *lamps, int count, int number, int most, float furthest)
 {
-    float away[LAMPS + 1];
+    float last = count > most ? lamps[most].away : furthest;
+    return SDL_clamp((last - lamps[number].away) / (last * 0.2f), 0.0f, 1.0f);
+}
+
+int things_lamps(lamp_t *lamps, float furthest)
+{
     int count = 0;
     for (int i = 0; i < lamp_count; i++) {
         const float *place = lamps_known[i].place;
         float way[3] = {place[0] - effects_scene.eye[0], place[1] - effects_scene.eye[1], place[2] - effects_scene.eye[2]}, distance = sqrtf(effects_dot(way, way));
+        int at = count;
         if (distance > furthest)
             continue;
-        int at = SDL_min(count, most);
-        for (; at > 0 && away[at - 1] > distance; at--)
-            if (at < most) {
+        for (; at > 0 && lamps[at - 1].away > distance; at--)
+            if (at <= HALOS)
                 lamps[at] = lamps[at - 1];
-                away[at] = away[at - 1];
-            }
-        if (at >= most)
+        if (at > HALOS)
             continue;
+        lamps[at] = (lamp_t){.size = lamps_known[i].size, .away = distance};
         memcpy(lamps[at].place, place, sizeof lamps[at].place);
-        lamps[at].size = lamps_known[i].size;
-        away[at] = distance;
-        count = SDL_min(count + 1, most);
+        count = SDL_min(count + 1, HALOS + 1);
     }
-    for (int i = 0; i < count; i++)
-        lamps[i].strength = SDL_clamp((furthest - away[i]) / (furthest * 0.25f), 0.0f, 1.0f);
+    for (int i = 0; i < SDL_min(count, HALOS); i++)
+        lamps[i].strength = lamp_fade(lamps, count, i, HALOS, furthest);
     return count;
 }
 

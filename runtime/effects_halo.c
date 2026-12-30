@@ -13,7 +13,7 @@
 
 typedef struct {
     D3DMATRIX to_clip;
-    float right[4], up[4], eye[4], lamps[LAMPS][4], sizes[LAMPS][4], fog[4], look[4];
+    float right[4], up[4], eye[4], lamps[HALOS][4], sizes[HALOS][4], fog[4], look[4];
 } halo_block_t;
 
 static SDL_GPUDevice *gpu;

@@ -15,6 +15,8 @@
 
 #pragma code_seg(".r9$m")
 
+#define LAMPS_FAR 60.0f
+
 typedef struct {
     float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4], lamps[LAMPS][4], lamp_look[4], mist[4], rain[4], roof[4];
 } effect_block_t;
@@ -29,7 +31,7 @@ static int sun_width;
 static bool possible, on;
 static int shows_kinds;
 static bool ground_is_old, finishes;
-static lamp_t lamps[LAMPS];
+static lamp_t lamps[HALOS + 1];
 static int lamp_count;
 static int levels[SCENE_LOOKS];
 static sun_t sun;
@@ -183,7 +185,7 @@ void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, con
         return;
     (void)white;
     if (lamp_count)
-        halo_draw(commands, pass, lamps, lamp_count, block.lamp_look[0], around);
+        halo_draw(commands, pass, lamps, SDL_min(lamp_count, HALOS), block.lamp_look[0], around);
     if (levels[SCENE_AIR]) {
         puffs_draw(commands, pass, (strength_t)levels[SCENE_AIR], around);
         air_draw(commands, pass, (strength_t)levels[SCENE_AIR], around);
@@ -315,13 +317,13 @@ static void fill_block(void)
     block.waves[1] = swell[levels[SCENE_WATER]];
     block.shown[3] = effects_ground.height;
     static const float shine[STRENGTHS] = {0.0f, 0.55f, 0.75f, 0.9f, 1.0f};
-    lamp_count = levels[SCENE_LAMPS] ? things_lamps(lamps, LAMPS, 60.0f) : 0;
-    for (int i = 0; i < lamp_count; i++) {
+    lamp_count = levels[SCENE_LAMPS] ? things_lamps(lamps, LAMPS_FAR) : 0;
+    for (int i = 0; i < SDL_min(lamp_count, LAMPS); i++) {
         memcpy(block.lamps[i], lamps[i].place, sizeof lamps[i].place);
-        block.lamps[i][3] = lamps[i].strength;
+        block.lamps[i][3] = lamp_fade(lamps, lamp_count, i, LAMPS, LAMPS_FAR);
     }
     block.lamp_look[0] = shine[levels[SCENE_LAMPS]];
-    block.lamp_look[1] = (float)lamp_count;
+    block.lamp_look[1] = (float)SDL_min(lamp_count, LAMPS);
     static const float wetness[RAINS] = {0.0f, 0.55f, 0.8f, 1.0f};
     block.rain[0] = wetness[settings.rain];
     effects_scene.clear = 1.0f - 0.72f * wetness[settings.rain];
