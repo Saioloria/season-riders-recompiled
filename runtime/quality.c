@@ -26,8 +26,7 @@
 #define MOST_SAMPLES 100000000.0
 #define MOST_ROWS 4320
 #define LEAST_ROWS 480
-#define OLD_ROWS 600.0f
-#define WHOLE_PIXELS 1.75f
+#define OLD_ROWS 768.0f
 #define ROWS_LOW 900
 #define ROWS_MEDIUM 1440
 #define ROWS_TO_ENLARGE 1440
@@ -107,10 +106,7 @@ void quality_test_looks(const int *amounts)
 
 static float old_scale(int height)
 {
-    float times = (float)height / OLD_ROWS;
-    if (times <= 1.0f)
-        return 1.0f;
-    return 1.0f / (times < WHOLE_PIXELS ? times : floorf(times + 0.5f));
+    return (float)height > OLD_ROWS ? OLD_ROWS / (float)height : 1.0f;
 }
 
 void quality_next_edition(void)

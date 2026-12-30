@@ -1,5 +1,6 @@
 #include "display.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 #include "controls.h"
@@ -100,6 +101,23 @@ void display_bars(int width, int height, RECT *picture)
     picture->bottom = picture->top + high;
 }
 
+bool display_to_picture(float x, float y, int width, int height, float scale, POINT *point)
+{
+    RECT picture;
+    display_bars(width, height, &picture);
+    point->x = (LONG)floorf((x - (float)picture.left) * scale);
+    point->y = (LONG)floorf((y - (float)picture.top) * scale);
+    return x >= (float)picture.left && y >= (float)picture.top && x < (float)picture.right && y < (float)picture.bottom;
+}
+
+void display_to_window(POINT point, int width, int height, float scale, float *x, float *y)
+{
+    RECT picture;
+    display_bars(width, height, &picture);
+    *x = (float)picture.left + ceilf((float)point.x / scale);
+    *y = (float)picture.top + ceilf((float)point.y / scale);
+}
+
 float display_scale(void)
 {
     RECT area = {0};
@@ -135,7 +153,11 @@ BOOL WINAPI display_client_area(HWND window, RECT *area)
 
 void display_area(RECT *area)
 {
-    display_client_area(created, area);
+    LONG width = engine_info.screen_size ? (LONG)MEM32(engine_info.screen_size) : 0, height = engine_info.screen_size ? (LONG)MEM32(engine_info.screen_size + 4) : 0;
+    if (width < SMALLEST || height < SMALLEST)
+        display_client_area(created, area);
+    else
+        *area = (RECT){0, 0, width, height};
 }
 
 HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWORD style, int x, int y, int width,
@@ -258,6 +280,7 @@ static void tell_engine(DWORD width, DWORD height)
     if (engine_info.pointer_area)
         *(RECT *)guest_pointer(engine_info.pointer_area) = (RECT){0, 0, (LONG)width, (LONG)height};
     view_fit_windows(engine, (float)width, (float)height);
+    pointer_forget();
     log_line("window: the game draws %lu x %lu", width, height);
 }
 
@@ -265,7 +288,7 @@ static void ask_for_right_size(DWORD width, DWORD height)
 {
     static DWORD last;
     RECT area = {0};
-    display_area(&area);
+    display_client_area(created, &area);
     bool right = labs((long)width - area.right) < 2 && labs((long)height - area.bottom) < 2;
     if (!area.right || IsIconic(created) || right || GetTickCount() - last < RIGHT_SIZE)
         return;

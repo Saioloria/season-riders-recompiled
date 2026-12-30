@@ -10,6 +10,7 @@ void pointer_aim(float x, float y);
 HWND pointer_window(void);
 void pointer_camera(bool held);
 void pointer_check_buttons(void);
+void pointer_forget(void);
 BOOL WINAPI pointer_get(POINT *point);
 BOOL WINAPI pointer_set(int x, int y);
 bool pointer_right_button(void);

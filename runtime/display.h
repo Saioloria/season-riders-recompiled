@@ -14,6 +14,8 @@ void display_ask_size(int width, int height);
 void display_update(bool toggle_key);
 float display_scale(void);
 void display_bars(int width, int height, RECT *picture);
+bool display_to_picture(float x, float y, int width, int height, float scale, POINT *point);
+void display_to_window(POINT point, int width, int height, float scale, float *x, float *y);
 void display_area(RECT *area);
 HWND display_window(void);
 BOOL WINAPI display_client_area(HWND window, RECT *area);

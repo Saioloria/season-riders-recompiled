@@ -1262,7 +1262,7 @@ bool render9_show(device_t *device)
     display_bars((int)width, (int)height, &picture);
     if (ok && screen && back->gpu)
         SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = back->resolved ? back->resolved : back->gpu, .w = back->width, .h = back->height},
-                                                        .destination = {.texture = screen, .x = (Uint32)picture.left, .y = (Uint32)picture.top, .w = (Uint32)(picture.right - picture.left), .h = (Uint32)(picture.bottom - picture.top)}, .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = {0.0f, 0.0f, 0.0f, 1.0f}, .filter = quality_is_old() ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR});
+                                                        .destination = {.texture = screen, .x = (Uint32)picture.left, .y = (Uint32)picture.top, .w = (Uint32)(picture.right - picture.left), .h = (Uint32)(picture.bottom - picture.top)}, .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = {0.0f, 0.0f, 0.0f, 1.0f}, .filter = SDL_GPU_FILTER_LINEAR});
     SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
     ok &= fence != NULL;
     take_turn(fence);

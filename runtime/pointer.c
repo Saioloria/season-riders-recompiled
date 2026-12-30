@@ -37,16 +37,20 @@ bool pointer_focused(void)
     return mouse_window() && SDL_GetKeyboardFocus() == mouse_window();
 }
 
+static RECT whole_window(void)
+{
+    RECT area = {0};
+    GetClientRect(display_window(), &area);
+    return area;
+}
+
 static bool read_cursor(POINT *client, bool *inside)
 {
-    RECT area;
     if (options.simulated) {
         static LONG side;
         side = test_trembles ? !side : 0;
-        client->x = test_x + side;
-        client->y = test_y;
-        display_area(&area);
-        *inside = PtInRect(&area, *client) != 0;
+        RECT window = whole_window();
+        *inside = display_to_picture((float)(test_x + side), (float)test_y, window.right, window.bottom, display_scale(), client);
         return true;
     }
     return mouse_place(client, inside);
@@ -57,8 +61,11 @@ static void warp(POINT client)
     warps++;
     background_warps += !pointer_focused();
     if (options.simulated) {
-        InterlockedExchange(&test_x, client.x);
-        InterlockedExchange(&test_y, client.y);
+        RECT window = whole_window();
+        float x, y;
+        display_to_window(client, window.right, window.bottom, display_scale(), &x, &y);
+        InterlockedExchange(&test_x, (LONG)x);
+        InterlockedExchange(&test_y, (LONG)y);
         return;
     }
     mouse_warp(client);
@@ -166,11 +173,26 @@ static POINT turned(POINT cursor)
     return camera_move((float)(cursor.x - anchor.x), (float)(cursor.y - anchor.y));
 }
 
+void pointer_forget(void)
+{
+    seen = turning = false;
+}
+
+static void notice_new_size(void)
+{
+    static float scale;
+    if (display_scale() == scale)
+        return;
+    scale = display_scale();
+    pointer_forget();
+}
+
 BOOL WINAPI pointer_get(POINT *point)
 {
     POINT cursor, move = {0, 0};
     bool inside;
     *point = game_base();
+    notice_new_size();
     if (asked_alone)
         seen = false;
     asked_alone = true;

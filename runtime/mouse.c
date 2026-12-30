@@ -124,13 +124,6 @@ static float scale_of_picture(void)
     return display_scale() * (density > 0.0f ? density : 1.0f);
 }
 
-static SDL_FPoint corner_of_picture(int width, int height)
-{
-    RECT picture;
-    display_bars(width, height, &picture);
-    return (SDL_FPoint){(float)picture.left, (float)picture.top};
-}
-
 bool mouse_place(POINT *client, bool *inside)
 {
     float x, y;
@@ -141,11 +134,7 @@ bool mouse_place(POINT *client, bool *inside)
     SDL_GetGlobalMouseState(&x, &y);
     x -= (float)left;
     y -= (float)top;
-    *inside = SDL_GetMouseFocus() == sdl_window && x >= 0.0f && y >= 0.0f && x < (float)width && y < (float)height;
-    float scale = scale_of_picture();
-    SDL_FPoint corner = corner_of_picture(width, height);
-    client->x = (LONG)SDL_floorf((x - corner.x) * scale);
-    client->y = (LONG)SDL_floorf((y - corner.y) * scale);
+    *inside = display_to_picture(x, y, width, height, scale_of_picture(), client) && SDL_GetMouseFocus() == sdl_window;
     return true;
 }
 
@@ -153,11 +142,11 @@ void mouse_warp(POINT client)
 {
     if (!sdl_window)
         return;
-    float scale = scale_of_picture();
+    float x, y;
     int width = 0, height = 0;
     SDL_GetWindowSize(sdl_window, &width, &height);
-    SDL_FPoint corner = corner_of_picture(width, height);
-    SDL_WarpMouseInWindow(sdl_window, corner.x + SDL_ceilf((float)client.x / scale), corner.y + SDL_ceilf((float)client.y / scale));
+    display_to_window(client, width, height, scale_of_picture(), &x, &y);
+    SDL_WarpMouseInWindow(sdl_window, x, y);
 }
 
 bool mouse_hold(float *x, float *y)
