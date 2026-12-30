@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-
+#include "dock.h"
 #include "hidden.h"
 #include "log.h"
 #include "options.h"
@@ -14,6 +14,7 @@
 #define STEP 16
 #define POINTER_SIZE 27.0f
 #define UNSEEN_ROW 1
+#define DOCK_ICON_SHARE 0.8f
 
 static SDL_Surface *pointer_picture;
 static SDL_Cursor *pointer;
@@ -99,11 +100,23 @@ void window_show_as(SDL_Window *window, int display)
     SDL_SyncWindow(window);
 }
 
+static SDL_Surface *icon_for_dock(SDL_Surface *picture)
+{
+    int width = (int)((float)picture->w * DOCK_ICON_SHARE), height = (int)((float)picture->h * DOCK_ICON_SHARE);
+    SDL_Rect middle = {(picture->w - width) / 2, (picture->h - height) / 2, width, height};
+    SDL_Surface *made = SDL_CreateSurface(picture->w, picture->h, SDL_PIXELFORMAT_ARGB8888);
+    SDL_SetSurfaceBlendMode(picture, SDL_BLENDMODE_NONE);
+    if (made)
+        SDL_BlitSurfaceScaled(picture, NULL, made, &middle, SDL_SCALEMODE_LINEAR);
+    return made;
+}
+
 void window_set_icon(SDL_Window *window)
 {
-    SDL_Surface *icon = pictures_decode("window.png");
+    SDL_Surface *icon = pictures_decode("window.png"), *small = HAS_DOCK && icon ? icon_for_dock(icon) : NULL;
     if (icon)
-        SDL_SetWindowIcon(window, icon);
+        SDL_SetWindowIcon(window, small ? small : icon);
+    SDL_DestroySurface(small);
     pictures_free(icon);
 }
 
