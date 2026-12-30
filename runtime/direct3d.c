@@ -15,6 +15,7 @@
 #include "graphics.h"
 #include "hud.h"
 #include "imports.h"
+#include "loading.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -364,6 +365,19 @@ static void smooth_edges(IDirect3D9 *direct3d, UINT adapter, D3DDEVTYPE type, D3
     log_line("smooth edges: %d samples, flags %08lX", (int)samples, parameters->Flags);
 }
 
+static HRESULT show_loading(IDirect3DDevice9 *device, bool halfway)
+{
+    if (!options.seconds)
+        return real_present(device, NULL, NULL, NULL, NULL);
+    if (halfway && options.shots[0]) {
+        char path[MAX_PATH];
+        snprintf(path, sizeof path, "%s" FOLDER_MARK "loading.png", options.shots);
+        save_picture(device, path);
+    }
+    render9_finish();
+    return D3D_OK;
+}
+
 static HRESULT WINAPI reset(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS *parameters)
 {
     IDirect3D9 *direct3d = NULL;
@@ -382,6 +396,8 @@ static HRESULT WINAPI reset(IDirect3DDevice9 *device, D3DPRESENT_PARAMETERS *par
     }
     hud_picture(parameters->BackBufferWidth, parameters->BackBufferHeight, (int)samples);
     log_line("Direct3D reset to %ux%u: %08lX", parameters->BackBufferWidth, parameters->BackBufferHeight, result);
+    if (SUCCEEDED(result) && render9_active())
+        loading_shaders(device, show_loading);
     return result;
 }
 
@@ -525,6 +541,8 @@ static HRESULT WINAPI create_device(IDirect3D9 *direct3d, UINT adapter, D3DDEVTY
         install(hooked, hook_count());
         if (engine_info.image_base && !(flags & D3DCREATE_FPU_PRESERVE))
             use_single_precision();
+        if (render9_active())
+            loading_shaders(hooked, show_loading);
     }
     return result;
 }

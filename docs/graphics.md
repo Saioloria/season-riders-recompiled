@@ -22,7 +22,8 @@ The game only speaks Direct3D 9. Our renderer answers: it offers the same object
 | `render9.c` | Direct3D and the device: takes every call and keeps the state |
 | `render9_resource.c` | textures, surfaces, buffers, the ground's pixel shaders, kept states |
 | `render9_draw.c` | collects the draws of a frame and gives them to the graphics card |
-| `render9_ways.c` | the pipelines, prepared ahead on another thread |
+| `render9_ways.c`, `known_ways.h` | the pipelines, and the list of those that are [prepared before the game starts](#preparing-the-shaders) |
+| `loading.c` | the picture with a bar while that takes longer than a moment |
 | `shaders/scene.vert`, `shaders/scene.frag` | one pair of shaders for everything the games draw. `tools/shaders.py` compiles them into `scene_shaders.h` |
 | `effects*.c`, `shaders/effects/`, `shaders/parts/` | [looks](#looks), compiled into `effect_shaders.h` |
 | `window.c` | the game's window for SDL, shared with keyboard and mouse |
@@ -88,6 +89,20 @@ with those of Windows. Whether "unlimited" goes above that in a real window has 
 
 Nothing of this changes a result. With `--verify` every matrix, every animated vertex and every fifth step of the physics is compared with the game's own
 code. In all four games there was no difference, down to the last bit.
+
+## Preparing the shaders
+
+The program brings its shaders compiled, but the driver of the graphics card translates each one again for its own card, together with the way it is used. On an old card this can take a tenth of a second and more, and in the middle of
+a ride the picture stands still for that long. So it happens before the game starts:
+
+- `runtime/known_ways.h` lists every way in which the four games draw, with and without effects. When the Direct3D device is made, and again when smooth edges, size or style change, everything on the list that is still missing is prepared,
+  on as many threads as the processor has cores, but not more than six.
+- If that takes longer than 0.3 seconds, a picture with a bar shows how far it is. The driver keeps what it has translated, so the bar comes only at the first start and after a new driver.
+- F4, F7 and the levels of the effects find everything ready, because the ways of the other styles are on the list too.
+- A way that is not on the list is made when it is needed. The log then says `shaders: one that was not prepared took ... ms`.
+
+The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
+smaller ones. `--cold-shaders MS` lets a test run behave like a computer that has never seen these shaders and needs so many milliseconds more for each.
 
 ## Measure
 
@@ -230,7 +245,7 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 - With all of them off the plain shaders draw, and no pixel differs. `runtime/shaders/scene.frag` and `scene.vert` hold both: with `EFFECTS` they become `world` and `ground` in `effect_shaders.h`. The parts in `shaders/parts/` are included there.
 - Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones changed on 2026-12-30, when the old Winter mood was taken out of them. The pictures stayed the same.
 - A pixel's depth needs one sample, so the corners draw their own depth picture instead of using the one with smooth edges.
-- `render9_ways.c` keeps every way to draw (vertices, blending, smooth edges, shader). When the game needs a new one, another thread prepares the same way for the other styles too, so F4 finds everything ready.
+- `render9_ways.c` keeps every way to draw (vertices, blending, smooth edges, shader), see [Preparing the shaders](#preparing-the-shaders).
 - What nobody needs is not done: without shadows and corners nothing in the world is remembered.
 - `python tools/check_effects.py light=3 shadows=3 --saves FOLDER` draws every combination in all four games and looks for flicker, see the [plan](effects-plan.md#the-check).
 

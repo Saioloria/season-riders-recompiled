@@ -25,6 +25,7 @@
 #include "trial.h"
 #include "quality.h"
 #include "render9.h"
+#include "render9_ways.h"
 #include "pointer.h"
 #include "profile.h"
 #include "prompts.h"
@@ -48,7 +49,7 @@ static void *game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -320,6 +321,10 @@ static void run_step(const step_t *step)
         snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.csv", options.shots, step->text);
         draw_list_ask(path);
         wait_frames(3);
+    } else if (!strcmp(command, "ways")) {
+        char path[MAX_PATH];
+        snprintf(path, sizeof path, "%s" FOLDER_MARK "%s.csv", options.shots, step->text);
+        ways_write(path);
     } else if (!strcmp(command, "mount")) {
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {

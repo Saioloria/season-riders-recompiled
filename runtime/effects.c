@@ -16,6 +16,7 @@
 #pragma code_seg(".r9$m")
 
 #define LAMPS_FAR 60.0f
+#define SPIRV_MAKER 2
 
 typedef struct {
     float sun_space[SUN_PARTS][16], reach[4], to_sun[4], shadow[4], light[4], screen[4], lens[4], sky[4], earth[4], shown[4], above[4], track_place[4], eye[4], waves[4], lamps[LAMPS][4], lamp_look[4], mist[4], rain[4], roof[4];
@@ -37,13 +38,23 @@ static int levels[SCENE_LOOKS];
 static sun_t sun;
 static effect_block_t block;
 
+static const unsigned char *never_seen(const unsigned char *spirv, size_t size)
+{
+    uint32_t *copy = SDL_malloc(size);
+    if (!copy)
+        return spirv;
+    memcpy(copy, spirv, size);
+    copy[SPIRV_MAKER] ^= (uint32_t)SDL_GetPerformanceCounter() & 0xFFFF;
+    return (const unsigned char *)copy;
+}
+
 SDL_GPUShader *effects_shader(SDL_GPUDevice *device, bool vertex, Uint32 samplers, Uint32 blocks, const unsigned char *spirv, size_t spirv_size, const unsigned char *dxbc, size_t dxbc_size, const unsigned char *msl, size_t msl_size)
 {
     SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(device);
     SDL_GPUShaderCreateInfo info = {.stage = vertex ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT, .num_samplers = samplers, .num_uniform_buffers = blocks, .entrypoint = "main"};
     if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
         info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-        info.code = spirv;
+        info.code = options.cold_shaders ? never_seen(spirv, spirv_size) : spirv;
         info.code_size = spirv_size;
     } else if (formats & SDL_GPU_SHADERFORMAT_DXBC) {
         info.format = SDL_GPU_SHADERFORMAT_DXBC;
@@ -211,15 +222,15 @@ void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass
     finish_draw(commands, pass, around, white);
 }
 
-void effects_make_ready(const surroundings_t *around)
+void effects_make_ready(int part, const surroundings_t *around)
 {
+    static void (*const parts[EFFECT_PARTS])(const surroundings_t *around) = {NULL, halo_make_ready, air_make_ready, puffs_make_ready, finish_make_ready};
     if (!effects_possible())
         return;
-    is_winter() ? snowfield_make_ready(around) : grass_make_ready(around);
-    halo_make_ready(around);
-    air_make_ready(around);
-    puffs_make_ready(around);
-    finish_make_ready(around);
+    if (parts[part])
+        parts[part](around);
+    else
+        is_winter() ? snowfield_make_ready(around) : grass_make_ready(around);
 }
 
 SDL_GPURenderPass *effects_begin_ground(SDL_GPUCommandBuffer *commands, D3DMATRIX *space)

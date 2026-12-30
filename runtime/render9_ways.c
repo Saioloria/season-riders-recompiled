@@ -1,9 +1,11 @@
 #define COBJMACROS
 #include "render9_ways.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "display.h"
+#include "known_ways.h"
 #include "log.h"
 #include "options.h"
 #include "packs.h"
@@ -13,6 +15,8 @@
 
 #define WAYS 768
 #define SEATS 2048
+#define JOBS (WAYS + 64)
+#define HANDS 6
 
 typedef enum { WAY_WANTED, WAY_IN_WORK, WAY_READY } progress_t;
 
@@ -29,14 +33,23 @@ typedef struct {
     recipe_t recipe;
     SDL_GPUGraphicsPipeline *pipeline;
     SDL_AtomicInt progress;
+    bool used;
 } way_t;
+
+typedef struct {
+    way_t *way;
+    int part;
+    surroundings_t around;
+} job_t;
 
 static way_t ways[WAYS];
 static int way_count;
 static uint16_t slots[SEATS];
-static int queue[WAYS];
-static SDL_AtomicInt queued;
+static job_t jobs[JOBS];
+static int job_count;
+static SDL_AtomicInt taken, done;
 static SDL_Semaphore *more;
+static SDL_Mutex *part_locks[EFFECT_PARTS];
 static SDL_GPUShader *vertex_shader, *pixel_shader;
 static effect_shaders_t effect_shaders;
 static SDL_GPUTextureFormat depth_kind;
@@ -89,6 +102,8 @@ static SDL_GPUBlendFactor factor_of(DWORD factor)
 
 static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
 {
+    if (options.cold_shaders)
+        SDL_Delay(options.cold_shaders);
     SDL_GPUVertexAttribute places[7];
     lay_out(recipe->format, places);
     const SDL_GPUVertexBufferDescription buffers[] = {{0, recipe->stride, SDL_GPU_VERTEXINPUTRATE_VERTEX, 0}, {1, 16, SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
@@ -129,14 +144,26 @@ static void finish(way_t *way)
     SDL_SetAtomicInt(&way->progress, WAY_READY);
 }
 
+static void make_part(int part, const surroundings_t *around)
+{
+    SDL_LockMutex(part_locks[part]);
+    effects_make_ready(part, around);
+    SDL_UnlockMutex(part_locks[part]);
+}
+
 static int SDLCALL work_ahead(void *unused)
 {
     (void)unused;
-    for (int next = 0;; next++) {
+    for (;;) {
         SDL_WaitSemaphore(more);
-        way_t *way = &ways[queue[next]];
-        if (take(way))
-            finish(way);
+        job_t *job = &jobs[SDL_AddAtomicInt(&taken, 1)];
+        if (!job->way) {
+            SDL_Delay(options.cold_shaders);
+            make_part(job->part, &job->around);
+        } else if (take(job->way)) {
+            finish(job->way);
+        }
+        SDL_AddAtomicInt(&done, 1);
     }
     return 0;
 }
@@ -166,25 +193,35 @@ static way_t *look_up(const recipe_t *recipe, bool *is_new)
     return way;
 }
 
+static void add_job(job_t job)
+{
+    if (!more || job_count == JOBS)
+        return;
+    jobs[job_count++] = job;
+    SDL_SignalSemaphore(more);
+}
+
 static void want(const recipe_t *recipe)
 {
     bool is_new = false;
     way_t *way = more ? look_up(recipe, &is_new) : NULL;
-    if (!way || !is_new)
-        return;
-    queue[SDL_AddAtomicInt(&queued, 1)] = (int)(way - ways);
-    SDL_SignalSemaphore(more);
+    if (way && is_new)
+        add_job((job_t){.way = way});
+}
+
+static UINT smooth_samples(void)
+{
+    RECT area = {0};
+    display_area(&area);
+    return 1u << quality_smooth_edges((int)area.right, (int)area.bottom);
 }
 
 static void want_others(const recipe_t *recipe, bool ground, bool water, bool lit)
 {
-    RECT area = {0};
-    display_area(&area);
-    UINT smooth = 1u << quality_smooth_edges((int)area.right, (int)area.bottom);
     recipe_t other = *recipe;
     if (options.original)
         return;
-    other.samples = recipe->samples > 1 ? 0 : smooth > 1 ? smooth : 0;
+    other.samples = recipe->samples > 1 ? 1 : smooth_samples();
     want(&other);
     if (!lit || !effects_possible())
         return;
@@ -195,7 +232,70 @@ static void want_others(const recipe_t *recipe, bool ground, bool water, bool li
     if (!ground)
         return;
     want(&other);
-    effects_make_ready(&(surroundings_t){.format = other.kind, .depth = depth_kind, .samples = ways_samples(other.samples)});
+    for (int part = 0; part < EFFECT_PARTS; part++)
+        make_part(part, &(surroundings_t){.format = other.kind, .depth = depth_kind, .samples = ways_samples(other.samples)});
+}
+
+static void want_known(const picture_t *shown, UINT samples, bool effects)
+{
+    for (size_t i = 0; i < SDL_arraysize(known_ways); i++) {
+        const known_way_t *k = &known_ways[i];
+        recipe_t recipe;
+        if (effects != (k->variant != VARIANT_PLAIN))
+            continue;
+        memset(&recipe, 0, sizeof recipe);
+        recipe = (recipe_t){k->format, k->cull, k->tests, k->writes, k->compares, k->blends, k->from, k->to, k->stride, k->shown ? samples : 1, (D3DPRIMITIVETYPE)k->type,
+                            k->shown ? shown->kind : (SDL_GPUTextureFormat)k->kind, k->depth, (variant_t)k->variant};
+        want(&recipe);
+    }
+}
+
+static void want_parts(const picture_t *shown, UINT samples)
+{
+    static uint32_t asked;
+    const surroundings_t around = {.format = shown->kind, .depth = depth_kind, .samples = ways_samples(samples)};
+    for (int part = 0; part < EFFECT_PARTS; part++) {
+        uint32_t bit = 1u << (part * 4 + (int)around.samples);
+        if (!(asked & bit))
+            add_job((job_t){.part = part, .around = around});
+        asked |= bit;
+    }
+}
+
+void ways_prepare(const picture_t *shown)
+{
+    UINT now = SDL_max(shown->samples, 1), other = now > 1 ? 1 : smooth_samples();
+    want_known(shown, now, false);
+    if (options.original)
+        return;
+    want_known(shown, other, false);
+    if (!effects_possible())
+        return;
+    want_known(shown, now, true);
+    want_known(shown, other, true);
+    want_parts(shown, now);
+    want_parts(shown, other);
+}
+
+int ways_ready(int *all)
+{
+    *all = job_count;
+    return SDL_GetAtomicInt(&done);
+}
+
+bool ways_write(const char *path)
+{
+    FILE *file;
+    if (fopen_s(&file, path, "w"))
+        return false;
+    fputs("format,cull,tests,writes,compares,blends,from,to,stride,type,kind,depth,variant,samples\n", file);
+    for (int i = 0; i < way_count; i++) {
+        const recipe_t *r = &ways[i].recipe;
+        if (ways[i].used)
+            fprintf(file, "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%u,%d,%d,%u,%d,%u\n", r->format, r->cull, r->tests, r->writes, r->compares, r->blends, r->from, r->to, r->stride, (int)r->type, (int)r->kind,
+                    r->depth, (int)r->variant, r->samples);
+    }
+    return fclose(file) == 0;
 }
 
 SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, UINT stride, const picture_t *color, bool depth, variant_t variant)
@@ -205,7 +305,7 @@ SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, 
     recipe_t recipe;
     memset(&recipe, 0, sizeof recipe);
     recipe = (recipe_t){state->format, s[D3DRS_CULLMODE], s[D3DRS_ZENABLE] != 0, s[D3DRS_ZWRITEENABLE] != 0, s[D3DRS_ZFUNC], s[D3DRS_ALPHABLENDENABLE] != 0, s[D3DRS_SRCBLEND], s[D3DRS_DESTBLEND],
-                        stride, color->samples, type, color->kind, depth, variant};
+                        stride, SDL_max(color->samples, 1), type, color->kind, depth, variant};
     if (last[variant] && !memcmp(&last[variant]->recipe, &recipe, sizeof recipe))
         return last[variant]->pipeline;
     if (s[D3DRS_FILLMODE] != D3DFILL_SOLID || s[D3DRS_STENCILENABLE] || s[D3DRS_BLENDOP] != D3DBLENDOP_ADD || s[D3DRS_SEPARATEALPHABLENDENABLE])
@@ -214,10 +314,14 @@ SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, 
     way_t *way = look_up(&recipe, &is_new);
     if (!way)
         render9_stop("more than %d ways to draw", WAYS);
+    const Uint64 start = is_new ? SDL_GetTicksNS() : 0;
     if (take(way))
         finish(way);
     while (SDL_GetAtomicInt(&way->progress) != WAY_READY)
         SDL_DelayNS(100000);
+    if (is_new && job_count)
+        log_line("shaders: one that was not prepared took %.1f ms, format %lX, stride %u, variant %d, samples %u", (double)(SDL_GetTicksNS() - start) / 1e6, recipe.format, stride, (int)variant, recipe.samples);
+    way->used = true;
     const bool water = state->stages[0][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAP;
     const int kind = state->textures[0] ? state->textures[0]->picture->made_of : KIND_NONE;
     if (is_new && !variant)
@@ -232,11 +336,18 @@ bool ways_start(SDL_GPUShader *vertex, SDL_GPUShader *pixel, const effect_shader
     pixel_shader = pixel;
     effect_shaders = *effects;
     depth_kind = depth;
+    for (int i = 0; i < EFFECT_PARTS; i++)
+        part_locks[i] = SDL_CreateMutex();
     more = SDL_CreateSemaphore(0);
-    SDL_Thread *thread = more ? SDL_CreateThread(work_ahead, "shaders", NULL) : NULL;
-    if (thread)
+    int hands = SDL_clamp(SDL_GetNumLogicalCPUCores() - 1, 1, HANDS), started = 0;
+    for (int i = 0; more && i < hands; i++) {
+        SDL_Thread *thread = SDL_CreateThread(work_ahead, "shaders", NULL);
+        if (!thread)
+            continue;
         SDL_DetachThread(thread);
-    else
+        started++;
+    }
+    if (!started)
         more = NULL;
     return true;
 }

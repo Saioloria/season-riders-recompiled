@@ -114,6 +114,10 @@ bool options_parse(int argc, char **argv)
             options.frame_rate = strtoul(value, NULL, 10);
             test_option = name;
             i++;
+        } else if (value && !strcmp(name, "--cold-shaders")) {
+            options.cold_shaders = strtoul(value, NULL, 10);
+            test_option = name;
+            i++;
         } else if (value && !strcmp(name, "--size")) {
             if (sscanf(value, "%dx%d", &options.width, &options.height) != 2 || options.width < 320 ||
                 options.height < 240) {

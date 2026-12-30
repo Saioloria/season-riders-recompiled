@@ -6,6 +6,7 @@
 
 #include "caption.h"
 #include "display.h"
+#include "options.h"
 #include "prompts.h"
 
 #define TEXTS 4
@@ -18,7 +19,7 @@ typedef struct {
 } vertex_t;
 
 typedef struct {
-    char text[64];
+    char text[128];
     int width, height;
     bool plate;
     unsigned used;
@@ -117,7 +118,7 @@ void paint_picture(const char *name, float x, float y, float size, D3DCOLOR colo
     rectangle(prompts_texture(device, name), x - size / 2.0f, y - size / 2.0f, size, size, color);
 }
 
-void paint_text(const char *text, float x, float y, float width, float height, bool plate)
+static void write_text(const char *text, float x, float y, float width, float height, bool plate, D3DCOLOR color)
 {
     text_t *oldest = &texts[0];
     int wide = (int)(width + 0.5f), high = (int)(height + 0.5f);
@@ -140,5 +141,27 @@ void paint_text(const char *text, float x, float y, float width, float height, b
         oldest->texture = prompts_upload(device, caption_draw(oldest->text, wide, high, plate));
     }
     oldest->used = frame;
-    rectangle(oldest->texture, floorf(x + 0.5f), floorf(y + 0.5f), (float)wide, (float)high, 0xFFFFFFFF);
+    rectangle(oldest->texture, floorf(x + 0.5f), floorf(y + 0.5f), (float)wide, (float)high, color);
+}
+
+void paint_text(const char *text, float x, float y, float width, float height, bool plate)
+{
+    write_text(text, x, y, width, height, plate, 0xFFFFFFFF);
+}
+
+void paint_text_in(const char *text, float x, float y, float width, float height, D3DCOLOR color)
+{
+    write_text(text, x, y, width, height, false, color);
+}
+
+D3DCOLOR paint_season(void)
+{
+    static const struct {
+        const char *name;
+        D3DCOLOR color;
+    } seasons[] = {{"autumn", 0xFF3FBF8A}, {"winter", 0xFF9A5CF5}, {"spring", 0xFFFF86BD}, {"summer", 0xFFFF5A26}};
+    for (size_t i = 0; i < ARRAYSIZE(seasons); i++)
+        if (strstr(options.game, seasons[i].name))
+            return seasons[i].color;
+    return 0xFFFFFFFF;
 }

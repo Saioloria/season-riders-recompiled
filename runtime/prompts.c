@@ -327,9 +327,8 @@ void prompts_report(void)
                  shown[i].y, shown[i].size, shown[i].height);
 }
 
-void prompts_draw(IDirect3DDevice9 *device)
+void prompts_use(IDirect3DDevice9 *device)
 {
-    IDirect3DStateBlock9 *before;
     if (owner != device) {
         memset(textures, 0, sizeof textures);
         memset(captions, 0, sizeof captions);
@@ -338,6 +337,12 @@ void prompts_draw(IDirect3DDevice9 *device)
     owner = device;
     if (forgotten)
         forget_textures();
+}
+
+void prompts_draw(IDirect3DDevice9 *device)
+{
+    IDirect3DStateBlock9 *before;
+    prompts_use(device);
     if ((!count && !lines.text[0]) || FAILED(IDirect3DDevice9_CreateStateBlock(device, D3DSBT_ALL, &before)))
         return;
     if (SUCCEEDED(IDirect3DDevice9_BeginScene(device))) {

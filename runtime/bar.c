@@ -92,18 +92,6 @@ static corner_t covered[COVERED];
 static DWORD changed;
 static float scale, wide, level_bottom;
 
-static D3DCOLOR season(void)
-{
-    static const struct {
-        const char *name;
-        D3DCOLOR color;
-    } seasons[] = {{"autumn", 0xFF3FBF8A}, {"winter", 0xFF9A5CF5}, {"spring", 0xFFFF86BD}, {"summer", 0xFFFF5A26}};
-    for (size_t i = 0; i < ARRAYSIZE(seasons); i++)
-        if (strstr(options.game, seasons[i].name))
-            return seasons[i].color;
-    return LIGHT;
-}
-
 static void place(uint32_t object, float x, float y)
 {
     int number = 0;
@@ -391,7 +379,7 @@ static void draw_line(void)
     float top = DESIGN_HEIGHT - EDGE - LINE, length = wide - 2.0f * EDGE, part = filled(view_find(gui, "XP_Bar"));
     slanted(EDGE - 1.0f, top - 1.0f, length + 2.0f, LINE + 2.0f, 2.0f, DARK);
     if (part > 0.0f)
-        slanted(EDGE, top, length * part, LINE, 1.5f, season());
+        slanted(EDGE, top, length * part, LINE, 1.5f, paint_season());
 }
 
 static void draw(void)

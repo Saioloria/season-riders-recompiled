@@ -16,6 +16,7 @@ void prompts_report(void);
 #if defined(_WIN32) || defined(SR_PORTABLE)
 #include <d3d9.h>
 
+void prompts_use(IDirect3DDevice9 *device);
 void prompts_draw(IDirect3DDevice9 *device);
 IDirect3DDevice9 *prompts_device(void);
 void prompts_set_states(IDirect3DDevice9 *device);

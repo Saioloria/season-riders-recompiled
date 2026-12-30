@@ -1180,28 +1180,6 @@ int render9_samples(int wanted)
     return SDL_GPUTextureSupportsSampleCount(render9_gpu, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, ways_samples((UINT)wanted)) ? wanted : 0;
 }
 
-static SDL_GPUShader *load_shader(SDL_GPUShaderStage stage)
-{
-    SDL_GPUShaderFormat format = SDL_GetGPUShaderFormats(render9_gpu);
-    bool vertex = stage == SDL_GPU_SHADERSTAGE_VERTEX;
-    SDL_GPUShaderCreateInfo wanted = {.stage = stage, .num_samplers = vertex ? 0u : STAGES, .num_uniform_buffers = 1, .entrypoint = "main"};
-    if (format & SDL_GPU_SHADERFORMAT_SPIRV) {
-        wanted.format = SDL_GPU_SHADERFORMAT_SPIRV;
-        wanted.code = vertex ? scene_vert_spirv : scene_frag_spirv;
-        wanted.code_size = vertex ? sizeof scene_vert_spirv : sizeof scene_frag_spirv;
-    } else if (format & SDL_GPU_SHADERFORMAT_DXBC) {
-        wanted.format = SDL_GPU_SHADERFORMAT_DXBC;
-        wanted.code = vertex ? scene_vert_dxbc : scene_frag_dxbc;
-        wanted.code_size = vertex ? sizeof scene_vert_dxbc : sizeof scene_frag_dxbc;
-    } else {
-        wanted.format = SDL_GPU_SHADERFORMAT_MSL;
-        wanted.code = vertex ? scene_vert_msl : scene_frag_msl;
-        wanted.code_size = vertex ? sizeof scene_vert_msl : sizeof scene_frag_msl;
-        wanted.entrypoint = "main0";
-    }
-    return SDL_CreateGPUShader(render9_gpu, &wanted);
-}
-
 bool render9_start(const char *driver)
 {
     static const uint32_t bright = 0xFFFFFFFF;
@@ -1211,8 +1189,8 @@ bool render9_start(const char *driver)
         return false;
     if (!SDL_GPUTextureSupportsFormat(render9_gpu, depth_kind, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET))
         depth_kind = SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT;
-    vertex_shader = load_shader(SDL_GPU_SHADERSTAGE_VERTEX);
-    pixel_shader = load_shader(SDL_GPU_SHADERSTAGE_FRAGMENT);
+    vertex_shader = SHADER(render9_gpu, scene_vert, true, 0, 1);
+    pixel_shader = SHADER(render9_gpu, scene_frag, false, STAGES, 1);
     if (!vertex_shader || !pixel_shader)
         return false;
     effects_start(render9_gpu, &effect_shaders);

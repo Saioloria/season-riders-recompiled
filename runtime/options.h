@@ -18,6 +18,7 @@ typedef struct {
     char sound[OPTION_PATH];
     unsigned seconds;
     unsigned frame_rate;
+    unsigned cold_shaders;
     int width, height, row;
     bool windowed;
     bool original;

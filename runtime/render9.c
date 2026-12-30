@@ -11,6 +11,7 @@
 #include "log.h"
 #include "options.h"
 #include "render9_inner.h"
+#include "render9_ways.h"
 
 #define SELF device_t *self = (device_t *)raw
 #define STOPPED 0xE0535239u
@@ -84,6 +85,13 @@ void render9_fill(void *table, int count)
 bool render9_active(void)
 {
     return active;
+}
+
+int render9_prepare(IDirect3DDevice9 *device, int *all)
+{
+    if (device)
+        ways_prepare(((device_t *)device)->back->picture);
+    return ways_ready(all);
 }
 
 void render9_finish(void)

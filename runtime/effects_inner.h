@@ -33,13 +33,9 @@ typedef struct {
 extern scene_view_t effects_scene;
 extern ground_map_t effects_ground;
 
-SDL_GPUShader *effects_shader(SDL_GPUDevice *device, bool vertex, Uint32 samplers, Uint32 blocks, const unsigned char *spirv, size_t spirv_size, const unsigned char *dxbc, size_t dxbc_size, const unsigned char *msl, size_t msl_size);
 SDL_GPUTexture *effects_map(SDL_GPUDevice *device, SDL_GPUTextureFormat format, UINT width, UINT height, bool depth);
 D3DMATRIX effects_times(const D3DMATRIX *a, const D3DMATRIX *b);
 float effects_dot(const float *a, const float *b);
-
-#define SHADER(device, name, vertex, samplers, blocks) \
-    effects_shader(device, vertex, samplers, blocks, name##_spirv, sizeof name##_spirv, name##_dxbc, sizeof name##_dxbc, name##_msl, sizeof name##_msl)
 
 bool things_start(SDL_GPUDevice *device);
 void things_frame(bool on);

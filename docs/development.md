@@ -327,6 +327,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `kinds VALUE` | 1 colours the world by [what it is made of](graphics.md#what-a-surface-is-made-of), 2 by [where grass grows](graphics.md#grass), 0 ends it |
 | `measure NAME` | writes into `NAME.csv` how many milliseconds the graphics card needs for a frame: without looks, with each one alone and with all of them. Nothing else may run meanwhile, and the camera must stand still. The looks take turns in 13 rounds of 20 frames, because the clock of a card changes all the time; `more` compares within a round, `least` and `most` hold the middle half of the rounds. It takes about 35 seconds, without a limit for the frame rate |
 | `draws NAME` | writes every draw of the next frame with its states, textures and light into `NAME.csv` |
+| `ways NAME` | writes every way to draw that the run has used so far into `NAME.csv`, for [the list](graphics.md#preparing-the-shaders) of what is prepared |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
 | `slow MS` | makes every picture slower, to see the quality go down |
 | `crash` | crashes on purpose, to look at the report |

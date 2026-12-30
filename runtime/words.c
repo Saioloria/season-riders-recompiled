@@ -136,6 +136,9 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Computer test", "Computertest", "Datortest", "Datatest", "Tietokonetesti", "Test počítače", "Géptesztelés"},
     {"start", "starten", "starta", "start", "aloita", "spustit", "indítás"},
     {"in the game", "im Spiel", "i spelet", "i spillet", "pelissä", "ve hře", "a játékban"},
+    {"Preparing shaders", "Shader werden vorbereitet", "Förbereder shaders", "Forbereder shadere", "Valmistellaan varjostimia", "Příprava shaderů", "Shaderek előkészítése"},
+    {"Only the first time and after a new graphics driver", "Nur beim ersten Mal und nach einem neuen Grafiktreiber", "Bara första gången och efter en ny grafikdrivrutin", "Bare første gang og etter en ny grafikkdriver",
+     "Vain ensimmäisellä kerralla ja uuden grafiikka-ajurin jälkeen", "Jen poprvé a po novém ovladači grafiky", "Csak először és új grafikus illesztőprogram után"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;
