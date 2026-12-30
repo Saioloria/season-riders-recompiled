@@ -171,6 +171,9 @@ The history should be short and readable. The model is
 Remastered+ is grey in the launcher and missing in the game, and only `unfinished_effects = on` in `controls.ini` turns it on. With that switch off, the owner allowed on
 2026-12-30 that the rest is pushed.
 
+**No nightly yet:** the owner decided on 2026-12-30 that the next nightly comes only when macOS and Linux are fully supported. Until then the last commit of every push to
+`main` has `[skip ci]` in its body, also the merge of a pull request. `gh workflow run build.yml` builds every system without publishing anything.
+
 **Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes
 public, run `python pcrecomp/tools/audit_repo.py .`, which also checks the history.
 
