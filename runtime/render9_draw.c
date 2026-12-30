@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "display.h"
 #include "draw_list.h"
 #include "guest.h"
 #include "log.h"
@@ -1257,9 +1258,11 @@ bool render9_show(device_t *device)
     Uint32 width, height;
     SDL_GPUCommandBuffer *commands = run_all(true);
     bool ok = SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height);
+    RECT picture;
+    display_bars((int)width, (int)height, &picture);
     if (ok && screen && back->gpu)
         SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = back->resolved ? back->resolved : back->gpu, .w = back->width, .h = back->height},
-                                                        .destination = {.texture = screen, .w = width, .h = height}, .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = quality_is_old() ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR});
+                                                        .destination = {.texture = screen, .x = (Uint32)picture.left, .y = (Uint32)picture.top, .w = (Uint32)(picture.right - picture.left), .h = (Uint32)(picture.bottom - picture.top)}, .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = {0.0f, 0.0f, 0.0f, 1.0f}, .filter = quality_is_old() ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR});
     SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
     ok &= fence != NULL;
     take_turn(fence);

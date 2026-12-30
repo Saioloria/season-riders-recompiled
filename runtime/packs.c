@@ -333,17 +333,35 @@ unsigned packs_waiting(void)
     return queued - loaded;
 }
 
-void packs_turn(int step)
+void packs_choose(int step)
 {
     char names[PACKS][PACK_NAME];
     int count = packs_find(".", names), now = 0;
     for (int i = 0; i < count; i++)
-        if (!_stricmp(names[i], packs_name()))
+        if (!_stricmp(names[i], settings.pack))
             now = i + 1;
     now = (now + step + count + 1) % (count + 1);
     strcpy_s(settings.pack, sizeof settings.pack, now ? names[now - 1] : "");
+}
+
+void packs_follow_settings(void)
+{
     borrowed[0] = 0;
     packs_reload();
+}
+
+void packs_turn(int step)
+{
+    if (!settings.pack[0])
+        strcpy_s(settings.pack, sizeof settings.pack, borrowed);
+    packs_choose(step);
+    packs_follow_settings();
+}
+
+const char *packs_first(void)
+{
+    static char names[PACKS][PACK_NAME];
+    return packs_find(".", names) ? names[0] : "";
 }
 
 const char *packs_name(void)

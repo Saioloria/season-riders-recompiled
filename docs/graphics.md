@@ -2,7 +2,7 @@
 
 ## Choose the API
 
-Launcher, Settings, page "Picture", "Graphics API". It counts from the next start of the game.
+Launcher, Settings, page "Graphics", "Graphics API". It counts from the next start of the game.
 
 | Choice | What draws |
 |---|---|
@@ -76,20 +76,25 @@ code. In all four games there was no difference, down to the last bit.
 
 ## Looks
 
-Looks for all four games. Each has a strength from 0 to 100 % on the page "Looks" of the launcher and of the game's menu, below "Picture". A preset sets all of them:
+Effects for all four games, called "effects" in the menus and "looks" in the code. They belong to the style Remastered+. "Effects" sets all of them to light, medium or
+high, and each has a strength from 0 to 100 % of its own. New players start with light.
 
-| Preset | Picture |
-|---|---|
-| Original | the coarse picture of its time: about 600 lines, enlarged without smoothing, no smooth edges, blurred ground, no looks. `pixels = original` in `controls.ini` |
-| Original+ | the same game in full resolution with smooth edges and sharp ground, no looks |
-| Modern (light) | with looks at a low strength. New players start with it |
-| Modern (medium), Modern (high) | the same looks, stronger |
+### Styles
+
+| Style | Picture | Textures |
+|---|---|---|
+| Original | the coarse picture of its time: about 600 lines, enlarged without smoothing, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
+| Original+ | full resolution, smooth edges, sharp ground | of the disc |
+| Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
+| Remastered+ | the same with the effects | as chosen |
+
+`looks = off` in `controls.ini` keeps the strengths of the effects while another style is used.
 
 Original draws 1/2, 1/3 and so on of the window from 1050 lines on, so every pixel becomes a block of the same size. A window of up to 600 lines is drawn as it is.
 Only the picture changes. `--original` also brings back the original controls and everything else.
 
 In `controls.ini` they are `shadows`, `traced_light`, `smooth_light`, `glow`, `lamps`, `season_mood`, `grass`, `surfaces`, `trees`, `water` and `season_effects`, 0 to 10.
-On a computer that gets the [quality](controls.md#quality) "low", Modern (light) draws no looks. Whoever sets a strength there gets it. [F4](controls.md#three-pictures-with-f4) changes between three pictures.
+On a computer that gets the [quality](controls.md#quality) "low", the strength light draws none of them. Whoever sets a strength there gets it. [F4](controls.md#three-pictures-with-f4) changes between three pictures.
 They start when the player is in the game: the menus, the choice of the figure and the loading screen look as they always did.
 
 | Part | How |

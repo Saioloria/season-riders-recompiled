@@ -81,12 +81,15 @@ bool quality_is_old(void)
 
 bool quality_hides_packs(void)
 {
-    return chosen && edition == EDITION_ORIGINAL;
+    return quality_is_old();
 }
 
 const int *quality_looks(void)
 {
-    return chosen && edition == EDITION_REMASTERED_PLUS ? settings_looks_of_plus() : settings.scene;
+    static const int none[SCENE_LOOKS];
+    if (chosen && edition == EDITION_REMASTERED_PLUS)
+        return settings_looks_of_plus();
+    return settings.looks_off ? none : settings.scene;
 }
 
 static float old_scale(int height)
@@ -157,7 +160,7 @@ bool quality_wants_looks(void)
 {
     if (chosen)
         return edition == EDITION_REMASTERED_PLUS;
-    return quality_level() > LEVEL_LOW || settings_preset() != PRESET_MODERN_LIGHT;
+    return quality_level() > LEVEL_LOW || settings_strength() != STRENGTH_LIGHT;
 }
 
 static double wanted_rate(void)

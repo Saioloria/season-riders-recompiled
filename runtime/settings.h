@@ -6,12 +6,13 @@
 #define SETTING_STEPS 10
 
 typedef enum { SCENE_SHADOWS, SCENE_TRACED, SCENE_LIGHT, SCENE_GLOW, SCENE_LAMPS, SCENE_MOOD, SCENE_GRASS, SCENE_DETAIL, SCENE_TREES, SCENE_WATER, SCENE_SEASON, SCENE_LOOKS } scene_look_t;
-typedef enum { PRESET_ORIGINAL, PRESET_ORIGINAL_PLUS, PRESET_MODERN_LIGHT, PRESET_MODERN_MEDIUM, PRESET_MODERN, PRESETS } preset_t;
-typedef enum { WINDOW_FULL, WINDOW_FREE, WINDOW_OLD, WINDOW_MODES } window_mode_t;
+typedef enum { STYLE_ORIGINAL, STYLE_ORIGINAL_PLUS, STYLE_REMASTERED, STYLE_REMASTERED_PLUS, STYLES } style_t;
+typedef enum { STRENGTH_LIGHT, STRENGTH_MEDIUM, STRENGTH_HIGH, STRENGTHS } strength_t;
+typedef enum { GROUP_GRAPHICS, GROUP_DISPLAY, GROUP_SOUND, GROUP_CONTROLS, GROUPS } group_t;
 typedef enum { EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITIONS } edition_t;
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse, old_window, maximized;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, winter_mood, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, looks_off;
     int camera_speed, mouse_speed, swipe_speed, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found;
     int scene[SCENE_LOOKS];
     char pack[64];
@@ -45,12 +46,16 @@ extern const char *const settings_edges[SETTING_EDGES], *const settings_rates[SE
 extern const char *const settings_looks[LOOKS], *const settings_languages[SETTING_LANGUAGES];
 
 extern const char *const settings_scene_names[SCENE_LOOKS];
-preset_t settings_preset(void);
-void settings_use_preset(preset_t preset);
-void settings_next_preset(int step);
+style_t settings_style(void);
+void settings_use_style(style_t style, const char *pack);
+void settings_next_style(int step, const char *pack, bool with_looks);
+strength_t settings_strength(void);
+void settings_use_strength(strength_t strength);
+void settings_next_strength(int step);
+bool settings_group_is_usual(group_t group);
+void settings_reset_group(group_t group);
 edition_t settings_edition(void);
-window_mode_t settings_window(void);
-void settings_use_window(window_mode_t mode);
+void settings_shape(int *width, int *height);
 const int *settings_looks_of_plus(void);
 bool settings_are_usual(void);
 void settings_make_usual(void);

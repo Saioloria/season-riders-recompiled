@@ -41,7 +41,7 @@ static const entry_t entries[] = {
     {"trackpad_speed", NULL, &settings.swipe_speed, NULL, NULL},
     {"invert_camera", &settings.invert_camera, NULL, "on", "off"},
     {"fullscreen", &settings.fullscreen, NULL, "on", "off"},
-    {"window", &settings.old_window, NULL, "original", "free"},
+    {"shape", &settings.old_shape, NULL, "original", "screen"},
     {"window_maximized", &settings.maximized, NULL, "on", "off"},
     {"menu_bar", &settings.half_fullscreen, NULL, "reachable", "hidden"},
     {"dock_at_edge", &settings.dock_at_edge, NULL, "on", "off"},
@@ -67,6 +67,7 @@ static const entry_t entries[] = {
     {"camera_return", NULL, &settings.camera_return, NULL, NULL, settings_returns, SETTING_RETURNS},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"pixels", &settings.coarse, NULL, "original", "sharp"},
+    {"looks", &settings.looks_off, NULL, "off", "on"},
     {"shadows", NULL, &settings.scene[SCENE_SHADOWS], NULL, NULL},
     {"traced_light", NULL, &settings.scene[SCENE_TRACED], NULL, NULL},
     {"smooth_light", NULL, &settings.scene[SCENE_LIGHT], NULL, NULL},
@@ -82,62 +83,94 @@ static const entry_t entries[] = {
     {"effects", NULL, &settings.effects, NULL, NULL},
 };
 
-static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "winter_mood", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "shadows", "traced_light", "smooth_light", "glow", "lamps", "season_mood", "grass", "surfaces", "trees", "water", "season_effects"};
+static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "winter_mood", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "looks", "shape", "shadows", "traced_light", "smooth_light", "glow", "lamps", "season_mood", "grass", "surfaces", "trees", "water", "season_effects"};
 
 const char *const settings_scene_names[SCENE_LOOKS] = {"shadows", "traced_light", "smooth_light", "glow", "lamps", "season_mood", "grass", "surfaces", "trees", "water", "season_effects"};
 
-static const int presets[PRESETS][SCENE_LOOKS] = {
-    [PRESET_MODERN_LIGHT] = MODERN_LIGHT,
-    [PRESET_MODERN_MEDIUM] = {[SCENE_SHADOWS] = 7, [SCENE_TRACED] = 6, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 5, [SCENE_LAMPS] = 8, [SCENE_MOOD] = 5, [SCENE_GRASS] = 7, [SCENE_DETAIL] = 7, [SCENE_TREES] = 7, [SCENE_WATER] = 7, [SCENE_SEASON] = 7},
-    [PRESET_MODERN] = {[SCENE_SHADOWS] = 9, [SCENE_TRACED] = 8, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 7, [SCENE_LAMPS] = 10, [SCENE_MOOD] = 8, [SCENE_GRASS] = 9, [SCENE_DETAIL] = 9, [SCENE_TREES] = 9, [SCENE_WATER] = 9, [SCENE_SEASON] = 9},
+static const int strengths[STRENGTHS][SCENE_LOOKS] = {
+    [STRENGTH_LIGHT] = MODERN_LIGHT,
+    [STRENGTH_MEDIUM] = {[SCENE_SHADOWS] = 7, [SCENE_TRACED] = 6, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 5, [SCENE_LAMPS] = 8, [SCENE_MOOD] = 5, [SCENE_GRASS] = 7, [SCENE_DETAIL] = 7, [SCENE_TREES] = 7, [SCENE_WATER] = 7, [SCENE_SEASON] = 7},
+    [STRENGTH_HIGH] = {[SCENE_SHADOWS] = 9, [SCENE_TRACED] = 8, [SCENE_LIGHT] = 10, [SCENE_GLOW] = 7, [SCENE_LAMPS] = 10, [SCENE_MOOD] = 8, [SCENE_GRASS] = 9, [SCENE_DETAIL] = 9, [SCENE_TREES] = 9, [SCENE_WATER] = 9, [SCENE_SEASON] = 9},
 };
 
-preset_t settings_preset(void)
+static bool has_amounts(void)
 {
-    preset_t found = settings.coarse ? PRESET_ORIGINAL : PRESET_ORIGINAL_PLUS;
-    while (found < PRESETS && memcmp(settings.scene, presets[found], sizeof settings.scene))
-        found++;
-    return settings.coarse && found > PRESET_ORIGINAL ? PRESETS : found;
-}
-
-void settings_use_preset(preset_t preset)
-{
-    memcpy(settings.scene, presets[preset], sizeof settings.scene);
-    settings.coarse = preset == PRESET_ORIGINAL;
-}
-
-void settings_next_preset(int step)
-{
-    preset_t now = settings_preset();
-    int next = now == PRESETS ? (step > 0 ? 0 : PRESETS - 1) : ((int)now + step + PRESETS) % PRESETS;
-    settings_use_preset((preset_t)next);
-}
-
-static bool has_looks(void)
-{
-    return memcmp(settings.scene, presets[PRESET_ORIGINAL], sizeof settings.scene) != 0;
+    for (int i = 0; i < SCENE_LOOKS; i++)
+        if (settings.scene[i])
+            return true;
+    return false;
 }
 
 edition_t settings_edition(void)
 {
-    return settings.coarse ? EDITION_ORIGINAL : has_looks() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
+    return settings.coarse ? EDITION_ORIGINAL : !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
 }
 
 const int *settings_looks_of_plus(void)
 {
-    return has_looks() ? settings.scene : presets[PRESET_MODERN_LIGHT];
+    return has_amounts() ? settings.scene : strengths[STRENGTH_LIGHT];
 }
 
-window_mode_t settings_window(void)
+style_t settings_style(void)
 {
-    return settings.fullscreen ? WINDOW_FULL : settings.old_window ? WINDOW_OLD : WINDOW_FREE;
+    edition_t edition = settings_edition();
+    if (edition == EDITION_ORIGINAL)
+        return STYLE_ORIGINAL;
+    if (edition == EDITION_REMASTERED_PLUS)
+        return STYLE_REMASTERED_PLUS;
+    return settings.pack[0] ? STYLE_REMASTERED : STYLE_ORIGINAL_PLUS;
 }
 
-void settings_use_window(window_mode_t mode)
+static char last_pack[sizeof settings.pack];
+
+void settings_use_style(style_t style, const char *pack)
 {
-    settings.fullscreen = mode == WINDOW_FULL;
-    if (mode != WINDOW_FULL)
-        settings.old_window = mode == WINDOW_OLD;
+    if (settings.pack[0])
+        SDL_strlcpy(last_pack, settings.pack, sizeof last_pack);
+    settings.coarse = style == STYLE_ORIGINAL;
+    settings.looks_off = style != STYLE_REMASTERED_PLUS;
+    if (style == STYLE_REMASTERED_PLUS && !has_amounts())
+        settings_use_strength(STRENGTH_LIGHT);
+    if (style == STYLE_ORIGINAL_PLUS)
+        settings.pack[0] = 0;
+    else if (style != STYLE_ORIGINAL && !settings.pack[0])
+        SDL_strlcpy(settings.pack, last_pack[0] ? last_pack : pack, sizeof settings.pack);
+}
+
+void settings_next_style(int step, const char *pack, bool with_looks)
+{
+    style_t style = settings_style();
+    do
+        style = (style_t)(((int)style + step + STYLES) % STYLES);
+    while ((style == STYLE_REMASTERED && !pack[0]) || (style == STYLE_REMASTERED_PLUS && !with_looks));
+    settings_use_style(style, pack);
+}
+
+strength_t settings_strength(void)
+{
+    int found = STRENGTH_LIGHT;
+    while (found < STRENGTHS && memcmp(settings.scene, strengths[found], sizeof settings.scene))
+        found++;
+    return (strength_t)found;
+}
+
+void settings_use_strength(strength_t strength)
+{
+    memcpy(settings.scene, strengths[strength], sizeof settings.scene);
+}
+
+void settings_next_strength(int step)
+{
+    strength_t now = settings_strength();
+    settings_use_strength((strength_t)(now == STRENGTHS ? (step > 0 ? 0 : STRENGTHS - 1) : ((int)now + step + STRENGTHS) % STRENGTHS));
+}
+
+void settings_shape(int *width, int *height)
+{
+    if (settings.old_shape && *width * 3 > *height * 4)
+        *width = (*height * 4 + 1) / 3;
+    else if (settings.old_shape)
+        *height = (*width * 3 + 2) / 4;
 }
 
 static bool is_recommended(const entry_t *entry)
@@ -153,27 +186,70 @@ static const void *usual_of(const void *value)
     return (const char *)&usual + ((const char *)value - (const char *)&settings);
 }
 
+static bool is_usual(const entry_t *entry)
+{
+    return entry->flag ? *entry->flag == *(const bool *)usual_of(entry->flag) : *entry->number == *(const int *)usual_of(entry->number);
+}
+
+static void make_usual(const entry_t *entry)
+{
+    if (entry->flag)
+        *entry->flag = *(const bool *)usual_of(entry->flag);
+    else
+        *entry->number = *(const int *)usual_of(entry->number);
+}
+
 bool settings_are_usual(void)
 {
-    for (size_t i = 0; i < SDL_arraysize(entries); i++) {
-        const entry_t *entry = &entries[i];
-        if (is_recommended(entry) && (entry->flag ? *entry->flag != *(const bool *)usual_of(entry->flag) : *entry->number != *(const int *)usual_of(entry->number)))
+    for (size_t i = 0; i < SDL_arraysize(entries); i++)
+        if (is_recommended(&entries[i]) && !is_usual(&entries[i]))
             return false;
-    }
     return !settings.pack[0];
 }
 
 void settings_make_usual(void)
 {
-    for (size_t i = 0; i < SDL_arraysize(entries); i++) {
-        const entry_t *entry = &entries[i];
-        if (is_recommended(entry) && entry->flag)
-            *entry->flag = *(const bool *)usual_of(entry->flag);
-        else if (is_recommended(entry))
-            *entry->number = *(const int *)usual_of(entry->number);
-    }
+    for (size_t i = 0; i < SDL_arraysize(entries); i++)
+        if (is_recommended(&entries[i]))
+            make_usual(&entries[i]);
     settings.lowered = 0;
     settings.pack[0] = 0;
+}
+
+static const char *const groups[GROUPS][24] = {
+    [GROUP_GRAPHICS] = {"pixels", "looks", "shadows", "traced_light", "smooth_light", "glow", "lamps", "season_mood", "grass", "surfaces", "trees", "water", "season_effects", "quality", "resolution", "distant_textures", "smooth_edges", "winter_mood", "reshade", "graphics"},
+    [GROUP_DISPLAY] = {"fullscreen", "shape", "menu_bar", "dock_at_edge", "vsync", "hud", "frame_rate"},
+    [GROUP_SOUND] = {"music", "effects"},
+    [GROUP_CONTROLS] = {"controls", "camera_speed", "mouse_speed", "trackpad_speed", "invert_camera", "button_pictures", "buttons", "camera_return"},
+};
+
+static bool is_in_group(const entry_t *entry, group_t group)
+{
+    for (int i = 0; groups[group][i]; i++)
+        if (!strcmp(entry->name, groups[group][i]))
+            return true;
+    return false;
+}
+
+bool settings_group_is_usual(group_t group)
+{
+    for (size_t i = 0; i < SDL_arraysize(entries); i++)
+        if (is_in_group(&entries[i], group) && !is_usual(&entries[i]))
+            return false;
+    return group == GROUP_GRAPHICS ? !settings.pack[0] : group == GROUP_CONTROLS ? !settings.swap_sticks : true;
+}
+
+void settings_reset_group(group_t group)
+{
+    for (size_t i = 0; i < SDL_arraysize(entries); i++)
+        if (is_in_group(&entries[i], group))
+            make_usual(&entries[i]);
+    if (group == GROUP_GRAPHICS) {
+        settings.lowered = 0;
+        settings.pack[0] = 0;
+    }
+    if (group == GROUP_CONTROLS)
+        settings.swap_sticks = false;
 }
 
 static int find_name(const entry_t *entry, const char *value)

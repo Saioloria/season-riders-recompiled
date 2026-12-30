@@ -59,7 +59,7 @@
 #define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
 
-typedef enum { TAB_GENERAL, TAB_PICTURE, TAB_LOOKS, TAB_SOUND, TAB_CONTROLS, TAB_EXTRAS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
+typedef enum { TAB_GRAPHICS, TAB_DISPLAY, TAB_SOUND, TAB_CONTROLS, TAB_GAME, TAB_MODS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
 
 typedef struct {
     phrase_t name;
@@ -108,27 +108,29 @@ static const struct {
     {SAY_SWIPE_SPEED, "Sensitivität sensitivity Kamera camera Tempo speed"},
     {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
-    {SAY_BAR, "Oberfläche interface HUD Level Anzeige display"},
+    {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_MOOD, "Schnee snow Filter Farben colours Nebel fog Spuren tracks"},
     {SAY_SHADOWS, "Schatten shadow Licht light Sonne sun FPS"},
-    {SAY_TRACED, "Raytracing ray tracing RTX AO Schatten shadow Licht light FPS"},
+    {SAY_TRACED, "Strahlenlicht traced Raytracing ray tracing RTX AO Schatten shadow Licht light FPS"},
     {SAY_LIGHT, "Licht light per pixel"},
     {SAY_LAMPS, "Lampe Laterne lamp lantern Fenster window Licht light"},
-    {SAY_GLOW, "Bloom Sonne sun rays Licht light"},
+    {SAY_GLOW, "Leuchten glow Bloom Sonne sun rays Licht light"},
     {SAY_GRASS, "Wiese Halme meadow blades Wind"},
     {SAY_SURFACES, "Fels Erde Sand Holz Rinde Struktur rock earth wood detail"},
     {SAY_TREES, "Baum Blätter Laub Wind leaves tree"},
     {SAY_WATER, "Fluss See Wellen Spiegelung river lake waves reflection"},
     {SAY_SEASON_EFFECTS, "Schnee snow Spuren tracks Glitzern glitter Wetter weather Laub leaves Nebel mist Staub dust Pfützen puddles Pollen Glühwürmchen fireflies Atem breath"},
     {SAY_SEASON_COLORS, "Farben colours Filter grade"},
-    {SAY_PRESET, "Grafik graphics Original Modern Looks Aussehen"},
+    {SAY_STYLE, "Grafik graphics Original Remastered Modern Looks Aussehen Vorlage preset"},
+    {SAY_STRENGTH, "Shader Schatten shadows Licht light Looks Aussehen"},
+    {SAY_SHAPE, "4:3 16:9 Seitenverhältnis Breitbild widescreen Balken bars"},
     {SAY_VSYNC, "FPS tearing sync"},
     {SAY_QUALITY, "Grafik graphics FPS"},
     {SAY_RESOLUTION, "4K Skalierung scaling FPS"},
-    {SAY_SMOOTHER_EDGES, "Kantenglättung antialiasing MSAA AA FPS"},
-    {SAY_DISTANT_TEXTURES, "anisotrop anisotropic filter"},
-    {SAY_GAME_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
+    {SAY_SMOOTHER_EDGES, "Weichere Kanten smoother antialiasing MSAA AA FPS"},
+    {SAY_DISTANT_TEXTURES, "Ferne Texturen Texturfilterung distant textures anisotrop anisotropic filter"},
+    {SAY_GAME_DISPLAY, "Spiel game Vollbild fullscreen window Fenster randlos borderless"},
     {SAY_DOCK, "Vollbild fullscreen Finder Menüleiste menu bar"},
     {SAY_LAUNCHER_DISPLAY, "Vollbild fullscreen window Fenster randlos borderless"},
     {SAY_WINDOW_SIZE, "Vollbild fullscreen resolution"},
@@ -183,7 +185,7 @@ void book_open(void)
 {
     *query = 0;
     ui_typing = false;
-    show_tab(TAB_GENERAL);
+    show_tab(TAB_GRAPHICS);
     ui_activate(LIST_TABS);
 }
 
@@ -384,7 +386,25 @@ static void draw_playing(void)
     gap(14.0f);
 }
 
-static void draw_general(void)
+static void draw_reset(group_t group)
+{
+    static Uint64 asked[GROUPS];
+    if (*query || settings_group_is_usual(group)) {
+        asked[group] = 0;
+        return;
+    }
+    bool sure = asked[group] && SDL_GetTicks() - asked[group] < ASK_TIME;
+    gap(10.0f);
+    if (!act(SAY_RESET_PAGE, phrase(sure ? SAY_RECOMMEND_REALLY : SAY_RECOMMEND_NOW)))
+        return;
+    asked[group] = sure ? 0 : SDL_GetTicks();
+    if (sure) {
+        settings_reset_group(group);
+        controls_save();
+    }
+}
+
+static void draw_game_page(void)
 {
     static int language = -1;
     bool any = false;
@@ -406,6 +426,8 @@ static void draw_general(void)
         preferences_save();
     }
     if (toggle(SAY_AUTOSAVE, &settings.autosave, SAY_ON, SAY_OFF))
+        controls_save();
+    if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
         controls_save();
     if (toggle(SAY_DISCORD, &settings.discord, SAY_ON, SAY_OFF))
         controls_save();
@@ -544,29 +566,19 @@ static void draw_quality(void)
     SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), text);
     setting(SAY_RESOLUTION, &settings.resolution, SETTING_RESOLUTIONS, settings.resolution ? text : found);
     setting(SAY_SMOOTHER_EDGES, &settings.edges, SETTING_EDGES,
-            settings.edges == EDGES_AUTOMATIC ? phrase(SAY_AUTOMATIC) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
+            settings.edges == EDGES_AUTOMATIC ? by_itself(level ? settings_edges[level] : phrase(SAY_OFF)) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
     setting(SAY_DISTANT_TEXTURES, &settings.sharpness, SETTING_SHARPNESSES,
-            !settings.sharpness ? phrase(SAY_AUTOMATIC) : settings.sharpness > 1 ? settings_sharpnesses[settings.sharpness] : phrase(SAY_OFF));
-}
-
-static void draw_game_display(void)
-{
-    static const phrase_t names[] = {SAY_BORDERLESS, SAY_IN_WINDOW, SAY_OLD_WINDOW};
-    int step = choice(SAY_GAME_DISPLAY, phrase(names[settings_window()]));
-    if (step) {
-        settings_use_window((window_mode_t)((settings_window() + step + WINDOW_MODES) % WINDOW_MODES));
-        controls_save();
-    }
+            !settings.sharpness ? by_itself(level == LEVEL_LOW ? phrase(SAY_OFF) : level == LEVEL_MEDIUM ? "4x" : "16x") : settings.sharpness > 1 ? settings_sharpnesses[settings.sharpness] : phrase(SAY_OFF));
 }
 
 static void draw_mac_display(void)
 {
-    static const phrase_t names[] = {SAY_OLD_WINDOW, SAY_IN_WINDOW, SAY_HALF, SAY_WHOLE};
-    int now = settings_window() == WINDOW_OLD ? 0 : !settings.fullscreen ? 1 : settings.half_fullscreen ? 2 : 3, step = choice(SAY_GAME_DISPLAY, phrase(names[now]));
+    static const phrase_t names[] = {SAY_IN_WINDOW, SAY_HALF, SAY_WHOLE};
+    int now = !settings.fullscreen ? 0 : settings.half_fullscreen ? 1 : 2, step = choice(SAY_GAME_DISPLAY, phrase(names[now]));
     if (step) {
-        now = (now + step + 4) % 4;
-        settings_use_window(now > 1 ? WINDOW_FULL : now ? WINDOW_FREE : WINDOW_OLD);
-        settings.half_fullscreen = now == 2;
+        now = (now + step + 3) % 3;
+        settings.fullscreen = now != 0;
+        settings.half_fullscreen = now == 1;
         controls_save();
     }
     if (settings.fullscreen && !settings.half_fullscreen && toggle(SAY_DOCK, &settings.dock_at_edge, SAY_ON, SAY_OFF))
@@ -575,55 +587,57 @@ static void draw_mac_display(void)
         paragraph(phrase(SAY_DOCK_WHAT));
 }
 
-static void draw_picture_page(void)
+static void draw_window_size(void)
 {
     char size[32], found[64];
-    int step = choice(SAY_LAUNCHER_DISPLAY, phrase((phrase_t)(SAY_BORDERLESS + preferences.display)));
-    if (step) {
-        preferences.display = (preferences.display + step + DISPLAYS) % DISPLAYS;
-        action = MENU_WINDOW;
-    }
-    if (HAS_DOCK)
-        draw_mac_display();
-    else
-        draw_game_display();
     int width, height;
     preferences_window_size(&width, &height);
     SDL_snprintf(size, sizeof size, "%d x %d", width, height);
     SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), size);
-    step = settings_window() == WINDOW_FREE ? choice(SAY_WINDOW_SIZE, preferences.size ? size : found) : 0;
-    if (step) {
-        do
-            preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
-        while (!preferences_size_fits(preferences.size));
-        preferences_save();
-    }
-    setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES,
-            settings.rate == RATE_MONITOR ? phrase(SAY_LIKE_MONITOR) : settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate]);
-    if (settings.rate != RATE_MONITOR && toggle(SAY_VSYNC, &settings.vsync, SAY_ON, SAY_OFF))
-        controls_save();
-    draw_quality();
-    draw_graphics();
+    int step = choice(SAY_WINDOW_SIZE, preferences.size ? size : found);
+    if (!step)
+        return;
+    do
+        preferences.size = (preferences.size + step + WINDOW_SIZES) % WINDOW_SIZES;
+    while (!preferences_size_fits(preferences.size));
+    preferences_save();
 }
 
-static void draw_looks(void)
+static const char *rate_name(void)
 {
-    static const struct {
-        phrase_t name, what;
-    } scene[SCENE_LOOKS] = {{SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_TRACED, SAY_TRACED_WHAT}, {SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_GLOW, SAY_GLOW_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_SEASON_COLORS, SAY_SEASON_COLORS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_SURFACES, SAY_SURFACES_WHAT}, {SAY_TREES, SAY_TREES_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_SEASON_EFFECTS, SAY_SEASON_EFFECTS_WHAT}};
-    static const phrase_t names[PRESETS + 1] = {SAY_ORIGINAL, SAY_ORIGINAL_PLUS, SAY_MODERN_LIGHT, SAY_MODERN_MEDIUM, SAY_MODERN_HIGH, SAY_OWN_CHOICE};
-    int step = choice(SAY_PRESET, phrase(names[settings_preset()]));
-    bool changed = step != 0;
-    if (step)
-        settings_next_preset(step);
-    paragraph(phrase(SAY_LOOKS_WHAT));
-    for (int i = 0; i < SCENE_LOOKS; i++) {
-        changed |= slider(scene[i].name, &settings.scene[i], 0);
-        if (wanted(scene[i].name))
-            paragraph(phrase(scene[i].what));
-    }
-    if (changed)
+    static char text[48];
+    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+    if (settings.rate != RATE_MONITOR)
+        return settings.rate == RATE_UNLIMITED ? phrase(SAY_UNLIMITED) : settings_rates[settings.rate];
+    if (!mode || mode->refresh_rate < 1.0f)
+        return phrase(SAY_LIKE_MONITOR);
+    SDL_snprintf(text, sizeof text, "%s (%d)", phrase(SAY_LIKE_MONITOR), (int)(mode->refresh_rate + 0.5f));
+    return text;
+}
+
+static void draw_display(void)
+{
+    static const phrase_t huds[SETTING_HUDS] = {SAY_OFF, SAY_HUD_FPS, SAY_HUD_DETAILS}, windows[DISPLAYS] = {SAY_FRAMELESS, SAY_IN_WINDOW, SAY_IN_FULLSCREEN};
+    if (HAS_DOCK)
+        draw_mac_display();
+    else if (toggle(SAY_GAME_DISPLAY, &settings.fullscreen, SAY_BORDERLESS, SAY_IN_WINDOW))
         controls_save();
+    if (toggle(SAY_SHAPE, &settings.old_shape, SAY_OLD_SHAPE, SAY_AUTOMATIC))
+        controls_save();
+    if (settings.old_shape)
+        paragraph(phrase(SAY_SHAPE_WHAT));
+    if (*query || (!settings.fullscreen && !settings.old_shape))
+        draw_window_size();
+    setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES, rate_name());
+    if (settings.rate != RATE_MONITOR && toggle(SAY_VSYNC, &settings.vsync, SAY_ON, SAY_OFF))
+        controls_save();
+    setting(SAY_SHOW_RATE, &settings.hud, SETTING_HUDS, phrase(huds[settings.hud]));
+    int step = choice(SAY_LAUNCHER_DISPLAY, phrase(windows[preferences.display]));
+    if (step) {
+        preferences.display = (preferences.display + step + DISPLAYS) % DISPLAYS;
+        action = MENU_WINDOW;
+    }
+    draw_reset(GROUP_DISPLAY);
 }
 
 static void draw_sound(void)
@@ -631,6 +645,7 @@ static void draw_sound(void)
     bool music = slider(SAY_MUSIC, &settings.music, 0), effects = slider(SAY_EFFECTS, &settings.effects, 0);
     if (music || effects)
         controls_save();
+    draw_reset(GROUP_SOUND);
 }
 
 static void draw_cell(int id, float middle, const char *picture, const char *text, bool button)
@@ -731,6 +746,7 @@ static void draw_controls(void)
     }
     if (change)
         controls_save();
+    draw_reset(GROUP_CONTROLS);
     gap(22.0f);
     if (!*query) {
         draw_text(FONT_BOLD, 19.0f, KEY_MIDDLE, top + 18.0f, ALIGN_CENTER, parts_quiet, phrase(SAY_KEY));
@@ -1013,8 +1029,6 @@ static void draw_textures(void)
         paragraph(phrase(SAY_NEEDS_DISC));
         return;
     }
-    draw_pack_choice(game->folder);
-    draw_pack_credit(game->folder);
     draw_pack_adding();
     if (link(SAY_OPEN_PACKS)) {
         SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
@@ -1040,21 +1054,73 @@ static void draw_textures(void)
 #endif
 }
 
-static void draw_extras(void)
+static const char *first_pack(void)
 {
-    static const phrase_t huds[SETTING_HUDS] = {SAY_OFF, SAY_HUD_FPS, SAY_HUD_DETAILS};
-    heading(SAY_HUD_PART);
-    if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
+    static char names[PACKS][PACK_NAME];
+    const game_t *game = &games[preferences.game];
+    return game->state != GAME_MISSING && packs_find(game->folder, names) ? names[0] : "";
+}
+
+static void draw_style(void)
+{
+    static const struct {
+        phrase_t name, what;
+    } styles[STYLES] = {{SAY_ORIGINAL_NAME, SAY_ORIGINAL_WHAT}, {SAY_ORIGINAL_PLUS, SAY_ORIGINAL_PLUS_WHAT}, {SAY_REMASTERED, SAY_REMASTERED_WHAT}, {SAY_REMASTERED_PLUS, SAY_PLUS_WHAT}};
+    static const phrase_t strengths[STRENGTHS + 1] = {SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_OWN_CHOICE};
+    const char *pack = first_pack();
+    int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
+    if (step) {
+        settings_next_style(step, pack, true);
         controls_save();
-    setting(SAY_SHOW_RATE, &settings.hud, SETTING_HUDS, phrase(huds[settings.hud]));
+    }
+    paragraph(phrase(styles[settings_style()].what));
+    if (!*pack)
+        paragraph(phrase(SAY_NEEDS_PACK));
+    gap(8.0f);
+    if (settings_style() == STYLE_REMASTERED_PLUS && (step = choice(SAY_STRENGTH, phrase(strengths[settings_strength()])))) {
+        settings_next_strength(step);
+        controls_save();
+    }
+    if (*pack && (*query || settings_style() != STYLE_ORIGINAL)) {
+        draw_pack_choice(games[preferences.game].folder);
+        draw_pack_credit(games[preferences.game].folder);
+    }
+}
+
+static void draw_each(void)
+{
+    static const struct {
+        phrase_t name, what;
+    } scene[SCENE_LOOKS] = {{SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_TRACED, SAY_TRACED_WHAT}, {SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_GLOW, SAY_GLOW_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_SEASON_COLORS, SAY_SEASON_COLORS_WHAT},
+                              {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_SURFACES, SAY_SURFACES_WHAT}, {SAY_TREES, SAY_TREES_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_SEASON_EFFECTS, SAY_SEASON_EFFECTS_WHAT}};
+    if (!*query && settings_style() != STYLE_REMASTERED_PLUS)
+        return;
+    heading(SAY_EACH);
+    for (int i = 0; i < SCENE_LOOKS; i++) {
+        if (slider(scene[i].name, &settings.scene[i], 0)) {
+            settings_use_style(STYLE_REMASTERED_PLUS, first_pack());
+            controls_save();
+        }
+        if (wanted(scene[i].name))
+            paragraph(phrase(scene[i].what));
+    }
+}
+
+static void draw_graphics_page(void)
+{
+    draw_style();
+    if (*query || settings_style() != STYLE_ORIGINAL)
+        draw_quality();
+    draw_graphics();
+    draw_each();
+    heading(SAY_MOOD_PART);
     if (toggle(SAY_MOOD, &settings.winter_mood, SAY_ON, SAY_OFF))
         controls_save();
     paragraph(phrase(SAY_MOOD_WHAT));
 #ifdef _WIN32
     draw_reshade();
 #endif
-    heading(SAY_PACK_PART);
-    draw_textures();
+    draw_reset(GROUP_GRAPHICS);
 }
 
 static void draw_search(void)
@@ -1078,8 +1144,8 @@ static void draw_search(void)
 
 static void draw_tabs(void)
 {
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_LOOKS, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
-    static const icon_t icons[TABS] = {ICON_GENERAL, ICON_PICTURE, ICON_LOOKS, ICON_SOUND, ICON_CONTROLS, ICON_MODS, ICON_EXTRAS, ICON_ABOUT};
+    static const phrase_t names[TABS] = {SAY_GRAPHICS_PAGE, SAY_DISPLAY_PAGE, SAY_SOUND, SAY_CONTROLS, SAY_GAME_PAGE, SAY_MODS, SAY_COLLECTION, SAY_ABOUT};
+    static const icon_t icons[TABS] = {ICON_PICTURE, ICON_LOOKS, ICON_SOUND, ICON_CONTROLS, ICON_GENERAL, ICON_MODS, ICON_EXTRAS, ICON_ABOUT};
     const float text_left = TABS_LEFT + 42.0f, size = 26.0f, leave = TABS_TOP + TAB_STEP * TABS + 62.0f;
     draw_text(FONT_TITLE, TITLE_SIZE, TABS_LEFT, parts_baseline(TITLE_TOP, TITLE_LINE, TITLE_SIZE), ALIGN_LEFT, parts_white, phrase(SAY_SETTINGS));
     ui_list(LIST_TABS, (SDL_FRect){0, 0, LEFT - 40.0f, STAGE_HEIGHT}, false);
@@ -1103,8 +1169,8 @@ static void draw_tabs(void)
 
 menu_action_t book_draw(float seconds)
 {
-    static void (*const pages[TABS])(void) = {draw_general, draw_picture_page, draw_looks, draw_sound, draw_controls, draw_extras, draw_collection, draw_about};
-    static const phrase_t names[TABS] = {SAY_GENERAL, SAY_PICTURE, SAY_LOOKS, SAY_SOUND, SAY_CONTROLS, SAY_EXTRAS, SAY_COLLECTION, SAY_ABOUT};
+    static void (*const pages[TABS])(void) = {draw_graphics_page, draw_display, draw_sound, draw_controls, draw_game_page, draw_textures, draw_collection, draw_about};
+    static const phrase_t names[TABS] = {SAY_GRAPHICS_PAGE, SAY_DISPLAY_PAGE, SAY_SOUND, SAY_CONTROLS, SAY_GAME_PAGE, SAY_MODS, SAY_COLLECTION, SAY_ABOUT};
     const SDL_FRect view = {LEFT - 20.0f, VIEW_TOP, WIDTH + 48.0f, VIEW_HEIGHT};
     float part;
     action = MENU_NOTHING;

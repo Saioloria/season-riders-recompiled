@@ -7,14 +7,14 @@ on the player's graphics card, and everybody can make their own.
 |---|---|
 | F6 | next pack, after the last one the textures of the disc |
 | F8 | loads the pack again, for example after changing a picture |
-| Options, Picture | the same two as entries |
+| Options, Graphics | chooses a pack too |
 
 "Delete the pack" in the launcher shows how many pictures and how much space the chosen pack has. It asks once more and puts the
 pack into the recycle bin.
 
 ## Add mods of other players
 
-Settings, page "Extras", "Add mods". It takes one or several files at once and makes one pack of them:
+Settings, page "Mods", "Add mods". It takes one or several files at once and makes one pack of them:
 
 | File | What is taken |
 |---|---|
@@ -30,7 +30,7 @@ This project ships none of them.
 
 ## Make a pack in the launcher
 
-Settings, page "Extras", on Windows. The first time needs the internet, 44 to 76 MB for each model.
+Settings, page "Mods", on Windows. The first time needs the internet, 44 to 76 MB for each model.
 
 1. Choose a model. The line below says what it is good at, who made it and under which licence.
 2. "Load and test" fetches the upscaler and the model and tries them on a test picture. If the graphics card cannot do it, the page

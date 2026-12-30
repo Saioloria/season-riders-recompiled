@@ -47,7 +47,7 @@ static void *game_thread;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "window", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -144,19 +144,32 @@ static UINT scan_of(int key)
 static void choose_looks(const char *text)
 {
     quality_follow_settings();
-    static const char *const names[PRESETS] = {"original", "original_plus", "modern_light", "modern_medium", "modern"};
-    char name[32];
+    static const struct {
+        const char *name;
+        style_t style;
+        strength_t strength;
+    } known[] = {{"original", STYLE_ORIGINAL, STRENGTHS}, {"original_plus", STYLE_ORIGINAL_PLUS, STRENGTHS}, {"remastered", STYLE_REMASTERED, STRENGTHS},
+                 {"modern_light", STYLE_REMASTERED_PLUS, STRENGTH_LIGHT}, {"modern_medium", STYLE_REMASTERED_PLUS, STRENGTH_MEDIUM}, {"modern", STYLE_REMASTERED_PLUS, STRENGTH_HIGH}};
+    char name[32], pack[sizeof settings.pack];
     int amount, used;
+    SDL_strlcpy(pack, settings.pack, sizeof pack);
     while (sscanf(text, "%31s%n", name, &used) == 1) {
         text += used;
-        for (int i = 0; i < PRESETS; i++)
-            if (!strcmp(name, names[i])) {
-                settings_use_preset((preset_t)i);
+        for (size_t i = 0; i < sizeof known / sizeof known[0]; i++)
+            if (!strcmp(name, known[i].name)) {
+                settings_use_style(known[i].style, "");
+                if (known[i].style != STYLE_REMASTERED)
+                    SDL_strlcpy(settings.pack, pack, sizeof settings.pack);
+                if (known[i].strength == STRENGTHS)
+                    memset(settings.scene, 0, sizeof settings.scene);
+                else
+                    settings_use_strength(known[i].strength);
                 display_picture_changed();
             }
         for (int i = 0; i < SCENE_LOOKS; i++)
             if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
                 settings.scene[i] = amount;
+                settings.looks_off = false;
                 text += used;
             }
     }
@@ -166,6 +179,7 @@ static void choose_looks(const char *text)
 
 static float measure_looks(const int *amounts)
 {
+    settings.looks_off = false;
     memcpy(settings.scene, amounts, sizeof settings.scene);
     wait_frames(12);
     render9_measure(true);
@@ -286,10 +300,11 @@ static void run_step(const step_t *step)
         display_ask_size(value, step->values[1]);
     } else if (!strcmp(command, "title")) {
         window_test_title();
-    } else if (!strcmp(command, "window")) {
-        settings_use_window((window_mode_t)value);
+    } else if (!strcmp(command, "shape")) {
+        settings.old_shape = value != 0;
         display_ask(settings.fullscreen);
     } else if (!strcmp(command, "fullscreen")) {
+        settings.fullscreen = value != 0;
         display_ask(value != 0);
     } else if (!strcmp(command, "tremble")) {
         pointer_test_tremble(value != 0);

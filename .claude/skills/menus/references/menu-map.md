@@ -2,19 +2,16 @@
 
 "Both" means game and launcher. A wish is not built before the owner says so.
 
-**Not built yet, as of 2026-12-30:** the code still has one page "Picture" in both programs, the launcher also "General", "Looks" and "Extras". The
-style is still called Original, Original+ and Modern there, and "Nature" lies two pages deep. Take this paragraph out with the commit that builds it.
-
 ## Pages, in this order
 
 | Page | German | Rows |
 |---|---|---|
-| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+ in light, medium or high, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
-| Display | Anzeige | Both: fullscreen, FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
+| Graphics | Grafik | Both: style (Original, Original+, Remastered, Remastered+), effects (light, medium, high, own choice), textures, quality, resolution of the picture, smooth edges, each effect of Remastered+ on a page below. Launcher: distant textures, graphics API, winter mood, ReShade |
+| Display | Anzeige | Both: mode (window, fullscreen), aspect ratio (automatic, original 4:3), FPS limit, FPS display. Launcher: size of the window, VSync, window of the launcher. Mac: Dock |
 | Sound | Ton | Both: music, effects |
 | Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, swap sticks, vibration, button pictures and colours, every key and button. Launcher: when the camera swings back |
 | Game | Spiel | Both: language, autosave, bar in the game. Launcher: how to play (recommended, own, original), language of the launcher, logos, title pictures, Discord, updates |
-| Mods | Mods | Launcher: add mods, make textures with an AI, folders. Game: load textures again |
+| Mods | Mods | Launcher only: add mods, make textures with an AI, folders. In the game F8 loads the textures again |
 | Collection, About | Sammlung, Über | Launcher only |
 
 | Style | Picture | Textures |

@@ -1,7 +1,7 @@
 # ReShade
 
 [ReShade](https://reshade.me/) lays effects over the finished picture: sharpness, colours, light, film looks. The launcher fetches
-it and switches it on and off: settings, page "Picture", "Effects with ReShade". Nothing has to be installed before.
+it and switches it on and off: settings, page "Graphics", "Effects with ReShade". Nothing has to be installed before.
 
 | Key in the game | |
 |---|---|

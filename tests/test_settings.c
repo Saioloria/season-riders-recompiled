@@ -111,53 +111,89 @@ static void test_old_jump(const char *path)
     expect("a button chosen later stays too", button_is("jump", "east"));
 }
 
-static void test_presets(void)
+static void test_styles(void)
 {
-    for (int i = 0; i < PRESETS; i++) {
-        settings_use_preset((preset_t)i);
-        expect("a preset is recognised", settings_preset() == (preset_t)i && settings.coarse == (i == PRESET_ORIGINAL));
-        settings_next_preset(1);
-        expect("the next preset follows", settings_preset() == (preset_t)((i + 1) % PRESETS));
+    int own[SCENE_LOOKS];
+    for (int i = 0; i < STYLES; i++) {
+        settings_use_style((style_t)i, "Pack");
+        expect("a style is recognised", settings_style() == (style_t)i && settings.coarse == (i == STYLE_ORIGINAL));
     }
-    settings_use_preset(PRESET_ORIGINAL);
-    settings.scene[SCENE_WATER] = 3;
-    expect("a changed preset is an own choice", settings_preset() == PRESETS);
-    settings_use_preset(PRESET_MODERN_LIGHT);
+    expect("the style with effects takes a texture pack", !strcmp(settings.pack, "Pack"));
+    settings.scene[SCENE_WATER] = 1;
+    memcpy(own, settings.scene, sizeof own);
+    settings_use_style(STYLE_ORIGINAL, "Pack");
+    settings_use_style(STYLE_REMASTERED_PLUS, "Pack");
+    expect("a trip to the original keeps the own effects", !memcmp(own, settings.scene, sizeof own) && settings_strength() == STRENGTHS);
+    SDL_strlcpy(settings.pack, "Mine", sizeof settings.pack);
+    settings_use_style(STYLE_ORIGINAL_PLUS, "Pack");
+    expect("the sharper original has the textures of the disc", !settings.pack[0]);
+    settings_use_style(STYLE_REMASTERED, "Pack");
+    expect("the chosen pack comes back", !strcmp(settings.pack, "Mine"));
+    settings_use_style(STYLE_ORIGINAL_PLUS, "");
+    settings_next_style(1, "", true);
+    expect("without a pack there is no remastered", settings_style() == STYLE_REMASTERED_PLUS);
+    settings_next_style(-1, "", false);
+    settings_next_style(1, "", false);
+    expect("without effects the styles go around", settings_style() == STYLE_ORIGINAL);
+    settings_use_style(STYLE_REMASTERED_PLUS, "");
+    for (int i = 0; i < STRENGTHS; i++) {
+        settings_use_strength((strength_t)i);
+        expect("a strength is recognised", settings_strength() == (strength_t)i);
+        settings_next_strength(1);
+        expect("the next strength follows", settings_strength() == (strength_t)((i + 1) % STRENGTHS));
+    }
+    settings_use_strength(STRENGTH_LIGHT);
+    settings.pack[0] = 0;
 }
 
 static void test_editions(void)
 {
-    static const edition_t of_preset[PRESETS] = {EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITION_REMASTERED_PLUS, EDITION_REMASTERED_PLUS};
+    static const edition_t of_style[STYLES] = {EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED, EDITION_REMASTERED_PLUS};
     int light[SCENE_LOOKS];
-    settings_use_preset(PRESET_MODERN_LIGHT);
     memcpy(light, settings.scene, sizeof light);
-    for (int i = 0; i < PRESETS; i++) {
-        settings_use_preset((preset_t)i);
-        expect("a preset belongs to one of the three pictures", settings_edition() == of_preset[i]);
+    for (int i = 0; i < STYLES; i++) {
+        settings_use_style((style_t)i, "");
+        expect("a style belongs to one of the three pictures", settings_edition() == of_style[i]);
     }
-    expect("Remastered+ keeps the chosen strengths", settings_looks_of_plus() == settings.scene);
-    settings_use_preset(PRESET_ORIGINAL_PLUS);
-    expect("Remastered+ has looks when all are off", !memcmp(settings_looks_of_plus(), light, sizeof light));
+    memset(settings.scene, 0, sizeof settings.scene);
+    expect("Remastered+ has effects when all are off", !memcmp(settings_looks_of_plus(), light, sizeof light));
     settings.scene[SCENE_WATER] = 1;
-    expect("one look is enough for Remastered+", settings_edition() == EDITION_REMASTERED_PLUS && settings_looks_of_plus() == settings.scene);
-    settings_use_preset(PRESET_MODERN_LIGHT);
+    expect("one effect is enough for Remastered+", settings_edition() == EDITION_REMASTERED_PLUS && settings_looks_of_plus() == settings.scene);
+    settings_use_strength(STRENGTH_LIGHT);
+    settings.pack[0] = 0;
+}
+
+static void test_groups(void)
+{
+    settings.music = 3;
+    settings.rate = 2;
+    settings.scene[SCENE_GRASS] = 9;
+    expect("a changed page is not the usual one", !settings_group_is_usual(GROUP_GRAPHICS) && !settings_group_is_usual(GROUP_SOUND));
+    settings_reset_group(GROUP_GRAPHICS);
+    expect("resetting one page leaves the others", settings_group_is_usual(GROUP_GRAPHICS) && settings.music == 3 && settings.rate == 2);
+    settings_reset_group(GROUP_SOUND);
+    settings_reset_group(GROUP_DISPLAY);
+    expect("each page can be reset", settings_group_is_usual(GROUP_SOUND) && settings_group_is_usual(GROUP_DISPLAY));
 }
 
 static void test_windows(void)
 {
-    bool before = settings.fullscreen;
-    for (int i = 0; i < WINDOW_MODES; i++) {
-        settings_use_window((window_mode_t)i);
-        expect("a window mode is recognised", settings_window() == (window_mode_t)i);
-    }
-    settings.fullscreen = true;
-    settings.fullscreen = false;
-    expect("leaving fullscreen brings the last window back", settings_window() == WINDOW_OLD);
-    settings_read("window", "free");
+    int width = 1920, height = 1080;
+    settings_shape(&width, &height);
+    expect("the picture fills the screen as usual", width == 1920 && height == 1080);
+    settings_read("shape", "original");
+    settings_shape(&width, &height);
+    expect("the original shape leaves bars at the sides", width == 1440 && height == 1080);
+    width = 800, height = 1000;
+    settings_shape(&width, &height);
+    expect("a high window has bars above and below", width == 800 && height == 600);
+    width = 800, height = 600;
+    settings_shape(&width, &height);
+    expect("a window of the old size has no bars", width == 800 && height == 600);
+    settings_read("shape", "screen");
     settings_read("window_maximized", "on");
-    expect("the window is read from the file", settings_window() == WINDOW_FREE && settings.maximized);
+    expect("shape and window are read from the file", !settings.old_shape && settings.maximized);
     settings.maximized = false;
-    settings.fullscreen = before;
 }
 
 static void test_usual(void)
@@ -215,9 +251,10 @@ int main(int count, char **arguments)
     SDL_CreateDirectory(options.user);
     snprintf(file, sizeof file, "%s/controls.ini", options.user);
     SDL_RemovePath(file);
-    expect("new players start with the light modern picture", settings_are_usual() && settings_preset() == PRESET_MODERN_LIGHT);
-    test_presets();
+    expect("new players start with the light modern picture", settings_are_usual() && settings_style() == STYLE_REMASTERED_PLUS && settings_strength() == STRENGTH_LIGHT);
+    test_styles();
     test_editions();
+    test_groups();
     test_windows();
     test_file();
     test_changes();

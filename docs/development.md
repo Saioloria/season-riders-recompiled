@@ -303,7 +303,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `size WIDTH HEIGHT` | gives the window another size |
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
 | `title` | a double click on the title bar of the window |
-| `window N` | the way the window is shown, by its place in `window_mode_t`: 0 fullscreen, 1 window, 2 original 4:3 |
+| `shape VALUE` | 1 shows the picture in 4:3, 0 in the shape of the window |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |
@@ -314,7 +314,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `shot NAME` | saves a picture |
 | `compare NAME` | saves the same frame twice, `NAME-before` without [the looks](graphics.md#looks) and `NAME` with them |
 | `film SECONDS` | saves every picture for this long into the folder `film` below the pictures. Between two of them always lies a sixtieth of a second, or what `--frame-rate` says, however long saving takes. The clock of the game and of our animations stands still meanwhile, `runtime/film.c` makes it. 64-bit program only |
-| `looks TEXT` | sets the [looks](graphics.md#looks): a preset (`original`, `original_plus`, `modern_light`, `modern_medium`, `modern`), a name from `controls.ini` with a strength from 0 to 10, or several of them, such as `looks original shadows 5 lamps 10` |
+| `looks TEXT` | sets the [looks](graphics.md#looks): a style (`original`, `original_plus`, `remastered`) or Remastered+ in a strength (`modern_light`, `modern_medium`, `modern`), a name from `controls.ini` with a strength from 0 to 10, or several of them, such as `looks original shadows 5 lamps 10` |
 | `kinds VALUE` | 1 colours the world by [what it is made of](graphics.md#what-a-surface-is-made-of), 0 ends it |
 | `measure NAME` | writes into `NAME.csv` how many milliseconds the graphics card needs for a frame: without looks, with each one alone and with all of them. Nothing else may run meanwhile, and the camera must stand still. The looks take turns in 13 rounds of 20 frames, because the clock of a card changes all the time; `more` compares within a round, `least` and `most` hold the middle half of the rounds. It takes about 35 seconds, without a limit for the frame rate |
 | `draws NAME` | writes every draw of the next frame with its states, textures and light into `NAME.csv` |
@@ -336,6 +336,7 @@ shows 60 frames a second, or as many as `--frame-rate` says, and logs how long t
 | `saving.c` | saving from the menu and by itself |
 | `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
 | `graphics.c`, `quality.c` | what the computer can do, and the [quality](controls.md#quality) that fits |
+| `settings_menu.c`, `draft.c` | the pages below "Options", and the changes that wait for "Apply" |
 | `packs.c`, `texture_file.c`, `texture_key.c`, `images.c` | [texture packs](textures.md) in place of the game's textures |
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |

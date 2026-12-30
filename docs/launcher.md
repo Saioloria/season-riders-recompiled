@@ -45,14 +45,16 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 
 | Page in the settings | Content |
 |---|---|
-| General | language of the games and of the launcher (German or English), autosave, the logos at the start (skipped by default), how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, the title pictures sharpened or as on the disc |
-| Picture | launcher borderless, in a window or in fullscreen, game borderless, in a window or in the [original 4:3](controls.md#window), on a Mac [half or complete fullscreen and the Dock at the edge](controls.md#fullscreen-on-a-mac), size of the game's window (automatic: the largest that fits the screen well), [quality](controls.md#quality), resolution, smooth edges, frame rate, [effects with ReShade](reshade.md) |
-| Looks | a preset (Original, Original+ or Modern in light, medium or high) and a slider for each of the [looks](graphics.md#looks) |
+| Graphics | [style](graphics.md#styles), strength of the effects, [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), a slider for each of the [effects](graphics.md#looks) with what it costs, winter mood, [effects with ReShade](reshade.md) |
+| Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [half or complete fullscreen and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
-| Extras | bar in the game, FPS display, winter mood, [textures](textures.md): choose a pack, add mods, make one with an AI on Windows, open the folder for your own |
+| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, Discord, updates, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
+| Mods | [textures](textures.md): add mods, make a pack with an AI on Windows, open the folder for your own |
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
+
+Graphics, Display, Sound and Controls have "This page: reset" at their end as soon as something differs from the usual values. It asks once more and leaves keys and buttons alone.
 
 ![The settings: pages with icons on the left, the page for the controls on the right](images/settings.jpg)
 

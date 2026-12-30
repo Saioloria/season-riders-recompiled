@@ -150,42 +150,51 @@ The first start asks whether to play with modern or original controls. What that
 
 | Page | Setting | Values |
 |---|---|---|
+| Graphics | Style | Original, Original+, Remastered or Remastered+, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
+| | Effects | only with Remastered+: light, medium, high or own choice |
+| | Textures | those of the disc or a [texture pack](textures.md) |
+| | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
+| | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
+| | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
+| | Each effect | only with Remastered+: a page with a strength for each of the [effects](graphics.md#looks) |
+| Display | Mode | [window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
+| | Aspect ratio | [automatic or original 4:3](#window) |
+| | Dock at the edge | only on a Mac: on or off |
+| | FPS limit | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
+| | FPS display | off, only the FPS, or details, in the top left corner of the picture. Details adds the time for a frame, the FPS of the slowest hundredth of the last frames, how the picture is drawn, graphics card, size, edges, processor, memory and the place in the world |
+| Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
 | | Sensitivity of the controller, the mouse and, on a Mac, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
 | | Invert camera, swap sticks, vibration | on or off |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
 | | Keyboard, Controller | a page with every function that can be changed |
-| Picture | Mode | [original 4:3, window or fullscreen](#window). On a Mac fullscreen is [half or complete](#fullscreen-on-a-mac) |
-| | Dock at the edge | only on a Mac: on or off |
-| | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
-| | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
-| | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
-| | FPS | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
-| | FPS display | off, only the FPS, or details, in the top left corner of the picture. Details adds the time for a frame, the FPS of the slowest hundredth of the last frames, how the picture is drawn, graphics card, size, edges, processor, memory and the place in the world |
-| | Textures | those of the disc or a [texture pack](textures.md) |
-| | Load textures again | after changing a picture of a pack |
-| Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
-| | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
+| Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
+| | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
+
+"Graphics" and "Display" show a changed value at once but use it only after "Apply", which appears as soon as something differs. Going back with open
+changes asks whether to apply them. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
+The [launcher](launcher.md) has the same pages and writes the same file, so each shows what was chosen in the other.
 
 Left and right change a value, a click or the bottom button takes the next one. On the pages for keys and buttons, choose a
 function and then press the new key or button. The middle and side buttons of the mouse count as keys. If another function had it, the two change places. Without an answer the
 choice ends after eight seconds, and Escape ends it at once.
 
-Every change is saved at once in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
+What counts is saved in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.
 
 ## Window
 
 | Mode | |
 |---|---|
-| Original 4:3 | a window of 800 x 600, the size the games had |
-| Window | as large as the launcher says, in the shape of today's screens |
+| Window | as large as the launcher says. It can be pulled to any size, and the picture follows |
 | Fullscreen | without a border, in the size of the screen |
 
-Both windows can be pulled to any size, and the picture follows. A double click on the title bar fills the screen and leaves the title bar there, a second
-one brings the old size back. The next start remembers that. Alt and Enter change between fullscreen and the last window.
+A double click on the title bar fills the screen and leaves the title bar there, a second one brings the old size back. The next start remembers that. Alt and
+Enter change between fullscreen and the window.
+
+The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides.
 
 ## Quality
 
@@ -206,13 +215,13 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 
 | Picture | What it shows |
 |---|---|
-| Original | the preset Original of the [looks](graphics.md#looks), with the game's own textures |
+| Original | the [style](graphics.md#styles) Original |
 | Remastered | the full resolution with smooth edges and a [texture pack](textures.md), no looks |
-| Remastered+ | the same with the looks, as strong as they are set. If all of them are off, as strong as in Modern (light) |
+| Remastered+ | the same with the looks, as strong as they are set. If all of them are off, as strong as with "light" |
 
 - F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
 - If no texture pack is chosen, F4 takes the first one it finds. If there is none, the line says so and the textures stay as they are.
-- Nothing is saved: the next start shows what the settings say. Choosing a preset or a strength in the menu does so at once, F6 chooses another pack.
+- Nothing is saved: the next start shows what the settings say. "Apply" in the menu goes back to the settings, F6 chooses another pack.
 - If the looks do not work with the graphics API, Remastered+ is left out. F4 does not reach ReShade.
 
 ## Saving

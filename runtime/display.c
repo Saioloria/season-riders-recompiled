@@ -36,7 +36,7 @@ typedef struct {
 } viewport_t;
 
 static HWND created;
-static bool fullscreen, old_window;
+static bool fullscreen, old_shape;
 static RECT window_place;
 static DWORD arranged;
 static volatile LONG asked = -1, asked_width, asked_height;
@@ -65,7 +65,7 @@ static RECT centered(HWND window, int width, int height)
 
 static RECT usual_place(HWND window)
 {
-    if (old_window)
+    if (old_shape)
         return centered(window, OLD_WIDTH, OLD_HEIGHT);
     return centered(window, options.width ? options.width : FREE_WIDTH, options.width ? options.height : FREE_HEIGHT);
 }
@@ -80,10 +80,31 @@ static float scale_of(LONG width, LONG height)
     return direct3d_can_resize() ? quality_scale(width, height) : 1.0f;
 }
 
+static void take_shape(LONG *width, LONG *height)
+{
+    int wide = *width, high = *height;
+    if (options.original || !wide || !high)
+        return;
+    settings_shape(&wide, &high);
+    *width = wide;
+    *height = high;
+}
+
+void display_bars(int width, int height, RECT *picture)
+{
+    LONG wide = width, high = height;
+    take_shape(&wide, &high);
+    picture->left = (width - wide) / 2;
+    picture->top = (height - high) / 2;
+    picture->right = picture->left + wide;
+    picture->bottom = picture->top + high;
+}
+
 float display_scale(void)
 {
     RECT area = {0};
     GetClientRect(created, &area);
+    take_shape(&area.right, &area.bottom);
     float drawn = engine_info.screen_size ? (float)MEM32(engine_info.screen_size) : 0.0f;
     return area.right > 0 && drawn >= SMALLEST ? drawn / (float)area.right : 1.0f;
 }
@@ -91,14 +112,19 @@ float display_scale(void)
 LPARAM display_scaled(LPARAM size)
 {
     LONG width = LOWORD(size), height = HIWORD(size);
+    take_shape(&width, &height);
     float scale = scale_of(width, height);
-    return width && height && scale != 1.0f ? MAKELPARAM(scaled(width, scale), scaled(height, scale)) : size;
+    if (width && height && scale != 1.0f)
+        return MAKELPARAM(scaled(width, scale), scaled(height, scale));
+    return MAKELPARAM(width, height);
 }
 
 BOOL WINAPI display_client_area(HWND window, RECT *area)
 {
     if (!GetClientRect(window, area))
         return FALSE;
+    if (window == created)
+        take_shape(&area->right, &area->bottom);
     float scale = scale_of(area->right, area->bottom);
     if (window == created && scale != 1.0f && area->right && area->bottom) {
         area->right = scaled(area->right, scale);
@@ -117,8 +143,8 @@ HWND WINAPI display_create_window(DWORD extended, LPCSTR name, LPCSTR title, DWO
 {
     bool ours = style == WS_OVERLAPPEDWINDOW;
     if (ours && !options.original) {
-        old_window = settings.old_window;
-        window_place = options.width || old_window ? usual_place(NULL) : (RECT){x, y, x + width, y + height};
+        old_shape = settings.old_shape;
+        window_place = options.width || old_shape ? usual_place(NULL) : (RECT){x, y, x + width, y + height};
         fullscreen = !options.windowed && settings.fullscreen;
         RECT place = fullscreen ? monitor_area(NULL) : window_place;
         if (fullscreen)
@@ -165,19 +191,32 @@ static void place_window(HWND window, DWORD style, RECT place)
                  SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
 }
 
+void display_picture_changed(void)
+{
+    RECT area = {0};
+    HWND window = pointer_window();
+    if (!window || !direct3d_can_resize())
+        return;
+    GetClientRect(window, &area);
+    PostMessageA(window, WM_SIZE, SIZE_RESTORED, MAKELPARAM(area.right, area.bottom));
+}
+
 static void change_mode(HWND window, bool wanted)
 {
-    bool other = settings.old_window != old_window;
-    if (wanted == fullscreen && (wanted || !other))
+    bool other = settings.old_shape != old_shape, zoomed = IsZoomed(window);
+    if (wanted == fullscreen && !other)
         return;
-    if (!fullscreen && !IsZoomed(window))
+    if (!fullscreen && !zoomed)
         GetWindowRect(window, &window_place);
-    fullscreen = wanted;
-    if (!wanted && other) {
-        old_window = settings.old_window;
+    if (other) {
+        old_shape = settings.old_shape;
         window_place = usual_place(window);
-        settings.maximized &= !old_window;
     }
+    if (wanted == fullscreen && (wanted || zoomed)) {
+        display_picture_changed();
+        return;
+    }
+    fullscreen = wanted;
     place_window(window, wanted ? WS_POPUP : WS_OVERLAPPEDWINDOW, wanted ? monitor_area(window) : window_place);
     if (!wanted && settings.maximized)
         ShowWindow(window, SW_MAXIMIZE);
@@ -195,16 +234,6 @@ static void watch_maximized(HWND window)
         log_line("window: %s", now ? "maximized" : "no longer maximized");
     }
     was = now;
-}
-
-void display_picture_changed(void)
-{
-    RECT area = {0};
-    HWND window = pointer_window();
-    if (!window || !direct3d_can_resize())
-        return;
-    GetClientRect(window, &area);
-    PostMessageA(window, WM_SIZE, SIZE_RESTORED, MAKELPARAM(area.right, area.bottom));
 }
 
 void display_follow_settings(void)
