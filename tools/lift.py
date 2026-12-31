@@ -16,12 +16,12 @@ import toolkit
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENGINE = "2007-12"
 ADDRESSES = ("fullscreen", "engine_object", "find_object", "copy_object", "run_script", "assign_text", "horse_obeys", "facing",
-             "vector_angle", "camera_angle", "quest_text", "fill_text", "load_texts", "pointer",
+             "vector_angle", "camera_angle", "quest_text", "quest_windows", "fill_text", "load_texts", "pointer",
              "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer")
 OFFSETS = ("buffer_vertices", "skin_source", "skin_vertices", "texture_image", "camera_follows", "missing_messages")
 HOOKS = ("animate", "action_value", "action_pressed", "action_released", "horse_input",
          "walk_input", "pointer_shown", "draw_picture", "draw_entry", "find_object", "run_script", "draw_text", "measure_line",
-         "measure_text", "quest_message", "thing_state", "take_item", "step_world", "collide_two", "collide_all", "multiply", "transform", "distance", "insert_sorted")
+         "measure_text", "quest_message", "thing_state", "take_item", "quest_gone", "step_world", "collide_two", "collide_all", "multiply", "transform", "distance", "insert_sorted")
 
 sys.path[:0] = [str(toolkit.folder() / "tools" / name) for name in ("pe", "disasm", "lift")]
 

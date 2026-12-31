@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "engine.h"
+#include "engine_info.h"
 #include "guest.h"
 #include "hooks.h"
 #include "log.h"
@@ -19,6 +20,8 @@
 #define KINDS 16
 #define ROW_COLOR 8
 #define ROW_CHOSEN 8
+#define WINDOWS 3
+#define LISTENER 0x3C
 
 static const float gray[4] = {0.75f, 0.75f, 0.75f, 1.0f};
 
@@ -101,4 +104,17 @@ void hook_take_item(void)
     asked[count++] = g_ecx;
     lifted_take_item();
     count--;
+}
+
+void hook_quest_gone(void)
+{
+    uint32_t quest = g_ecx;
+    for (int i = 0; i < WINDOWS && !options.original; i++) {
+        uint32_t window = MEM32(engine_info.quest_windows + 4 * i);
+        if (window && MEM32(window + LISTENER) == quest) {
+            MEM32(window + LISTENER) = 0;
+            log_line("game fix: a window lets go of a quest that is removed");
+        }
+    }
+    lifted_quest_gone();
 }

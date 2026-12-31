@@ -21,6 +21,7 @@ typedef struct {
     uint32_t vector_angle;
     uint32_t camera_angle;
     uint32_t quest_text;
+    uint32_t quest_windows;
     uint32_t fill_text;
     uint32_t load_texts;
     uint32_t pointer;
