@@ -99,6 +99,7 @@ The game opens its pause. A controller that is plugged in works at once.
 - Questions such as accepting a quest begin at Yes. The bottom button gives the answer with the white frame, whichever that is, and the right button says No.
 - While the logos are shown (`logos = shown`), the bottom or right button, the space bar, Return, Escape or a click goes to the main menu. For a second after that nothing is pressed there, so that pressing twice does not start a new game.
 - Holding the right button or the space bar for half a second skips a dialogue. It stops at a question and never answers one. The hint stands below the window.
+- The scene at the start of a new game is skipped with the bottom or right button, or by holding the space bar. The hint stands beside the button of the game.
 - Start finishes the page of a new rider from anywhere.
 - The questions before leaving the game and before a new game have a button that saves first, for the mouse too. A
   controller begins there.

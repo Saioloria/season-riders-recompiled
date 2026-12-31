@@ -86,6 +86,7 @@
 #define DEFAULT_NAME "Rider"
 #define NAME_FIELD "PlayerNameEdit"
 #define NAME_DONE "StartGameButton"
+#define OPENING "StartSceneWindow"
 #define MENU_FRAMES 12
 
 typedef enum { ITEM_BUTTON, ITEM_LIST, ITEM_SELECTOR, ITEM_SLOT, ITEM_DIALOG, ITEM_EDIT, ITEM_LETTER } kind_t;
@@ -830,10 +831,15 @@ static void prompt_outside(const char *input, const item_t *item, float y)
         prompts_add_behind(input, window.x + window.width * scale, y, size);
 }
 
+static bool ends_scene(const item_t *item)
+{
+    return item->kind == ITEM_BUTTON && !strcmp(view_name(item->window), OPENING);
+}
+
 static void prompt_at_button(const char *input, const item_t *item)
 {
     RECT area;
-    bool in_menu = is_full(item->window) && item->kind == ITEM_BUTTON && view_text_is_centered(item->object);
+    bool in_menu = is_full(item->window) && item->kind == ITEM_BUTTON && !ends_scene(item) && view_text_is_centered(item->object);
     float y = item->area.y + item->area.height / 2, size = button_size(item), right = item->area.x + item->area.width;
     float wide = in_menu ? text_width(item) : 0.0f;
     display_area(&area);
@@ -845,7 +851,11 @@ static void prompt_at_button(const char *input, const item_t *item)
         return;
     }
     prompt_edges_t edges = prompts_edges(input, size);
-    prompts_add(input, min(right + edges.tall * GAP_INSIDE + edges.left, (float)area.right - size * 0.6f), y, size);
+    float place = right + edges.tall * GAP_INSIDE + edges.left;
+    if (place + edges.right > (float)area.right)
+        prompts_add_up_to(input, item->area.x + item->area.width - (right - item->area.x) - edges.tall * GAP_INSIDE, y, size);
+    else
+        prompts_add(input, place, y, size);
 }
 
 static const item_t *find_by_name(const char *name)
@@ -884,6 +894,10 @@ static float show_skip(const item_t *item)
     snprintf(key, sizeof key, "key_%s", controls_key_picture("jump"));
     prompt_edges_t edges = prompts_edges(pad_state.in_use ? controls_input(CONTROL_CANCEL) : key, size);
     float x = item->area.x + edges.left, y = item->area.y + item->area.height + edges.tall * GAP_BETWEEN + edges.top;
+    if (ends_scene(item)) {
+        x = item->area.x - edges.tall * (GAP_BETWEEN + GAP_INSIDE) - wide - edges.right;
+        y = item->area.y + item->area.height / 2.0f;
+    }
     y = min(y, (float)area.bottom - size * 0.6f);
     if (pad_state.in_use)
         prompts_add(controls_input(CONTROL_CANCEL), x, y, grown);
@@ -1196,7 +1210,7 @@ static void use_quest_log(bool pressed)
 static void watch_skip(bool held, const item_t *item)
 {
     static bool was_held;
-    bool dialogue = item && item->kind == ITEM_DIALOG;
+    bool dialogue = item && (item->kind == ITEM_DIALOG || ends_scene(item));
     if (dialogue)
         last_dialogue = film_ticks();
     if (held && !was_held && dialogue)
@@ -1224,16 +1238,21 @@ static bool skip_by_key(bool held)
 {
     const item_t *item = NULL;
     for (int i = 0; i < item_count && !item; i++)
-        if (items[i].kind == ITEM_DIALOG || is_question(items[i].window))
+        if (items[i].kind == ITEM_DIALOG || ends_scene(&items[i]) || is_question(items[i].window))
             item = &items[i];
     watch_skip(held, item);
-    if (!item || item->kind != ITEM_DIALOG) {
+    if (!item || (item->kind != ITEM_DIALOG && !ends_scene(item))) {
         press.frame = 0;
         return false;
     }
     show_skip(item);
     if (is_appearing() || in_between())
         prompts_clear();
+    if (skipped() >= 1.0f && ends_scene(item)) {
+        skip_since = 0;
+        engine_click(item->object);
+        return false;
+    }
     if (!press.frame && skipped() >= 1.0f)
         press_item(item);
     return run_press();
