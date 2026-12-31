@@ -519,10 +519,20 @@ static void add_swipe(bool in_world)
     pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_swipe_factor() * (settings.invert_camera ? -1.0f : 1.0f);
 }
 
+static bool world_is_there(void)
+{
+    static uint32_t seen, noticed;
+    uint32_t now = (uint32_t)film_ticks();
+    if (seen != (uint32_t)pad_state.world_seen)
+        noticed = now;
+    seen = (uint32_t)pad_state.world_seen;
+    return seen && now - noticed < WORLD_TIMEOUT;
+}
+
 static void read_pad(controls_state_t *state)
 {
     float left_x, left_y, right_x, right_y;
-    bool in_world = (uint32_t)(film_ticks() - pad_state.world_seen) < WORLD_TIMEOUT;
+    bool in_world = world_is_there();
     gamepad_update();
     gamepad_stick(settings.swap_sticks, &left_x, &left_y);
     gamepad_stick(!settings.swap_sticks, &right_x, &right_y);
