@@ -155,7 +155,7 @@ presets, `presets` in `runtime/settings.c`. A row appears in the menus when its 
 | Style | Picture | Textures |
 |---|---|---|
 | Original | the picture of its time: 768 lines as in the real game on today's monitors, enlarged smoothly, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
-| Original+ | full resolution, smooth edges, sharp ground | of the disc |
+| Nostalgia | full resolution, smooth edges, sharp ground | of the disc |
 | Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
 | Remastered+, not offered yet | the same with the effects | as above |
 

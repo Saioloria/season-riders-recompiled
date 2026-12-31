@@ -70,7 +70,7 @@ black. If a real change of the monitor's mode is ever added, it gets one of 15 s
 Hidden runs, and every picture looked at in full size:
 
 - [ ] 800x600, 1024x768, 1920x1080 and 2560x1080
-- [ ] `--language de`, `hu` and `fi` one after the other, because each run makes its own copy of the game. They have the longest words
+- [ ] `--language de`, `hu` and `fi`. They have the longest words
 - [ ] all three engine builds, both forms with `make smoke`
 - [ ] once with the mouse only, once with the controller only, with `controller elite`
 - [ ] out of the main menu and out of a running game

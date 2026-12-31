@@ -161,7 +161,7 @@ The first start asks whether to play with modern or original controls. What that
 
 | Page | Setting | Values |
 |---|---|---|
-| Graphics | Style | Original, Original+ or Remastered, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
+| Graphics | Style | Original, Nostalgia or Remastered, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
 | | Textures | those of the disc or a [texture pack](textures.md) |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 0.5x to 2x the size of the window. More than 1x is upscaling: the game draws a larger picture and shrinks it, which is calmer and sharper |
@@ -178,7 +178,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Invert camera, left-handed sticks, vibration | on or off. Left-handed sticks change places: the right one steers, the left one moves the camera |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
-| Keybinds | Keyboard, Controller | a page with every function that can be changed. A changed key shows its usual one in brackets, and "Reset this page" brings all of them back |
+| Keybinds | Keyboard, Controller: riding, Controller: menus | a page with every function that can be changed. A changed key shows its usual one in brackets, and "Reset this page" brings all of them back |
 | Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
@@ -226,6 +226,8 @@ Details adds the time for a frame, how the picture is drawn, the graphics card, 
 
 A double click on the title bar fills the screen and leaves the title bar there, a second one brings the old size back. The next start remembers that. Alt and
 Enter change between fullscreen and the window.
+
+Everything wider than 16:9 is an experiment: it was looked at in hidden runs, but nobody has tried it on a real screen. The settings say so.
 
 The aspect ratio "original 4:3" shows the picture as wide as in 2007: a window begins with 800 x 600, and in fullscreen or in a wide window black bars stay at the sides. In fullscreen the pointer stops at the edge of the picture when the mouse goes on into the bars. The real game opened a window of 800 x 600 and then changed to fullscreen: 1024 x 768, or on a monitor wider than 1.4 to 1 a wide mode with 768 lines.
 
@@ -300,12 +302,12 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - `vibration = off` turns [vibration](#vibration) off.
 - `layout = 2` says that the file already knows jumping with the bottom button. Without it a file that still has `jump = east` alone gets it once.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
-  the next start), `camera_speed`, `mouse_speed`, `trackpad_speed`, `camera_return` (`soon`, `later` or `never`), `invert_camera`,
+  the next start), `camera_speed`, `mouse_speed`, `trackpad_speed`, `dead_zone` (`normal`, `large` or `small`), `camera_return` (`soon`, `later` or `never`), `invert_camera`,
   `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
-  (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
+  (`installed` or a code such as `de`), `autosave`, `larger_texts` (`automatic`, `on` or `off`), `bar_with_controller` (`shown` or `hidden`), `hints_known` (a number, 0 shows all [hints](#hints) again), `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the
-  name of a folder), `reshade`, `music` and `effects`. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks) and count only with `try_effects = on`.
+  name of a folder), `reshade`, `music` and `effects`. `measured`, `measured_rows` and `measured_rate` hold what the [launcher measured](launcher.md#measuring-the-computer): the step, the lines of the screen and the FPS. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks) and count only with `try_effects = on`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

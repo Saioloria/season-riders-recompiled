@@ -28,7 +28,7 @@ What works stays. Build on it and keep the names players know: the four styles, 
 
 1. The first time it comes by itself, later only with "Computer test" in the graphics settings, in the launcher and in the game.
 2. A window shows that the computer is measured: a small film out of the game, beside it each step with resolution, smooth edges and result.
-3. Then the same place stands there in two styles, Original+ and Remastered+, with a line between them that is moved with mouse, keys and controller.
+3. Then the same place stands there in two styles, Nostalgia and Remastered+, with a line between them that is moved with mouse, keys and controller.
 4. Below it stands what the computer manages with each style, and what we recommend. The player chooses.
 5. The result is kept as "automatic".
 

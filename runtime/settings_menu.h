@@ -16,5 +16,6 @@ bool settings_menu_is_fixed(const char *row);
 bool settings_menu_change(const char *row, int step);
 void settings_menu_back(void);
 const char *settings_menu_button(const char *row);
+const char *settings_menu_last_row(void);
 
 #endif
