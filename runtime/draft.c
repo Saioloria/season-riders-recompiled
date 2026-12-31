@@ -12,7 +12,7 @@
 
 typedef struct {
     int scene[SCENE_LOOKS], quality, resolution, edges, sharpness, rate, hud, filter, filter_strength, rain, effects_lowered;
-    bool coarse, looks_off, fullscreen, half_fullscreen, dock_at_edge, old_shape, reshade, vsync, own_effects;
+    bool coarse, looks_off, fullscreen, half_fullscreen, dock_at_edge, old_shape, classic, reshade, vsync, own_effects;
     int graphics;
     char pack[sizeof settings.pack];
 } choice_t;
@@ -36,6 +36,7 @@ static void take(choice_t *choice)
     choice->half_fullscreen = settings.half_fullscreen;
     choice->dock_at_edge = settings.dock_at_edge;
     choice->old_shape = settings.old_shape;
+    choice->classic = settings.classic;
     choice->own_effects = settings.own_effects;
     choice->filter = settings.filter;
     choice->filter_strength = settings.filter_strength;
@@ -62,6 +63,7 @@ static void give(const choice_t *choice)
     settings.half_fullscreen = choice->half_fullscreen;
     settings.dock_at_edge = choice->dock_at_edge;
     settings.old_shape = choice->old_shape;
+    settings.classic = choice->classic;
     settings.own_effects = choice->own_effects;
     settings.filter = choice->filter;
     settings.filter_strength = choice->filter_strength;

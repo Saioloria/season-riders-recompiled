@@ -159,7 +159,7 @@ presets, `presets` in `runtime/settings.c`. A row appears in the menus when its 
 | Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
 | Remastered+, not offered yet | the same with the effects | as above |
 
-New players start with Original+, and everything new is off. In `controls.ini` it is `remastered_plus = on`. A file of an older version never turns it on: its line `looks` counts no more.
+New players start with Nostalgia unless they [choose another way](controls.md#first-start), and everything new is off. In `controls.ini` it is `remastered_plus = on`. A file of an older version never turns it on: its line `looks` counts no more.
 
 ### As much as the computer can do
 

@@ -152,8 +152,18 @@ and last dialogue.
 
 ## First start
 
-The first start asks whether to play with modern or original controls. What that means stands
-[below](#different-from-the-original), and it can be changed in the settings at any time.
+The first start asks how you want to play. Each answer sets everything that belongs to it, and all of it can be changed in the settings at any time.
+
+| Answer | Picture | Controls |
+|---|---|---|
+| Original | as in 2007, in 4:3 | [as in 2007](#different-from-the-original), with the bar of the original |
+| Nostalgia | the old textures, sharp and on the whole screen | modern |
+| Remastered | the same with a [texture pack](textures.md). It is offered only if there is one | modern |
+
+The [launcher](launcher.md#measuring-the-computer) asks the same and shows the pictures side by side. Whoever answered there is not asked again. Another style
+in the settings takes the controls and the shape of the answer "Original" away again.
+
+Even with the answer "Original" our repairs stay. The untouched game is `--original`, or "Original" under "How to play" in the launcher.
 
 ## Settings in the game
 

@@ -62,7 +62,7 @@ typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM
                ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
                ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE,
                ITEM_MUSIC, ITEM_EFFECTS, ITEM_FILTER, ITEM_FILTER_STRENGTH, ITEM_RAIN, ITEM_TRIAL, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
-typedef enum { ROW_HEADING, ROW_FIRST, ROW_SECOND, QUESTION_ROWS } question_row_t;
+typedef enum { ROW_HEADING, ROW_FIRST, ROW_SECOND, ROW_THIRD } question_row_t;
 
 typedef struct {
     const char *function;
@@ -204,7 +204,7 @@ static int row_count(void)
 {
     const binding_t *bindings;
     if (is_question())
-        return QUESTION_ROWS;
+        return page == PAGE_QUESTION && packs_count() ? ROW_THIRD + 1 : ROW_THIRD;
     if (has_items())
         return shown_count + 1;
     return bindings_of_page(&bindings) + !controls_are_usual(is_pad_page()) + 1;
@@ -637,7 +637,7 @@ void settings_menu_update(void)
     if (should_ask()) {
         asked = true;
         open_page(PAGE_QUESTION);
-        focus_choose(ROW "01");
+        focus_choose(packs_count() ? ROW "03" : ROW "02");
     }
     place_parts(menu);
     if (saved_at && film_ticks() - saved_at > SAID) {
@@ -901,10 +901,14 @@ static bool open_branch(item_t item)
     return false;
 }
 
-static void choose_controls(bool classic)
+static void choose_way(play_way_t way)
 {
-    settings.classic = classic;
+    draft_open();
+    draft_show(true);
+    settings_use_way(way, packs_first());
+    draft_show(false);
     settings.controls_chosen = true;
+    draft_apply();
     controls_save();
     open_page(PAGE_CLOSED);
     focus_choose("NewGame");
@@ -914,7 +918,7 @@ static void choose_row(int row)
 {
     if (page == PAGE_QUESTION) {
         if (row != ROW_HEADING)
-            choose_controls(row == ROW_SECOND);
+            choose_way((play_way_t)(row - ROW_FIRST));
         return;
     }
     if (page == PAGE_ASK) {
