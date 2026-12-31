@@ -149,6 +149,7 @@ static const struct {
     {SAY_PACK, "KI AI upscaling HD Mods"},
     {SAY_ADD_ZIP, "Mods Texturen textures Import"},
     {SAY_ADD_FOLDER, "Mods Texturen textures Import"},
+    {SAY_RESHADE_LOOK, "Preset Filter Shader"},
     {SAY_PLAYING, "Verbesserungen improvements original KI AI klassisch classic"},
     {SAY_SHARP_PICTURES, "KI AI upscaling"},
     {SAY_MODEL, "KI AI upscaling HD"},
@@ -498,6 +499,22 @@ static void open_inside(const char *folder, const char *name)
 }
 
 #ifdef _WIN32
+static void draw_reshade_look(void)
+{
+    static char names[RESHADE_LOOKS][RESHADE_LOOK];
+    char shown[RESHADE_LOOK];
+    int chosen, count = reshade_setup_looks(names, &chosen);
+    if (!count)
+        return;
+    SDL_strlcpy(shown, chosen < 0 ? NOTHING : names[chosen], sizeof shown);
+    char *ending = strrchr(shown, '.');
+    if (ending)
+        *ending = 0;
+    int step = choice(SAY_RESHADE_LOOK, shown);
+    if (step)
+        reshade_setup_choose(names[chosen < 0 ? 0 : (chosen + step + count) % count]);
+}
+
 static void draw_reshade(void)
 {
     char text[64];
@@ -518,6 +535,8 @@ static void draw_reshade(void)
     if (state == RESHADE_FAILED)
         paragraph(phrase(SAY_NO_NET));
     paragraph(phrase(SAY_RESHADE_WHAT));
+    if (state == RESHADE_THERE)
+        draw_reshade_look();
     if (state == RESHADE_THERE && link(SAY_RESHADE_FOLDER))
         open_inside(games_settings_folder(), RESHADE_FOLDER);
 }
