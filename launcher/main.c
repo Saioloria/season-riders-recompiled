@@ -7,6 +7,7 @@
 
 #include "api.h"
 #include "artwork.h"
+#include "book.h"
 #include "controls.h"
 #include "draw.h"
 #include "events.h"
@@ -17,6 +18,7 @@
 #include "log.h"
 #include "options.h"
 #include "menu.h"
+#include "parts.h"
 #include "phrases.h"
 #include "platform.h"
 #include "pictures.h"
@@ -216,6 +218,16 @@ static void act(menu_action_t action)
         quit = true;
 }
 
+static void draw_drop(void)
+{
+    char text[128];
+    bool missing = games[preferences.game].state == GAME_MISSING;
+    SDL_snprintf(text, sizeof text, phrase(missing ? SAY_DROP_NOWHERE : SAY_DROP), phrase(SAY_AUTUMN + preferences.game));
+    draw_box((SDL_FRect){-STAGE_WIDTH, -STAGE_HEIGHT, STAGE_WIDTH * 3.0f, STAGE_HEIGHT * 3.0f}, (SDL_FColor){0.02f, 0.03f, 0.07f, 0.94f});
+    parts_icon(missing ? ICON_DISC : ICON_MODS, STAGE_WIDTH / 2.0f - 36.0f, 270.0f, 72.0f, 1.0f);
+    draw_text(FONT_BOLD, 32.0f, STAGE_WIDTH / 2.0f, 410.0f, ALIGN_CENTER, parts_white, text);
+}
+
 static void draw(int width, int height, SDL_FRect area, float seconds, bool calm)
 {
     char text[128];
@@ -237,6 +249,8 @@ static void draw(int width, int height, SDL_FRect area, float seconds, bool calm
     draw_move(0.0f);
     draw_fade(1.0f);
     draw_box((SDL_FRect){0, 0, STAGE_WIDTH, STAGE_HEIGHT}, (SDL_FColor){0, 0, 0, dark * dark * (3.0f - 2.0f * dark)});
+    if (menu && events_drop_hovers())
+        draw_drop();
     waited = scene_gone() ? waited + seconds : 0.0f;
     if (waited > 1.0f) {
         SDL_snprintf(text, sizeof text, phrase(SAY_STARTING), games[preferences.game].name);
@@ -254,6 +268,10 @@ static void answer(asked_t asked)
         large = preferences.display;
     if (asked.window)
         set_window(preferences.display == DISPLAY_WINDOW ? large : DISPLAY_WINDOW);
+    if (asked.dropped && stage == STAGE_MENU) {
+        const char *files[DROPPED_FILES];
+        book_add_dropped(files, events_dropped(files));
+    }
     if (!asked.quit)
         return;
     if (work.state == WORK_RUNNING && stage == STAGE_MENU)

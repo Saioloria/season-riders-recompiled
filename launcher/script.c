@@ -123,6 +123,10 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
             count++;
         }
         book_add_pack(list, count);
+    } else if (!strcmp(command, "drop")) {
+        const Uint32 type = !strcmp(step->text, "over") ? SDL_EVENT_DROP_BEGIN : !strcmp(step->text, "end") ? SDL_EVENT_DROP_COMPLETE : SDL_EVENT_DROP_FILE;
+        SDL_Event event = {.drop = {.type = type, .windowID = SDL_GetWindowID(window), .data = type == SDL_EVENT_DROP_FILE ? step->text : NULL}};
+        SDL_PushEvent(&event);
     } else if (!strcmp(command, "export")) {
         column_export(step->text);
     } else if (!strcmp(command, "speed")) {

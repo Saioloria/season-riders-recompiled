@@ -1045,6 +1045,15 @@ void book_add_pack(const char *const *files, int count)
         pack_add_start(files, count, preferences.game);
 }
 
+void book_add_dropped(const char *const *files, int count)
+{
+    menu_open(PAGE_SETTINGS);
+    end_search();
+    show_tab(TAB_MODS);
+    ui_activate(LIST_ROWS);
+    book_add_pack(files, count);
+}
+
 static void draw_pack_adding(void)
 {
     static SDL_DialogFileFilter filter = {"TexMod (TPF), ZIP", "tpf;zip"};

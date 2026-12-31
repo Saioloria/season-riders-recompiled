@@ -141,6 +141,32 @@ static void take_pad(void)
     }
 }
 
+static char dropped[DROPPED_FILES][1024];
+static int dropped_count;
+static bool hovers;
+
+bool events_drop_hovers(void)
+{
+    return hovers;
+}
+
+int events_dropped(const char *files[DROPPED_FILES])
+{
+    for (int i = 0; i < dropped_count; i++)
+        files[i] = dropped[i];
+    return dropped_count;
+}
+
+static void take_drop(const SDL_DropEvent *drop, asked_t *asked)
+{
+    if (drop->type == SDL_EVENT_DROP_BEGIN)
+        dropped_count = 0;
+    else if (drop->type == SDL_EVENT_DROP_FILE && drop->data && dropped_count < DROPPED_FILES)
+        SDL_strlcpy(dropped[dropped_count++], drop->data, sizeof dropped[0]);
+    hovers = drop->type != SDL_EVENT_DROP_COMPLETE;
+    asked->dropped |= !hovers && dropped_count;
+}
+
 void events_take(SDL_Window *window, SDL_FRect area, asked_t *asked)
 {
     const input_t before = input;
@@ -160,6 +186,8 @@ void events_take(SDL_Window *window, SDL_FRect area, asked_t *asked)
         else if (event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_WHEEL ||
                  event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
             take_mouse(window, &event, area);
+        else if (event.type >= SDL_EVENT_DROP_FILE && event.type <= SDL_EVENT_DROP_POSITION)
+            take_drop(&event.drop, asked);
     }
     if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS || options.seconds)
         take_pad();

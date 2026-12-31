@@ -4,6 +4,7 @@
 #include "menu.h"
 
 void book_open(void);
+void book_add_dropped(const char *const *files, int count);
 void book_add_pack(const char *const *files, int count);
 bool book_waits(void);
 bool book_back(void);

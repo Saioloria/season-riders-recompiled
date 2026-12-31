@@ -189,6 +189,7 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 | `size W H` | size of the window |
 | `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |
 | `pack PATH` | adds mods, several with a vertical bar between them |
+| `drop over`, `drop PATH`, `drop end` | holds files over the window, drops one after the other, and lets go |
 | `speed` | writes the time for a frame to the log |
 | `shot NAME` | saves a picture |
 | `film SECONDS` | saves every picture for this long, as `film-0000.bmp` and so on. Between two of them always lies a sixtieth of a second, however long saving takes |
