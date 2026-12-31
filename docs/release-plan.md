@@ -231,7 +231,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 ## 15. The first hour
 
-- [ ] 15.1 Disc or ISO, translation, first start: tried on a clean folder, with every message read as somebody who knows nothing about computers
+- [x] 15.1 Disc or ISO, translation, first start: tried on a clean folder, with every message read as somebody who knows nothing about computers
 - [x] 15.2 A disc that is interrupted, too little space, a wrong disc
 - [x] 15.3 The README in five sentences: what it is, what one needs, how it begins
 - [x] 15.4 A page with the known faults, and one that says what is stored and what is sent
@@ -259,6 +259,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | a saved game of a real old installation, on Windows and out of Wine | 13.2 |
 | everything beside the program, with a real package on Windows, macOS and Linux | 15.5 |
 | a PC with Linux and a graphics card, to make a texture pack | 11.1 |
+| the first start of the downloaded app on a Mac, with "Open Anyway" in the System Settings | 15.1 |
 | the sound by ear | 16.2 |
 | somebody who speaks Swedish, Norwegian, Finnish, Czech or Hungarian | 4.7, 8.1 |
 
