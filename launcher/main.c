@@ -16,6 +16,7 @@
 #include "games.h"
 #include "hidden.h"
 #include "log.h"
+#include "old_saves.h"
 #include "options.h"
 #include "menu.h"
 #include "parts.h"
@@ -195,6 +196,7 @@ static void follow_work(void)
         bool first = true;
         games_forget_unloaded(work.game);
         games_refresh();
+        old_saves_look();
         for (int i = 0; i < GAMES; i++)
             first &= i == work.game || games[i].state == GAME_MISSING;
         if (first && phrases_speech == SPEECH_GERMAN && games_has_language(1))
@@ -410,6 +412,7 @@ int main(int argc, char **argv)
     preferences_load();
     controls_load();
     games_refresh();
+    old_saves_look();
     name_textures();
     gamepad_start();
     if (options.script[0] && !script_read(options.script))

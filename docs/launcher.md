@@ -24,8 +24,12 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 | Quit | asks once more, also while a disc is being read |
 
 Saved games lie in the folder the original uses, `%LOCALAPPDATA%\Star Stable 1\SaveGame` for Autumn, up to `Star Stable 4` for
-Summer. Whoever has played before finds the old saves in the list. This has not been tried with saves of an old installation yet.
+Summer. Whoever has played before finds the old saves in the list.
 On Linux and macOS these folders lie in the one of the launcher, `~/.local/share/Season Riders Recompiled` and `~/Library/Application Support/Season Riders Recompiled`.
+
+**An old installation.** At the start and after a disc was read the launcher looks for saves in other places: on Windows in `Windows.old`, with other users and in the folders of Windows XP on every
+fixed drive, elsewhere in the folders of Wine, CrossOver, Steam, Lutris, Heroic, Bottles and PlayOnMac or PlayOnLinux. It only counts what is not in the list yet. "2 old ones found" stands below "Saves" as long as the game has none of its own, and
+"Take over 2 old ones" on that page copies them with their dates. The old files stay where they are. Tried with made-up folders on a Mac, not yet with a real old installation. On another disk or stick "Import" takes them.
 
 **Another computer.** Export writes the saves of all four games into one ZIP file, without the backups. Import takes such a file on Windows, Linux or
 macOS, and single `.sav` files too, such as those of an old installation. A saved game holds no folders and nothing about
@@ -179,7 +183,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
-| `saves.c` | importing and exporting saves |
+| `saves.c`, `old_saves.c` | importing and exporting saves, and finding those of an old installation |
 | `trial.c`, `trial_page.c` | [measuring the computer](#measuring-the-computer): starting the hidden game and reading its result, and the two boxes |
 | `rides.c` | plays the rides beside each other: threads decode a few pictures ahead, and both sides always show the same moment. If the computer is too slow for that, it shows every second or fourth picture |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
@@ -225,4 +229,4 @@ in for discs and games. If its `data.csa` files hold nothing, the launcher shows
 `docs/images/` were made that way, except those that show the games.
 
 `tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
-`tests/test_adding.c` checks adding mods, packs and looks, and that they stay when a disc is read again. `tests/test_prepare.c` checks reading a disc.
+`tests/test_old_saves.c` checks finding saves of an old installation. `tests/test_adding.c` checks adding mods, packs and looks, and that they stay when a disc is read again. `tests/test_prepare.c` checks reading a disc.

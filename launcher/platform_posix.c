@@ -42,6 +42,15 @@ bool platform_data_folder(char *folder, size_t size)
     return true;
 }
 
+int platform_old_places(char (*places)[512], int most)
+{
+    const char *home = SDL_getenv("HOME");
+    if (!home || !most)
+        return 0;
+    SDL_strlcpy(places[0], home, sizeof places[0]);
+    return 1;
+}
+
 bool platform_full_path(const char *from, char *path, size_t size)
 {
     char *here = from[0] == '/' ? NULL : SDL_GetCurrentDirectory();

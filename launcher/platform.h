@@ -36,6 +36,7 @@ bool platform_set_time(const char *path, SDL_Time time);
 bool platform_has_space(const char *folder, Uint64 bytes);
 bool platform_delete_folder(const char *folder, bool for_good);
 int platform_drives(drive_t *drives, int most);
+int platform_old_places(char (*places)[512], int most);
 bool platform_fetch(const char *url, const char *path, transfer_t *transfer);
 
 #endif

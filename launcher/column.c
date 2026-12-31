@@ -8,6 +8,7 @@
 #include "log.h"
 #include "options.h"
 #include "mod_list.h"
+#include "old_saves.h"
 #include "parts.h"
 #include "phrases.h"
 #include "preferences.h"
@@ -206,6 +207,14 @@ static menu_action_t draw_update(float *top)
     return MENU_NOTHING;
 }
 
+static const char *old_text(int number, phrase_t one, phrase_t many)
+{
+    static char text[96];
+    int count = old_saves_found(number);
+    SDL_snprintf(text, sizeof text, phrase(count > 1 ? many : one), count);
+    return text;
+}
+
 static menu_action_t draw_main(const game_t *game, int number, int *row)
 {
     float top = LIST_TOP;
@@ -217,7 +226,8 @@ static menu_action_t draw_main(const game_t *game, int number, int *row)
         action = MENU_PLAY;
     }
     menu_action_t update = draw_update(&top);
-    if (icon_entry(ENTRY_SAVES, &top, ICON_SAVES, phrase(SAY_SAVES), NULL))
+    const bool old = !game->save_count && old_saves_found(number);
+    if (icon_entry(ENTRY_SAVES, &top, ICON_SAVES, phrase(SAY_SAVES), old ? old_text(number, SAY_OLD_FOUND_ONE, SAY_OLD_FOUND) : NULL))
         menu_open(PAGE_SAVES);
     if (game->state != GAME_MISSING && icon_entry(ENTRY_DISC, &top, ICON_DISC, phrase(SAY_DISC), NULL))
         menu_open(PAGE_DISC);
@@ -250,6 +260,7 @@ void column_import(const char *const *files, int count)
     char number[16];
     import_t result = saves_import(files, count);
     games_refresh();
+    old_saves_look();
     if (result.taken) {
         SDL_snprintf(number, sizeof number, "%d", result.taken);
         if (result.game != preferences.game)
@@ -305,6 +316,13 @@ static void draw_exchange(float *top)
     *top += SMALL_STEP;
 }
 
+static void draw_old(int number, float *top)
+{
+    const char *files[OLD_SAVES];
+    if (old_saves_found(number) && small_entry(ENTRY_OTHERS + 5, top, old_text(number, SAY_TAKE_OLD_ONE, SAY_TAKE_OLD)))
+        column_import(files, old_saves_files(number, files));
+}
+
 static menu_action_t draw_saves(const game_t *game, int number, int *row)
 {
     menu_action_t action = MENU_NOTHING;
@@ -334,12 +352,14 @@ static menu_action_t draw_saves(const game_t *game, int number, int *row)
         if (half_entry(ENTRY_OTHERS + 2, top, true, phrase(SAY_OPEN_FOLDER)))
             open_folder(game->saves_folder);
         top += SMALL_STEP;
+        draw_old(number, &top);
         if (game->state == GAME_PLAYABLE && small_entry(ENTRY_OTHERS + 1, &top, phrase(SAY_START_MENU))) {
             *row = -1;
             action = MENU_PLAY;
         }
     } else {
         top = paragraph(SAY_NO_SAVES_HERE, game->name);
+        draw_old(number, &top);
         draw_exchange(&top);
         if (game->title[0] && small_entry(ENTRY_OTHERS + 2, &top, phrase(SAY_OPEN_FOLDER)))
             open_folder(game->saves_folder);

@@ -215,7 +215,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 ## 13. For people who love old games
 
 - [x] 13.1 A small disk blinks when the game saves by itself, without a text. "Game saved" stands there only after saving by hand
-- [ ] 13.2 Saved games of the old installation are found and offered
+- [x] 13.2 Saved games of the old installation are found and offered
 - [x] 13.3 A picture without the bar and the map at the press of a key, for sharing memories
 - [x] 13.4 The hints of ours can be switched off
 - [ ] 13.5 A page "What is different from the original", so that everybody can trust it
@@ -255,6 +255,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | Windows: ReShade, the real game beside ours, the package on a computer without tools | 9.5, 10.2, 15.6 |
 | the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
 | a minute of play in the real window at 120 Hz, then a look at the lines with `stutter` in its log. An older version had one of 21 to 25 ms every few seconds there, hidden runs have none | 6.4, 6.5 |
+| a saved game of a real old installation, on Windows and out of Wine | 13.2 |
 | the sound by ear | 16.2 |
 | somebody who speaks Swedish, Norwegian, Finnish, Czech or Hungarian | 4.7, 8.1 |
 

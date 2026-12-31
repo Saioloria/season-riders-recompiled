@@ -137,6 +137,18 @@ int platform_drives(drive_t *drives, int most)
     return count;
 }
 
+int platform_old_places(char (*places)[512], int most)
+{
+    int count = 0;
+    DWORD letters = GetLogicalDrives();
+    for (int i = 0; i < 26 && count < most; i++) {
+        const char path[] = {(char)('A' + i), ':', '\\', 0};
+        if (letters & 1u << i && GetDriveTypeA(path) == DRIVE_FIXED)
+            SDL_snprintf(places[count++], sizeof places[0], "%c:", 'A' + i);
+    }
+    return count;
+}
+
 static bool fail(const char *step, const char *url)
 {
     log_line("download: %s failed for %s, %lu", step, url, GetLastError());
