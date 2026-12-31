@@ -245,6 +245,9 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 
 The rider of a new game turns back while the page fades out, so the game still begins with the view it always had (`runtime/figure.c`).
 
+The horse already waits beside the rider on that page. Up to 16:9 it is outside the picture, in a wider one it would show at the right
+edge, cut off. So everything in 3D on this page is drawn only as far as 16:9 reaches.
+
 The original finds people and things with a narrow feeler in front of the rider. With a controller everything within one
 and a half metres counts too, because turning exactly is harder than with a mouse.
 

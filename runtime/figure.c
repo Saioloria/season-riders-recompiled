@@ -21,9 +21,11 @@
 #define TURNS_PER_WIDTH 2.0f
 #define FULL_TURN 6.2831853f
 #define WAY_BACK 200.0f
+#define WIDEST (16.0f / 9.0f)
 
 static uint32_t rider;
 static float turned;
+static bool on_page;
 
 static bool is_shown(const char *path)
 {
@@ -57,11 +59,17 @@ static void turn_back(void)
         log_line("figure: %.2f left on the way back", turned);
 }
 
+int figure_right_edge(int width, int height)
+{
+    return on_page ? SDL_min(width, (int)(((float)width + (float)height * WIDEST) / 2.0f)) : width;
+}
+
 void figure_update(void)
 {
     static LONG last;
     static bool held;
     bool was_held = held;
+    on_page = !options.original && engine_info.engine_object && is_shown(PAGE);
     held = !options.original && engine_info.pointer && pointer_focused() && pointer_right_button();
     if (!held && turned == 0.0f)
         return;

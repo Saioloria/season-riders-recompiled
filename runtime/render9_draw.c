@@ -10,6 +10,7 @@
 #include "draw_list.h"
 #include "effects.h"
 #include "effects_tracks.h"
+#include "figure.h"
 #include "guest.h"
 #include "log.h"
 #include "pace.h"
@@ -1020,6 +1021,8 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     bool on_screen = (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW;
     draw.viewport = on_screen ? (SDL_GPUViewport){0, 0, (float)pass->width, (float)pass->height, 0.0f, 1.0f} : (SDL_GPUViewport){(float)v->X, (float)v->Y, (float)v->Width, (float)v->Height, v->MinZ, v->MaxZ};
     draw.scissor = (SDL_Rect){(int)v->X, (int)v->Y, (int)SDL_min(v->Width, pass->width - v->X), (int)SDL_min(v->Height, pass->height - v->Y)};
+    if (!on_screen && device->target == device->back && state->projection.m[2][3] != 0.0f)
+        draw.scissor.w = SDL_clamp(figure_right_edge((int)pass->width, (int)pass->height) - draw.scissor.x, 1, draw.scissor.w);
     *ADD(draws, draw_t) = draw;
     pass->count++;
     device->stale = 0;
