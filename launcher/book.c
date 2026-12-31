@@ -25,6 +25,7 @@
 #include "textures.h"
 #include "packs.h"
 #include "texture_key.h"
+#include "trial_page.h"
 #include "spacing.h"
 #include "ui.h"
 #include "updates.h"
@@ -61,6 +62,7 @@
 #define FIRST_KEY 100
 #define FIRST_BUTTON 130
 #define WAIT_TIME 8.0f
+#define RESULT_AGAIN 2000
 #define ASK_TIME 6000
 #define INSET 26.0f
 #define LOOK_AGAIN 1500
@@ -128,6 +130,8 @@ static const struct {
     {SAY_VIGNETTE, "Ecken Rand dunkel corners dark"},
     {SAY_FOCUS, "Unschärfe blur DOF"},
     {SAY_TRIAL, "Benchmark Leistung FPS automatisch automatic"},
+    {SAY_MEASURE, "Benchmark Computertest test Leistung performance speed FPS automatisch automatic"},
+    {SAY_COMPARE_WAYS, "Stil style Original Nostalgie Nostalgia Remastered FPS Bild picture"},
     {SAY_LIGHT, "Licht light Sonne sun Ecken corners AO ambient occlusion"},
     {SAY_SHADOWS, "Schatten shadow Licht light Sonne sun FPS"},
     {SAY_GRASS, "Wiese Halme Büschel meadow blades tufts FPS"},
@@ -1270,10 +1274,10 @@ static void draw_textures(void)
     paragraph(phrase(SAY_PACK_WHAT));
 }
 
-static const char *first_pack(void)
+const char *book_first_pack(int number)
 {
     static char names[PACKS][PACK_NAME];
-    const game_t *game = &games[preferences.game];
+    const game_t *game = &games[number];
     return game->state != GAME_MISSING && packs_find(game->folder, names) ? names[0] : "";
 }
 
@@ -1281,7 +1285,7 @@ static const phrase_t strengths[STRENGTHS + 1] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDD
 
 static void save_effects(void)
 {
-    settings_use_style(STYLE_REMASTERED_PLUS, first_pack());
+    settings_use_style(STYLE_REMASTERED_PLUS, book_first_pack(preferences.game));
     controls_save();
 }
 
@@ -1314,7 +1318,7 @@ static void draw_style(void)
     static const struct {
         phrase_t name, what;
     } styles[STYLES] = {{SAY_ORIGINAL_NAME, SAY_ORIGINAL_WHAT}, {SAY_ORIGINAL_PLUS, SAY_ORIGINAL_PLUS_WHAT}, {SAY_REMASTERED, SAY_REMASTERED_WHAT}, {SAY_REMASTERED_PLUS, SAY_PLUS_WHAT}};
-    const char *pack = first_pack();
+    const char *pack = book_first_pack(preferences.game);
     int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
     if (step) {
         settings_next_style(step, pack, settings.try_effects);
@@ -1380,11 +1384,30 @@ static void draw_weather(void)
     draw_looks(SCENE_BLOOM, SCENE_FOCUS);
 }
 
+static void draw_measuring(void)
+{
+    static bool shows;
+    static Uint64 looked;
+    if (!looked || SDL_GetTicks() - looked > RESULT_AGAIN) {
+        shows = trial_page_can_show();
+        looked = SDL_GetTicks();
+    }
+    if (shows && act(SAY_COMPARE_WAYS, phrase(SAY_COMPARE_OPEN)))
+        trial_page_show();
+    if (!trial_page_can_measure())
+        return;
+    if (act(SAY_MEASURE, phrase(SAY_MEASURE_NOW)))
+        trial_page_measure();
+    if (wanted(SAY_MEASURE))
+        paragraph(phrase(SAY_MEASURE_ROW_WHAT));
+}
+
 static void draw_graphics_page(void)
 {
     draw_style();
     if (*query || settings_style() != STYLE_ORIGINAL)
         draw_quality();
+    draw_measuring();
     if (!HAS_DOCK)
         draw_graphics();
     if (settings_style() == STYLE_REMASTERED_PLUS || !settings.try_effects)
@@ -1392,7 +1415,6 @@ static void draw_graphics_page(void)
     if (!settings.try_effects) {
         paragraph(phrase(SAY_EFFECTS_LATER));
         closed_row(SAY_STRENGTH);
-        closed_row(SAY_TRIAL);
     }
     draw_looks(SCENE_LIGHT, SCENE_AIR);
     draw_weather();

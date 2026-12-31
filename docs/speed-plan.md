@@ -33,22 +33,22 @@ The effects themselves stay as they were [built anew](effects-plan.md) on 2026-1
 |---|---|---|
 | "Computer test" in the graphics settings, in the game and in the launcher | there. In the launcher it counts from the next ride on | `ITEM_TRIAL` in `runtime/settings_menu.c`, `SAY_TRIAL` in `launcher/book.c` |
 | It comes by itself the first time | partly: only with Remastered+ | `trial_frame` in `runtime/trial.c` |
-| It sets resolution, smooth edges and distant textures too | missing: only the effects. The rest is guessed from card, processor and memory | `found_level` in `runtime/quality.c` |
-| Each style has its own result | partly: Remastered+ has one for the effects | `effects_found` |
+| It sets resolution, smooth edges and distant textures too | there for the ways to play without effects, see [measuring the computer](graphics.md#measuring-the-computer). The effects still have their own short test | `runtime/measure.c` |
+| Each style has its own result | there for Original, Nostalgia and Remastered. Remastered+ has one for the effects alone | `found` in `runtime/measure.c`, `effects_found` |
 | An own choice is never overwritten | there | `own_effects` in `runtime/settings.c` |
-| Always the same way at the dearest place, without a saved game of the player | missing: it measures wherever the player happens to be | `runtime/trial.c` |
+| Always the same way at the dearest place, without a saved game of the player | partly: always the first place of a new game, without a save of the player. The effects are measured wherever the player happens to be | `runtime/measure.c`, `runtime/trial.c` |
 | Warm up, all shaders ready before | partly: 0.9 seconds at the beginning, 0.35 before each step | `runtime/trial.c` |
-| Halve the steps, run close ones again, the chosen one twice | missing: each step once | |
-| Card, processor and the slowest tenth, told apart | missing: only the middle value of the card | `render9_measured` in `runtime/render9_draw.c` |
-| Limits for 60 and 120 FPS | partly: 55 % of a frame for 60 to 100 FPS, whoever is the limit | `time_to_spend` |
-| Window with film, steps and result, can be cancelled | missing: a line of text over the game | `runtime/notice.c` |
-| Both styles with a line to move | missing in launcher and game | the page in `site/` has one, `site/compare.js` |
+| Halve the steps, run close ones again, the chosen one twice | there without effects, missing for them | `find_best` in `runtime/measure.c` |
+| Card, processor and the slowest tenth, told apart | there without effects, missing for them | `try_picture` in `runtime/measure.c` |
+| Limits for 60 and 120 FPS | there without effects. With them 55 % of a frame for 60 to 100 FPS, whoever is the limit | `card_fits` in `runtime/measure.c`, `time_to_spend` |
+| Window with film, steps and result, can be cancelled | there | `launcher/trial_page.c` |
+| Both styles with a line to move | there in the launcher, as a video of the same ride | `launcher/rides.c`, `runtime/clip.c` |
 | One step down when it stays too slow | there, after 16 seconds below 42 FPS. It cannot be switched off | `judge` in `runtime/quality.c` |
 | Before and after for the owner: pictures | partly: `compare NAME` saves a picture without and with effects | `runtime/test_run.c` |
 | Before and after for the owner: film | partly: `film SECONDS` | `runtime/film.c` |
 | Before and after for the owner: the table in turns A, B, A, B | partly: `measure NAME` lets the effects take turns, only for the card | `measure` in `runtime/test_run.c` |
-| A page on the owner's computer with the line to move | missing | |
-| A switch that makes the computer look slower | partly: `slow MS`, only the processor | `quality_test_slow` |
+| A page on the owner's computer with the line to move | there: the comparison in the launcher | `launcher/trial_page.c` |
+| A switch that makes the computer look slower | there: `--as-if CARD,PROCESSOR` for the measurement, `slow MS` while playing | `runtime/measure.c`, `quality_test_slow` |
 
 ### Why it matters
 

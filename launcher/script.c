@@ -7,6 +7,7 @@
 #include "input.h"
 #include "log.h"
 #include "menu.h"
+#include "trial_page.h"
 #include "options.h"
 #include "pack_add.h"
 
@@ -110,6 +111,13 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         SDL_SetWindowSize(window, (int)x, (int)y);
     } else if (!strcmp(command, "source")) {
         menu_take_source(step->text);
+    } else if (!strcmp(command, "trial")) {
+        if (*step->text == 's')
+            trial_page_show();
+        else if (*step->text == 'f')
+            trial_page_test();
+        else
+            trial_page_measure();
     } else if (!strcmp(command, "import")) {
         column_import((const char *[]){step->text}, 1);
     } else if (!strcmp(command, "pack")) {

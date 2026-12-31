@@ -9,7 +9,7 @@
 
 typedef enum {
     ICON_GENERAL, ICON_PICTURE, ICON_SOUND, ICON_CONTROLS, ICON_MODS, ICON_EXTRAS, ICON_ABOUT, ICON_DISC, ICON_PLAY,
-    ICON_SAVES, ICON_SETTINGS, ICON_QUIT, ICON_DOWNLOAD, ICON_FOLDER, ICON_PLUS, ICON_LOOKS, ICONS
+    ICON_SAVES, ICON_SETTINGS, ICON_QUIT, ICON_DOWNLOAD, ICON_FOLDER, ICON_PLUS, ICON_LOOKS, ICON_TICK, ICONS
 } icon_t;
 
 extern const SDL_FColor parts_white, parts_text, parts_quiet;
@@ -25,6 +25,7 @@ void parts_logo(SDL_FRect area);
 void parts_prompt(const char *key, const char *button, float x, float y, float size);
 bool parts_entry(int id, SDL_FPoint at, float width, float size, float line, const char *text, const char *note);
 bool parts_back(int id, SDL_FPoint at, float width, float size, float line);
+float parts_hint_width(const char *const keys[2], const char *const buttons[2], const char *text);
 float parts_hint(float x, float y, const char *const keys[2], const char *const buttons[2], const char *text);
 
 #endif

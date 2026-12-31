@@ -94,6 +94,12 @@ bool parts_back(int id, SDL_FPoint at, float width, float size, float line)
     return pressed;
 }
 
+float parts_hint_width(const char *const keys[2], const char *const buttons[2], const char *text)
+{
+    const char *const *names = input.device == DEVICE_PAD ? buttons : keys;
+    return (names[0] ? 31.0f : 0.0f) + (names[0] && names[1] ? 31.0f : 0.0f) + 5.0f + draw_text_width(FONT_TEXT, 16.0f, text) + 20.0f;
+}
+
 float parts_hint(float x, float y, const char *const keys[2], const char *const buttons[2], const char *text)
 {
     const char *const *names = input.device == DEVICE_PAD ? buttons : keys;

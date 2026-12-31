@@ -68,6 +68,7 @@ static void take_key(const SDL_KeyboardEvent *key, asked_t *asked)
     case SDL_SCANCODE_TAB: input.y = key->mod & SDL_KMOD_SHIFT ? -1 : 1; break;
     case SDL_SCANCODE_Q: case SDL_SCANCODE_PAGEUP: input.previous = !key->repeat; break;
     case SDL_SCANCODE_E: case SDL_SCANCODE_PAGEDOWN: input.next = !key->repeat; break;
+    case SDL_SCANCODE_P: input.stand = !key->repeat; break;
     case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE: input.confirm = !key->repeat; break;
     case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: input.back = !key->repeat; break;
     default: break;
@@ -111,11 +112,11 @@ static int direction(float stick, const char *less, const char *more)
 
 static void take_pad(void)
 {
-    static const char *const names[] = {"south", "east", "left_shoulder", "right_shoulder"};
+    static const char *const names[] = {"south", "east", "left_shoulder", "right_shoulder", "north"};
     static bool held[SDL_arraysize(names)];
     static int last_x, last_y;
     static Uint64 again;
-    bool *const actions[] = {&input.confirm, &input.back, &input.previous, &input.next};
+    bool *const actions[] = {&input.confirm, &input.back, &input.previous, &input.next, &input.stand};
     float stick_x, stick_y;
     Uint64 now = SDL_GetTicks();
     gamepad_update();

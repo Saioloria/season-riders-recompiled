@@ -45,7 +45,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 
 | Page in the settings | Content |
 |---|---|
-| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), [effects with ReShade](reshade.md) |
+| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [comparing the ways to play and measuring the computer](#measuring-the-computer), [graphics API](graphics.md), [effects with ReShade](reshade.md) |
 | Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [borderless and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
@@ -54,7 +54,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
 
-Grey rows with "coming" stand for what is still being worked on: Remastered+, each [effect](graphics.md#looks), the computer test, [filter and weather](graphics.md#filter-and-rain), and the key for the next filter. They can be reached and found by the search, but nothing
+Grey rows with "coming" stand for what is still being worked on: Remastered+, each [effect](graphics.md#looks), [filter and weather](graphics.md#filter-and-rain), and the key for the next filter. They can be reached and found by the search, but nothing
 happens when they are chosen. With `try_effects = on` in `controls.ini` they work, see the [plan](effects-plan.md#how-an-effect-gets-to-the-players).
 
 Graphics, Display, Sound and Controls have "This page: reset" at their end as soon as something differs from the usual values. It asks once more and leaves keys and buttons alone.
@@ -93,6 +93,28 @@ and the settings inside the game always agree. [Controls](controls.md) describes
 
 Inside the project folder both files and the saves are in `build/user/`, as with `make run`. In the package for players they
 are where the games keep them. `--user FOLDER` takes another folder.
+
+## Measuring the computer
+
+Before the first ride the launcher finds out what the computer can do. It comes by itself as soon as a game can be played, takes 25 to 35 seconds on our Mac and
+180 at most, and "Later" ends it. Then nothing changes, and it comes again with the next start.
+
+- The real game runs without a window and without sound, with a folder of its own. It starts a new game there, so no save of the player is touched.
+- A box shows a small film out of it and a list. Each step gets a tick and its FPS.
+- It tries steps from 50 % of the size without smooth edges to 200 % with 8x, in the size of the screen, and looks at the graphics card and the
+  processor apart. The step it takes has to pass twice, with a reserve, because other places are dearer. On a screen of more than 1440 lines it stops at 100 %.
+- At last it rides the same way once in each style and films it: 4 seconds with 60 pictures a second, about 1600 pixels wide, as JPEG files. They stay in the folder for settings below `measure/last/`,
+  about 120 MB, until the next measurement. Nothing of them leaves the computer, and nothing like it is in our packages.
+- "Automatic" for quality, resolution and smooth edges then means this step. With the FPS limit "monitor" a computer that is too slow for a fast monitor is
+  held at 60. What the player chose is never changed.
+
+After that comes "How do you want to play?" with the three [ways to play](controls.md#first-start). The ride plays there as a video in two of them at the same time, with a
+line between them that is moved with the mouse, Q and E, the shoulder buttons or the right stick. P or the top button stops it, to look closely, also while changing to another way. With animations switched off in the system it stands still at first.
+
+Below each stands how many FPS it reaches and in which size, and which one we recommend. The size is always that of the monitor, with the factor of the upscaling behind it if there is one, and the line at the bottom says the same in words. No number is
+ever larger than the monitor, because nobody recognised it as their own.
+
+"Compare the ways to play" and "Measure this computer" on the page Graphics open both again.
 
 ## When the game crashes
 
@@ -157,6 +179,8 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
 | `saves.c` | importing and exporting saves |
+| `trial.c`, `trial_page.c` | [measuring the computer](#measuring-the-computer): starting the hidden game and reading its result, and the two boxes |
+| `rides.c` | plays the rides beside each other: threads decode a few pictures ahead, and both sides always show the same moment. If the computer is too slow for that, it shows every second or fourth picture |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
 | `platform_windows.c`, `platform_posix.c` | what differs between Windows and the others: folders, drives, downloads, other programs |
 
@@ -187,6 +211,7 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 | `key NAME` | presses a key, with SDL's name |
 | `pad NAME`, `pad NAME VALUE`, `controller NAME` | presses a button of a simulated controller, moves a stick such as `rightx` from -1 to 1, changes its kind to `xbox`, `playstation` or `switch` |
 | `size W H` | size of the window |
+| `trial`, `trial show`, `trial first` | measures the computer, opens the comparison, or lets the measurement come by itself as it does for players |
 | `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |
 | `pack PATH` | adds mods, several with a vertical bar between them |
 | `drop over`, `drop PATH`, `drop end` | holds files over the window, drops one after the other, and lets go |
