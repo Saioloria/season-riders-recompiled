@@ -28,6 +28,7 @@
 #define CALM 400
 #define FADE 2800
 #define APPEAR 1000
+#define AIM_AT_SLOT 0.08f
 #define WINDOWS 24
 #define WINDOW_DEPTH 4
 #define SCREEN_HEIGHT 768.0f
@@ -43,6 +44,19 @@
 #define SELECTOR_RIGHT 0x2EC
 #define ICON_SIZE 40.0f
 #define LEAST_ICON 22.0f
+#define SLOT_KIND 0x26C
+#define SLOT_TAKES 0x274
+#define SLOT_THING 0x2B4
+#define SLOT_FLAGS 0x2B8
+#define SLOT_GIVES 1
+#define SLOT_OPEN 2
+#define SLOT_LOCKED 4
+#define THING_OWNED 0xD4
+#define THING_GROUP 0xDC
+#define THING_FLAGS 0x1FC
+#define THING_CAN_GO 1
+#define KIND_WASTE 3
+#define KIND_SALE 4
 #define ACROSS 2.5f
 #define CONE 1.5f
 #define CENTERED 0.1f
@@ -65,7 +79,7 @@ static item_t items[ITEMS];
 static uint32_t windows[WINDOWS];
 static int item_count, window_count;
 static bool full_menu, on_page, active, chosen_by_player, covered;
-static uint32_t place_on_page, front_window;
+static uint32_t place_on_page, front_window, last_carried, brought_to, came_from;
 static DWORD uncovered, front_since;
 static uint32_t focused;
 static int row;
@@ -351,9 +365,14 @@ static void press_at(float x, float y)
     press.frame = 1;
 }
 
+static float aim_at(const item_t *item)
+{
+    return item->area.y + item->area.height * (item->kind == ITEM_SLOT ? AIM_AT_SLOT : 0.5f);
+}
+
 static void press_item(const item_t *item)
 {
-    press_at(item->area.x + item->area.width / 2, item->area.y + item->area.height / 2);
+    press_at(item->area.x + item->area.width / 2, aim_at(item));
 }
 
 static const item_t *way_back(void)
@@ -484,6 +503,71 @@ static void choose(const item_t *item)
         log_line("list: %d rows", count_rows(item->object));
     if (options.seconds)
         log_line("focus: %s in %s%s", view_name(focused), view_name(item->window), carried_from() ? ", carrying" : "");
+    if (options.seconds && item->kind == ITEM_SLOT)
+        log_line("focus: slot kind %u, flags %X, thing %X", MEM32(focused + SLOT_KIND), MEM32(focused + SLOT_FLAGS), MEM32(focused + SLOT_THING));
+}
+
+static bool slot_takes(uint32_t slot, uint32_t thing)
+{
+    uint32_t kind = MEM32(slot + SLOT_KIND), flags = MEM32(slot + SLOT_FLAGS);
+    bool owned = MEM32(thing + THING_OWNED) != 0;
+    if (!(flags & SLOT_OPEN) || (flags & SLOT_LOCKED))
+        return false;
+    if (kind == KIND_WASTE || kind == KIND_SALE)
+        return owned && (MEM32(thing + THING_FLAGS) & THING_CAN_GO);
+    return (owned || !MEM32(slot + SLOT_THING)) && (MEM32(slot + SLOT_TAKES) & MEM32(thing + THING_GROUP));
+}
+
+static int place_rank(const item_t *place, const item_t *source, uint32_t thing)
+{
+    bool in_bag = !strcmp(view_name(source->window), "InventoryWindow");
+    if (place->kind != ITEM_SLOT || place == source || !slot_takes(place->object, thing))
+        return 0;
+    uint32_t kind = MEM32(place->object + SLOT_KIND);
+    bool taken = MEM32(place->object + SLOT_THING) != 0;
+    if (kind == KIND_SALE)
+        return in_bag ? 4 : 0;
+    if (kind == KIND_WASTE)
+        return 0;
+    if (in_bag && named(place, "EQ_"))
+        return 3;
+    if (in_bag && named(place, "PIShort"))
+        return taken ? 0 : 2;
+    return !in_bag && !taken && !strcmp(view_name(place->window), "InventoryWindow") ? 1 : 0;
+}
+
+static void follow_thing(void)
+{
+    uint32_t carried = carried_from(), before = last_carried;
+    last_carried = carried;
+    const item_t *start = carried || !brought_to || press.frame ? NULL : find(came_from);
+    if (start) {
+        if (focused == brought_to)
+            choose(start);
+        brought_to = came_from = 0;
+    }
+    if (!carried || carried == before)
+        return;
+    const item_t *source = find(carried);
+    brought_to = came_from = 0;
+    uint32_t thing = source && source->kind == ITEM_SLOT ? MEM32(carried + SLOT_THING) : 0;
+    if (!thing || focused != carried)
+        return;
+    const item_t *best = NULL;
+    int rank = 0;
+    for (int i = 0; i < item_count; i++) {
+        int other = place_rank(&items[i], source, thing);
+        if (other > rank) {
+            rank = other;
+            best = &items[i];
+        }
+    }
+    if (!best)
+        return;
+    choose(best);
+    chosen_by_player = true;
+    brought_to = best->object;
+    came_from = carried;
 }
 
 static void move(const item_t *item, int x, int y)
@@ -841,6 +925,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         chosen_by_player = false;
         choose(item);
     }
+    follow_thing();
+    item = find(focused);
     item = asked_choice(item);
     if (item->kind == ITEM_LIST)
         MEM32(item->object + LIST_MOVE) = 0;
@@ -855,7 +941,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
             press_item(way_back());
         item = find(focused);
         if (item && !press.frame)
-            pointer_aim(item->area.x + item->area.width / 2, item->area.y + item->area.height / 2);
+            pointer_aim(item->area.x + item->area.width / 2, aim_at(item));
     }
     if (item && on_page)
         place_on_page = item->object;

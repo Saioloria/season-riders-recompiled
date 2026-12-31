@@ -125,15 +125,16 @@ rider is made, and never again. It does not show in a loaded game, or once the w
 
 - The top button opens the windows, the shoulder buttons turn the pages, the right button closes. The rider stands still
   meanwhile, because the left stick moves the choice.
-- The pages of the rider and of the horse show the bag next to them. The bottom button takes a thing and puts it down, the
-  right button puts it back where it was. The four places at the bottom of the screen belong to the bag.
-- Clothes are put on by putting them onto the place of the old ones, which move into the bag. As in the original, nothing
-  can be taken off without a replacement.
+- The pages of the rider and of the horse show the bag next to them. The bottom button takes a thing, and the choice goes to the place where it
+  belongs. Pressed again it puts the thing there, and the choice comes back. The directional pad chooses another place, the right button puts the thing back.
+  The four places at the bottom of the screen belong to the bag.
+- The picture of the bottom button shows only where it does something, so not at an empty place or at clothes that are worn.
+- Clothes go onto the place of the old ones, which move into the bag. As in the original, nothing can be taken off without a replacement.
 - To use a thing, take it and close the windows with the top button. The button then appears where the thing fits, such as
   at the horse's mouth for an apple.
 - Before a thing is thrown away the game asks, and the answer begins at No.
-- A shop opens with the bag next to it. Take a thing in the shop and put it into the bag to buy it, or put a thing from the
-  bag onto the $ to sell it. The game asks before both.
+- A shop opens with the bag next to it. To buy, press the bottom button on a thing, once more to put it into the bag, and once more for Yes. A thing out of
+  the bag goes onto the $ in the same way, to sell it. The game asks before both.
 - A page without quests says so. The original leaves it empty.
 - Windows that were opened with the mouse are taken over by the controller when it is used.
 - The bar with the time or the score of a competition is no window, the rider goes on riding below it.

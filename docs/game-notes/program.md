@@ -163,6 +163,21 @@ is below the ground, in the saved game everything is in its place.
 
 The saddle does not come into reach while the rider wears the first cap, `Hat_D` (`0x0048A5C6`).
 
+### Places for things
+
+The places of the bag, the shop, the clothes and the quick slots are views of class `0x75`. The offsets are the same in all three builds:
+
+| What | Where |
+|---|---|
+| kind: 0 bag, 1 shop, 2 clothes, 3 waste bin, 4 sale | `+0x26C` of the place |
+| kinds of things it takes | `+0x274`, compared with `+0xDC` of the thing |
+| thing in it | `+0x2B4`, 0 if it is empty |
+| flags: 1 gives its thing, 2 takes one, 4 locked | `+0x2B8` |
+| the thing belongs to the player | `+0xD4` of the thing. Something new needs an empty place, something owned may change places with another |
+| the thing can be sold and thrown away | bit 1 of `+0x1FC` of the thing |
+
+A thing is put down by method `0x28C` of the place: `0x004F57A0` in 2007-12, `0x004F9040` in 2008-06, `0x004F90D0` in 2008-11.
+
 ### Quests
 
 A quest is an object of class `0x7B` below `global/Quests`, such as `E1_Quest_L01_003`. Its words have the same name with
