@@ -7,6 +7,7 @@ names, addresses or other private details: the repository will be public one day
 - [Menus and texts in the game](feedback-game-look.md): additions use the game's own menus and font
 - [Launcher](feedback-launcher.md): how it should look, what was turned down, and what its pictures may be made from
 - [Packages, nightly, releases](feedback-packages.md): what the owner wants from them, and the order of the work
+- [First release](feedback-release.md): what it has to be, the order of the work, and how the effects come back
 - [Settings](feedback-settings.md): how the pages of the game and the launcher are sorted and worded, and what players need
 - [Testing with the owner](feedback-testing.md): what they want to see and what not
 - [Videos](feedback-videos.md): how trailers, teasers and clips should look, and what was turned down

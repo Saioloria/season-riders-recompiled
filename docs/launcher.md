@@ -45,7 +45,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 
 | Page in the settings | Content |
 |---|---|
-| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), off to ultra for each of the [effects](graphics.md#looks) with what it costs, the computer test, [filter and weather](graphics.md#filter-and-rain), [effects with ReShade](reshade.md) |
+| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), [effects with ReShade](reshade.md) |
 | Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [borderless and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
@@ -53,6 +53,9 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 | Mods | [textures](textures.md): add mods, make a pack with an AI on Windows, open the folder for your own |
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
+
+Grey rows with "coming" stand for what is still being worked on: Remastered+, each [effect](graphics.md#looks), the computer test, [filter and weather](graphics.md#filter-and-rain), and the key for the next filter. They can be reached and found by the search, but nothing
+happens when they are chosen. With `try_effects = on` in `controls.ini` they work, see the [plan](effects-plan.md#how-an-effect-gets-to-the-players).
 
 Graphics, Display, Sound and Controls have "This page: reset" at their end as soon as something differs from the usual values. It asks once more and leaves keys and buttons alone.
 

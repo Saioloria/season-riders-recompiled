@@ -112,6 +112,8 @@ D3DMATRIX effects_times(const D3DMATRIX *a, const D3DMATRIX *b)
 bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
 {
     const SDL_GPUTextureFormat deep = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+    if (!settings.try_effects)
+        return false;
     gpu = device;
     shaders->vertex = SHADER(device, world_vert, true, 0, 2);
     shaders->pixel = SHADER(device, world_frag, false, EFFECT_SAMPLERS, 2);

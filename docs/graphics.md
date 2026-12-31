@@ -99,10 +99,11 @@ a ride the picture stands still for that long. So it happens before the game sta
 - `runtime/known_ways.h` lists every way in which the four games draw, with and without effects. When the Direct3D device is made, and again when smooth edges, size or style change, everything on the list that is still missing is prepared,
   on as many threads as the processor has cores, but not more than six.
 - If that takes longer than 0.3 seconds, a picture with a bar shows how far it is. The driver keeps what it has translated, so the bar comes only at the first start and after a new driver.
+- Without `try_effects = on` neither the shaders of the effects nor their ways are made.
 - F4, F7 and the levels of the effects find everything ready, because the ways of the other styles are on the list too.
 - A way that is not on the list is made when it is needed. The log then says `shaders: one that was not prepared took ... ms`.
 
-What is still missing stands in the [plan](speed-plan.md#shaders). The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
+What is still missing stands in the [plan](speed-plan.md#shaders). The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, those of the effects only with `--setting try_effects=on`, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
 smaller ones. `--cold-shaders MS` lets a test run behave like a computer that has never seen these shaders and needs so many milliseconds more for each.
 
 ## Gamma
@@ -121,6 +122,8 @@ does the same with `curve.c` in the last step to the window. Pictures of test ru
 
 ## Looks
 
+They are not offered to players yet. The launcher shows them in grey, the game not at all, and only `try_effects = on` in `controls.ini` brings them back, see the [plan](effects-plan.md#how-an-effect-gets-to-the-players). What follows describes them with that line.
+
 Effects for all four games, called "effects" in the menus and "looks" or "scene" in the settings. They belong to the style Remastered+. Each has its own strength, and "Effects" sets all of them at once from a table of
 presets, `presets` in `runtime/settings.c`. A row appears in the menus when its effect is built (`built` there).
 
@@ -131,7 +134,7 @@ presets, `presets` in `runtime/settings.c`. A row appears in the menus when its 
 | Original | the picture of its time: 768 lines as in the real game on today's monitors, enlarged smoothly, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
 | Original+ | full resolution, smooth edges, sharp ground | of the disc |
 | Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
-| Remastered+ | the same with the effects | as above |
+| Remastered+, not offered yet | the same with the effects | as above |
 
 New players start with Original+, and everything new is off. In `controls.ini` it is `remastered_plus = on`. A file of an older version never turns it on: its line `looks` counts no more.
 
@@ -260,7 +263,7 @@ What they cost stands in the [menu map](../.claude/skills/menus/references/menu-
 
 ## Filter and rain
 
-Both are off by default and work with every style, not only with Remastered+. Only `--original` has none of them. The key F7 goes to the next filter.
+Both wait like the [looks](#looks) and need `try_effects = on`. With it they are off by default and work with every style, not only with Remastered+. Only `--original` has none of them. The key F7 goes to the next filter.
 
 | Setting | |
 |---|---|

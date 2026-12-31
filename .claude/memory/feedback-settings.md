@@ -17,6 +17,7 @@ metadata:
 - Texture packs are always the player's choice. F4 may not bring one that was not chosen.
 - Names are those of other games: "fullscreen" and "borderless". "Half" and "complete" were not understood.
 - A few questions at the first start shall choose the settings, a wish in `docs/roadmap.md`.
+- What players cannot choose yet stays in the launcher and is grey, so that it can be set up later. Taking the rows out was turned down on 2026-12-31.
 - DLSS for cards of NVIDIA and FSR for all others are planned, not ordered.
 
 **Why:** the owner thinks from the players, who are fans of the old games and no technicians.

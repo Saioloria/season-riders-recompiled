@@ -18,6 +18,8 @@ It holds for all four games. `AGENTS.md` comes first. How to find the function t
 2. Read [As much as the computer can do](../../../docs/graphics.md#as-much-as-the-computer-can-do), [Quality](../../../docs/controls.md#quality), `runtime/trial.c`, `runtime/quality.c` and the [plan](../../../docs/speed-plan.md#computer-test), which says what is there, partly there and missing.
 3. Check the rows of the plan that the work touches against the code, and show the owner the table in German with the file for each row.
 
+Effects wait for the owner's yes, one at a time, and need `--setting try_effects=on` in every run: [how an effect gets to the players](../../../docs/effects-plan.md#how-an-effect-gets-to-the-players).
+
 What works stays. Build on it and keep the names players know: the four styles, "Quality" from low to very high, "Effects" from light to ultra.
 
 # Part 1: the computer test, for players

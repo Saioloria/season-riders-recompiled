@@ -25,9 +25,9 @@ plugged in while the game runs.
 | Quick save | `save` | F5 | |
 | Next [texture pack](textures.md) | `textures` | F6 | |
 | Load the texture pack again | `reload_textures` | F8 | |
-| Next picture: Original, Remastered, Remastered+ | `old_picture` | F4 | |
+| Next picture: Original, Remastered | `old_picture` | F4 | |
 | FPS display: off, FPS, details | `show_frame_rate` | F3 | |
-| Next [filter](graphics.md#filter-and-rain): off, season, nostalgia | `filter` | F7 | |
+| Next [filter](graphics.md#filter-and-rain), [not offered yet](effects-plan.md#how-an-effect-gets-to-the-players) | `filter` | F7 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
 Buttons are named by their place, because the letters differ between controllers. A controller does not press keys: its
@@ -152,15 +152,11 @@ The first start asks whether to play with modern or original controls. What that
 
 | Page | Setting | Values |
 |---|---|---|
-| Graphics | Style | Original, Original+, Remastered or Remastered+, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
-| | Effects | only with Remastered+: auto, light, medium, high, ultra or own choice. "Auto" takes what the [computer](graphics.md#as-much-as-the-computer-can-do) can do |
+| Graphics | Style | Original, Original+ or Remastered, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
 | | Textures | those of the disc or a [texture pack](textures.md) |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
 | | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
-| | Computer test | only with Remastered+: measures again, as soon as you are back in the game, how strong the effects can be |
-| | Each effect | only with Remastered+: a page with off, light, medium, high or ultra for each of the [effects](graphics.md#looks) in the world |
-| | Filter and weather | a page with the [filter, its strength and rain](graphics.md#filter-and-rain), and with Remastered+ also bloom, sun rays, vignette and depth of field |
 | Display | Mode | [window or fullscreen](#window). On a Mac also [borderless](#fullscreen-on-a-mac) |
 | | Aspect ratio | [automatic or original 4:3](#window) |
 | | Dock at the edge | only on a Mac: on or off |
@@ -215,18 +211,17 @@ If the game still stays below 42 pictures a second for 16 seconds, "automatic" g
 because then the graphics card is not the reason. The result is kept until the computer changes or somebody chooses a quality.
 On low, texture packs stay off. `quality.c` holds the numbers. They are estimates: nobody has tried it on an old computer yet.
 
-## Three pictures with F4
+## Two pictures with F4
 
 | Picture | What it shows |
 |---|---|
 | Original | the [style](graphics.md#styles) Original |
-| Remastered | the full resolution with smooth edges, and the [textures](textures.md) that are chosen: those of the disc or a pack. No looks |
-| Remastered+ | the same with the [effects](graphics.md#looks), as strong as they are set, or as the [computer](graphics.md#as-much-as-the-computer-can-do) can do it |
+| Remastered | the full resolution with smooth edges, and the [textures](textures.md) that are chosen: those of the disc or a pack |
 
 - F4 goes to the next one, and a line at the top names it. It starts from the picture that the settings give.
 - F4 never brings a texture pack that was not chosen. Without one the line says "Textures: original".
 - Nothing is saved: the next start shows what the settings say. "Apply" in the menu goes back to the settings, F6 chooses another pack.
-- If the looks do not work with the graphics API, Remastered+ is left out. F4 does not reach ReShade.
+- F4 does not reach ReShade.
 
 ## Saving
 
@@ -274,7 +269,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
   (`installed` or a code such as `de`), `autosave`, `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the
-  name of a folder), `reshade`, `music` and `effects`. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks).
+  name of a folder), `reshade`, `music` and `effects`. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks) and count only with `try_effects = on`.
 
 - The middle and the two side buttons of the mouse are the keys `Mouse 3`, `Mouse 4` and `Mouse 5`. The left button always
   clicks and the right one always turns the camera.

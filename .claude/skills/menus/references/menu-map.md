@@ -22,7 +22,8 @@
 | Remastered | sharp, no effects | a pack, the first one that is there if none is chosen |
 | Remastered+ | sharp, with the effects | a pack, as above |
 
-Remastered+ and all its rows show only where the renderer can do them (`effects_possible`). F4 changes between Original, Remastered and Remastered+ and keeps the textures that are chosen. Original+ is for players who love the old games and want them only sharper, so it
+Remastered+, all effects, the computer test and "Filter and weather" wait: the launcher shows their rows in grey with "coming", as the owner wants it, and the game leaves them out until `try_effects = on`, see the [plan](../../../../docs/effects-plan.md#how-an-effect-gets-to-the-players).
+With it they show only where the renderer can do them (`effects_possible`). F4 changes between Original and Remastered, with that line also Remastered+, and keeps the textures that are chosen. Original+ is for players who love the old games and want them only sharper, so it
 keeps its place in the menu.
 
 ## What each effect costs

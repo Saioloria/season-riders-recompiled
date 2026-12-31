@@ -75,6 +75,7 @@ static const entry_t entries[] = {
     {"pixels", &settings.coarse, NULL, "original", "sharp"},
     {"remastered_plus", &settings.looks_off, NULL, "off", "on"},
     {"effects_choice", &settings.own_effects, NULL, "own", "automatic"},
+    {"try_effects", &settings.try_effects, NULL, "on", "off"},
     {"effects_found", NULL, &settings.effects_found, NULL, NULL},
     {"effects_lowered", NULL, &settings.effects_lowered, NULL, NULL},
     {"light", NULL, &settings.scene[SCENE_LIGHT], NULL, NULL, strength_names, STRENGTHS},
@@ -116,7 +117,7 @@ int settings_look_levels(scene_look_t look)
 
 bool settings_look_is_built(scene_look_t look)
 {
-    return built[look];
+    return settings.try_effects && built[look];
 }
 
 static bool has_amounts(void)
@@ -129,7 +130,7 @@ static bool has_amounts(void)
 
 edition_t settings_edition(void)
 {
-    return settings.coarse ? EDITION_ORIGINAL : !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
+    return settings.coarse ? EDITION_ORIGINAL : settings.try_effects && !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
 }
 
 const int *settings_looks_of_plus(void)
@@ -279,9 +280,14 @@ static bool is_effect(const entry_t *entry)
     return entry->number >= settings.scene && entry->number < settings.scene + SCENE_LOOKS;
 }
 
+static bool needs_effects(const entry_t *entry)
+{
+    return is_effect(entry) || entry->flag == &settings.looks_off || entry->flag == &settings.own_effects || entry->number == &settings.filter || entry->number == &settings.filter_strength || entry->number == &settings.rain;
+}
+
 static bool is_usual(const entry_t *entry)
 {
-    if (is_effect(entry) && !settings.own_effects)
+    if ((is_effect(entry) && !settings.own_effects) || (needs_effects(entry) && !settings.try_effects))
         return true;
     return entry->flag ? *entry->flag == *(const bool *)usual_of(entry->flag) : *entry->number == *(const int *)usual_of(entry->number);
 }

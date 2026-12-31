@@ -65,7 +65,7 @@ def run(game, saves, name, script, folder, graphics, size):
     where.mkdir(parents=True, exist_ok=True)
     (where / "script.txt").write_text("\n".join(lines) + "\n")
     code, log, _ = play(game, "patched", where, int(seconds + 1), where / "script.txt", configuration="Release", extra=["--load", "--ride", "--repeatable", "--size", size], saves=saves / game,
-                        settings=("texture_pack=original", f"graphics={graphics}"))
+                        settings=("try_effects=on", "texture_pack=original", f"graphics={graphics}"))
     bad = [line for line in log.splitlines() if any(word in line.lower() for word in ("fatal", "no pipeline", "not possible", "no room", "no picture"))]
     return where / "shots", f"exit code {code}" if code else bad[0] if bad else ""
 

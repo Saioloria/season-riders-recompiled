@@ -159,6 +159,12 @@ static UINT scan_of(int key)
 #endif
 }
 
+static void need_effects(void)
+{
+    if (!settings.try_effects)
+        log_line("test run: the effects are off, --setting try_effects=on brings them");
+}
+
 static void choose_looks(const char *text)
 {
     quality_follow_settings();
@@ -181,8 +187,10 @@ static void choose_looks(const char *text)
                     SDL_strlcpy(settings.pack, pack, sizeof settings.pack);
                 quality_test_looks(NULL);
                 settings.filter = settings.rain = 0;
-                if (known[i].strength != STRENGTHS)
+                if (known[i].strength != STRENGTHS) {
+                    need_effects();
                     settings_use_strength(known[i].strength);
+                }
                 display_picture_changed();
             }
         const struct {
@@ -191,12 +199,14 @@ static void choose_looks(const char *text)
         } others[] = {{"filter", &settings.filter, FILTERS}, {"filter_strength", &settings.filter_strength, FILTER_STRENGTHS}, {"rain", &settings.rain, RAINS}};
         for (int i = 0; i < 3; i++)
             if (!strcmp(name, others[i].name) && sscanf(text, "%d%n", &amount, &used) == 1) {
+                need_effects();
                 *others[i].number = SDL_clamp(amount, 0, others[i].count - 1);
                 text += used;
             }
         for (int i = 0; i < SCENE_LOOKS; i++)
             if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
                 int levels[SCENE_LOOKS];
+                need_effects();
                 memcpy(levels, quality_looks(), sizeof levels);
                 levels[i] = SDL_clamp(amount, 0, settings_look_levels((scene_look_t)i) - 1);
                 quality_test_looks(levels);
@@ -311,6 +321,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "kinds")) {
         render9_show_kinds(value);
     } else if (!strcmp(command, "trial")) {
+        need_effects();
         trial_ask();
     } else if (!strcmp(command, "measure")) {
         measure(step->text);

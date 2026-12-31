@@ -28,8 +28,8 @@ and turned down the results.
 | Translation of a game | an ordinary program without AI. The same disc always gives the same result. Claude wrote the program | |
 | [Changes to the games](controls.md#different-from-the-original): controls, picture, saving, repairs | code by Claude | "How to play" in the launcher, settings, page "Game", switches all of them off |
 | [Modern bar](controls.md#the-modern-bar) | code by Claude, icons as below | off until it is chosen |
-| [Filter and rain](graphics.md#filter-and-rain) | code by Claude, no AI runs in it | off until they are chosen |
-| [Looks](graphics.md#looks): light, shadows, grass, wind, tracks, snow, water, lamps, air, bloom, sun rays, vignette and depth of field | code by Claude, no AI runs in it | off until Remastered+ is chosen. Every [style](graphics.md#styles) but Remastered+, page "Graphics", switches them off, and the original mode does too |
+| [Filter and rain](graphics.md#filter-and-rain) | code by Claude, no AI runs in it | [not offered yet](effects-plan.md#how-an-effect-gets-to-the-players), nobody can turn them on in the menus |
+| [Looks](graphics.md#looks): light, shadows, grass, wind, tracks, snow, water, lamps, air, bloom, sun rays, vignette and depth of field | code by Claude, no AI runs in it | [not offered yet](effects-plan.md#how-an-effect-gets-to-the-players), nobody can turn them on in the menus |
 | [Texture packs](textures.md) | an AI enlarges the textures and invents details while it does. It runs on the player's own computer, and no package holds such a pack | off until the player makes one and chooses it |
 | Title pictures and medals in the launcher | from the player's disc, made larger by a small neural network | "Title pictures", page "Game". The original mode turns it off too |
 | Logo, icons, pointer, wheel menu | drawn by `tools/icons.py` and other scripts by Claude, in the [style](design/style.md) of the owner | |

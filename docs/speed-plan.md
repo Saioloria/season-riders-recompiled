@@ -3,7 +3,7 @@
 Two pieces of work the owner ordered on 2026-12-31, each with a way of its own: the skills [`shaders`](../.claude/skills/shaders/SKILL.md) and [`compare`](../.claude/skills/compare/SKILL.md)
 say how it should be, how it is built and when it is done. This page says what is there. When a row is done, it moves to [Graphics](graphics.md).
 
-They come after what the owner still wants to look at on the Mac. Checked in the code on 2026-12-31.
+They come after the [first release](release-plan.md), together with the effects, which are [not offered yet](effects-plan.md#how-an-effect-gets-to-the-players). Checked in the code on 2026-12-31.
 
 ## Shaders
 

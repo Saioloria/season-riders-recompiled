@@ -88,8 +88,8 @@ static const binding_t bindings[] = {
     {SAY_PACK, "textures", "textures", NULL, NULL},
     {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
     {SAY_OLD_PICTURE, "old_picture", "old_picture", NULL, NULL},
-    {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
     {SAY_NEXT_FILTER, "filter", "filter", NULL, NULL},
+    {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
 };
 
 static tab_t tab;
@@ -303,6 +303,18 @@ static bool act(phrase_t name, const char *value)
     draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
     top += ROW;
     return pressed;
+}
+
+static void closed_row(phrase_t name)
+{
+    if (!wanted(name))
+        return;
+    int id = row_id++;
+    const SDL_FColor quiet = draw_mix(draw_color("#7d89a6", 1.0f), draw_color("#a3aec7", 1.0f), ui_warmth(id));
+    ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
+    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + ROW / 2.0f + 7.6f, ALIGN_LEFT, quiet, phrase(name));
+    draw_fitting(FONT_TEXT, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, quiet, phrase(SAY_LATER));
+    top += ROW;
 }
 
 static bool toggle(phrase_t name, bool *flag, phrase_t on, phrase_t off)
@@ -686,6 +698,12 @@ static void draw_binding(int number)
     char picture[40];
     if (!wanted(binding->name))
         return;
+    if (binding->name == SAY_NEXT_FILTER && !settings.try_effects) {
+        draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, draw_color("#7d89a6", 1.0f), phrase(binding->name));
+        draw_text(FONT_TEXT, 19.0f, KEY_MIDDLE, top + BIND_ROW / 2.0f + 6.5f, ALIGN_CENTER, draw_color("#7d89a6", 1.0f), phrase(SAY_LATER));
+        top += BIND_ROW;
+        return;
+    }
     const SDL_FRect keys = {KEY_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f}, buttons = {BUTTON_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f};
     draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, parts_text, phrase(binding->name));
     if (binding->key) {
@@ -1086,6 +1104,10 @@ static void save_effects(void)
 static void draw_strength(void)
 {
     bool plus = settings_style() == STYLE_REMASTERED_PLUS;
+    if (!settings.try_effects) {
+        closed_row(SAY_REMASTERED_PLUS);
+        return;
+    }
     if (!plus && !*query)
         return;
     int step = choice(SAY_STRENGTH, settings.own_effects ? phrase(strengths[settings_strength()]) : by_itself(phrase(strengths[settings_suggested()])));
@@ -1111,7 +1133,7 @@ static void draw_style(void)
     const char *pack = first_pack();
     int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
     if (step) {
-        settings_next_style(step, pack, true);
+        settings_next_style(step, pack, settings.try_effects);
         controls_save();
     }
     paragraph(phrase(styles[settings_style()].what));
@@ -1132,9 +1154,13 @@ static void draw_looks(scene_look_t from, scene_look_t to)
     } scene[SCENE_LOOKS] = {{SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_WIND, SAY_WIND_WHAT}, {SAY_TRACKS, SAY_TRACKS_WHAT}, {SAY_SNOW, SAY_SNOW_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_AIR, SAY_AIR_WHAT},
                             {SAY_BLOOM, SAY_BLOOM_WHAT}, {SAY_RAYS, SAY_RAYS_WHAT}, {SAY_VIGNETTE, SAY_VIGNETTE_WHAT}, {SAY_FOCUS, SAY_FOCUS_WHAT}};
     static const phrase_t grass[GRASSES] = {SAY_OFF, SAY_AS_BEFORE, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_ULTRA}, tracks[TRACKS] = {SAY_OFF, SAY_FADE, SAY_STAY};
-    if (!*query && settings_style() != STYLE_REMASTERED_PLUS)
+    if (settings.try_effects && !*query && settings_style() != STYLE_REMASTERED_PLUS)
         return;
     for (int i = from; i <= (int)to; i++) {
+        if (!settings.try_effects) {
+            closed_row(scene[i].name);
+            continue;
+        }
         const phrase_t *levels = i == SCENE_GRASS ? grass : i == SCENE_TRACKS ? tracks : strengths;
         int step = settings_look_is_built((scene_look_t)i) ? choice(scene[i].name, phrase(levels[settings.scene[i]])) : 0;
         if (step) {
@@ -1150,6 +1176,13 @@ static void draw_weather(void)
 {
     static const phrase_t filters[FILTERS] = {SAY_OFF, SAY_SEASON, SAY_NOSTALGIA}, rains[RAINS] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONG};
     heading(SAY_WEATHER_PART);
+    if (!settings.try_effects) {
+        closed_row(SAY_FILTER);
+        closed_row(SAY_FILTER_STRENGTH);
+        closed_row(SAY_RAIN);
+        draw_looks(SCENE_BLOOM, SCENE_FOCUS);
+        return;
+    }
     setting(SAY_FILTER, &settings.filter, FILTERS, phrase(filters[settings.filter]));
     paragraph(phrase(SAY_FILTER_WHAT));
     if (settings.filter || *query)
@@ -1170,8 +1203,13 @@ static void draw_graphics_page(void)
         draw_quality();
     if (!HAS_DOCK)
         draw_graphics();
-    if (settings_style() == STYLE_REMASTERED_PLUS)
+    if (settings_style() == STYLE_REMASTERED_PLUS || !settings.try_effects)
         heading(SAY_EACH);
+    if (!settings.try_effects) {
+        paragraph(phrase(SAY_EFFECTS_LATER));
+        closed_row(SAY_STRENGTH);
+        closed_row(SAY_TRIAL);
+    }
     draw_looks(SCENE_LIGHT, SCENE_AIR);
     draw_weather();
 #ifdef _WIN32

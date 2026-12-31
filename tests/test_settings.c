@@ -10,6 +10,7 @@
 #include "saving.h"
 #include "settings.h"
 #include "sound.h"
+#include "system.h"
 
 const engine_info_t engine_info = {0};
 const recomp_dispatch_entry_t recomp_dispatch_table[] = {{0}};
@@ -123,6 +124,23 @@ static void test_new_effects(void)
     settings_read("winter_mood", "on");
     expect("a chosen filter stays", settings.filter == FILTER_NOSTALGIA);
     settings.filter = FILTER_OFF;
+}
+
+static void test_effects_wait(void)
+{
+    settings.looks_off = false;
+    settings.own_effects = true;
+    settings.filter = FILTER_NOSTALGIA;
+    settings.rain = RAIN_STRONG;
+    expect("a file with effects shows the picture without them", settings_edition() == EDITION_REMASTERED && settings_style() == STYLE_ORIGINAL_PLUS);
+    for (int i = 0; i < SCENE_LOOKS; i++)
+        expect("no effect is offered", !settings_look_is_built((scene_look_t)i));
+    expect("effects nobody sees are no change of the page", settings_are_usual() && settings_group_is_usual(GROUP_GRAPHICS));
+    settings.try_effects = true;
+    expect("whoever works on the effects gets them", settings_style() == STYLE_REMASTERED_PLUS && settings_look_is_built(SCENE_LIGHT) && !settings_group_is_usual(GROUP_GRAPHICS));
+    settings_make_usual();
+    expect("the usual settings leave the work on the effects alone", settings.try_effects && settings_style() == STYLE_ORIGINAL_PLUS && !settings.filter && !settings.rain);
+    settings_read("try_effects", "off");
 }
 
 static void test_automatic(void)
@@ -310,10 +328,10 @@ static void test_loudness(void)
 static void test_save_names(void)
 {
     char changed[MAX_PATH];
-    const char *own = "C:\\user\\SaveGame\\Lisa.sav", *other = "C:\\user\\notes.txt";
+    const char *own = "C:" FOLDER_MARK "user" FOLDER_MARK "SaveGame" FOLDER_MARK "Lisa.sav", *other = "C:" FOLDER_MARK "user" FOLDER_MARK "notes.txt";
     expect("a save of the player keeps its name", !strcmp(saving_path(own, changed, sizeof changed), own));
     expect("the player never writes into the place of the autosave",
-           !strcmp(saving_path("C:\\user\\SaveGame\\Lisa (auto).sav", changed, sizeof changed), own));
+           !strcmp(saving_path("C:" FOLDER_MARK "user" FOLDER_MARK "SaveGame" FOLDER_MARK "Lisa (auto).sav", changed, sizeof changed), own));
     expect("other files keep their names", saving_path(other, changed, sizeof changed) == other);
 }
 
@@ -335,6 +353,8 @@ int main(int count, char **arguments)
     SDL_RemovePath(file);
     expect("new players start with the sharp picture and the textures of the disc", settings_are_usual() && settings_style() == STYLE_ORIGINAL_PLUS);
     test_new_effects();
+    test_effects_wait();
+    settings.try_effects = true;
     test_automatic();
     settings.own_effects = true;
     test_styles();

@@ -168,8 +168,9 @@ The history should be short and readable. The model is
 **Push:** since 2026-12-26 the owner wants every finished and checked commit for milestone M5 pushed to
 `main` without asking. Anything else is pushed only when the owner says so.
 
-**The looks:** the effects were built anew by the owner's [plan](docs/effects-plan.md). They are off until a player chooses the style Remastered+, a filter or rain, and nothing
-may turn them on by itself, not even the settings of an older version.
+**The looks:** the effects were built anew by the owner's [plan](docs/effects-plan.md). The first release comes without them, decided on
+2026-12-31, and its [plan](docs/release-plan.md) comes first. The launcher shows them in grey, the game not at all, and only `try_effects = on` in `controls.ini` brings them back for work on them. Afterwards they
+return one at a time, each only after the owner has looked at it and said yes. Nothing may turn them on by itself, not even the settings of an older version.
 
 **No nightly yet:** the owner decided on 2026-12-30 that the next nightly comes only when macOS and Linux are fully supported. Until then the last commit of every push to
 `main` has `[skip ci]` in its body, also the merge of a pull request. `gh workflow run build.yml` builds every system without publishing anything.

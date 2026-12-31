@@ -15,6 +15,8 @@ It holds for all four games, all three engine builds and every graphics API. `AG
 2. Read [Preparing the shaders](../../../docs/graphics.md#preparing-the-shaders), `runtime/render9_ways.c`, `runtime/loading.c` and the [plan](../../../docs/speed-plan.md#shaders), which says what is there, partly there and missing.
 3. Check the rows of the plan that the work touches against the code, and show the owner the table in German with the file for each row.
 
+The effects and their shaders are made only with `--setting try_effects=on`, so every run that checks or lists them needs it.
+
 What works stays. Build nothing twice, only close the gaps.
 
 ## How it should be

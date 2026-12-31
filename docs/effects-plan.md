@@ -3,6 +3,28 @@
 How the effects of the style Remastered+ are built anew, one after the other. The owner said yes on 2026-12-30. What is there today
 stands in [Graphics](graphics.md#looks). When a step is done, its description moves there and its row here gets a tick.
 
+**Not offered to players since 2026-12-31.** The effects are built, but the owner found too many faults in them. The [first release](release-plan.md) comes without them, and then they come back one after the other.
+
+## How an effect gets to the players
+
+What is built stays and is the goal. The next steps are done together with the owner, one effect at a time, the easy ones first:
+
+| Order | Effects | Why here |
+|---|---|---|
+| 1 | vignette, bloom, the filters | they only change the finished picture and touch nothing in the world |
+| 2 | light, wind, water | they change what is there already |
+| 3 | lamps, air, sun rays, depth of field | they add something, but nothing on the ground |
+| 4 | tracks, snow, grass, shadows, rain | they lie on the ground, where most faults were found |
+
+For each of them:
+
+1. Look at it in all four games at several places, standing, riding and with the camera turning, and repair what is seen.
+2. Show the owner before and after, side by side, with what it costs. The skill [`compare`](../.claude/skills/compare/SKILL.md) says how.
+3. The owner tries it in the real window and says whether they like it and where a fault is left. Only their yes counts.
+4. Then this effect alone is offered to players: its row in the launcher is no longer grey, and the game shows it too.
+
+Until then `try_effects = on` in `controls.ini` brings all of them back, for work on them only. Test runs take `--setting try_effects=on`. No menu shows this line, and the line `unfinished_effects` of older versions is not read.
+
 ## What the owner wants
 
 - All present effects go. Each comes back alone, is checked, made faster, checked again, and only then the next one follows.
@@ -58,8 +80,7 @@ Speed at 1920x1080 with `--speed`, 20 seconds each, one run each:
 
 Before each step, and whenever a long check has run: look for new or changed pull requests and issues, and whether they touch the same files or name a fault that matters here. What does is dealt with first.
 
-Every step ends with the [check](#the-check) and a commit. The owner wants to be asked only when everything is finished, so no step waits for them: whoever works on it looks at
-the pictures in full size and decides.
+Every step ends with the [check](#the-check) and a commit. The steps below were built that way on 2026-12-30 without waiting for the owner. What comes next goes [another way](#how-an-effect-gets-to-the-players).
 
 ### 0. Groundwork
 

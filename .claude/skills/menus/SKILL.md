@@ -28,7 +28,7 @@ have but these do not need. A setting stands in one place only. New things follo
 - Options, then the page, then at most one page below it.
 - At most 13 rows on a page of the game, with "Apply" and "Back". More get smaller and closer than the game's own.
 - On a page: the choice that changes most comes first, single values follow, pages below come last, then "Apply", then "Back".
-- A row shows only while it does something here: no Dock on Windows, no empty page, no "coming soon". What needs
+- A row shows only while it does something here: no Dock on Windows, no empty page, no "coming soon". One exception, by the owner: effects that players cannot choose yet stay in the launcher as grey rows (`closed_row`), and only there. What needs
   the shaders of the looks is hidden when `effects_possible()` says no.
 
 ## 2. Write the row
