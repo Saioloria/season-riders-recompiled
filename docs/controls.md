@@ -102,7 +102,7 @@ The game opens its pause. A controller that is plugged in works at once.
 - The questions before leaving the game and before a new game have a button that saves first, for the mouse too. A
   controller begins there.
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
-  the rider change with left and right.
+  the rider change with left and right. When a person has several quests, up and down only choose one, the bottom button takes it and the right button closes the list.
 - The main menu begins at "Load Game" when there are saved games. Coming back from a page chooses the entry it was opened from.
 - A new game needs a name. The bottom button on the name or on OK opens a keyboard on the screen, with the letters in the
   places of the own keyboard. The right button deletes, the top button changes between large and small, Start, Options or +

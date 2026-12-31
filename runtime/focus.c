@@ -59,6 +59,7 @@
 #define BOUND_SIZE 0.9f
 #define OUTER_SIZE 0.8f
 #define HEADER_MIDDLE 14.7f
+#define CROSS_ASIDE 11.5f
 #define SCROLLBAR 16.0f
 #define MAP_HEIGHT 80.0f
 #define MAP_FRAME 40.0f
@@ -538,11 +539,38 @@ int focus_count_rows(uint32_t list)
     return count_rows(list);
 }
 
+static bool has_way_on(uint32_t object)
+{
+    for (uint32_t i = 0; i < view_child_count(object); i++) {
+        uint32_t child = view_child(object, i);
+        if (child && view_is_view(child) && view_visible(child) &&
+            ((view_class(child) == CLASS_BUTTON && strncmp(view_name(child), "Cancel", strlen("Cancel"))) || has_way_on(child)))
+            return true;
+    }
+    return false;
+}
+
+static bool rows_open(const item_t *list)
+{
+    return on_page || !has_way_on(list->window);
+}
+
+static bool has_cross(const item_t *item)
+{
+    return item->kind == ITEM_LIST && !on_page && rows_open(item);
+}
+
+static void press_cross(const item_t *item)
+{
+    rect_t window = view_rect(item->window);
+    press_at(window.x + (window.width - CROSS_ASIDE) * scale, window.y + HEADER_MIDDLE * scale);
+}
+
 static float row_place(const item_t *list)
 {
     float height = *number(list->object, LIST_ROW_HEIGHT);
     uint32_t selected = MEM32(list->object + LIST_SELECTED);
-    int chosen = on_page || selected >= (uint32_t)count_rows(list->object) ? row : (int)selected;
+    int chosen = rows_open(list) || selected >= (uint32_t)count_rows(list->object) ? row : (int)selected;
     return list->area.y + (((float)chosen + 0.5f) * height + *number(list->object, SCROLL_POSITION)) * scale;
 }
 
@@ -553,12 +581,20 @@ static void show_row(const item_t *list, int wanted)
     *scroll = max(min(*scroll, shown - (float)(wanted + 1) * height), -(float)wanted * height);
 }
 
-static bool click_row(const item_t *list, int wanted)
+static bool go_to_row(const item_t *list, int wanted)
 {
     if (wanted < 0 || wanted >= count_rows(list->object))
         return false;
     row = wanted;
     show_row(list, row);
+    log_line("list: row %d of %d", row + 1, count_rows(list->object));
+    return true;
+}
+
+static bool click_row(const item_t *list, int wanted)
+{
+    if (!go_to_row(list, wanted))
+        return false;
     press_at(list->area.x + list->area.width / 3, row_place(list));
     return true;
 }
@@ -586,6 +622,8 @@ static bool move_in_list(const item_t *list, int y)
     int wanted = (int)MEM32(list->object + LIST_SELECTED) + y;
     if (on_page)
         return click_row(list, row + y);
+    if (rows_open(list))
+        return go_to_row(list, row + y);
     if (wanted < 0 || wanted >= count_rows(list->object) || !engine_choose_row(list->object, (uint32_t)wanted))
         return false;
     show_row(list, wanted);
@@ -614,6 +652,8 @@ static void choose(const item_t *item)
     row = 0;
     if (item->kind == ITEM_LIST && on_page)
         click_row(item, 0);
+    else if (item->kind == ITEM_LIST && rows_open(item))
+        go_to_row(item, 0);
     else if (item->kind == ITEM_LIST)
         enter_list(item);
     if (options.seconds && item->kind == ITEM_LIST)
@@ -930,9 +970,12 @@ static void show_prompts(const item_t *item)
     show_chosen(item);
     if (settings_menu_waits())
         ;
-    else if (item->kind == ITEM_LIST && in_window(item))
+    else if (item->kind == ITEM_LIST && in_window(item)) {
+        rect_t window = view_rect(item->window);
         prompt_outside(click, item, row_place(item));
-    else if (item->kind == ITEM_LIST)
+        if (has_cross(item))
+            prompts_add_behind(controls_input(CONTROL_CANCEL), window.x + window.width * scale, window.y + HEADER_MIDDLE * scale, ICON_SIZE * scale * OUTER_SIZE);
+    } else if (item->kind == ITEM_LIST)
         prompts_add_behind(click, right + SCROLLBAR * scale, row_place(item), size * OUTER_SIZE);
     else if (item->kind == ITEM_DIALOG)
         show_dialogue_prompts(item);
@@ -1064,11 +1107,10 @@ static void confirm(const item_t *item)
         press_item(item);
         return;
     }
-    const item_t *button = on_page ? NULL : way_on(item);
-    if (button)
-        press_item(button);
-    else if (on_page)
+    if (rows_open(item))
         click_row(item, row);
+    else if (way_on(item))
+        press_item(way_on(item));
 }
 
 static void watch_front(void)
@@ -1300,6 +1342,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
             settings_menu_back();
         else if (navigation->cancel && way_back())
             press_item(way_back());
+        else if (navigation->cancel && has_cross(item))
+            press_cross(item);
         item = find(focused);
         if (item && !press.frame)
             pointer_aim(item->area.x + item->area.width / 2, aim_at(item));
