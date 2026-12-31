@@ -430,30 +430,64 @@ static int direction(float stick, const char *less, const char *more)
     return pad ? pad : (stick > STICK_STEP) - (stick < -STICK_STEP);
 }
 
+typedef struct {
+    int x, y;
+    Uint64 again;
+} steps_t;
+
+static void step(steps_t *last, int x, int y, navigation_t *navigation)
+{
+    Uint64 now = film_ticks();
+    if (y)
+        x = 0;
+    if (x != last->x || y != last->y || ((x || y) && now >= last->again)) {
+        last->again = now + (x == last->x && y == last->y ? REPEAT_NEXT : REPEAT_FIRST);
+        navigation->x = x;
+        navigation->y = y;
+    }
+    last->x = x;
+    last->y = y;
+}
+
+static void read_menu_keys(const bool *pressed, navigation_t *navigation)
+{
+    static steps_t last;
+    static bool confirming = true;
+    bool possible = !options.original && !pad_state.in_use && focus_fills_screen() && !pages_open();
+    bool alone = !pressed[SDL_SCANCODE_LALT] && !pressed[SDL_SCANCODE_RALT];
+    bool confirm = pressed[SDL_SCANCODE_RETURN] || pressed[SDL_SCANCODE_KP_ENTER];
+    navigation_t found = {0};
+    step(&last, pressed[SDL_SCANCODE_RIGHT] - pressed[SDL_SCANCODE_LEFT], pressed[SDL_SCANCODE_DOWN] - pressed[SDL_SCANCODE_UP], &found);
+    found.confirm = confirm && !confirming && alone;
+    confirming = confirm;
+    if (!possible) {
+        pad_state.by_keys = false;
+        return;
+    }
+    if (pad_state.by_keys) {
+        navigation->x = found.x;
+        navigation->y = found.y;
+        navigation->confirm = found.confirm;
+    } else if (found.y || ((found.x || found.confirm) && !focus_wants_text())) {
+        device_menu_keys(film_ticks());
+        navigation->y = found.y;
+    }
+}
+
 static void read_navigation(float stick_x, float stick_y, navigation_t *navigation)
 {
-    static int last_x, last_y;
+    static steps_t last;
     static bool confirming, cancelling, changing, finishing, switching;
-    static Uint64 again;
     int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
     bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
     bool change = any_input(&functions[WINDOWS]), done = any_input(&functions[MENU]);
     bool other = gamepad_pressed(gamepad_input(FOCUS_OTHER));
-    Uint64 now = film_ticks();
-    if (y)
-        x = 0;
-    if (x != last_x || y != last_y || ((x || y) && now >= again)) {
-        again = now + (x == last_x && y == last_y ? REPEAT_NEXT : REPEAT_FIRST);
-        navigation->x = x;
-        navigation->y = y;
-    }
+    step(&last, x, y, navigation);
     navigation->confirm = confirm && !confirming;
     navigation->cancel = cancel && !cancelling;
     navigation->change = change && !changing;
     navigation->done = done && !finishing;
     navigation->other = other && !switching;
-    last_x = x;
-    last_y = y;
     confirming = confirm;
     cancelling = cancel;
     changing = change;
@@ -569,7 +603,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     memset(state, 0, sizeof *state);
     if (!focused) {
         pad_state = (pad_state_t){.world_seen = pad_state.world_seen, .ridden_seen = pad_state.ridden_seen,
-                                 .in_use = pad_state.in_use, .standing = pad_state.standing, .stopped = pad_state.stopped};
+                                 .in_use = pad_state.in_use, .by_keys = pad_state.by_keys, .standing = pad_state.standing, .stopped = pad_state.stopped};
         return;
     }
     read_pad(state);
@@ -578,6 +612,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;
     state->click = any_key(&functions[CLICK], pressed);
+    read_menu_keys(pressed, &state->navigation);
     state->camera = any_key(&functions[CAMERA], pressed);
     pad_state.mount = pressed[SDL_SCANCODE_F9];
     if (any_key(&functions[BEHIND], pressed))

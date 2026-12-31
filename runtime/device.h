@@ -7,6 +7,7 @@
 #define DEVICE_KEYS 512
 
 void device_pad_touched(uint32_t now);
+void device_menu_keys(uint32_t now);
 void device_keys(uint32_t now, const bool *pressed);
 void device_mouse(uint32_t now, long x, long y);
 void device_mouse_button(uint32_t now);

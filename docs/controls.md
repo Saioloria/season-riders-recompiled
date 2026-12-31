@@ -16,7 +16,7 @@ plugged in while the game runs.
 | Camera behind the rider or the horse | `behind` | C | press the right stick |
 | Menu, and back to the game | `menu` | Escape | Start, Options or + |
 | Fullscreen or window | | F11, or Alt and Enter. On a Mac only Alt and Enter, because the system uses F11 itself. A function that you put on F11 comes first | |
-| Choose in menus | | mouse | directional pad or left stick |
+| Choose in menus | | mouse, or arrow keys and Enter | directional pad or left stick |
 | Confirm, talk, use | `click` | left mouse button | bottom button: A, Cross or B |
 | Go back, close | `cancel` | | right button: B, Circle or A |
 | Map | `map` | M | View, Create or - |
@@ -35,7 +35,7 @@ Buttons are named by their place, because the letters differ between controllers
 sticks and buttons go straight into the game's functions for walking, riding and the camera. On the horse the left stick
 steers and the triggers change the gait, which stays until the next press. Behind another window the game reads no controller.
 
-The pointer disappears while a controller is used and comes back when the mouse moves by 12 pixels within 0.3 seconds, a
+The pointer disappears while a controller or the arrow keys are used in a menu and comes back when the mouse moves by 12 pixels within 0.3 seconds, a
 mouse button is held or a key is pressed. A trembling mouse and programs that turn the controller into keys or mouse
 movements, such as Steam, do not count: what arrives together with the controller is ignored. The pointer can leave the
 window at any time and is only held while the right mouse button turns the camera.
@@ -202,7 +202,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 changes asks whether to apply them. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
 The [launcher](launcher.md) has the same pages and writes the same file, so each shows what was chosen in the other.
 
-Left and right change a value, a click or the bottom button takes the next one. Sensitivity and loudness have `<` and `>` behind them for the mouse. On the pages for keys and buttons, choose a
+Left and right change a value, a click, Enter or the bottom button takes the next one. Sensitivity and loudness have `<` and `>` behind them for the mouse. On the pages for keys and buttons, choose a
 function and then press the new key or button. The middle and side buttons of the mouse count as keys. If another function had it, the two change places. Without an answer the
 choice ends after eight seconds, and Escape or Start, Options or + ends it at once.
 

@@ -804,6 +804,12 @@ static const item_t *find_by_name(const char *name)
     return NULL;
 }
 
+bool focus_wants_text(void)
+{
+    const item_t *field = find_by_name(NAME_FIELD);
+    return field && (!pad_state.by_keys || field->object == focused);
+}
+
 static bool is_question(uint32_t window)
 {
     int answers = 0;
@@ -863,8 +869,12 @@ static void show_prompts(const item_t *item)
     float y = item->area.y + item->area.height / 2;
     if (item->kind == ITEM_LETTER)
         return;
+    if (pad_state.by_keys && !question) {
+        show_chosen(item);
+        return;
+    }
     if (question) {
-        show_answer(item, click);
+        show_answer(item, pad_state.by_keys ? NULL : click);
         return;
     }
     if (item->kind == ITEM_LIST && !count_rows(item->object))
@@ -988,7 +998,12 @@ static void confirm(const item_t *item)
         letters_press(item->object);
         return;
     }
-    if (item->kind == ITEM_EDIT || needs_name(item)) {
+    if (pad_state.by_keys && needs_name(item) && item->kind != ITEM_EDIT) {
+        choose(find_by_name(NAME_FIELD));
+        press_item(find_by_name(NAME_FIELD));
+        return;
+    }
+    if (!pad_state.by_keys && (item->kind == ITEM_EDIT || needs_name(item))) {
         open_letters();
         return;
     }
@@ -1111,7 +1126,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     watch_front();
     if (was_covered && !covered)
         uncovered = film_ticks();
-    if (!pad_state.in_use) {
+    if (!pad_state.in_use && !pad_state.by_keys) {
         letters_stop();
         active = false;
         press.frame = 0;
@@ -1139,7 +1154,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         press_item(only_button());
         return run_press();
     }
-    if (settings_menu_open())
+    if (settings_menu_open() && !pad_state.by_keys)
         show_bound_buttons();
     if (on_page) {
         show_page_prompts();
