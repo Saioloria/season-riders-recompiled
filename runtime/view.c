@@ -590,7 +590,8 @@ static void log_objects(uint32_t object, bool in_world, int depth)
         view_place(object, place);
         snprintf(where, sizeof where, ", place %.2f %.2f %.2f%s", place[0], place[1], place[2], view_active(object) && view_visible(object) ? "" : ", hidden");
     }
-    log_line("tree: %*s%s, class %02X at %08X%s", depth * 2, "", view_name(object), view_class(object), object, where);
+    log_line("tree: %*s%s, class %02X at %08X%s, flags %08X%s", depth * 2, "", view_name(object), view_class(object), object, where,
+             MEM32(object + OBJECT_FLAGS), view_is_view(object) && view_is_started(object) ? ", started" : "");
     for (uint32_t i = 0; i < view_child_count(object); i++)
         log_objects(view_child(object, i), in_world, depth + 1);
 }
