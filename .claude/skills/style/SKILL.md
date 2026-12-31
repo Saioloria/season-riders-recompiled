@@ -13,5 +13,7 @@ description: Draws icons, buttons, menus and pictures in the project's own style
 5. In the docs an icon stands on its plate: `<img src="docs/images/icons/NAME.svg" width="56" height="56" alt="">`. What is
    still coming uses `NAME-soon.svg`.
 
+Where it stands and how much room it gets is in the skill `spacing`.
+
 Pictures in the repository never show a game. Menus that belong to a game use its own windows and font, see
 `.claude/memory/feedback-game-look.md`. The wheel menu is ours and uses this style.

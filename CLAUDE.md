@@ -34,6 +34,7 @@ Load a skill only when the task needs it, once per session:
 | The owner wants a release, a new version or a changelog | `release` |
 | Add, move or rename a setting, rebuild a menu page | `menus` |
 | Draw an icon, a button, a menu or a picture | `style` |
+| Place a button picture, a hint, a text or a box, or something looks crowded | `spacing` |
 | Before saying "done" | `superpowers:verification-before-completion` |
 | README and docs | `writing-guidelines` |
 | This file or `AGENTS.md` | `claude-md-improver` |
