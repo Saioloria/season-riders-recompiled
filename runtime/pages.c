@@ -191,6 +191,11 @@ bool pages_open(void)
     return page != NONE;
 }
 
+bool pages_show_map(void)
+{
+    return page == MAP;
+}
+
 bool pages_open_with(const char *button)
 {
     static const char *const buttons[] = {"CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};

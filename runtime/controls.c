@@ -404,7 +404,7 @@ static void read_gaits(void)
 
 const char *controls_input(control_t control)
 {
-    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU, WHEEL};
+    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU, WHEEL, FASTER, SLOWER, SPRINT, BEHIND, MAP};
     return gamepad_input_name(functions[places[control]].inputs[0]);
 }
 

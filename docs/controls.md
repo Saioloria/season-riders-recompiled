@@ -117,6 +117,18 @@ The game opens its pause. A controller that is plugged in works at once.
 - A window with nothing but OK can be closed with the right button too. For a moment after a window has closed the bottom
   button does nothing, so that pressing through a dialogue does not end on the horse.
 
+### Hints
+
+Some buttons are named on the screen the first time they are of use, each until it has been pressed or nine seconds have passed, and then never again:
+
+| When | Hint |
+|---|---|
+| on the horse, or when the left stick is pushed forward in halt | right trigger faster, left trigger slower |
+| on foot | sprinting |
+| after the camera was turned | camera behind the rider |
+| after a while in the world | the map |
+| with a thing in the hand | top button for the bag, as long as it is held |
+
 ## Wheel menu
 
 Holding the left shoulder button shows a wheel with the map, quests, horse, medals, main menu, help, saving and the rider, from
