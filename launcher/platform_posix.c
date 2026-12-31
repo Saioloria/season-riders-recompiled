@@ -94,6 +94,14 @@ bool platform_is_written(const char *path)
     return ok;
 }
 
+bool platform_make_program(const char *path)
+{
+    if (!chmod(path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH))
+        return true;
+    log_line("%s cannot be made a program: %s", path, strerror(errno));
+    return false;
+}
+
 bool platform_has_space(const char *folder, Uint64 bytes)
 {
     struct statvfs drive;

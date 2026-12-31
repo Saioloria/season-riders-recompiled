@@ -20,6 +20,7 @@ typedef struct {
 
 extern const maker_model_t maker_models[MAKER_MODELS];
 
+bool maker_exists(void);
 int maker_megabytes_missing(int model);
 void maker_test(int model, const char *game_folder);
 void maker_start(void);

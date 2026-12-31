@@ -30,7 +30,7 @@ This project ships none of them.
 
 ## Make a pack in the launcher
 
-Settings, page "Mods", on Windows. The first time needs the internet, 44 to 76 MB for each model.
+Settings, page "Mods". The first time needs the internet: 44 to 50 MB for the program, and 32 MB for each model except Real-ESRGAN, which comes with the program.
 
 1. Choose a model. The line below says what it is good at, who made it and under which licence.
 2. "Load and test" fetches the upscaler and the model and tries them on a test picture. If the graphics card cannot do it, the page
@@ -59,7 +59,8 @@ The other three models have not been run on a whole game yet.
 The upscaler is `realesrgan-ncnn-vulkan`, `pack_maker.c` runs it on 64 textures at a time. `enlarge.c` gives each picture a border
 first, taken from the opposite side if the texture repeats, so that no seams appear. Transparency is enlarged on its own.
 
-It needs a 64-bit Windows and a graphics card with Vulkan. The launcher
+It needs a 64-bit Windows, a Mac, or a PC with a 64-bit Linux, and a graphics card with Vulkan. On a Mac it comes with what it needs for Metal. On Linux
+it uses `libvulkan.so.1` and `libgomp.so.1` of the system. The makers offer nothing for Linux on ARM, so the page says there that it is missing. Linux has not been tried yet. The launcher
 checks each download against a hash and keeps it in the folder `Upscaler` next to the settings. Nothing is sent anywhere.
 
 ## Make your own pack

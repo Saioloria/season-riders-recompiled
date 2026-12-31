@@ -93,6 +93,11 @@ bool platform_is_written(const char *path)
     return true;
 }
 
+bool platform_make_program(const char *path)
+{
+    return path != NULL;
+}
+
 bool platform_has_space(const char *folder, Uint64 bytes)
 {
     ULARGE_INTEGER left;

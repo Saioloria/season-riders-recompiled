@@ -909,7 +909,6 @@ static void draw_pack_choice(const char *folder)
     controls_save();
 }
 
-#ifdef _WIN32
 static int model;
 
 static const char *time_left(int seconds)
@@ -978,8 +977,6 @@ static void draw_model(void)
     paragraph(text);
     gap(8.0f);
 }
-
-#endif
 
 static void draw_pack_files(const char *folder)
 {
@@ -1264,13 +1261,13 @@ static void draw_textures(void)
     }
     paragraph(phrase(SAY_OWN_PACKS));
     heading(SAY_AI_PART);
-#ifdef _WIN32
+    if (!maker_exists()) {
+        paragraph(phrase(SAY_AI_NOT_HERE));
+        return;
+    }
     draw_model();
     draw_maker_step(game->folder);
     paragraph(phrase(SAY_PACK_WHAT));
-#else
-    paragraph(phrase(SAY_AI_WINDOWS));
-#endif
 }
 
 static const char *first_pack(void)
