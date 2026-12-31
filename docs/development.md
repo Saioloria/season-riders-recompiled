@@ -17,7 +17,8 @@ cd season-riders-recompiled
 make setup
 ```
 
-`make setup` creates `.venv/` with the Python packages from `requirements.txt`. `make` alone lists all commands.
+`make setup` creates `.venv/` with the Python packages from `requirements.txt`. `make` alone lists all commands. On macOS it brings CMake and Ninja too, and the compiler is the one of
+Apple (`xcode-select --install`).
 
 ### On Linux
 
