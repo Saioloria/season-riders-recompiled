@@ -290,9 +290,10 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 
 ## Saving
 
-- The menu of a running game has "Save". It writes the same saved game as a save point.
+- The menu of a running game has "Save". It writes the same saved game as a save point. After saving by hand "Game saved" stands on the screen for a moment.
 - Autosave writes every five minutes, for the first time ten seconds after arriving in the world at the earliest. It waits
   while a menu, a window or a dialogue is open and while the horse jumps.
+- While it saves by itself, a small disk blinks in the bottom right corner, without a text.
 - An autosave has a place of its own in the list, named after the rider with "(auto)" behind it. It never replaces a save of
   the player. Whoever loads it and then saves writes into the usual place again.
 - Before a saved game is written, the one before is copied to `Backup\` next to it, as "NAME before the last save.sav".

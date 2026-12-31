@@ -13,6 +13,7 @@
 #include "hud.h"
 #include "log.h"
 #include "native32.h"
+#include "notice.h"
 #include "options.h"
 #include "pad_state.h"
 #include "pages.h"
@@ -157,6 +158,7 @@ void saving_update(bool in_world)
     by_itself = true;
     save();
     by_itself = false;
+    notice_saved_by_itself();
     last = now;
     calm_since = 0;
 }

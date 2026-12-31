@@ -24,7 +24,7 @@ WHEEL_ORDER = ("map", "book", "shoe", "rosette", "menu", "question", "save", "he
 WHEEL, WHEEL_INNER, WHEEL_OUTER, WHEEL_CHOSEN, WHEEL_GAP, WHEEL_ICON = 512, 98, 206, 224, 3.5, 66
 
 BARS = ROOT / "assets" / "bar"
-BAR = ("heart", "moon", "brush", "apple", "drop", "question", "bag", "rosette", "book", "helmet", "shoe", "menu", "snow", "unfold")
+BAR = ("heart", "moon", "brush", "apple", "drop", "question", "bag", "rosette", "book", "helmet", "shoe", "menu", "snow", "unfold", "save")
 BAR_SIZE = 96
 
 PLATE = 96
