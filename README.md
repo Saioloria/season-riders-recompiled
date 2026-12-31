@@ -133,7 +133,7 @@ work for Windows 10 and 11 and for Linux, with a package for macOS that nobody h
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/switch.svg" width="56" height="56" alt=""></td>
-<td><b>The original</b><br>One switch turns every improvement off.</td>
+<td><b>The original</b><br>One switch turns every improvement off. One page says <a href="docs/original.md">what is different</a>.</td>
 </tr>
 </table>
 

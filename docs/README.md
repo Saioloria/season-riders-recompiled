@@ -8,6 +8,7 @@
 | [Handoff to Linux](handoff-linux.md) | where the port to Linux and macOS stands, and how to go on there |
 | [Roadmap](roadmap.md) | the one list: what is next, what has to be tried, what is wished and what is there |
 | [Plan for the first release](release-plan.md) | what the first version has to do, its steps, and what closes each open issue |
+| [What is different from the original](original.md) | what we changed, how it was, and where to turn it off |
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |
 | [Mods](mods.md) | sounds, texts and models of your own, how to add and make them |
