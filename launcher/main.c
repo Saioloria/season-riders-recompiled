@@ -185,10 +185,20 @@ static void build_again(void)
     work_again(game);
 }
 
+static void show_found_game(bool began)
+{
+    static int shown;
+    if (!began && work.game != shown && preferences.game == shown && menu_page() != PAGE_SETTINGS)
+        menu_choose(work.game);
+    shown = work.game;
+}
+
 static void follow_work(void)
 {
     static work_state_t last;
     work_update();
+    if (work.state == WORK_RUNNING && !work.again)
+        show_found_game(last != WORK_RUNNING);
     if (last == WORK_RUNNING && work.state == WORK_DONE && work.again) {
         games_refresh();
         work_forget();
