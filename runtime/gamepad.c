@@ -16,7 +16,6 @@
 #endif
 #define PADS 8
 #define AXIS_PRESSED 0.4f
-#define DEAD_ZONE 0.15f
 
 typedef struct {
     const char *name;
@@ -194,6 +193,7 @@ bool gamepad_touched(void)
 
 void gamepad_stick(bool right, float *x, float *y)
 {
+    float dead = settings_dead_zone();
     int horizontal = right ? SDL_GAMEPAD_AXIS_RIGHTX : SDL_GAMEPAD_AXIS_LEFTX;
     int vertical = right ? SDL_GAMEPAD_AXIS_RIGHTY : SDL_GAMEPAD_AXIS_LEFTY;
     *x = *y = 0.0f;
@@ -202,9 +202,9 @@ void gamepad_stick(bool right, float *x, float *y)
             continue;
         float dx = axis(pads[i], horizontal), dy = axis(pads[i], vertical);
         float length = SDL_sqrtf(dx * dx + dy * dy);
-        if (length <= DEAD_ZONE)
+        if (length <= dead)
             continue;
-        float scale = SDL_min((length - DEAD_ZONE) / (1.0f - DEAD_ZONE), 1.0f) / length;
+        float scale = SDL_min((length - dead) / (1.0f - dead), 1.0f) / length;
         *x = dx * scale;
         *y = dy * scale;
         return;

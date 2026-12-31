@@ -80,6 +80,10 @@ Meanwhile the pointer of the system shows and that of the game is away, so that 
 In the original the camera tilts while the pointer lies within 10 pixels of the upper or lower edge. In fullscreen on a Mac it stays calm
 there, unless the Dock never comes or the controls are set to original.
 
+### Dead zone
+
+A stick that does not rest exactly in the middle moves the rider or the camera by itself. "Dead zone" says how far it has to be moved before it counts: normal 15 % of the way, large 25 %, small 10 %.
+
 ## Menus and people with a controller
 
 - Menus are walked through entry by entry. The button to press stands in white to the right of the chosen entry, in the
@@ -165,6 +169,7 @@ The first start asks whether to play with modern or original controls. What that
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
 | | Sensitivity of the controller, the mouse and, on a Mac, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
+| | Dead zone | normal, large or small, see [above](#dead-zone) |
 | | Invert camera, left-handed sticks, vibration | on or off. Left-handed sticks change places: the right one steers, the left one moves the camera |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
 | | Button colours | white or coloured |
