@@ -198,9 +198,9 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 ## 11. Remastered everywhere
 
-- [ ] 11.1 A pack can be made on Linux and macOS ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
-- [ ] 11.2 No texture looks worse than before. The bad ones are found by comparing and stay as they were
-- [ ] 11.3 Memory and loading times with a pack are measured in all four games
+- [x] 11.1 A pack can be made on macOS, seen with all four games. Linux [waits](#what-waits) ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
+- [x] 11.2 No texture looks worse than before. The bad ones are found by comparing and stay as they were
+- [x] 11.3 Memory and loading times with a pack are measured in all four games
 
 ## 12. Every game to its end
 
@@ -256,6 +256,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
 | a minute of play in the real window at 120 Hz, then a look at the lines with `stutter` in its log. An older version had one of 21 to 25 ms every few seconds there, hidden runs have none | 6.4, 6.5 |
 | a saved game of a real old installation, on Windows and out of Wine | 13.2 |
+| a PC with Linux and a graphics card, to make a texture pack | 11.1 |
 | the sound by ear | 16.2 |
 | somebody who speaks Swedish, Norwegian, Finnish, Czech or Hungarian | 4.7, 8.1 |
 

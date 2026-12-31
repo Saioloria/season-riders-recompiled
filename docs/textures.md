@@ -45,14 +45,26 @@ Settings, page "Mods". The first time needs the internet: 44 to 50 MB for the pr
 | Real-ESRGAN by Xintao Wang | BSD-3-Clause |
 
 Every texture becomes four times as wide and high, but at most 2048 pixels. Left out are fonts, buttons, the masks that mix the ground, and the sky, because
-all models turn soft clouds into steps. On a GeForce RTX 4070 SUPER with UltraSharp:
+all models turn soft clouds into steps. With UltraSharp on a GeForce RTX 4070 SUPER, and on a Mac with an M5 Pro while other test runs were going on:
 
-| Game | Textures | Minutes | Size |
-|---|---|---|---|
-| Autumn | 928 | 7 | 1.5 GB |
-| Winter | 1181 | 10 | 1.8 GB |
-| Spring | 1295 | 10 | 1.9 GB |
-| Summer | 1435 | 11 | 2.1 GB |
+| Game | Textures | Minutes, GeForce | Minutes, Mac | Size |
+|---|---|---|---|---|
+| Autumn | 928 | 7 | 30 | 1.5 GB |
+| Winter | 1181 | 10 | 39 | 1.8 GB |
+| Spring | 1295 | 10 | 53 | 1.9 GB |
+| Summer | 1435 | 11 | 60 | 2.1 GB |
+
+All 4839 pictures of the Mac were compared with the old ones, brought back to their size and with their transparency. On average a point differs by about 1 % of the way from black to white,
+and no picture has another colour or another outline. The most different ones and a random choice, 72 in all, were looked at one by one, and none looks worse.
+
+A pack does not make loading a saved game longer, because its pictures come in the background. On the Mac at 1920x1080, half a minute after loading:
+
+| Game | Loading without and with a pack | Memory without and with a pack |
+|---|---|---|
+| Autumn | 7.8 and 7.6 s | 335 and 428 MB |
+| Winter | 7.9 and 7.8 s | 323 and 496 MB |
+| Spring | 7.5 and 7.6 s | 342 and 561 MB |
+| Summer | 8.8 and 9.1 s | 345 and 436 MB |
 
 The other three models have not been run on a whole game yet.
 
