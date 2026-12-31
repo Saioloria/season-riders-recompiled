@@ -23,12 +23,13 @@
 #define REACH 9.0f
 #define HOLD 3
 #define PATIENCE 5
-#define POINTS 10
+#define POINTS 13
 #define FAR_REACH 3.5f
 #define HELPED 16
 #define BESIDE 0.45f
 #define PERSON_HEAD 1.55f
 #define THING_ABOVE 0.15f
+#define HIGH 0.5f
 #define HELP_REACH 2.0f
 #define HELP_HEIGHT 2.2f
 #define WANTED 30
@@ -204,11 +205,12 @@ static const thing_t *find_thing(uint32_t object)
     return NULL;
 }
 
+static const offset_t other[POINTS] = {{0, 0},         {0.3f, 0},      {-0.3f, 0},      {0, 0.25f}, {0, -0.25f}, {0.55f, 0.1f}, {-0.55f, 0.1f},
+                                       {0.3f, -0.25f}, {-0.3f, -0.25f}, {0, HIGH}, {0, 0.8f},   {0, 1.1f},   {0, 1.4f}};
+
 static bool aim_at(const thing_t *thing, int number)
 {
     static const offset_t person[] = {{0, 1.2f}, {0, 1.6f}, {0, 0.7f}, {0.2f, 1.2f}, {-0.2f, 1.2f}};
-    static const offset_t other[] = {{0, 0},          {0.3f, 0},      {-0.3f, 0},      {0, 0.25f},      {0, -0.25f},
-                                     {0.55f, 0.1f},   {-0.55f, 0.1f}, {0.3f, -0.25f},  {-0.3f, -0.25f}, {0, 0.5f}};
     bool is_person = view_class(thing->object) == CLASS_PERSON;
     if (number >= (int)(is_person ? ARRAYSIZE(person) : ARRAYSIZE(other)))
         return false;
@@ -231,6 +233,8 @@ static bool beside(uint32_t object, float *x, float *y)
     view_place(object, place);
     direct3d_camera_axes(right, up);
     float height = view_class(object) == CLASS_PERSON ? PERSON_HEAD : THING_ABOVE;
+    if (height == THING_ABOVE && object == target && other[point].up >= HIGH)
+        height = other[point].up;
     for (int i = 0; i < 3; i++)
         place[i] += right[i] * BESIDE + up[i] * height;
     return direct3d_project(place, x, y) && *x > 0.0f && *x < 1.0f && *y > 0.0f && *y < 1.0f;
