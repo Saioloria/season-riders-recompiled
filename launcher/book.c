@@ -69,10 +69,10 @@ typedef struct {
 static const binding_t bindings[] = {
     {SAY_FORWARD, "forward", NULL, NULL, "left_stick_up"}, {SAY_BACKWARD, "back", NULL, NULL, "left_stick_down"},
     {SAY_LEFT, "left", NULL, NULL, "left_stick_left"},     {SAY_RIGHT, "right", NULL, NULL, "left_stick_right"},
-    {SAY_JUMP, "jump", "jump", NULL, NULL},                {SAY_BRAKE, "brake", NULL, NULL, NULL},
+    {SAY_JUMP, "jump", "jump", NULL, NULL},                {SAY_REAR, "brake", "brake", NULL, NULL},
     {SAY_FASTER, NULL, "faster", NULL, NULL},             {SAY_SLOWER, NULL, "slower", NULL, NULL},
-    {SAY_REAR, NULL, "brake", NULL, NULL},
-    {SAY_SPRINT, "sprint", "sprint", NULL, NULL},          {SAY_MENU, "menu", "menu", NULL, NULL},
+    {SAY_SPRINT, "sprint", "sprint", NULL, NULL},          {SAY_KEEP_SPRINT, NULL, "keep_sprint", NULL, NULL},
+    {SAY_MENU, "menu", "menu", NULL, NULL},
     {SAY_MAP, "map", "map", NULL, NULL},                   {SAY_USE, NULL, "click", "mouse_left", NULL},
     {SAY_CANCEL, NULL, "cancel", NULL, NULL},              {SAY_WINDOWS, NULL, "windows", NULL, NULL},
     {SAY_PREVIOUS, NULL, "previous", NULL, NULL},          {SAY_NEXT, NULL, "next", NULL, NULL},

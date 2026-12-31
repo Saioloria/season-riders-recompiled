@@ -9,6 +9,7 @@ plugged in while the game runs.
 | Ride faster, one gait at a time | `faster` | W | right trigger, goes on while it is held |
 | Ride slower, one gait at a time. Pressed again in halt: backwards | `slower` | S | left trigger, stops at a halt while it is held |
 | Sprint on foot | `sprint` | Left Shift | right trigger |
+| Keep sprinting until the rider stands | `keep_sprint` | | press the left stick |
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | [bottom button](#jumping-and-using), right button |
 | Stop hard. In halt the horse rears | `brake`, `brake_2` | X, 1 on the number pad | left button: X, Square or Y |
 | Turn the camera | `camera` | right mouse button and mouse, on a Mac also two fingers on the trackpad | right stick |
