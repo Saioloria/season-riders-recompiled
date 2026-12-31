@@ -820,13 +820,17 @@ static void confirm(const item_t *item)
         click_row(item, row);
 }
 
-static bool is_appearing(void)
+static void watch_front(void)
 {
     uint32_t front = covered && window_count ? windows[0] : 0;
     if (front != front_window)
         front_since = film_ticks();
     front_window = front;
-    return front && film_ticks() - front_since < APPEAR;
+}
+
+static bool is_appearing(void)
+{
+    return front_window && film_ticks() - front_since < APPEAR;
 }
 
 static bool run_press(void)
@@ -897,6 +901,20 @@ static void use_quest_log(bool pressed)
     chosen_by_player = false;
 }
 
+static bool in_between(void)
+{
+    for (int i = 0; i < window_count; i++) {
+        if (!strcmp(view_name(windows[i]), "Loader"))
+            return true;
+        for (uint32_t k = 0; k < view_child_count(windows[i]); k++) {
+            uint32_t child = view_child(windows[i], k);
+            if (child && view_is_view(child) && !strncmp(view_name(child), "FadeOut", 7) && view_active(child) && view_visible(child))
+                return true;
+        }
+    }
+    return false;
+}
+
 bool focus_update(const navigation_t *navigation, bool in_world)
 {
     prompts_clear();
@@ -906,6 +924,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (in_world)
         menu_choice = NULL;
     collect();
+    watch_front();
     if (was_covered && !covered)
         uncovered = film_ticks();
     if (!pad_state.in_use) {
@@ -1006,7 +1025,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         place_on_page = item->object;
     if (item)
         show_prompts(item);
-    if (is_appearing())
+    if (is_appearing() || in_between())
         prompts_clear();
     return run_press();
 }
