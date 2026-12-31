@@ -22,7 +22,11 @@ metadata:
   to press stands to the right of the chosen entry. It also stands on a person in reach and in a dialogue that goes on. The pointer is not visible meanwhile.
 - The controller is recognised by itself, and its own button pictures appear. Keys get pictures too wherever the game names
   them in a text.
-- The button pictures are white and never cover a text. Menus move with the left stick as well as with the directional pad.
+- The button pictures are white and never cover a text. They never lie on a button, a switch or a thing either, they stand beside or above it. Menus move with the left stick as well as with the directional pad.
+- In a question it is always the bottom button, for whichever answer is chosen, and a white frame shows which one that is. One button for Yes and another for No was not wanted.
+- Holding a button skips a dialogue, as in Hogwarts Legacy, and it may not stutter.
+- Models for the handling are Red Dead Redemption 2 and, for skipping, Hogwarts Legacy. Handhelds come first.
+- At the end of work on the controller a fresh agent plays as a player and says what bothers it. It gets none of our opinions.
 - Every screen is looked at in a window and in fullscreen before it counts as done.
 - Walking stays walking. Sprinting has a key of its own.
 - The camera never moves by itself on foot and can be turned while walking.

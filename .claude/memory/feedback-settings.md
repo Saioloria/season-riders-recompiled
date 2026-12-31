@@ -16,8 +16,10 @@ metadata:
 - Many players come for the memory of the old games. "As it used to be" always has a place of its own, also "sharper, but with the old textures".
 - Texture packs are always the player's choice. F4 may not bring one that was not chosen.
 - Names are those of other games: "fullscreen" and "borderless". "Half" and "complete" were not understood.
-- A few questions at the first start shall choose the settings, a wish in `docs/roadmap.md`.
 - What players cannot choose yet stays in the launcher and is grey, so that it can be set up later. Taking the rows out was turned down on 2026-12-31.
+- Sizes of the picture: always the real size of the monitor and the factor of the upscaling, such as "3456 x 2234 (1.5x)". A number larger than the monitor confused people, and "full resolution" said nothing to the owner.
+- The way to play is chosen with a video out of the game, both styles beside each other, not with a still picture, so that the graphics can really be judged.
+- Saving by itself shows only a small blinking disk in the corner. The words "Game saved" are only for saving by hand.
 - DLSS for cards of NVIDIA and FSR for all others are planned, not ordered.
 
 **Why:** the owner thinks from the players, who are fans of the old games and no technicians.

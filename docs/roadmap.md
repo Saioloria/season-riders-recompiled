@@ -14,9 +14,9 @@ In this order, set by the owner:
 
 1. The first release, without new effects: the [plan](release-plan.md). Its steps come before everything below
 2. Linux, as a part of it: the owner plays and says what does not work. See [the handoff](handoff-linux.md)
-3. macOS, as a part of it: all four games start with Metal in both forms, with a new game up to the opening scene, in hidden runs. Autumn was played for three minutes. The original mode was only tried in Autumn and runs there only in a window ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
+3. macOS, as a part of it: all four games start with Metal in both forms, with a new game up to the opening scene, in hidden runs. Autumn was played for three minutes. The original mode loads, walks and rides in all four games, in a window and in fullscreen, also in hidden runs
 4. After the release the effects, [one after the other](effects-plan.md#how-an-effect-gets-to-the-players), each together with the owner. With them no stutter from new shaders, a computer test that fits every computer, and before and after side by side: the [plan](speed-plan.md)
-5. [Mods](#mods), then the other wishes
+5. The rest of the [mods](#mods), then the other wishes
 
 ## Milestones
 
@@ -48,7 +48,8 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 ## Known faults
 
 - [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
-- [ ] On Linux and macOS the launcher cannot make [texture packs](textures.md) with an AI: what it loads for that is a program for Windows ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
+- [ ] Pictures wider than 16:9 are an experiment, because nobody has tried them on a real screen. In 32:9 a part of the distance is missing in Spring: a fence, a horse, trees and ground
+- [ ] Making [texture packs](textures.md) with an AI works on Windows and on a Mac. Nobody has tried it on Linux, and for Linux on ARM the makers offer no program ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
 - [ ] Found on a Mac:
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher named Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignored "Reduce motion". Fixed, but nobody has seen it on a Mac yet ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
@@ -63,7 +64,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 | Wish | There or to be known |
 |---|---|
-| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: textures, also from files made for TexMod, see [texture packs](textures.md). Missing: scenes, scripts, sounds and texts. Mods must not contain original files |
+| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: [sounds, texts, textures and models](mods.md) replace those of the game, seen for texts, textures and sounds. Missing: a mod with a changed scene or script has not been tried, and there is no tool to make one |
 | Models of one's own, for horses, clothes and people | the format of models is [partly known](game-notes/files.md#models-pme) |
 | Simple tools for new colours of horses, courses and whole quests | comes after the two above |
 
@@ -71,7 +72,6 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 | Wish | There or to be known |
 |---|---|
-| A sign for the autosave that moves or blinks for a moment, so that everybody sees that the game has just saved | partly: the words "Saving Game" stand at the top for a moment. Step 8 of the [plan for the release](release-plan.md) |
 | Less repetition: more variety, and chores in the stable that can be made shorter | as a choice. New quests can come from mods |
 | The six races Autumn never got ([#36](https://github.com/Saioloria/season-riders-recompiled/issues/36)) | names, dialogues, rewards and medals are in the game. Courses and people are missing |
 | A ghost horse in races | |
@@ -88,14 +88,12 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Riding that feels less stiff: smoother change between the gaits, above all the western competitions in Summer | How the western competitions steer has not been looked at |
 | Softer collisions with fences and obstacles | changes the physics, which match the original exactly. Not in competitions, or times can no longer be compared |
 | The horse returns to its gait after a sprint | it keeps the gait by itself |
-| Sprint by pressing once instead of holding | |
 | Steering in halt makes the horse walk instead of turning it on the spot | turning on the spot is [there](controls.md), but the owner finds it unnatural |
 | Hold the right trigger to get faster and faster, as a choice | partly: each press makes the horse one step faster |
 | Get off with Y and from the wheel menu, and no button picture that stays while the horse only stands there | partly: A gets off in halt, and its picture stays |
-| Questions such as yes or no: the chosen answer lights up, and the button is always A | partly: the button picture stands at the chosen answer, and the way back shows B |
 | Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
 | Choose how far away the camera is, and how fast running and jumping are | |
-| Hide the bottom bar while a controller is used | partly: the [modern bar](controls.md#the-modern-bar) is smaller |
+| Hide the bottom bar while a controller is used | there: "HUD bar with a controller", off |
 
 ### Picture and sound
 
@@ -111,14 +109,13 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Surround sound, and reverb that fits the place | |
 | Small sounds when an entry is chosen with a controller | the owner chooses them. Where they come from goes into the [credits](../CREDITS.md) or on the [page about AI](ai.md) |
 | Rain as an extra, a colour filter for each season and one for nostalgia, snow with thickness, tracks that stay, grass in the manner of the old tufts, bloom, vignette and depth of field | built, but [not offered yet](effects-plan.md#how-an-effect-gets-to-the-players) |
-| Larger texts | |
+| Larger texts | there: [small screens](controls.md#small-screens) |
 
 ### Launcher and start
 
 | Wish | There or to be known |
 |---|---|
 | Read more kinds of disc images: `.ccd` with `.img`, `.cue` with `.bin`, `.mdf` | partly: a drive, an ISO, a ZIP and a folder. The others hold larger sectors, and nothing reads those yet |
-| A few questions at the first start, in the game itself, that choose the settings: all as it used to be, sharper with the old textures, with new textures, or with shadows and light too. Many players come for the memory of the old games | partly: the game asks at the first start [how to play](controls.md#first-start), but only about the controls |
 | Settings for one game alone, with a way back | partly: one set for all four |
 | Discord shows more: making the rider, the main menu, the place in the world, a race, the quest at hand | partly: [the game and whether the rider is in the menu, on foot or on the horse](discord.md) |
 | Choose how much the log holds | |
@@ -130,8 +127,8 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 |---|---|
 | Systems | 64-bit programs without an emulator or wrapper, on Windows 10 and 11 and on Linux. [Packages](packages.md) with everything in them, also for macOS, and a nightly with [updates](updates.md) |
 | Games | all four start in both forms, with a new game, walking, riding, saving and loading. On Linux riding and saving were only tried in Autumn. The form from the CD still asks for its disc, as in the original |
-| [Launcher](launcher.md) | all four games in one. It reads the disc, translates it on the player's computer and needs no virtual drive for an ISO. Continue, new game, medals, search in the settings, Discord |
-| Saves | autosave, saving from the menu and before leaving, backups, import and export for another computer |
+| [Launcher](launcher.md) | all four games in one. It reads the disc, translates it on the player's computer and needs no virtual drive for an ISO. It [measures the computer](launcher.md#measuring-the-computer) and compares the ways to play. Continue, new game, medals, search in the settings, Discord |
+| Saves | autosave with a sign that blinks, saving from the menu and before leaving, backups, import and export for another computer |
 | [Picture](controls.md#quality) | any size and shape of the screen, borderless, 30 to 240 FPS or unlimited, smooth edges, a clear ground, a quality that fits the computer, original and remastered at the press of a key. Riding speed and jumps were the same from 30 to 400 FPS |
 | [Textures](textures.md) | packs made with an AI (on Windows) or by hand, mods made for TexMod, changed while playing |
 | [Controls](controls.md) | keyboard, mouse and controllers, every key can be changed, wheel menu, vibration, pictures of keys and buttons, separate speeds for mouse and stick, modern or original walking |
