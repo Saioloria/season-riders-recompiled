@@ -63,6 +63,7 @@ EXPORTS
   hook_measure_text
   hook_quest_message
   hook_thing_state
+  hook_take_item
   hook_step_world
   hook_collide_two
   hook_collide_all

@@ -16,6 +16,7 @@
 #define SHORT_TEXT 0x10
 #define ITEM_FLAGS 0x1FC
 #define FROM_QUEST 0x10
+#define KINDS 16
 #define ROW_COLOR 8
 #define ROW_CHOSEN 8
 
@@ -79,4 +80,25 @@ void hook_thing_state(void)
     if (item != told)
         log_line("game fix: a quest keeps the things it gave after loading");
     told = item;
+}
+
+void hook_take_item(void)
+{
+    static uint32_t asked[KINDS];
+    static int count;
+    if (options.original) {
+        lifted_take_item();
+        return;
+    }
+    bool again = count == KINDS;
+    for (int i = 0; i < count; i++)
+        again |= asked[i] == g_ecx;
+    if (again) {
+        log_line("game fix: a thing that is not in the bag is not looked for twice");
+        g_esp += 4;
+        return;
+    }
+    asked[count++] = g_ecx;
+    lifted_take_item();
+    count--;
 }
