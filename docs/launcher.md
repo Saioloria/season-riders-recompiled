@@ -49,7 +49,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 | Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [borderless and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
-| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, Discord, updates, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
+| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, larger texts, hints, Discord, updates, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
 | Mods | [mods](mods.md): add, switch, sort and delete them, save sounds and texts of the game. [Texture packs](textures.md): choose one, make one with an AI. [Looks for ReShade](reshade.md) on Windows |
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |

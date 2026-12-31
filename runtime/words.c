@@ -157,6 +157,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Music Volume", "Lautstärke Musik", "Musikvolym", "Musikkvolum", "Musiikin voimakkuus", "Hlasitost hudby", "Zene hangereje"},
     {"Effects Volume", "Lautstärke Effekte", "Effektvolym", "Effektvolum", "Tehosteiden voimakkuus", "Hlasitost efektů", "Effektek hangereje"},
     {"No quests here yet", "Hier sind noch keine Aufgaben", "Inga uppdrag här ännu", "Ingen oppdrag her ennå", "Täällä ei ole vielä tehtäviä", "Zatím tu nejsou žádné úkoly", "Itt még nincsenek feladatok"},
+    {"Hints", "Hinweise", "Tips", "Tips", "Vihjeet", "Tipy", "Tippek"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

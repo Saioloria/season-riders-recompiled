@@ -412,6 +412,8 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Aus: Beim Spielen mit Controller ist das Bild frei. Die Leiste kommt mit dem Steuerkreuz, im Menürad und bei offenen Fenstern.", "Off: the picture is clear while you play with a controller. The bar comes with the directional pad, in the wheel menu and in windows."},
     {"Größere Texte", "Larger texts"},
     {"Macht die Fenster im Spiel ein Fünftel größer. Automatisch gilt das auf kleinen Bildschirmen, zum Beispiel auf einem Handheld.", "Makes the windows in the game a fifth larger. Automatic does so on small screens, such as a handheld."},
+    {"Hinweise", "Hints"},
+    {"Nennt beim ersten Mal die Knöpfe zum Reiten, Sprinten und für die Karte. Aus und wieder an zeigt alle noch einmal.", "Names the buttons for riding, sprinting and the map the first time. Off and on again shows all of them once more."},
     {"Mods tauschen Bilder, Töne, Texte und Modelle aus. Das Spiel selbst bleibt, wie es ist. Zieh einen Ordner, ein ZIP oder eine TPF auf dieses Fenster, oder wähle sie hier aus.",
      "Mods replace pictures, sounds, texts and models. The game itself stays as it is. Drop a folder, a ZIP or a TPF onto this window, or choose one here."},
     {"Mods für %s", "Mods for %s"},

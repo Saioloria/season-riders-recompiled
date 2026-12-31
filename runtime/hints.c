@@ -53,7 +53,7 @@ void hints_draw(const hint_part_t *parts, int count, float width, float height)
 
 static bool is_known(hint_t hint)
 {
-    return settings.hints >> hint & 1;
+    return !settings.show_hints || settings.hints >> hint & 1;
 }
 
 static void learn(hint_t hint)

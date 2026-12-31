@@ -124,7 +124,7 @@ static bool show_hint(float width, float height)
 {
     static DWORD shown_for, last;
     DWORD now = film_ticks();
-    if (settings.wheel_known || !in_reach || !start_is_new()) {
+    if (settings.wheel_known || !settings.show_hints || !in_reach || !start_is_new()) {
         last = now;
         return false;
     }

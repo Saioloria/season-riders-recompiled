@@ -10,7 +10,7 @@
 #define LARGER_TEXT 1.2f
 
 #define ALL_LIGHT {[SCENE_LIGHT] = STRENGTH_LIGHT, [SCENE_GRASS] = GRASS_AS_BEFORE, [SCENE_WIND] = STRENGTH_LIGHT, [SCENE_TRACKS] = TRACKS_FADE, [SCENE_SNOW] = STRENGTH_LIGHT, [SCENE_WATER] = STRENGTH_LIGHT, [SCENE_AIR] = STRENGTH_LIGHT}
-#define USUAL {.looks_off = true, .fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .filter_strength = FILTER_MEDIUM, .scene = ALL_LIGHT}
+#define USUAL {.looks_off = true, .show_hints = true, .fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .filter_strength = FILTER_MEDIUM, .scene = ALL_LIGHT}
 
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
@@ -72,6 +72,7 @@ static const entry_t entries[] = {
     {"hud", NULL, &settings.hud, NULL, NULL, settings_huds, SETTING_HUDS},
     {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},
     {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
+    {"hints", &settings.show_hints, NULL, "on", "off"},
     {"hints_known", NULL, &settings.hints, NULL, NULL},
     {"quality", NULL, &settings.quality, NULL, NULL, settings_qualities, SETTING_QUALITIES},
     {"quality_found", NULL, &settings.found, NULL, NULL},
@@ -176,6 +177,15 @@ void settings_use_style(style_t style, const char *pack)
         settings.pack[0] = 0;
     else if (style != STYLE_ORIGINAL && !settings.pack[0])
         SDL_strlcpy(settings.pack, last_pack[0] ? last_pack : pack, sizeof settings.pack);
+}
+
+void settings_switch_hints(void)
+{
+    settings.show_hints = !settings.show_hints;
+    if (settings.show_hints) {
+        settings.hints = 0;
+        settings.wheel_known = false;
+    }
 }
 
 play_way_t settings_way(void)

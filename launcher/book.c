@@ -121,6 +121,7 @@ static const struct {
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
     {SAY_BAR_HIDES, "Leiste ausblenden verstecken hide HUD Controller Handheld Steam Deck"},
     {SAY_LARGER_TEXTS, "Schrift Schriftgröße Fenster größer font size text Handheld Steam Deck lesen read"},
+    {SAY_HINTS, "Hilfe help Tipps tips Knöpfe buttons Tutorial erklären explain Controller"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_FILTER, "Winterstimmung Winter mood Stimmung Farben colours Look Jahreszeit season Nostalgie nostalgia"},
     {SAY_FILTER_STRENGTH, "Farben colours Look Stimmung mood"},
@@ -481,6 +482,12 @@ static void draw_game_page(void)
         controls_save();
     }
     paragraph(phrase(SAY_LARGER_TEXTS_WHAT));
+    bool hints = settings.show_hints;
+    if (toggle(SAY_HINTS, &hints, SAY_ON, SAY_OFF)) {
+        settings_switch_hints();
+        controls_save();
+    }
+    paragraph(phrase(SAY_HINTS_WHAT));
     if (toggle(SAY_DISCORD, &settings.discord, SAY_ON, SAY_OFF))
         controls_save();
     if (updates_packaged()) {

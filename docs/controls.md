@@ -119,7 +119,8 @@ The game opens its pause. A controller that is plugged in works at once.
 
 ### Hints
 
-Some buttons are named on the screen the first time they are of use, each until it has been pressed or nine seconds have passed, and then never again:
+Some buttons are named on the screen the first time they are of use, each until it has been pressed or nine seconds have passed, and then never again.
+"Hints" on the page "Game" switches them off, with the one for the wheel menu. Switched on again they all come once more:
 
 | When | Hint |
 |---|---|
@@ -127,7 +128,7 @@ Some buttons are named on the screen the first time they are of use, each until 
 | on foot | sprinting |
 | after the camera was turned | camera behind the rider |
 | after a while in the world | the map |
-| with a thing in the hand | top button for the bag, as long as it is held |
+| with a thing in the hand | top button for the bag, as long as it is held, also with the hints off |
 
 ## Wheel menu
 
@@ -213,6 +214,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
 | | HUD bar with a controller | on or off. Off keeps the picture free while a controller is used: the bar comes with the directional pad, with the wheel and with windows |
 | | Larger texts | automatic, on or off, see [below](#small-screens) |
+| | Hints | on or off, see [above](#hints) |
 
 "Graphics" and "Display" show a changed value at once but use it only after "Apply", which appears as soon as something differs. Going back with open
 changes asks whether to apply them. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
@@ -335,7 +337,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `mouse_speed`, `trackpad_speed`, `dead_zone` (`normal`, `large` or `small`), `camera_return` (`soon`, `later` or `never`), `invert_camera`,
   `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
-  (`installed` or a code such as `de`), `autosave`, `larger_texts` (`automatic`, `on` or `off`), `bar_with_controller` (`shown` or `hidden`), `hints_known` (a number, 0 shows all [hints](#hints) again), `quality` (`automatic`, `low`,
+  (`installed` or a code such as `de`), `autosave`, `larger_texts` (`automatic`, `on` or `off`), `bar_with_controller` (`shown` or `hidden`), `hints` (`on` or `off`), `hints_known` (a number, 0 shows all [hints](#hints) again), `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the
   name of a folder), `reshade`, `music` and `effects`. `measured`, `measured_rows` and `measured_rate` hold what the [launcher measured](launcher.md#measuring-the-computer): the step, the lines of the screen and the FPS. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks) and count only with `try_effects = on`.
