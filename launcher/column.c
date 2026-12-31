@@ -12,6 +12,7 @@
 #include "preferences.h"
 #include "saves.h"
 #include "pack_maker.h"
+#include "spacing.h"
 #include "ui.h"
 #include "updates.h"
 #include "work.h"
@@ -22,6 +23,7 @@
 #define TITLE_LINE 52.0f
 #define LIST_TOP 288.0f
 #define TEXT_TOP 276.0f
+#define READ_SIZE 18.0f
 #define SIZE 31.0f
 #define LINE 36.0f
 #define STEP 50.0f
@@ -106,7 +108,7 @@ static float paragraph(phrase_t text, const char *name)
 {
     char line[256];
     SDL_snprintf(line, sizeof line, phrase(text), name);
-    return TEXT_TOP + draw_paragraph(FONT_TEXT, 18.0f, COLUMN_LEFT, parts_baseline(TEXT_TOP, 25.0f, 18.0f), COLUMN_WIDTH, 25.0f, parts_quiet, line) + 14.0f;
+    return TEXT_TOP + draw_paragraph(FONT_TEXT, READ_SIZE, COLUMN_LEFT, parts_baseline(TEXT_TOP, READ_SIZE * LINE_HEIGHT, READ_SIZE), COLUMN_WIDTH, READ_SIZE * LINE_HEIGHT, parts_quiet, line) + 14.0f;
 }
 
 static bool entry(int id, float *top, phrase_t text)

@@ -23,6 +23,7 @@
 #include "textures.h"
 #include "packs.h"
 #include "texture_key.h"
+#include "spacing.h"
 #include "ui.h"
 #include "updates.h"
 #include "window.h"
@@ -43,6 +44,8 @@
 #define ROW 52.0f
 #define BIND_ROW 50.0f
 #define TEXT_SIZE 23.0f
+#define READ_SIZE 21.0f
+#define READ_AFTER 14.0f
 #define VALUE_WIDTH 278.0f
 #define ARROW 44.0f
 #define BAR 108.0f
@@ -368,8 +371,7 @@ static void paragraph(const char *text)
 {
     if (*query)
         return;
-    top += 12.0f;
-    top += draw_paragraph(FONT_TEXT, 21.0f, LEFT, parts_baseline(top, 30.0f, 21.0f), 620.0f, 30.0f, draw_color("#d5dbe8", 1.0f), text);
+    top += draw_paragraph(FONT_TEXT, READ_SIZE, LEFT, parts_baseline(top, READ_SIZE * LINE_HEIGHT, READ_SIZE), 620.0f, READ_SIZE * LINE_HEIGHT, draw_color("#d5dbe8", 1.0f), text) + READ_AFTER;
 }
 
 static void heading(phrase_t name)
