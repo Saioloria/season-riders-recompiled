@@ -8,6 +8,7 @@
 #include "film.h"
 #include "hud.h"
 #include "packs.h"
+#include "photo.h"
 #include "prompts.h"
 #include "quality.h"
 #include "settings.h"
@@ -28,7 +29,7 @@
 #define FAINT 0.2f
 #define SOFT 180.0f
 
-typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_SAVED_BY_ITSELF, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE, NOTICE_FILTER, NOTICE_TRIAL } notice_t;
+typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_SAVED_BY_ITSELF, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE, NOTICE_FILTER, NOTICE_TRIAL, NOTICE_PHOTO, NOTICE_NO_PHOTO } notice_t;
 
 static notice_t shown;
 static DWORD since;
@@ -72,6 +73,11 @@ void notice_filter(void)
 void notice_trial(void)
 {
     say(NOTICE_TRIAL);
+}
+
+void notice_photo(bool saved)
+{
+    say(saved ? NOTICE_PHOTO : NOTICE_NO_PHOTO);
 }
 
 static float sign_strength(DWORD age)
@@ -143,6 +149,8 @@ static void describe_textures(char *text, size_t size)
 void notice_show(float width, float height)
 {
     char text[96];
+    if (photo_is_due())
+        return;
     hud_show(width, height);
     if (trial_runs()) {
         snprintf(text, sizeof text, "%s ...", word(WORD_TRIAL));
@@ -159,6 +167,8 @@ void notice_show(float width, float height)
     }
     if (shown == NOTICE_SAVED)
         snprintf(text, sizeof text, "%s", word(WORD_SAVED));
+    else if (shown == NOTICE_PHOTO || shown == NOTICE_NO_PHOTO)
+        snprintf(text, sizeof text, "%s", word(shown == NOTICE_PHOTO ? WORD_PHOTO : WORD_NO_PHOTO));
     else if (shown == NOTICE_RELOAD)
         snprintf(text, sizeof text, packs_waiting() ? "%s: %s" : "%s", word(WORD_RELOAD), word(WORD_LOADING));
     else if (shown == NOTICE_PICTURE)

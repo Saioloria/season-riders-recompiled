@@ -191,6 +191,14 @@ bool pages_open(void)
     return page != NONE;
 }
 
+bool pages_any_window(void)
+{
+    for (int i = 0; i < PAGES * PAGE_WINDOWS; i++)
+        if (is_started(window_of(i / PAGE_WINDOWS, i % PAGE_WINDOWS)))
+            return true;
+    return false;
+}
+
 bool pages_show_map(void)
 {
     return page == MAP;

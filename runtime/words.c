@@ -158,6 +158,8 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Effects Volume", "Lautstärke Effekte", "Effektvolym", "Effektvolum", "Tehosteiden voimakkuus", "Hlasitost efektů", "Effektek hangereje"},
     {"No quests here yet", "Hier sind noch keine Aufgaben", "Inga uppdrag här ännu", "Ingen oppdrag her ennå", "Täällä ei ole vielä tehtäviä", "Zatím tu nejsou žádné úkoly", "Itt még nincsenek feladatok"},
     {"Hints", "Hinweise", "Tips", "Tips", "Vihjeet", "Tipy", "Tippek"},
+    {"Saved in your Pictures folder", "Im Ordner Bilder gespeichert", "Sparad i mappen Bilder", "Lagret i mappen Bilder", "Tallennettu Kuvat-kansioon", "Uloženo do složky Obrázky", "Mentve a Képek mappába"},
+    {"The picture was not saved", "Das Bild wurde nicht gespeichert", "Bilden sparades inte", "Bildet ble ikke lagret", "Kuvaa ei tallennettu", "Obrázek se neuložil", "A kép nem lett elmentve"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

@@ -26,6 +26,7 @@
 #include "shadow.h"
 #include "packs.h"
 #include "pad_state.h"
+#include "photo.h"
 #include "profile.h"
 #include "prompts.h"
 #include "quality.h"
@@ -78,6 +79,9 @@ static HRESULT(WINAPI *real_reset)(IDirect3DDevice9 *, D3DPRESENT_PARAMETERS *);
 static HRESULT(WINAPI *real_set_sampler)(IDirect3DDevice9 *, DWORD, D3DSAMPLERSTATETYPE, DWORD);
 static HRESULT(WINAPI *real_set_target)(IDirect3DDevice9 *, DWORD, IDirect3DSurface9 *);
 static HRESULT(WINAPI *real_set_texture)(IDirect3DDevice9 *, DWORD, IDirect3DBaseTexture9 *);
+static HRESULT(WINAPI *real_draw)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, UINT, UINT);
+static HRESULT(WINAPI *real_draw_indexed)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, INT, UINT, UINT, UINT, UINT);
+static HRESULT(WINAPI *real_draw_data)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, UINT, const void *, UINT);
 static IDirect3DSurface9 *own_depth, *kept_depth;
 static D3DMULTISAMPLE_TYPE samples;
 static DWORD sharpest;
@@ -153,8 +157,8 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
     if (SUCCEEDED(result))
         result = IDirect3DSurface9_LockRect(copy, &pixels, NULL, D3DLOCK_READONLY);
     if (SUCCEEDED(result)) {
-        bool written = clip_runs() ? clip_add(path, pixels.pBits, pixels.Pitch, (int)description.Width, (int)description.Height) : write_bmp(path, &description, &pixels);
-        if (!written || !(film_runs() || clip_runs()))
+        bool written = !path ? photo_take(pixels.pBits, pixels.Pitch, (int)description.Width, (int)description.Height) : clip_runs() ? clip_add(path, pixels.pBits, pixels.Pitch, (int)description.Width, (int)description.Height) : write_bmp(path, &description, &pixels);
+        if (path && (!written || !(film_runs() || clip_runs())))
             log_line("picture %s: %s, %ux%u, format %u", path, written ? "ok" : "not written", description.Width,
                      description.Height, description.Format);
         IDirect3DSurface9_UnlockRect(copy);
@@ -208,7 +212,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
-    if (!clip_runs())
+    if (!clip_runs() && !photo_hides())
         prompts_draw(device);
     if (own_pace() && reshade_loaded())
         result = real_present(device, source, target, window, region);
@@ -221,6 +225,9 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         save_picture(device, path);
         picture_path = NULL;
     }
+    if (photo_is_due())
+        save_picture(device, NULL);
+    photo_frame();
     if (film_runs()) {
         save_picture(device, film_picture());
         render9_finish();
@@ -318,6 +325,27 @@ static HRESULT WINAPI set_transform(IDirect3DDevice9 *device, D3DTRANSFORMSTATET
         projection = *matrix;
     }
     return real_set_transform(device, state, matrix);
+}
+
+static bool leaves_out(IDirect3DDevice9 *device)
+{
+    DWORD format = 0;
+    return photo_hides() && SUCCEEDED(IDirect3DDevice9_GetFVF(device, &format)) && (format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW;
+}
+
+static HRESULT WINAPI draw(IDirect3DDevice9 *device, D3DPRIMITIVETYPE kind, UINT first, UINT count)
+{
+    return leaves_out(device) ? D3D_OK : real_draw(device, kind, first, count);
+}
+
+static HRESULT WINAPI draw_indexed(IDirect3DDevice9 *device, D3DPRIMITIVETYPE kind, INT base, UINT lowest, UINT vertices, UINT first, UINT count)
+{
+    return leaves_out(device) ? D3D_OK : real_draw_indexed(device, kind, base, lowest, vertices, first, count);
+}
+
+static HRESULT WINAPI draw_data(IDirect3DDevice9 *device, D3DPRIMITIVETYPE kind, UINT count, const void *data, UINT stride)
+{
+    return leaves_out(device) ? D3D_OK : real_draw_data(device, kind, count, data, stride);
 }
 
 static HRESULT WINAPI set_sampler(IDirect3DDevice9 *device, DWORD stage, D3DSAMPLERSTATETYPE state, DWORD value)
@@ -453,6 +481,9 @@ static const hook_t hooks[] = {
     {offsetof(IDirect3DDevice9Vtbl, SetTexture), (void *)(ULONG_PTR)set_texture, (void **)&real_set_texture},
     {offsetof(IDirect3DDevice9Vtbl, SetRenderTarget), (void *)(ULONG_PTR)set_target, (void **)&real_set_target},
     {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
+    {offsetof(IDirect3DDevice9Vtbl, DrawPrimitive), (void *)(ULONG_PTR)draw, (void **)&real_draw},
+    {offsetof(IDirect3DDevice9Vtbl, DrawIndexedPrimitive), (void *)(ULONG_PTR)draw_indexed, (void **)&real_draw_indexed},
+    {offsetof(IDirect3DDevice9Vtbl, DrawPrimitiveUP), (void *)(ULONG_PTR)draw_data, (void **)&real_draw_data},
 };
 
 static int hook_count(void)
@@ -498,7 +529,7 @@ static void find_library(IDirect3DDevice9 *device)
 {
     HMODULE library = NULL;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                            (const wchar_t *)(ULONG_PTR)device->lpVtbl->DrawIndexedPrimitive, &library))
+                            (const wchar_t *)(ULONG_PTR)device->lpVtbl->Clear, &library))
         return;
     library_start = (uint32_t)(ULONG_PTR)library;
     library_size = size_of(library);

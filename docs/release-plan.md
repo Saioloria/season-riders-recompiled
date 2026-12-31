@@ -216,8 +216,8 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 - [x] 13.1 A small disk blinks when the game saves by itself, without a text. "Game saved" stands there only after saving by hand
 - [ ] 13.2 Saved games of the old installation are found and offered
-- [ ] 13.3 A picture without the bar and the map at the press of a key, for sharing memories
-- [ ] 13.4 The hints of ours can be switched off
+- [x] 13.3 A picture without the bar and the map at the press of a key, for sharing memories
+- [x] 13.4 The hints of ours can be switched off
 - [ ] 13.5 A page "What is different from the original", so that everybody can trust it
 - [ ] 13.6 The logos and the opening scene can be seen in full, and skipped
 

@@ -414,6 +414,7 @@ static const char *const phrases[PHRASES][SPEECHES] = {
     {"Macht die Fenster im Spiel ein Fünftel größer. Automatisch gilt das auf kleinen Bildschirmen, zum Beispiel auf einem Handheld.", "Makes the windows in the game a fifth larger. Automatic does so on small screens, such as a handheld."},
     {"Hinweise", "Hints"},
     {"Nennt beim ersten Mal die Knöpfe zum Reiten, Sprinten und für die Karte. Aus und wieder an zeigt alle noch einmal.", "Names the buttons for riding, sprinting and the map the first time. Off and on again shows all of them once more."},
+    {"Foto ohne Leiste", "Picture without the bar"},
     {"Mods tauschen Bilder, Töne, Texte und Modelle aus. Das Spiel selbst bleibt, wie es ist. Zieh einen Ordner, ein ZIP oder eine TPF auf dieses Fenster, oder wähle sie hier aus.",
      "Mods replace pictures, sounds, texts and models. The game itself stays as it is. Drop a folder, a ZIP or a TPF onto this window, or choose one here."},
     {"Mods für %s", "Mods for %s"},

@@ -28,6 +28,7 @@ plugged in while the game runs.
 | Load the texture pack again | `reload_textures` | F8 | |
 | Next picture: Original, Remastered | `old_picture` | F4 | |
 | FPS display: off, FPS, details | `show_frame_rate` | F3 | |
+| [Picture](#a-picture-without-the-bar) without the bar and the map | `photo` | F12 | |
 | Next [filter](graphics.md#filter-and-rain), [not offered yet](effects-plan.md#how-an-effect-gets-to-the-players) | `filter` | F7 | |
 | Turn the pages | `previous`, `next` | | shoulder buttons |
 
@@ -289,6 +290,13 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 - F4 never brings a texture pack that was not chosen. Without one the line says "Textures: original".
 - Nothing is saved: the next start shows what the settings say. "Apply" in the menu goes back to the settings, F6 chooses another pack.
 - F4 does not reach ReShade.
+
+## A picture without the bar
+
+F12 saves what the game shows as a PNG file, in the folder "Season Riders Recompiled" in the pictures of the computer. A line at the top says so. In the world the bar, the map, the pointer
+and our button pictures are left out. In a menu, a dialogue, or with a window such as the bag open they stay, because they are what one wants to show then. The picture
+is as large as the one of the game, without black bars at the side. No button of a controller does this at first, any can be chosen in the launcher.
+`runtime/photo.c` leaves the interface out for one frame and writes the file in a thread of its own. `--original` has no such key.
 
 ## Saving
 

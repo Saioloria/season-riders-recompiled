@@ -98,6 +98,7 @@ static const binding_t bindings[] = {
     {SAY_PACK, "textures", "textures", NULL, NULL},
     {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
     {SAY_OLD_PICTURE, "old_picture", "old_picture", NULL, NULL},
+    {SAY_PHOTO, "photo", "photo", NULL, NULL},
     {SAY_NEXT_FILTER, "filter", "filter", NULL, NULL},
     {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
 };
@@ -121,6 +122,7 @@ static const struct {
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
     {SAY_BAR_HIDES, "Leiste ausblenden verstecken hide HUD Controller Handheld Steam Deck"},
     {SAY_LARGER_TEXTS, "Schrift Schriftgröße Fenster größer font size text Handheld Steam Deck lesen read"},
+    {SAY_PHOTO, "Screenshot Bild Bildschirmfoto picture Kamera F12"},
     {SAY_HINTS, "Hilfe help Tipps tips Knöpfe buttons Tutorial erklären explain Controller"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_FILTER, "Winterstimmung Winter mood Stimmung Farben colours Look Jahreszeit season Nostalgie nostalgia"},

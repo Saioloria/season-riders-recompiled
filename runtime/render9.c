@@ -584,6 +584,13 @@ static HRESULT STDMETHODCALLTYPE device_format(IDirect3DDevice9Ex *raw, DWORD fo
     return D3D_OK;
 }
 
+static HRESULT STDMETHODCALLTYPE device_read_format(IDirect3DDevice9Ex *raw, DWORD *format)
+{
+    SELF;
+    *format = self->state.format;
+    return D3D_OK;
+}
+
 static HRESULT STDMETHODCALLTYPE device_no_shader(IDirect3DDevice9Ex *raw, IDirect3DVertexShader9 *shader)
 {
     (void)raw;
@@ -761,6 +768,7 @@ static HRESULT make_device(IDirect3D9Ex *parent, HWND window, DWORD flags, D3DPR
     table.DrawIndexedPrimitive = device_draw_indexed;
     table.DrawPrimitiveUP = device_draw_data;
     table.SetFVF = device_format;
+    table.GetFVF = device_read_format;
     table.SetVertexShader = device_no_shader;
     table.SetStreamSource = device_stream;
     table.SetIndices = device_set_indices;

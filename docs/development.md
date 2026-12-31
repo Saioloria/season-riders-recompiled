@@ -362,6 +362,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
 | `measure.c`, `clip.c` | [measuring the computer](graphics.md#measuring-the-computer) for the launcher, and the films of a ride it makes |
+| `photo.c` | the [picture without the bar](controls.md#a-picture-without-the-bar) |
 | `trial.c` | the [computer test](graphics.md#as-much-as-the-computer-can-do) that chooses the strength of the effects |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |
