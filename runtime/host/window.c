@@ -223,7 +223,7 @@ static void pass_on(const SDL_Event *event)
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (options.original && !options.simulated && event->button.button <= SDL_BUTTON_RIGHT)
+        if (options.original && event->button.button <= SDL_BUTTON_RIGHT)
             host_PostMessageA(WINDOW, buttons[event->button.button][event->button.down], 0, pixels((int)(event->button.x * density()), (int)(event->button.y * density())));
         break;
     default:

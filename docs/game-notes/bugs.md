@@ -19,6 +19,7 @@ all of it off. The game files stay as they are: a script is corrected on its way
 | Summer | Castle Bay Pole Bending Training trains nothing | the skill of `E4_Quest_L08_011` is empty | the correction is in the log |
 | Winter | three sounds are never heard | they have two channels but are made for a place in the world, and DirectSound refuses that. Our mixer plays both from the place | no failure in the log. Which sounds they are is not known |
 | Summer | the help of Snake Bite Show Jumping never opens | `E4_Quest_L04_006` opens `Tutorial_WesternPleasure`, the page is called `Tutorial_ShowJump` | the correction is in the log |
+| all four | Escape does nothing in the world | the program starts `/Inventory/FadeDownGoToMenu`, and no game has an object at that place. `focus.c` presses the button of the menu in the bar instead | the menu opens |
 
 The races without a limit use that of `E4_Race_XX`, a template which the game carries but never starts.
 
