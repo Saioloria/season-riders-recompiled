@@ -15,6 +15,7 @@ Races, shops, the ends of the games and effects such as heavy snow were not part
 | Alpha | test greater or equal, blending with the source's alpha onto one or inverse alpha |
 | Clip plane | one, for reflections |
 | Textures | `DXT1`, `DXT3`, `A8R8G8B8`, `X8R8G8B8`, `V8U8`, and one target of 512x512 |
+| Fill mode | solid. One kind of drawing asks for wireframe, `0x00413F48` in `2008-11`. Summer uses it for a moment at the end of the opening scene, behind the white fade |
 | Never | stencil, scissor, vertex shaders, cube and volume textures, point sprites, sRGB, separate alpha blending |
 
 The calls of our own hooks are in the recording too, such as `StretchRect` for screenshots.

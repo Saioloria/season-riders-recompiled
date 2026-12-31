@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "runtime" / "known_ways.h"
-FIELDS = ("format", "cull", "tests", "writes", "compares", "blends", "from", "to", "stride", "type", "kind", "depth", "variant", "shown")
+FIELDS = ("format", "fill", "cull", "tests", "writes", "compares", "blends", "from", "to", "stride", "type", "kind", "depth", "variant", "shown")
 HEAD = """#ifndef SR_KNOWN_WAYS_H
 #define SR_KNOWN_WAYS_H
 
@@ -12,7 +12,7 @@ HEAD = """#ifndef SR_KNOWN_WAYS_H
 
 typedef struct {
     uint32_t format;
-    uint8_t cull, tests, writes, compares, blends, from, to, stride, type, kind, depth, variant, shown;
+    uint8_t fill, cull, tests, writes, compares, blends, from, to, stride, type, kind, depth, variant, shown;
 } known_way_t;
 
 static const known_way_t known_ways[] = {
