@@ -7,6 +7,9 @@ metadata:
 
 - One line such as "hi, bin wieder da" starts the work. The owner does other things meanwhile and does not want to be asked.
 - Finished commits of the M5 list are pushed without asking.
+- Since 2026-12-31: every small finished part becomes a commit of its own at once, so that it can be taken back alone. The owner turned down one
+  large bundle. Pushing waits until they say so.
+- Playing through several games is given to one helper per game, while the main work goes on. Said on 2026-12-31.
 - What takes too long is put aside with a note. The aim is a game that runs and works with a controller, not a perfect one.
 - While the owner sleeps or is in the room the computer stays quiet: small steps, one program at a time. Large builds, many
   games at once and stress tests wait for one or two hours, or until the owner is awake.

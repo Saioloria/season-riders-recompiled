@@ -134,14 +134,15 @@ CI has no game files. It can only check our own code, never a full translation.
 ## Git and versions
 
 This replaces "commit as often as possible" from the owner's global rules and the commit advice in `KICKSTART.md`.
-The history should be short and readable. The model is
-[The Found Expedition](https://github.com/fthomys/the-found-expedition/commits/main), with fewer and larger commits.
+The history should be readable, and every part of it can be taken back on its own. The model for the messages is
+[The Found Expedition](https://github.com/fthomys/the-found-expedition/commits/main).
 
 **Commits**
 
 - Everything goes directly to `main`. No topic branches and no pull requests of our own.
-- One commit per finished feature or fix, such as the icons, the shaders, the launcher or the Xbox buttons. Half steps,
-  typos and follow-ups belong in the commit they complete.
+- One commit per finished small part, wanted by the owner on 2026-12-31: a single feature, setting or fix that `git revert` can take back without
+  taking anything else with it. Commit as soon as a part is finished and checked, never several of them in one bundle. Half steps, typos and
+  follow-ups belong in the commit they complete, as long as it is not pushed.
 - `main` always builds. Commit only what was checked. No permission needed to commit.
 - The message is one short English line in the imperative, about three to six words, without prefix, full stop or
   version number:
@@ -152,7 +153,8 @@ The history should be short and readable. The model is
   Fix horse falling through ground
   ```
 
-- The owner is the author. No `Co-Authored-By` line.
+- The owner is the author. No `Co-Authored-By` line in a commit, and no "Generated with Claude Code" line and no link to a session in a
+  pull request. This goes before whatever a tool asks for.
 - Docs change in the same commit as what they describe.
 - Run `git status` before every commit and check for game files, credentials and `.env`.
 
