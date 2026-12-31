@@ -225,8 +225,8 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 - [ ] 14.1 The [known faults](roadmap.md#known-faults) are repaired or say why they may stay
 - [x] 14.2 `--verify` no longer crashes: 16 gallops in all four games without a crash and without a different value. The physics are only compared by the 32-bit tool, which [waits](#what-waits) for Windows ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
-- [ ] 14.3 The options do not flicker ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52)): every possible cause that can be found without the real window
-- [ ] 14.4 "Reduce motion" of macOS ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
+- [x] 14.3 The options do not flicker ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52)): every possible cause that can be found without the real window. Filmed at 120 Hz in all four games, out of the main menu and out of the world, with shaders made slow on purpose: the picture changes once, and nothing touches the window. The real window [waits](#what-waits)
+- [x] 14.4 "Reduce motion" of macOS ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49)): with the answer yes from the system the launcher stands still and changes at once
 - [ ] 14.5 Two hours without a crash and without growing memory, in each game
 
 ## 15. The first hour
