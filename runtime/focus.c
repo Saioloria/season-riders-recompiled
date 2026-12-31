@@ -10,6 +10,7 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "film.h"
+#include "font_pictures.h"
 #include "guest.h"
 #include "interact.h"
 #include "letters.h"
@@ -23,18 +24,22 @@
 #include "quest_log.h"
 #include "saving.h"
 #include "settings_menu.h"
+#include "spacing.h"
 #include "view.h"
 
 #define ITEMS 160
 #define CALM 400
 #define FADE 2800
 #define APPEAR 1000
+#define FRAME_LINE 2.0f
+#define FRAME_ASIDE 3.0f
 #define AIM_AT_SLOT 0.08f
 #define WINDOWS 24
 #define WINDOW_DEPTH 4
 #define SCREEN_HEIGHT 768.0f
 #define FULL_WIDTH 1000.0f
 #define VIEW_AREA 0x84
+#define BUTTON_TEXT 0x184
 #define LIST_SELECTED 0x434
 #define LIST_MOVE 0x43C
 #define LIST_ROW_HEIGHT 0x3E4
@@ -45,6 +50,12 @@
 #define SELECTOR_RIGHT 0x2EC
 #define ICON_SIZE 40.0f
 #define LEAST_ICON 22.0f
+#define BOUND_SIZE 0.9f
+#define OUTER_SIZE 0.8f
+#define HEADER_MIDDLE 14.7f
+#define SCROLLBAR 16.0f
+#define MAP_HEIGHT 80.0f
+#define MAP_FRAME 40.0f
 #define SLOT_KIND 0x26C
 #define SLOT_TAKES 0x274
 #define SLOT_THING 0x2B4
@@ -67,7 +78,6 @@
 #define NAME_FIELD "PlayerNameEdit"
 #define NAME_DONE "StartGameButton"
 #define MENU_FRAMES 12
-#define SMALL 200.0f
 
 typedef enum { ITEM_BUTTON, ITEM_LIST, ITEM_SELECTOR, ITEM_SLOT, ITEM_DIALOG, ITEM_EDIT, ITEM_LETTER } kind_t;
 
@@ -185,34 +195,73 @@ static void find_quick_slots(void)
     }
 }
 
+static float text_width(const item_t *item)
+{
+    return font_pictures_width(MEM32(item->object + BUTTON_TEXT)) * scale;
+}
+
 static void show_bound_buttons(void)
 {
+    float column = FLT_MAX;
+    for (int i = 0; i < item_count; i++) {
+        rect_t area = items[i].area;
+        const char *input = settings_menu_button(view_name(items[i].object));
+        if (!input)
+            continue;
+        prompt_edges_t edges = prompts_edges(input, area.height * BOUND_SIZE);
+        float text = area.x + (area.width - text_width(&items[i])) / 2.0f;
+        column = min(column, min(area.x + area.height * 0.1f, text - edges.tall * GAP_INSIDE - edges.right));
+    }
     for (int i = 0; i < item_count; i++) {
         const char *input = settings_menu_button(view_name(items[i].object));
-        rect_t area = items[i].area;
         if (input)
-            prompts_add(input, area.x + area.height * 0.1f, area.y + area.height / 2, area.height * 0.9f);
+            prompts_add(input, column, items[i].area.y + items[i].area.height / 2, items[i].area.height * BOUND_SIZE);
     }
+}
+
+static float row_above(float top)
+{
+    prompt_edges_t edges = prompts_edges(controls_input(CONTROL_PREVIOUS), ICON_SIZE * scale);
+    return max(top - edges.tall * GAP_BETWEEN - edges.bottom, edges.top + edges.tall * GAP_INSIDE);
+}
+
+static rect_t map_area(void)
+{
+    uint32_t map = view_find(MEM32(engine_info.engine_object), "MapView");
+    uint32_t round = map && view_visible(map) ? view_find(map, "TerrainMapView") : 0;
+    if (!round)
+        return (rect_t){FLT_MAX, 0.0f, 0.0f, 0.0f};
+    rect_t area = view_rect(round);
+    float frame = MAP_FRAME * usual_scale;
+    return (rect_t){area.x - frame, area.y - frame, area.width * usual_scale + frame * 2.0f, area.height * usual_scale + frame * 2.0f};
 }
 
 static void show_page_prompts(void)
 {
-    float left = 0.0f, right = 0.0f, top = 0.0f, size = ICON_SIZE * scale;
-    if (!pages_settled())
+    float right = 0.0f, top = 0.0f, size = ICON_SIZE * scale, small = size * OUTER_SIZE;
+    if (!pages_settled() || !window_count)
         return;
+    rect_t last = {0}, start = view_rect(windows[0]), map = map_area();
     for (int i = 0; i < window_count; i++) {
         rect_t area = view_rect(windows[i]);
-        left = i ? min(left, area.x) : area.x;
-        right = max(right, area.x + area.width * scale);
         top = i ? min(top, area.y) : area.y;
-        prompts_add(controls_input(CONTROL_CANCEL), area.x + area.width * scale - size * 0.32f, area.y + size * 0.32f,
-                    size * 0.65f);
+        if (area.x < start.x)
+            start = area;
+        if (area.x + area.width * scale > right)
+            last = area;
+        right = max(right, area.x + area.width * scale);
     }
+    const char *cancel = controls_input(CONTROL_CANCEL);
+    prompt_edges_t back = prompts_edges(cancel, small);
+    float header = HEADER_MIDDLE * scale, end = right + back.tall * GAP_INSIDE + back.left + back.right;
+    if (end > map.x && last.y + header - back.top < map.y + map.height)
+        prompts_add_up_to(cancel, start.x - back.tall * GAP_INSIDE, start.y + header, small);
+    else
+        prompts_add_behind(cancel, right, last.y + header, small);
     if (!pages_can_turn())
         return;
-    float y = max(top - size * 0.6f, size * 0.55f);
-    prompts_add(controls_input(CONTROL_PREVIOUS), left + size * 0.5f, y, size);
-    prompts_add(controls_input(CONTROL_NEXT), right - size * 0.5f, y, size);
+    prompts_add_from(controls_input(CONTROL_PREVIOUS), start.x, row_above(top), size);
+    prompts_add_up_to(controls_input(CONTROL_NEXT), min(right, map.x), row_above(top), size);
 }
 
 static void collect(void)
@@ -574,6 +623,14 @@ static bool slot_takes(uint32_t slot, uint32_t thing)
     return (owned || !MEM32(slot + SLOT_THING)) && (MEM32(slot + SLOT_TAKES) & MEM32(thing + THING_GROUP));
 }
 
+static bool slot_answers(uint32_t slot)
+{
+    uint32_t carried = carried_from(), thing = MEM32((carried ? carried : slot) + SLOT_THING), flags = MEM32(slot + SLOT_FLAGS);
+    if (!thing || carried == slot)
+        return carried != 0;
+    return carried ? slot_takes(slot, thing) : (flags & SLOT_GIVES) && !(flags & SLOT_LOCKED);
+}
+
 static int place_rank(const item_t *place, const item_t *source, uint32_t thing)
 {
     bool in_bag = !strcmp(view_name(source->window), "InventoryWindow");
@@ -667,38 +724,142 @@ static float button_size(const item_t *item)
     return max(LEAST_ICON * scale, min(item->area.height * 1.1f, ICON_SIZE * scale));
 }
 
+static bool in_window(const item_t *item)
+{
+    for (int i = 0; i < window_count; i++)
+        if (windows[i] == item->window)
+            return !is_full(item->window) && view_rect(item->window).width < FULL_WIDTH;
+    return false;
+}
+
+static bool has_neighbour(uint32_t window, int side)
+{
+    for (int i = 0; i < window_count; i++)
+        if ((view_rect(windows[i]).x - view_rect(window).x) * (float)side > 1.0f)
+            return true;
+    return false;
+}
+
+static bool belongs_left(const item_t *item)
+{
+    rect_t window = view_rect(item->window);
+    float middle = window.x + window.width * scale / 2.0f;
+    if (has_neighbour(item->window, 1) || has_neighbour(item->window, -1))
+        return !has_neighbour(item->window, -1);
+    return item->kind == ITEM_LIST || item->area.x + item->area.width / 2.0f < middle;
+}
+
+static bool is_at_top(const item_t *item)
+{
+    return item->area.y + item->area.height < SCREEN_HEIGHT * usual_scale / 2.0f;
+}
+
+static float below_map(void)
+{
+    float lowest = 0.0f;
+    for (int i = 0; i < item_count; i++)
+        if (!in_window(&items[i]) && is_at_top(&items[i]))
+            lowest = max(lowest, items[i].area.y + items[i].area.height);
+    return lowest;
+}
+
+static void prompt_outside(const char *input, const item_t *item, float y)
+{
+    float size = ICON_SIZE * scale * OUTER_SIZE;
+    rect_t window = view_rect(item->window);
+    if (!in_window(item) && is_at_top(item))
+        prompts_add_below(input, item->area.x + item->area.width / 2.0f, below_map() + FRAME_ASIDE * scale, size);
+    else if (!in_window(item))
+        prompts_add_above(input, item->area.x + item->area.width / 2.0f, item->area.y, size);
+    else if (belongs_left(item))
+        prompts_add_up_to(input, window.x - prompts_edges(input, size).tall * GAP_INSIDE, y, size);
+    else
+        prompts_add_behind(input, window.x + window.width * scale, y, size);
+}
+
 static void prompt_at_button(const char *input, const item_t *item)
 {
     RECT area;
-    float right = item->area.x + item->area.width, y = item->area.y + item->area.height / 2, size = button_size(item);
+    bool in_menu = is_full(item->window) && item->kind == ITEM_BUTTON && view_text_is_centered(item->object);
+    float y = item->area.y + item->area.height / 2, size = button_size(item), right = item->area.x + item->area.width;
+    float wide = in_menu ? text_width(item) : 0.0f;
     display_area(&area);
-    if (item->area.width < SMALL * scale && !is_full(item->window))
-        prompts_add(input, right - size * 0.6f, y, size * 0.9f);
-    else
-        prompts_add(input, min(right + size * 0.5f, (float)area.right - size * 0.6f), y, size);
+    if (wide > 0.0f)
+        right = item->area.x + (item->area.width + wide) / 2.0f;
+    if (in_window(item)) {
+        size = ICON_SIZE * scale * OUTER_SIZE;
+        prompts_add_up_to(input, item->area.x - FRAME_ASIDE * scale - prompts_edges(input, size).tall * GAP_INSIDE, y, size);
+        return;
+    }
+    prompt_edges_t edges = prompts_edges(input, size);
+    prompts_add(input, min(right + edges.tall * GAP_INSIDE + edges.left, (float)area.right - size * 0.6f), y, size);
+}
+
+static const item_t *find_by_name(const char *name)
+{
+    for (int i = 0; i < item_count; i++)
+        if (!strcmp(view_name(items[i].object), name))
+            return &items[i];
+    return NULL;
+}
+
+static void show_frame(const rect_t *area, float around)
+{
+    float aside = around * scale * 2.0f;
+    prompts_add_frame(area->x + area->width / 2.0f, area->y + area->height / 2.0f, area->width + aside, area->height + aside, FRAME_LINE * scale);
+}
+
+static void show_chosen(const item_t *item)
+{
+    rect_t area = item->area;
+    bool word = item->kind == ITEM_BUTTON && is_full(item->window), map = !in_window(item) && item->area.height > MAP_HEIGHT * scale;
+    if (word || map || item->kind == ITEM_DIALOG || item->kind == ITEM_SELECTOR || (item->kind == ITEM_LIST && !count_rows(item->object)))
+        return;
+    if (item->kind == ITEM_LIST) {
+        area.height = *number(item->object, LIST_ROW_HEIGHT) * scale;
+        area.y = row_place(item) - area.height / 2.0f;
+    }
+    show_frame(&area, item->kind == ITEM_LIST ? 0.0f : FRAME_ASIDE);
+}
+
+static const item_t *last_row(void)
+{
+    const char *name = settings_menu_last_row();
+    return name ? find_by_name(name) : NULL;
 }
 
 static void show_prompts(const item_t *item)
 {
     const char *click = controls_input(CONTROL_CLICK);
     const item_t *back = way_back();
-    float size = ICON_SIZE * scale, right = item->area.x + item->area.width, bottom = item->area.y + item->area.height;
+    float size = ICON_SIZE * scale, right = item->area.x + item->area.width;
     float y = item->area.y + item->area.height / 2;
     if (item->kind == ITEM_LETTER)
         return;
-    if (item->kind == ITEM_LIST)
-        prompts_add(click, right + size * 0.6f, row_place(item), size * 0.8f);
+    if (item->kind == ITEM_LIST && !count_rows(item->object))
+        return;
+    show_chosen(item);
+    if (settings_menu_waits())
+        ;
+    else if (item->kind == ITEM_LIST && in_window(item))
+        prompt_outside(click, item, row_place(item));
+    else if (item->kind == ITEM_LIST)
+        prompts_add_behind(click, right + SCROLLBAR * scale, row_place(item), size * OUTER_SIZE);
     else if (item->kind == ITEM_DIALOG)
-        prompts_add(click, right - size * 0.6f, bottom + size * 0.1f, size);
+        prompts_add_up_to(click, right, item->area.y + item->area.height + size * 0.1f, size);
     else if (item->kind == ITEM_SELECTOR)
-        prompts_add("dpad_horizontal", right + size * 0.6f, y, size);
+        prompts_add_behind("dpad_horizontal", right, y, size);
+    else if (item->kind == ITEM_SLOT && slot_answers(item->object))
+        prompt_outside(click, item, y);
     else if (item->kind == ITEM_SLOT)
-        prompts_add(click, right - size * 0.1f, bottom - size * 0.1f, size * 0.6f);
+        ;
     else if (item->area.width > item->area.height * 2)
         prompt_at_button(settings_menu_has_value(view_name(item->object)) ? "dpad_horizontal" : click, item);
     else
-        prompts_add(click, item->area.x + item->area.width / 2, item->area.y - size * 0.4f, size * 0.8f);
-    if (full_menu && back && back != item)
+        prompt_outside(click, item, y);
+    if (settings_menu_open() && last_row() && last_row() != item)
+        prompt_at_button(controls_input(settings_menu_waits() ? CONTROL_MENU : CONTROL_CANCEL), last_row());
+    else if (full_menu && back && back != item)
         prompt_at_button(controls_input(CONTROL_CANCEL), back);
 }
 
@@ -708,14 +869,6 @@ static void type_letter(void)
     pause = !pause;
     if (typing && *typing && !pause)
         PostMessageA(pointer_window(), WM_CHAR, (WPARAM)*typing++, 1);
-}
-
-static const item_t *find_by_name(const char *name)
-{
-    for (int i = 0; i < item_count; i++)
-        if (!strcmp(view_name(items[i].object), name))
-            return &items[i];
-    return NULL;
 }
 
 static void open_letters(void)
@@ -749,11 +902,11 @@ static void keep_letters(void)
     item_count = kept;
 }
 
-static void prompt_before(control_t control, uint32_t label)
+static void prompt_behind(control_t control, uint32_t label)
 {
     rect_t area = inner_area(label, VIEW_AREA);
     float size = ICON_SIZE * scale * 0.7f;
-    prompts_add(controls_input(control), area.x - size * 0.55f, area.y + area.height / 2, size);
+    prompts_add_behind(controls_input(control), area.x + area.width, area.y + area.height / 2.0f, size);
 }
 
 static bool leave_letters(const navigation_t *navigation, const item_t *done, const item_t *field)
@@ -789,8 +942,8 @@ static void use_letters(const navigation_t *navigation, const item_t *done, cons
     if (navigation->change)
         letters_change_case();
     letters_labels(&erase, &change_case);
-    prompt_before(CONTROL_CANCEL, erase);
-    prompt_before(CONTROL_WINDOWS, change_case);
+    prompt_behind(CONTROL_CANCEL, erase);
+    prompt_behind(CONTROL_WINDOWS, change_case);
     prompt_at_button(controls_input(CONTROL_MENU), done);
 }
 
@@ -878,7 +1031,7 @@ static bool use_sign(const navigation_t *navigation)
         return false;
     rect_t area = inner_area(sign, VIEW_AREA);
     float size = ICON_SIZE * scale;
-    prompts_add("dpad_down", area.x + area.width / 2.0f, area.y - size * 0.6f, size * 1.2f);
+    prompts_add_above("dpad_down", area.x + area.width / 2.0f, area.y, size * 1.2f);
     if (navigation->y <= 0)
         return false;
     engine_click(sign);
@@ -891,9 +1044,7 @@ static void use_quest_log(bool pressed)
     if (!button)
         return;
     rect_t area = view_rect(button);
-    rect_t window = view_rect(windows[0]);
-    float size = ICON_SIZE * scale, close = window.x + window.width * scale - size * 0.32f;
-    prompts_add(FOCUS_OTHER, min(area.x + area.width * scale + size * 0.4f, close - size * 0.7f), area.y + area.height * scale / 2.0f, size * 0.65f);
+    prompts_add(FOCUS_OTHER, area.x + area.width * scale / 2.0f, row_above(view_rect(windows[0]).y), ICON_SIZE * scale * OUTER_SIZE);
     if (!pressed)
         return;
     engine_click(button);
