@@ -6,8 +6,8 @@
 #include <intrin.h>
 #else
 #include <execinfo.h>
-#include <signal.h>
 #endif
+#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -234,9 +234,19 @@ static LONG WINAPI filter(EXCEPTION_POINTERS *exception)
     log_leave(3);
 }
 
+static void gave_up(int number)
+{
+    (void)number;
+    report("The game crashed.", "it gave up", NULL);
+    log_line("crash: the game gave up, in sub_%08X", g_cur_func);
+    recomp_report_state("crash");
+    log_leave(3);
+}
+
 void crash_watch(void)
 {
     ULONG spare = SPARE_STACK;
+    signal(SIGABRT, gave_up);
     SetThreadStackGuarantee(&spare);
     SetUnhandledExceptionFilter(filter);
 }
@@ -255,7 +265,7 @@ static void handle(int number, siginfo_t *info, void *context)
 
 void crash_watch(void)
 {
-    static const int numbers[] = {SIGSEGV, SIGBUS, SIGFPE, SIGILL};
+    static const int numbers[] = {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
     static char spare[SPARE_STACK];
     const stack_t stack = {.ss_sp = spare, .ss_size = sizeof spare};
     struct sigaction action = {.sa_sigaction = handle, .sa_flags = SA_SIGINFO | SA_ONSTACK};
