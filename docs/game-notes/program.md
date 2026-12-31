@@ -149,7 +149,8 @@ therefore asks every view for its text with message `0x2756`, looks it up among 
 `global/Horse.SetOrientationByObject("global/WarpPoints/Valdale");` takes the horse with its rider there. Right after it the camera
 is below the ground, in the saved game everything is in its place.
 
-`global/CompetitionWindow` is started while a competition runs, and `global/RaceResultWindow` after it.
+A competition shows `CompetitionWindow` or `CompetitionWindowDressage`, and `global/RaceResultWindow` after it. Each of the first two is a window with a view of the same name in it. `global/CompetitionWindow` finds the view, and that one stays started when the competition is over, in all three
+engine builds and in the original too. Only its parent, the window, is stopped. So `engine_in_competition` asks both.
 
 ### People and things
 

@@ -108,15 +108,20 @@ bool engine_event(const char *path, uint32_t event)
     return object != 0;
 }
 
-static bool is_started(const char *window)
+static bool is_shown(const char *content)
 {
-    uint32_t object = engine_find(window);
-    return object && view_is_started(object);
+    uint32_t view = engine_find(content), window = view ? view_parent(view) : 0;
+    return window && view_is_started(view) && view_class(window) == CLASS_WINDOW && view_is_started(window);
 }
 
 bool engine_in_competition(void)
 {
-    return is_started("global/CompetitionWindow") || is_started("global/CompetitionWindowDressage");
+    static bool was;
+    bool competes = is_shown("global/CompetitionWindow") || is_shown("global/CompetitionWindowDressage");
+    if (competes != was)
+        log_line("competition: %s", competes ? "begins" : "is over");
+    was = competes;
+    return competes;
 }
 
 void engine_click(uint32_t object)
