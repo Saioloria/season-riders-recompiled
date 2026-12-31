@@ -18,6 +18,8 @@
 #include "menu_extras.h"
 #include "mouse.h"
 #include "options.h"
+#include "pad_state.h"
+#include "pages.h"
 #include "pointer.h"
 #include "saving.h"
 #include "settings_menu.h"
@@ -96,6 +98,11 @@ void input_read(DWORD size, void *data)
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)
         ((BYTE *)data)[i] |= controls.keys[i];
+    if (gamepad_lost() && pad_state.in_use) {
+        pad_state.in_use = false;
+        if (controls.in_world && !options.original && !pages_open() && !focus_fills_screen())
+            focus_open_menu();
+    }
     menu_extras_update(controls.in_world);
     saving_update(controls.in_world);
     start_update(controls.in_world);
@@ -166,6 +173,12 @@ bool input_test_controller(const char *family)
         const char *family;
         Uint16 vendor, product;
     } known[] = {{"xbox", 0x045E, 0x0B12}, {"elite", 0x045E, 0x0B22}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}};
+    if (!strcmp(family, "off")) {
+        SDL_JoystickID id = test_pad ? SDL_GetJoystickID(test_pad) : 0;
+        SDL_CloseJoystick(test_pad);
+        test_pad = NULL;
+        return id && SDL_DetachVirtualJoystick(id);
+    }
     for (size_t i = 0; i < SDL_arraysize(known); i++) {
         if (strcmp(family, known[i].family))
             continue;

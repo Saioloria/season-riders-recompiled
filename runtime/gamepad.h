@@ -7,6 +7,7 @@ extern bool gamepad_vibration;
 
 void gamepad_start(void);
 void gamepad_update(void);
+bool gamepad_lost(void);
 int gamepad_input(const char *name);
 bool gamepad_pressed(int input);
 bool gamepad_touched(void);

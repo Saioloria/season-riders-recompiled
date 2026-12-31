@@ -84,6 +84,10 @@ there, unless the Dock never comes or the controls are set to original.
 
 A stick that does not rest exactly in the middle moves the rider or the camera by itself. "Dead zone" says how far it has to be moved before it counts: normal 15 % of the way, large 25 %, small 10 %.
 
+### A controller that is pulled out
+
+The game opens its pause. A controller that is plugged in works at once.
+
 ## Menus and people with a controller
 
 - Menus are walked through entry by entry. The button to press stands in white to the right of the chosen entry, in the

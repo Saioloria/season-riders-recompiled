@@ -308,7 +308,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1, a button with 0 |
-| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation` or `switch`. `pad` moves the one plugged in last |
+| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation` or `switch`. `off` pulls it out. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |

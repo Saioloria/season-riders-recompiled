@@ -25,6 +25,7 @@ typedef struct {
 } input_t;
 
 bool gamepad_vibration = true;
+static bool lost;
 
 static const input_t inputs[] = {
     {"", 0, 0, 0},
@@ -83,6 +84,13 @@ void gamepad_start(void)
         log_line("no controllers: %s", SDL_GetError());
 }
 
+bool gamepad_lost(void)
+{
+    bool now = lost;
+    lost = false;
+    return now;
+}
+
 void gamepad_update(void)
 {
     SDL_Event events[32];
@@ -98,9 +106,12 @@ void gamepad_update(void)
             log_line("controller unplugged");
             SDL_CloseGamepad(pads[i]);
             pads[i] = NULL;
+            lost = true;
         }
     }
     open_pads();
+    for (int i = 0; i < PADS; i++)
+        lost &= !pads[i];
 }
 
 int gamepad_input(const char *name)
