@@ -64,9 +64,31 @@ static void set_label(uint32_t button)
     engine_set_text(button, word(shows_done ? WORD_QUESTS_DONE : WORD_QUESTS_NOW));
 }
 
+static uint32_t find_list(uint32_t window)
+{
+    for (uint32_t i = 0; i < view_child_count(window); i++) {
+        uint32_t child = view_child(window, i);
+        if (child && view_class(child) == CLASS_TABLE_VIEW)
+            return child;
+        uint32_t found = child ? find_list(child) : 0;
+        if (found)
+            return found;
+    }
+    return 0;
+}
+
+static void explain_empty(uint32_t window)
+{
+    uint32_t view = engine_info.quest_text ? MEM32(engine_info.quest_text) : 0, list = view && view_is_started(window) ? find_list(window) : 0;
+    if (list && !view_text_length(view) && !focus_count_rows(list))
+        engine_set_text(view, word(WORD_NO_QUESTS));
+}
+
 void quest_log_update(void)
 {
     uint32_t window = engine_find(WINDOW), pattern = window ? engine_find(PATTERN) : 0;
+    if (window)
+        explain_empty(window);
     if (!pattern || view_find(window, QUEST_LOG_SWITCH))
         return;
     uint32_t button = engine_copy(pattern, window);
