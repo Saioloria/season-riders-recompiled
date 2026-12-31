@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "crash.h"
 #include "dock.h"
+#include "game_files.h"
 #include "mod_list.h"
 #include "pack_add.h"
 #include "pack_files.h"
@@ -1227,6 +1228,14 @@ static void draw_textures(void)
     draw_mods(game->folder);
     if (link(SAY_OPEN_MODS))
         open_inside(game->folder, MODS_FOLDER);
+    done = game_files_saved(&whole);
+    if (!whole && link(SAY_SAVE_GAME_FILES)) {
+        game_files_save(game->folder);
+        open_inside(game->folder, GAME_FILES_FOLDER);
+    } else if (whole) {
+        SDL_snprintf(text, sizeof text, phrase(SAY_SAVING), done, whole);
+        act(SAY_SAVE_GAME_FILES, text);
+    }
     paragraph(phrase(SAY_OWN_MODS));
     heading(SAY_PACKS);
     if (!*query)

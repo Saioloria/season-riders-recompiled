@@ -152,6 +152,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `textures.c`, `pack_maker.c`, `enlarge.c` | [texture packs](textures.md) with an AI |
 | `pack_add.c` | adds what is dropped or chosen, and tells [mods](mods.md), texture packs and looks for ReShade apart |
 | `mod_list.c` | the list of the mods: switching, sorting, deleting, and who covers whom |
+| `game_files.c` | saves the sounds and texts of a game as a start for mods |
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |

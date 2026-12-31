@@ -11,6 +11,7 @@
 #include "draw.h"
 #include "events.h"
 #include "gamepad.h"
+#include "game_files.h"
 #include "games.h"
 #include "hidden.h"
 #include "log.h"
@@ -375,6 +376,7 @@ int main(int argc, char **argv)
     artwork_stop();
     maker_close();
     pack_add_stop();
+    game_files_stop();
     reshade_setup_close();
     textures_stop_saving();
     work_stop();
