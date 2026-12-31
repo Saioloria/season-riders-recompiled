@@ -142,6 +142,14 @@ void display_to_window(POINT point, int width, int height, float scale, float *x
     *y = (float)picture.top + ceilf((float)point.y / scale);
 }
 
+float display_wanted_scale(void)
+{
+    RECT area = {0};
+    GetClientRect(created, &area);
+    take_shape(&area.right, &area.bottom);
+    return scale_of(area.right, area.bottom);
+}
+
 float display_scale(void)
 {
     RECT area = {0};

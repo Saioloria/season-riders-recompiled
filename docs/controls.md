@@ -155,7 +155,7 @@ The first start asks whether to play with modern or original controls. What that
 | Graphics | Style | Original, Original+ or Remastered, see [there](graphics.md#styles). Remastered needs a [texture pack](textures.md) |
 | | Textures | those of the disc or a [texture pack](textures.md) |
 | | Quality | automatic, low, medium, high or very high, see [below](#quality). Changing it sets the next two back to automatic |
-| | Resolution | automatic, or 50 to 200 % of the window. More than 100 % draws a larger picture and shrinks it, which is calmer and sharper |
+| | Resolution | automatic, or 0.5x to 2x the size of the window. More than 1x is upscaling: the game draws a larger picture and shrinks it, which is calmer and sharper |
 | | Smooth edges | automatic, off, 2x, 4x or 8x, as far as the graphics card can |
 | Display | Mode | [window or fullscreen](#window). On a Mac also [borderless](#fullscreen-on-a-mac) |
 | | Aspect ratio | [automatic or original 4:3](#window) |
