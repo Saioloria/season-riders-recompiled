@@ -2,6 +2,7 @@
 #define SR_FOCUS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define FOCUS_OTHER "west"
 
@@ -16,6 +17,7 @@ const char *focus_chosen(void);
 bool focus_takes_click(void);
 bool focus_fills_screen(void);
 bool focus_shows_world(void);
+int focus_count_rows(uint32_t list);
 void focus_choose(const char *name);
 void focus_open_menu(void);
 void focus_menu_key(bool down, bool in_world);

@@ -118,10 +118,13 @@ uint32_t engine_row_count(uint32_t list)
 
 bool engine_choose_row(uint32_t list, uint32_t row)
 {
-    uint32_t owner = MEM32(list + LIST_OWNER), choice[3] = {0, row, 1};
-    if (row >= engine_row_count(list))
+    uint32_t owner = MEM32(list + LIST_OWNER), rows = engine_row_count(list);
+    if (row >= rows)
         return false;
-    engine_ask(owner, MESSAGE_CHOOSE_ROW, choice, sizeof choice, list);
+    for (uint32_t i = 0; i <= rows; i++) {
+        uint32_t choice[3] = {0, i < rows ? i : row, i == rows};
+        engine_ask(owner, MESSAGE_CHOOSE_ROW, choice, sizeof choice, list);
+    }
     MEM32(list + LIST_SELECTED) = row;
     call_method(list, METHOD_EVENT, EVENT_ROW_CHOSEN, owner, 0);
     return true;

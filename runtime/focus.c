@@ -390,12 +390,6 @@ static float *number(uint32_t object, uint32_t offset)
     return (float *)guest_pointer(object + offset);
 }
 
-static float row_place(const item_t *list)
-{
-    float height = *number(list->object, LIST_ROW_HEIGHT);
-    return list->area.y + (((float)row + 0.5f) * height + *number(list->object, SCROLL_POSITION)) * scale;
-}
-
 static int count_rows(uint32_t list)
 {
     int rows = (int)engine_row_count(list);
@@ -403,14 +397,32 @@ static int count_rows(uint32_t list)
     return rows || height <= 0.0f ? rows : (int)(*number(list, SCROLL_HEIGHT) / height + 0.5f);
 }
 
-static bool click_row(const item_t *list, int wanted)
+int focus_count_rows(uint32_t list)
+{
+    return count_rows(list);
+}
+
+static float row_place(const item_t *list)
+{
+    float height = *number(list->object, LIST_ROW_HEIGHT);
+    uint32_t selected = MEM32(list->object + LIST_SELECTED);
+    int chosen = on_page || selected >= (uint32_t)count_rows(list->object) ? row : (int)selected;
+    return list->area.y + (((float)chosen + 0.5f) * height + *number(list->object, SCROLL_POSITION)) * scale;
+}
+
+static void show_row(const item_t *list, int wanted)
 {
     float height = *number(list->object, LIST_ROW_HEIGHT), shown = list->area.height / scale;
     float *scroll = number(list->object, SCROLL_POSITION);
+    *scroll = max(min(*scroll, shown - (float)(wanted + 1) * height), -(float)wanted * height);
+}
+
+static bool click_row(const item_t *list, int wanted)
+{
     if (wanted < 0 || wanted >= count_rows(list->object))
         return false;
     row = wanted;
-    *scroll = max(min(*scroll, shown - (float)(row + 1) * height), (float)-row * height);
+    show_row(list, row);
     press_at(list->area.x + list->area.width / 3, row_place(list));
     return true;
 }
@@ -435,20 +447,23 @@ static void scroll_texts(float amount)
 
 static bool move_in_list(const item_t *list, int y)
 {
+    int wanted = (int)MEM32(list->object + LIST_SELECTED) + y;
     if (on_page)
         return click_row(list, row + y);
-    static uint32_t moved, before;
-    static int direction;
-    uint32_t selected = MEM32(list->object + LIST_SELECTED);
-    if (moved == list->object && before == selected && direction == y) {
-        moved = 0;
+    if (wanted < 0 || wanted >= count_rows(list->object) || !engine_choose_row(list->object, (uint32_t)wanted))
         return false;
-    }
-    moved = list->object;
-    before = selected;
-    direction = y;
-    MEM32(list->object + LIST_MOVE) = (uint32_t)y;
+    show_row(list, wanted);
+    log_line("list: row %d of %d", wanted + 1, count_rows(list->object));
     return true;
+}
+
+static void enter_list(const item_t *list)
+{
+    uint32_t selected = MEM32(list->object + LIST_SELECTED);
+    if (selected >= (uint32_t)count_rows(list->object))
+        selected = 0;
+    if (engine_choose_row(list->object, selected))
+        show_row(list, (int)selected);
 }
 
 static void press_arrow(const item_t *selector, int x)
@@ -461,8 +476,10 @@ static void choose(const item_t *item)
 {
     focused = item->object;
     row = 0;
-    if (item->kind == ITEM_LIST)
-        on_page ? click_row(item, 0) : engine_choose_row(item->object, 0);
+    if (item->kind == ITEM_LIST && on_page)
+        click_row(item, 0);
+    else if (item->kind == ITEM_LIST)
+        enter_list(item);
     if (options.seconds && item->kind == ITEM_LIST)
         log_line("list: %d rows", count_rows(item->object));
     if (options.seconds)
@@ -825,6 +842,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         choose(item);
     }
     item = asked_choice(item);
+    if (item->kind == ITEM_LIST)
+        MEM32(item->object + LIST_MOVE) = 0;
     if (!press.frame) {
         if (moved)
             move(item, navigation->x, navigation->y);

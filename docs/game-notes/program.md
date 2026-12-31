@@ -103,7 +103,7 @@ script command `tree` lists it.
 
 Sizes count in units of a screen 768 high. Classes: `0x27` Cursor, `0x29` Window, `0x2A` Button, `0x2B` Edit, `0x2F`
 TableView, `0x5F` TextDialogView, `0x66` PlayerItemSelectionView, `0x75` PlayerItemView, `0x7D` a person, `0x7E` a horse.
-A click on a button is event `0x2914`. A TableView moves its choice by the number written to `+0x43C`. The Cursor holds the
+A click on a button is event `0x2914`. A TableView moves its choice by the number written to `+0x43C`, and `0x004FDF18` does it. `+0x434` then holds the row before the step, only after a click the chosen one, and `+0x438` is no row. `+0x258` is how far it is scrolled: negative after the mouse, positive after `+0x43C`. We therefore choose the row and scroll ourselves, the way the mouse does. The Cursor holds the
 object below the pointer at `+0x84` and its picture at `+0x344`. The size at `+0x358` is 0.5 when it is too far away.
 
 A list asks its owner (`+0x240`) with message `0x2E12` for the number of rows and tells it with `0x2E15` which row is
