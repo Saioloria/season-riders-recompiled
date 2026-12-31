@@ -182,6 +182,7 @@ The first start asks whether to play with modern or original controls. What that
 | Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
+| | Larger texts | automatic, on or off, see [below](#small-screens) |
 
 "Graphics" and "Display" show a changed value at once but use it only after "Apply", which appears as soon as something differs. Going back with open
 changes asks whether to apply them. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
@@ -193,6 +194,11 @@ choice ends after eight seconds, and Escape ends it at once.
 
 What counts is saved in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.
+
+### Small screens
+
+"Larger texts" draws windows, dialogues and questions 1.2 times as large as the game does. "Automatic" does so up to 800 lines, such as on a Steam Deck, where a capital letter
+of a dialogue has 13 pixels instead of 11. A window never grows beyond the picture. The coarse picture of the style Original and `--original` keep their size.
 
 ### Battery and standby
 

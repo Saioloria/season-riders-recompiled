@@ -86,13 +86,13 @@ static void send(int number, uint32_t message)
 static void arrange(void)
 {
     RECT area;
-    float total = 0.0f, scale;
+    float total = 0.0f, usual;
     display_area(&area);
-    scale = (float)area.bottom / SCREEN_HEIGHT;
+    usual = (float)area.bottom / SCREEN_HEIGHT;
     for (int i = 0; i < PAGE_WINDOWS; i++) {
         uint32_t window = window_of(page, i);
         if (window)
-            total += (view_rect(window).width + (i ? GAP : 0.0f)) * scale;
+            total += (view_rect(window).width + (i ? GAP : 0.0f)) * usual * view_larger(window);
     }
     float left = ((float)area.right - total) / 2.0f;
     for (int i = 0; i < PAGE_WINDOWS; i++) {
@@ -100,7 +100,8 @@ static void arrange(void)
         if (!window)
             continue;
         rect_t rect = view_rect(window);
-        view_move(window, left, max(0.0f, (float)area.bottom * LOWEST - rect.height * scale / 2.0f));
+        float scale = usual * view_larger(window);
+        view_move(window, left, max(VIEW_ROOM_ABOVE * usual, (float)area.bottom * LOWEST - rect.height * scale / 2.0f));
         left += (rect.width + GAP) * scale;
     }
 }

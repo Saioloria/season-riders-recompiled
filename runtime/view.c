@@ -65,6 +65,10 @@
 #define CURSOR_ICON 0x344
 #define CURSOR_ICON_SIZE 0x358
 
+#define ROOM_FOR_WINDOWS 622.0f
+
+static float larger = 1.0f;
+
 uint32_t view_class(uint32_t object)
 {
     return MEM32(object + OBJECT_CLASS);
@@ -160,6 +164,26 @@ rect_t view_rect(uint32_t object)
     return rect;
 }
 
+float view_scale(uint32_t object)
+{
+    mach_enter();
+    call(object, METHOD_MATRIX);
+    const float *axis = (const float *)guest_pointer(g_eax);
+    float scale = sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    mach_leave();
+    return scale;
+}
+
+void view_enlarge(float factor)
+{
+    larger = factor;
+}
+
+float view_larger(uint32_t window)
+{
+    return min(larger, max(1.0f, ROOM_FOR_WINDOWS / max(view_rect(window).height, 1.0f)));
+}
+
 void view_place(uint32_t object, float *place)
 {
     mach_enter();
@@ -241,7 +265,7 @@ static void fit_window(uint32_t window, float width, float height)
         break;
     case LAYOUT_DIALOG:
         if (MEM32(window + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE)
-            set_scale(window, height / SCREEN_HEIGHT);
+            set_scale(window, height / SCREEN_HEIGHT * view_larger(window));
         break;
     }
 }
@@ -415,8 +439,22 @@ static void arrange_menu(uint32_t window, float width, float height)
 
 typedef struct {
     uint32_t window;
-    float width, height;
+    float width, height, larger;
 } placed_t;
+
+static void enlarge_window(uint32_t window, float scale)
+{
+    if (fabsf(view_scale(window) - scale) < CLOSE_ENOUGH)
+        return;
+    mach_enter();
+    set_scale(window, scale);
+    mach_leave();
+}
+
+static float kept_inside(float place, float length, float room)
+{
+    return max(0.0f, min(place, room - length));
+}
 
 static void arrange_free_window(uint32_t window, float width, float height)
 {
@@ -428,19 +466,26 @@ static void arrange_free_window(uint32_t window, float width, float height)
     if (number == PLACED)
         return;
     if (number == count)
-        placed[count++] = (placed_t){window, DESIGN_WIDTH, SCREEN_HEIGHT};
+        placed[count++] = (placed_t){window, DESIGN_WIDTH, SCREEN_HEIGHT, 1.0f};
     placed_t *last = &placed[number];
-    if (last->width == width && last->height == height)
+    float wanted = view_larger(window);
+    if (last->width == width && last->height == height && last->larger == wanted)
         return;
-    float ratio = height / last->height;
-    view_move(window, width / 2.0f + (place_of(window, 0) - last->width / 2.0f) * ratio, place_of(window, 1) * ratio);
+    float ratio = height / last->height, scale = height / SCREEN_HEIGHT, x = width / 2.0f + (place_of(window, 0) - last->width / 2.0f) * ratio, y = place_of(window, 1) * ratio;
+    if (last->larger != wanted) {
+        rect_t rect = view_rect(window);
+        x = kept_inside(x + rect.width * scale * (last->larger - wanted) / 2.0f, rect.width * scale * wanted, width);
+        y = kept_inside(y + rect.height * scale * (last->larger - wanted) / 2.0f, rect.height * scale * wanted, height);
+    }
+    view_move(window, x, y);
+    last->larger = wanted;
     last->width = width;
     last->height = height;
 }
 
 static void center_dialog(uint32_t window, float width, float height)
 {
-    float scale = height / SCREEN_HEIGHT;
+    float scale = height / SCREEN_HEIGHT * view_larger(window);
     rect_t rect = view_rect(window);
     move_if_needed(window, (width - rect.width * scale) / 2.0f,
                    max(0.0f, height * DIALOG_CENTER - rect.height * scale / 2.0f));
@@ -473,8 +518,10 @@ void view_arrange(uint32_t object, float width, float height)
             arrange_menu(child, width, height);
         else if (layout == LAYOUT_WIDE && child_named(child, LOWER_BAR))
             meet_edges(child, height);
-        else if (layout == LAYOUT_DIALOG && (MEM32(child + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE))
+        else if (layout == LAYOUT_DIALOG && (MEM32(child + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE)) {
+            enlarge_window(child, height / SCREEN_HEIGHT * view_larger(child));
             child == modal ? center_dialog(child, width, height) : arrange_free_window(child, width, height);
+        }
         if (view_is_view(child) || view_class(child) != CLASS_PERSON)
             view_arrange(child, width, height);
     }

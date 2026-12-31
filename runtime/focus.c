@@ -69,7 +69,7 @@ static uint32_t place_on_page, front_window;
 static DWORD uncovered, front_since;
 static uint32_t focused;
 static int row;
-static float scale = 1.0f;
+static float scale = 1.0f, usual_scale = 1.0f;
 static const char *typing;
 static const char *volatile wanted_choice;
 static struct {
@@ -119,8 +119,8 @@ static rect_t inner_area(uint32_t object, uint32_t offset)
 {
     const float *edge = (const float *)guest_pointer(object + offset);
     rect_t outer = view_rect(object);
-    return (rect_t){outer.x + edge[0] * scale, outer.y + edge[1] * scale, (edge[2] - edge[0]) * scale,
-                    (edge[3] - edge[1]) * scale};
+    float size = view_scale(object);
+    return (rect_t){outer.x + edge[0] * size, outer.y + edge[1] * size, (edge[2] - edge[0]) * size, (edge[3] - edge[1]) * size};
 }
 
 static void find_items(uint32_t object, uint32_t window)
@@ -220,7 +220,10 @@ static void collect(void)
         covered |= is_full(windows[i]);
     full_menu |= covered;
     display_area(&client);
-    scale = client.bottom ? (float)client.bottom / SCREEN_HEIGHT : 1.0f;
+    scale = usual_scale = client.bottom ? (float)client.bottom / SCREEN_HEIGHT : 1.0f;
+    for (int i = 0; i < window_count; i++)
+        if (modal || page || is_full(windows[i]))
+            scale = max(scale, view_scale(windows[i]));
     for (int i = 0; i < window_count; i++)
         if (!full_menu || modal || page || is_full(windows[i]))
             find_items(windows[i], windows[i]);
