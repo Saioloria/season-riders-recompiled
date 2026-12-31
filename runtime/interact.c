@@ -31,6 +31,7 @@
 #define THING_ABOVE 0.15f
 #define HIGH 0.5f
 #define HELP_REACH 2.0f
+#define HELP_PERSON 2.7f
 #define HELP_HEIGHT 2.2f
 #define WANTED 30
 #define REACHED 200
@@ -94,7 +95,8 @@ static bool ask(uint32_t object, bool *usable)
 
 static void help_reach(uint32_t object, float x, float y, float z)
 {
-    bool near_enough = !pad_state_riding() && hypotf(x, z) < HELP_REACH && fabsf(y) < HELP_HEIGHT;
+    float reach = view_class(object) == CLASS_PERSON ? HELP_PERSON : HELP_REACH;
+    bool near_enough = !pad_state_riding() && hypotf(x, z) < reach && fabsf(y) < HELP_HEIGHT;
     int place = 0, empty = -1;
     while (place < HELPED && helped[place] != object) {
         if (!helped[place])
