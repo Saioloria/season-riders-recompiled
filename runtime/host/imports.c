@@ -11,6 +11,7 @@
 #include "film.h"
 #include "hud.h"
 #include "log.h"
+#include "mods.h"
 #include "options.h"
 #include "paths.h"
 #include "saving.h"
@@ -60,10 +61,55 @@ static void own_CreateFileA(void)
     }
     open_file();
     hle_scratch_release(mark);
-    if (!writes && g_eax != NO_FILE)
+    if (!writes && g_eax != NO_FILE) {
         saving_was_read(path);
+        mods_open(g_eax, path);
+    }
     hud_file(path, writes);
     log_line("file %s %s: %s", writes ? "write" : "read", path, g_eax == NO_FILE ? "failed" : "ok");
+}
+
+static void own_ReadFile(void)
+{
+    static recomp_func_t read_file;
+    if (!mods_have(A32(0))) {
+        if (!read_file)
+            read_file = usual("ReadFile");
+        read_file();
+        return;
+    }
+    uint32_t got = mods_read(A32(0), APTR(1), A32(2));
+    if (A32(3))
+        MEM32(A32(3)) = got;
+    g_eax = 1;
+    g_esp += 4 + 5 * 4;
+}
+
+static void own_SetFilePointer(void)
+{
+    static recomp_func_t set_pointer;
+    if (!mods_have(A32(0))) {
+        if (!set_pointer)
+            set_pointer = usual("SetFilePointer");
+        set_pointer();
+        return;
+    }
+    int64_t place = A32(2) ? (int64_t)((uint64_t)MEM32(A32(2)) << 32 | A32(1)) : (int32_t)A32(1);
+    place = mods_seek(A32(0), place, A32(3) == FILE_CURRENT ? SDL_IO_SEEK_CUR : A32(3) == FILE_END ? SDL_IO_SEEK_END : SDL_IO_SEEK_SET);
+    if (A32(2) && place >= 0)
+        MEM32(A32(2)) = 0;
+    g_eax = place < 0 ? NO_FILE : (uint32_t)place;
+    g_esp += 4 + 4 * 4;
+}
+
+static void own_CloseHandle(void)
+{
+    static recomp_func_t close_handle;
+    if (!close_handle)
+        close_handle = usual("CloseHandle");
+    if (mods_have(A32(0)))
+        mods_close(A32(0));
+    close_handle();
 }
 
 FUNCTION(GetLogicalDriveStringsA, 2)
@@ -236,7 +282,7 @@ static void follow_film(void)
 void imports_install(void)
 {
     static const win32hle_shim functions[] = {
-        ENTRY(CreateFileA), ENTRY(GetLogicalDriveStringsA), ENTRY(GetDriveTypeA), ENTRY(SHGetSpecialFolderPathA), ENTRY(GetModuleFileNameA), ENTRY(SetUnhandledExceptionFilter), ENTRY(GetACP),
+        ENTRY(CreateFileA), ENTRY(ReadFile), ENTRY(SetFilePointer), ENTRY(CloseHandle), ENTRY(GetLogicalDriveStringsA), ENTRY(GetDriveTypeA), ENTRY(SHGetSpecialFolderPathA), ENTRY(GetModuleFileNameA), ENTRY(SetUnhandledExceptionFilter), ENTRY(GetACP),
         ENTRY(MultiByteToWideChar), ENTRY(WideCharToMultiByte), ENTRY(GetDateFormatW), ENTRY(GetTimeFormatW), ENTRY(TerminateThread), ENTRY(ExitProcess), {0}};
     follow_film();
     win32hle_register(functions);

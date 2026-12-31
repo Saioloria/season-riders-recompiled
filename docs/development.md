@@ -93,7 +93,7 @@ was made from. `--help` lists its options.
 
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
-Besides the tools, the tests check four parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
+Besides the tools, the tests check parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
 lets keys and buttons change places. `tests/test_texts.c` replaces names of keys in made-up texts of each language. `tests/test_device.c` checks when the controller gives way to
 mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where our renderer finds no graphics card.
@@ -269,7 +269,7 @@ another place. They are in `build/story/`, for `--saves`:
 ```
 
 The saved games are read from and written to `user` in that folder. `--row 2` loads the second one of the list. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
-`--fullscreen`. `--language de` plays a copy of the game with the texts of another language.
+`--fullscreen`. `--language de` plays a copy of the game with the texts of another language. `--mods FOLDER` plays with the [mods](mods.md) in that folder. Each run makes its own copy and deletes it at the end, so several can run side by side.
 Test runs do not ask how to play unless they have `--first-start`.
 
 ### Our own versions of functions
@@ -353,6 +353,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
 | `graphics.c`, `quality.c` | what the computer can do, and the [quality](controls.md#quality) that fits |
 | `settings_menu.c`, `draft.c` | the pages below "Options", and the changes that wait for "Apply" |
+| `mods.c`, `mod_files.c` | [mods](mods.md): their files in place of those in the archive |
 | `packs.c`, `texture_file.c`, `texture_key.c`, `images.c` | [texture packs](textures.md) in place of the game's textures |
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |

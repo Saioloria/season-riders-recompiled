@@ -15,6 +15,7 @@
 #include "crash_report.h"
 #include "engine_info.h"
 #include "log.h"
+#include "mods.h"
 #include "options.h"
 #include "recomp_types.h"
 #include "settings.h"
@@ -210,6 +211,7 @@ static void report(const char *what, const char *kind, const void *exception)
     write_system(file);
     fprintf(file, "\n[settings]\n");
     settings_write(write_setting, file);
+    mods_blame();
     write_log(file);
     fclose(file);
 }

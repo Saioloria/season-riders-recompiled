@@ -6,7 +6,9 @@
 
 #include "font_pictures.h"
 #include "log.h"
+#include "mods.h"
 #include "options.h"
+#include "settings.h"
 #include "system.h"
 #include "words.h"
 
@@ -388,6 +390,8 @@ bool texts_make(const char *name, const char *path)
         return false;
     char chosen[MAX_PATH];
     Uint8 *data = SDL_LoadFile(words_file(name, chosen, sizeof chosen), &size);
+    mods_load(".");
+    data = mods_change_texts(data, &size, settings_languages[words_language() + 1]);
     SDL_IOStream *file = data && size > HEADER ? SDL_IOFromFile(path, "wb") : NULL;
     int changed = file ? write_texts(file, data, size) : -1;
     bool written = file && SDL_CloseIO(file);

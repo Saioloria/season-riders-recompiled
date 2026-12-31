@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "log.h"
+#include "mods.h"
 #include "settings.h"
 #include "system.h"
 
@@ -214,6 +215,8 @@ static void load(void)
     for (int i = 0; i < LANGUAGES; i++)
         if (!strcmp(options, names[i]))
             language = i;
+    mods_load(".");
+    table = mods_change_texts(table, &table_size, settings_languages[language + 1]);
     log_line("words: language %d", language);
 }
 
