@@ -284,7 +284,7 @@ static SDL_GPURenderPass *finish_world(SDL_GPUCommandBuffer *commands, const pas
     effects_in_air(commands, render, &around, white);
     if (effects_finish_picture()) {
         SDL_EndGPURenderPass(render);
-        effects_finish(commands, pass->resolved ? pass->resolved : pass->color, pass->resolved != NULL, &around, pass->width, pass->height);
+        effects_finish(commands, pass->resolved ? pass->resolved : pass->color, &around, pass->width, pass->height);
         render = open_target(commands, pass, true);
         effects_finish_draw(commands, render, &around, white);
     }

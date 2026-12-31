@@ -64,7 +64,7 @@ void effects_end_ground(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
 bool effects_after_world(void);
 void effects_in_air(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 bool effects_finish_picture(void);
-void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, bool readable, const surroundings_t *around, UINT width, UINT height);
+void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, const surroundings_t *around, UINT width, UINT height);
 void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 void effects_on_ground(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 

@@ -210,11 +210,11 @@ bool effects_finish_picture(void)
     return finishes;
 }
 
-void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, bool readable, const surroundings_t *around, UINT width, UINT height)
+void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, const surroundings_t *around, UINT width, UINT height)
 {
     const bool whole = on && effects_scene.seen;
     const finish_t wanted = {levels[SCENE_BLOOM], levels[SCENE_RAYS], levels[SCENE_VIGNETTE], levels[SCENE_FOCUS], settings.filter, settings.filter_strength, settings.rain, whole && (levels[SCENE_RAYS] || levels[SCENE_FOCUS]) ? depth_map : NULL};
-    finish_prepare(commands, &wanted, picture, readable, around->format, width, height);
+    finish_prepare(commands, &wanted, picture, around->format, width, height);
 }
 
 void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)

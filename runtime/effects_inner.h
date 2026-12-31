@@ -101,7 +101,7 @@ typedef struct {
 
 bool finish_start(SDL_GPUDevice *device);
 void finish_make_ready(const surroundings_t *around);
-void finish_prepare(SDL_GPUCommandBuffer *commands, const finish_t *wanted, SDL_GPUTexture *picture, bool readable, SDL_GPUTextureFormat format, UINT width, UINT height);
+void finish_prepare(SDL_GPUCommandBuffer *commands, const finish_t *wanted, SDL_GPUTexture *picture, SDL_GPUTextureFormat format, UINT width, UINT height);
 void finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white);
 SDL_GPUTexture *corners_depth(SDL_GPUCommandBuffer *commands, SDL_GPUBuffer *nothing);
 
