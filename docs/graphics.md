@@ -102,7 +102,7 @@ a ride the picture stands still for that long. So it happens before the game sta
 - F4, F7 and the levels of the effects find everything ready, because the ways of the other styles are on the list too.
 - A way that is not on the list is made when it is needed. The log then says `shaders: one that was not prepared took ... ms`.
 
-The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
+What is still missing stands in the [plan](speed-plan.md#shaders). The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
 smaller ones. `--cold-shaders MS` lets a test run behave like a computer that has never seen these shaders and needs so many milliseconds more for each.
 
 ## Gamma
@@ -251,6 +251,7 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 - With all of them off the plain shaders draw, and no pixel differs. `runtime/shaders/scene.frag` and `scene.vert` hold both: with `EFFECTS` they become `world` and `ground` in `effect_shaders.h`. The parts in `shaders/parts/` are included there.
 - Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones changed on 2026-12-30, when the old Winter mood was taken out of them. The pictures stayed the same.
 - A pixel's depth needs one sample, so the corners draw their own depth picture instead of using the one with smooth edges.
+- The last step reads a copy of the picture, never the one it draws into. A Mac shows pink squares otherwise, as soon as the step looks at the pixels beside its own.
 - `render9_ways.c` keeps every way to draw (vertices, blending, smooth edges, shader), see [Preparing the shaders](#preparing-the-shaders).
 - What nobody needs is not done: without shadows and corners nothing in the world is remembered.
 - `python tools/check_effects.py light=3 shadows=3 --saves FOLDER` draws every combination in all four games and looks for flicker, see the [plan](effects-plan.md#the-check).

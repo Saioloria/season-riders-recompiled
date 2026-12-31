@@ -14,7 +14,8 @@ In this order, set by the owner:
 
 1. Linux: the owner plays and says what does not work. See [the handoff](handoff-linux.md)
 2. macOS: all four games start with Metal in both forms, with a new game up to the opening scene, in hidden runs. Autumn was played for three minutes. The original mode was only tried in Autumn and runs there only in a window ([#47](https://github.com/Saioloria/season-riders-recompiled/issues/47))
-3. [Mods](#mods), then the other wishes
+3. No stutter from new shaders, a computer test that fits every computer, and before and after side by side: the [plan](speed-plan.md)
+4. [Mods](#mods), then the other wishes
 
 ## Milestones
 

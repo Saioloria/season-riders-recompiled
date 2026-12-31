@@ -101,6 +101,7 @@ Planned. Create a folder when its first file exists.
 - Missing code is loud: stop and print the name and address. A stub that only ends a wait hides the bug.
 - Add an entry point only if a run really called it or the listing clearly shows a function. Data read as code cuts real
   functions apart.
+- A new effect or another way to draw brings its shaders into the list or the rules in the same commit, see the skill `shaders`.
 - No comments in code. Explanations go into `docs/`.
 - Before installing any tool, check what is already there and tell the owner what is missing.
 
