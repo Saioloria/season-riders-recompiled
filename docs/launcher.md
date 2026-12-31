@@ -170,7 +170,7 @@ Logo, icons and pointer are ours too. [Design](design/launcher.md) shows them.
 ## Test runs
 
 With `--seconds N` the launcher runs like a test run of the game: on a hidden desktop, on macOS with a hidden window and without sound, with simulated input, and it ends
-after N seconds. A game that is started from it runs there too, for six seconds.
+after N seconds. It opens no folder, no web page and no window that asks for a file. A game that is started from it runs there too, for six seconds.
 
 ```powershell
 season-riders-launcher.exe --seconds 10 --script FILE --shots FOLDER --user FOLDER --log FILE

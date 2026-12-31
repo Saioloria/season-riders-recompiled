@@ -25,6 +25,7 @@
 #include "texture_key.h"
 #include "ui.h"
 #include "updates.h"
+#include "window.h"
 
 #define TABS_LEFT 60.0f
 #define TABS_WIDTH 280.0f
@@ -473,7 +474,7 @@ static void open_inside(const char *folder, const char *name)
     SDL_snprintf(path, sizeof path, "%s/%s", folder, name);
     SDL_CreateDirectory(path);
     SDL_snprintf(url, sizeof url, "file:///%s", path);
-    if (!SDL_OpenURL(url))
+    if (!window_show_outside(url))
         log_line("%s does not open: %s", path, SDL_GetError());
 }
 
@@ -818,7 +819,7 @@ static void open_place(const char *path)
 {
     char url[640];
     SDL_snprintf(url, sizeof url, "file:///%s", path);
-    if (!SDL_OpenURL(url))
+    if (!window_show_outside(url))
         log_line("%s does not open: %s", path, SDL_GetError());
 }
 
@@ -1012,11 +1013,11 @@ static void draw_pack_adding(void)
         controls_save();
     }
     working = false;
-    if (link(SAY_ADD_ZIP) && !dialog_open) {
+    if (link(SAY_ADD_ZIP) && !dialog_open && !options.seconds) {
         dialog_open = true;
         SDL_ShowOpenFileDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), &filter, 1, NULL, true);
     }
-    if (link(SAY_ADD_FOLDER) && !dialog_open) {
+    if (link(SAY_ADD_FOLDER) && !dialog_open && !options.seconds) {
         dialog_open = true;
         SDL_ShowOpenFolderDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), NULL, false);
     }

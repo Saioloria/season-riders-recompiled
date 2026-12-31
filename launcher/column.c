@@ -6,6 +6,7 @@
 #include "crash.h"
 #include "games.h"
 #include "log.h"
+#include "options.h"
 #include "parts.h"
 #include "phrases.h"
 #include "preferences.h"
@@ -14,6 +15,7 @@
 #include "ui.h"
 #include "updates.h"
 #include "work.h"
+#include "window.h"
 
 #define TITLE_TOP 212.0f
 #define TITLE_SIZE 46.0f
@@ -236,7 +238,7 @@ static void open_folder(const char *folder)
     char url[640];
     SDL_CreateDirectory(folder);
     SDL_snprintf(url, sizeof url, "file:///%s", folder);
-    if (!SDL_OpenURL(url))
+    if (!window_show_outside(url))
         log_line("%s does not open: %s", folder, SDL_GetError());
 }
 
@@ -288,11 +290,11 @@ static void draw_exchange(float *top)
         any |= games[i].save_count > 0;
     filters[0] = (SDL_DialogFileFilter){phrase(SAY_SAVE_FILES), "sav;zip"};
     filters[1] = (SDL_DialogFileFilter){phrase(SAY_SAVE_FILES), "zip"};
-    if (half_entry(ENTRY_OTHERS + 3, *top, false, phrase(SAY_IMPORT)) && !dialog_open) {
+    if (half_entry(ENTRY_OTHERS + 3, *top, false, phrase(SAY_IMPORT)) && !dialog_open && !options.seconds) {
         dialog_open = true;
         SDL_ShowOpenFileDialog(take_import, NULL, SDL_GL_GetCurrentWindow(), &filters[0], 1, NULL, true);
     }
-    if (any && half_entry(ENTRY_OTHERS + 4, *top, true, phrase(SAY_EXPORT)) && !dialog_open) {
+    if (any && half_entry(ENTRY_OTHERS + 4, *top, true, phrase(SAY_EXPORT)) && !dialog_open && !options.seconds) {
         dialog_open = true;
         saves_file_name(name, sizeof name);
         SDL_ShowSaveFileDialog(take_export, NULL, SDL_GL_GetCurrentWindow(), &filters[1], 1, name);
@@ -446,7 +448,7 @@ static void draw_sources(const game_t *game, int number)
                 menu_open(PAGE_MAIN);
         } else if (i <= drive_count) {
             menu_take_source(drives[i - 1].path);
-        } else {
+        } else if (!options.seconds) {
             dialog_open = true;
             if (i == drive_count + 1)
                 SDL_ShowOpenFileDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), filters, SDL_arraysize(filters), NULL, false);

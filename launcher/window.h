@@ -14,5 +14,6 @@ SDL_FRect window_stage(int width, int height);
 bool window_wants_calm(void);
 float window_steady(SDL_Window *window, float seconds);
 void window_save_picture(int width, int height, const char *path);
+bool window_show_outside(const char *url);
 
 #endif

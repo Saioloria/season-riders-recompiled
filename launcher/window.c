@@ -203,3 +203,12 @@ void window_save_picture(int width, int height, const char *path)
     log_line("picture %s: %s", path, SDL_SaveBMP(surface, path) ? "ok" : SDL_GetError());
     SDL_DestroySurface(surface);
 }
+
+bool window_show_outside(const char *url)
+{
+    if (options.seconds) {
+        log_line("a test run does not open %s", url);
+        return true;
+    }
+    return SDL_OpenURL(url);
+}
