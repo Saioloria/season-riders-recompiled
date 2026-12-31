@@ -190,7 +190,7 @@ The [launcher](launcher.md) has the same pages and writes the same file, so each
 
 Left and right change a value, a click or the bottom button takes the next one. Sensitivity and loudness have `<` and `>` behind them for the mouse. On the pages for keys and buttons, choose a
 function and then press the new key or button. The middle and side buttons of the mouse count as keys. If another function had it, the two change places. Without an answer the
-choice ends after eight seconds, and Escape ends it at once.
+choice ends after eight seconds, and Escape or Start, Options or + ends it at once.
 
 What counts is saved in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.

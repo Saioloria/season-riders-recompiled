@@ -110,7 +110,7 @@ static bool just_opened;
 static int letters[ROWS];
 static bool asked;
 static int waiting = -1;
-static bool released;
+static bool released, chosen;
 static DWORD waiting_since, saved_at;
 
 static uint32_t find_menu(void)
@@ -405,7 +405,7 @@ static void row_text(int row, char *text, size_t size)
         return;
     }
     const char *name = bindings[row].game_word ? word_of_game(bindings[row].game_word, "?") : word(bindings[row].word);
-    if (row == waiting)
+    if (row == waiting && !chosen)
         SDL_snprintf(text, size, "%s: %s", name, word(page == PAGE_KEYBOARD ? WORD_PRESS_KEY : WORD_PRESS_BUTTON));
     else if (page == PAGE_KEYBOARD) {
         char key[40];
@@ -937,7 +937,7 @@ static void choose_row(int row)
     else {
         waiting = row;
         waiting_since = film_ticks();
-        released = false;
+        released = chosen = false;
         show_rows(find_menu());
     }
 }
@@ -991,7 +991,7 @@ const char *settings_menu_button(const char *name)
 {
     const binding_t *bindings;
     int row = row_number(name), count = bindings_of_page(&bindings);
-    return is_pad_page() && row >= 0 && row < count && row != waiting
+    return is_pad_page() && row >= 0 && row < count && (row != waiting || chosen)
                ? controls_button_name(bindings[row].function) : NULL;
 }
 
@@ -1013,8 +1013,12 @@ void settings_menu_capture(const bool *pressed)
     for (int i = 1; !key && i < SDL_SCANCODE_COUNT; i++)
         if (pressed[i])
             key = (SDL_Scancode)i;
-    if (!released) {
-        released = !key && !input;
+    if (chosen && !key && !input) {
+        waiting = -1;
+        return;
+    }
+    if (!released || chosen) {
+        released |= !key && !input;
         return;
     }
     bindings_of_page(&bindings);
@@ -1023,8 +1027,8 @@ void settings_menu_capture(const bool *pressed)
         return;
     if (wants_key && key && (key != SDL_SCANCODE_ESCAPE || is_menu))
         controls_change(bindings[row].function, key, 0);
-    else if (!wants_key && input)
+    else if (!wants_key && input && (is_menu || input != gamepad_input(controls_input(CONTROL_MENU))))
         controls_change(bindings[row].function, SDL_SCANCODE_UNKNOWN, input);
-    waiting = -1;
+    chosen = true;
     show_rows(find_menu());
 }

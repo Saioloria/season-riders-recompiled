@@ -72,6 +72,18 @@ static void follow_name_field(void)
     log_line("text input: %s%s", wanted ? "on" : "off", done ? "" : ", failed");
 }
 
+static void take_captured(bool *pressed)
+{
+    static bool taken[SDL_SCANCODE_COUNT];
+    bool waits = settings_menu_waits();
+    if (waits && pointer_focused())
+        settings_menu_capture(pressed);
+    for (int i = 0; i < SDL_SCANCODE_COUNT; i++) {
+        taken[i] = pressed[i] && (waits || taken[i]);
+        pressed[i] = pressed[i] && !taken[i];
+    }
+}
+
 void input_read(DWORD size, void *data)
 {
     static bool clicking, turning;
@@ -85,11 +97,7 @@ void input_read(DWORD size, void *data)
     read_keyboard(pressed);
     settings_menu_update();
     font_pictures_update();
-    if (settings_menu_waits()) {
-        if (pointer_focused())
-            settings_menu_capture(pressed);
-        memset(pressed, 0, sizeof pressed);
-    }
+    take_captured(pressed);
     bool alt = pressed[SDL_SCANCODE_LALT] || pressed[SDL_SCANCODE_RALT];
     bool switches = (alt && pressed[SDL_SCANCODE_RETURN]) || (!HAS_DOCK && pressed[SDL_SCANCODE_F11] && !controls_use_key(SDL_SCANCODE_F11));
     display_update(pointer_focused() && switches);
@@ -107,7 +115,9 @@ void input_read(DWORD size, void *data)
     saving_update(controls.in_world);
     start_update(controls.in_world);
     figure_update();
-    focus_menu_key(controls.menu, controls.in_world);
+    if (settings_menu_waits())
+        controls.navigation = (navigation_t){0};
+    focus_menu_key(controls.menu && !settings_menu_waits(), controls.in_world);
     wheel_update(&controls.wheel, controls.in_world);
     shortcuts_update(controls.shortcuts, controls.in_world);
     pages_update(&controls.pages, controls.in_world);
