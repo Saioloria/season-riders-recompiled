@@ -13,6 +13,7 @@ typedef struct {
 void pages_update(const page_buttons_t *buttons, bool in_world);
 void pages_show(int number);
 bool pages_open(void);
+bool pages_open_with(const char *button);
 bool pages_settled(void);
 int pages_windows(uint32_t *windows);
 bool pages_with_items(void);

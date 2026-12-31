@@ -961,6 +961,8 @@ static void confirm(const item_t *item)
         open_letters();
         return;
     }
+    if (pad_state.in_use && item->kind == ITEM_BUTTON && !in_window(item) && !full_menu && pages_open_with(view_name(item->object)))
+        return;
     if (item->kind != ITEM_LIST) {
         note_menu_choice(item);
         press_item(item);

@@ -191,6 +191,18 @@ bool pages_open(void)
     return page != NONE;
 }
 
+bool pages_open_with(const char *button)
+{
+    static const char *const buttons[] = {"CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
+    for (int i = 0; page == NONE && i < (int)ARRAYSIZE(buttons); i++) {
+        if (strcmp(buttons[i], button) || is_started(window_of(i, 0)))
+            continue;
+        open_page(i);
+        return true;
+    }
+    return false;
+}
+
 bool pages_settled(void)
 {
     return seen && film_ticks() - opened > SETTLE;
