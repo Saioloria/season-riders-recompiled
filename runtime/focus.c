@@ -26,6 +26,7 @@
 #include "saving.h"
 #include "settings_menu.h"
 #include "spacing.h"
+#include "start.h"
 #include "view.h"
 #include "words.h"
 
@@ -1241,7 +1242,7 @@ static bool skip_by_key(bool held)
 bool focus_update(const navigation_t *navigation, bool in_world)
 {
     prompts_clear();
-    if (options.original)
+    if (options.original || start_shows_logos())
         return false;
     bool was_full = full_menu, was_covered = covered;
     if (in_world)

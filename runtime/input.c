@@ -84,6 +84,18 @@ static void take_captured(bool *pressed)
     }
 }
 
+static void watch_logos(const bool *pressed, controls_state_t *controls)
+{
+    const navigation_t *navigation = &controls->navigation;
+    bool key = pointer_focused() && (pressed[SDL_SCANCODE_SPACE] || pressed[SDL_SCANCODE_RETURN] || pressed[SDL_SCANCODE_ESCAPE]);
+    if (!start_shows_logos())
+        return;
+    if (key || navigation->confirm || navigation->cancel || controls->menu)
+        start_end_logos();
+    controls->navigation = (navigation_t){0};
+    controls->menu = controls->pad_click = false;
+}
+
 void input_read(DWORD size, void *data)
 {
     static bool clicking, turning;
@@ -102,6 +114,7 @@ void input_read(DWORD size, void *data)
     bool switches = (alt && pressed[SDL_SCANCODE_RETURN]) || (!HAS_DOCK && pressed[SDL_SCANCODE_F11] && !controls_use_key(SDL_SCANCODE_F11));
     display_update(pointer_focused() && switches);
     controls_read(pressed, pointer_focused(), &controls);
+    watch_logos(pressed, &controls);
     if (window)
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)

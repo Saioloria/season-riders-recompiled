@@ -19,8 +19,8 @@
 typedef enum { OPEN_LIST, CHOOSE, LOAD, WAIT, DONE } stage_t;
 
 static stage_t stage;
-static DWORD last, world_since;
-static bool in_game, fresh, asks_name;
+static DWORD last, world_since, logos_ended;
+static bool in_game, fresh, asks_name, no_logos;
 
 static uint32_t find_shown(uint32_t object, const char *window, const char *name)
 {
@@ -105,11 +105,29 @@ static void watch_game(uint32_t root)
     in_game = now;
 }
 
+bool start_shows_logos(void)
+{
+    uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
+    if (options.original || !root)
+        return false;
+    return view_find(root, "Intro") || (no_logos && film_ticks() - logos_ended < SETTLE);
+}
+
+bool start_end_logos(void)
+{
+    if (!start_shows_logos())
+        return false;
+    if (!no_logos)
+        logos_ended = film_ticks();
+    no_logos = true;
+    return true;
+}
+
 void start_skip_logos(void)
 {
     static bool over;
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
-    if (over || !root || options.original || (!options.load && !options.new_game && !settings.skip_logos) || !view_find(root, "MainMenu"))
+    if (over || !root || options.original || (!options.load && !options.new_game && !settings.skip_logos && !no_logos) || !view_find(root, "MainMenu"))
         return;
     over = true;
     uint32_t intro = view_find(root, "Intro"), last_logo = intro ? view_find(intro, "StarStableLogo") : 0;
