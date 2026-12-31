@@ -114,6 +114,8 @@ static const struct {
     {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
+    {SAY_BAR_HIDES, "Leiste ausblenden verstecken hide HUD Controller Handheld Steam Deck"},
+    {SAY_LARGER_TEXTS, "Schrift Schriftgröße Fenster größer font size text Handheld Steam Deck lesen read"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
     {SAY_FILTER, "Winterstimmung Winter mood Stimmung Farben colours Look Jahreszeit season Nostalgie nostalgia"},
     {SAY_FILTER_STRENGTH, "Farben colours Look Stimmung mood"},
@@ -154,6 +156,7 @@ static const struct {
     {SAY_RESHADE, "Shader Filter Effekte effects"},
     {SAY_VIBRATION, "Rumble Controller"},
     {SAY_SWAP, "Sticks tauschen swap Controller"},
+    {SAY_DEAD_ZONE, "Totzone Deadzone Stick Drift driften Controller"},
     {SAY_MUSIC, "Lautstärke volume Ton sound"},
     {SAY_EFFECTS, "Lautstärke volume Ton sound"},
 };
@@ -454,6 +457,16 @@ static void draw_game_page(void)
         controls_save();
     if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
         controls_save();
+    if (toggle(SAY_BAR_HIDES, &settings.hide_bar, SAY_OFF, SAY_ON))
+        controls_save();
+    paragraph(phrase(SAY_BAR_HIDES_WHAT));
+    static const phrase_t sizes[LARGE_TEXTS] = {SAY_AUTOMATIC, SAY_ON, SAY_OFF};
+    int other = choice(SAY_LARGER_TEXTS, phrase(sizes[settings.large_text]));
+    if (other) {
+        settings.large_text = (settings.large_text + other + LARGE_TEXTS) % LARGE_TEXTS;
+        controls_save();
+    }
+    paragraph(phrase(SAY_LARGER_TEXTS_WHAT));
     if (toggle(SAY_DISCORD, &settings.discord, SAY_ON, SAY_OFF))
         controls_save();
     if (updates_packaged()) {
@@ -577,7 +590,7 @@ static const char *of_level(phrase_t name)
 static void draw_quality(void)
 {
     static const phrase_t names[QUALITIES] = {SAY_LOW, SAY_MEDIUM, SAY_HIGH, SAY_HIGHEST};
-    char text[32], found[64];
+    char text[32], found[64], what[256];
     SDL_Rect screen = {0, 0, 1920, 1080};
     quality_t level = quality_level();
     if (setting(SAY_QUALITY, &settings.quality, SETTING_QUALITIES, settings.quality ? phrase(names[level]) : of_level(names[level]))) {
@@ -591,9 +604,11 @@ static void draw_quality(void)
     screen.w = (int)((float)screen.w * density + 0.5f);
     screen.h = (int)((float)screen.h * density + 0.5f);
     float scale = quality_scale(screen.w, screen.h);
-    SDL_snprintf(text, sizeof text, "%d x %d", (int)((float)screen.w * scale + 0.5f), (int)((float)screen.h * scale + 0.5f));
+    settings_times(text, sizeof text, scale, phrases_speech == SPEECH_GERMAN);
     SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), text);
     setting(SAY_RESOLUTION, &settings.resolution, SETTING_RESOLUTIONS, settings.resolution ? text : found);
+    SDL_snprintf(what, sizeof what, phrase(SAY_RESOLUTION_WHAT), screen.w, screen.h);
+    paragraph(what);
     setting(SAY_SMOOTHER_EDGES, &settings.edges, SETTING_EDGES,
             settings.edges == EDGES_AUTOMATIC ? by_itself(level ? settings_edges[level] : phrase(SAY_OFF)) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
     setting(SAY_DISTANT_TEXTURES, &settings.sharpness, SETTING_SHARPNESSES,
@@ -655,8 +670,8 @@ static void draw_display(void)
         paragraph(phrase(SAY_GAME_DISPLAY_WHAT));
     if (toggle(SAY_SHAPE, &settings.old_shape, SAY_OLD_SHAPE, SAY_AUTOMATIC))
         controls_save();
-    if (settings.old_shape)
-        paragraph(phrase(SAY_SHAPE_WHAT));
+    if (wanted(SAY_SHAPE))
+        paragraph(phrase(settings.old_shape ? SAY_SHAPE_WHAT : SAY_SHAPE_WIDE));
     if (*query || (!settings.fullscreen && !settings.old_shape))
         draw_window_size();
     setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES, rate_name());
@@ -775,6 +790,9 @@ static void draw_controls(void)
     change |= toggle(SAY_SWAP, &settings.swap_sticks, SAY_ON, SAY_OFF);
     if (settings.swap_sticks)
         paragraph(phrase(SAY_SWAP_WHAT));
+    static const phrase_t zones[DEAD_ZONES] = {SAY_DEAD_NORMAL, SAY_DEAD_LARGE, SAY_DEAD_SMALL};
+    change |= setting(SAY_DEAD_ZONE, &settings.dead_zone, DEAD_ZONES, phrase(zones[settings.dead_zone]));
+    paragraph(phrase(SAY_DEAD_ZONE_WHAT));
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);
     static const char *const looks[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
     int turn = choice(SAY_BUTTON_LOOK, settings.look == LOOK_AUTOMATIC ? phrase(SAY_AUTOMATIC) : looks[settings.look]);
