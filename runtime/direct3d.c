@@ -151,6 +151,9 @@ static void pace_test_run(void)
     static LONGLONG work, longest;
     LARGE_INTEGER now;
     LONGLONG rate = options.frame_rate ? options.frame_rate : TEST_FRAME_RATE;
+    int calm = pace_calm();
+    if (calm && calm < rate)
+        rate = calm;
     if (!frequency.QuadPart)
         QueryPerformanceFrequency(&frequency);
     QueryPerformanceCounter(&now);

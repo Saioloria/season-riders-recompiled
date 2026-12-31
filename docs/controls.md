@@ -184,6 +184,16 @@ choice ends after eight seconds, and Escape ends it at once.
 What counts is saved in `controls.ini`. The texts are in all seven languages of the game. Swedish, Norwegian,
 Finnish, Czech and Hungarian have not been read by a native speaker yet.
 
+### Battery and standby
+
+| When | Pictures a second at most |
+|---|---|
+| the window is minimised | 10 |
+| another window is in front | 30 |
+| a menu has been open for a moment, on battery | 60, or 30 with a controller |
+
+A computer that slept in the middle of the game goes on where it was: a gap of more than five seconds between two pictures does not count as time in the game.
+
 ## Window
 
 | Mode | |
