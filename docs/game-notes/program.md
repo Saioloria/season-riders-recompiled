@@ -252,6 +252,28 @@ the last bit. Calls during which another thread of the game wrote something do n
 
 What the game itself calculates around that, such as the way the horse steers, is only covered by `make check`.
 
+### Time between two pictures
+
+A gap of more than 0.1 seconds between two pictures counts as 1/60 of a second, so the game does not jump after a pause.
+
+| What | 2007-12 | 2008-06 | 2008-11 |
+|---|---|---|---|
+| limit | `0x0056F5D8` | `0x005735E8` | `0x005735E8` |
+| comparison | `0x004D794D` | `0x004D900D` | `0x004D909D` |
+
+## Files
+
+Found in 2007-12. The game asks one object for every file, its address stands in the global `0x005941B4`, which `0x00404BA0` sets.
+
+| What | Where |
+|---|---|
+| files on the disk | object of `0x00404B90` with the table `0x0056F4A8` |
+| archive `data.csa` | opened by `0x00405750`, object at `0x00595E38` with the table `0x0056F520` |
+| open a file of the archive | `0x004053D0`, the same address in all three builds |
+| size and place of a file | `0x00405510`, `0x004055B0` |
+
+A name that is not in the archive is not found, whatever lies beside it on the disk.
+
 ## Graphics and sound
 
 - The game sets its texture filters once at the start, for eight stages, and never again. A reset of Direct3D forgets them, so our

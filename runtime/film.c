@@ -9,6 +9,7 @@
 #define USUAL_RATE 60
 #define ON_FOR (1000 * SDL_NS_PER_SECOND)
 #define LOADED (600 * SDL_NS_PER_SECOND)
+#define ASLEEP (5 * SDL_NS_PER_SECOND)
 
 static SDL_AtomicInt left;
 static SDL_AtomicInt shown;
@@ -49,6 +50,17 @@ bool film_runs(void)
 uint64_t film_nanoseconds(void)
 {
     return film_counts() || film_runs() ? at_picture(SDL_GetAtomicInt(&shown)) : ON_FOR + SDL_GetTicksNS() - behind;
+}
+
+void film_skip_gap(void)
+{
+    static uint64_t last;
+    uint64_t now = SDL_GetTicksNS();
+    if (last && now - last > ASLEEP && !film_counts() && !film_runs()) {
+        behind += now - last;
+        log_line("clock: %.1f seconds without a picture do not count", (double)(now - last) / SDL_NS_PER_SECOND);
+    }
+    last = now;
 }
 
 uint32_t film_ticks(void)

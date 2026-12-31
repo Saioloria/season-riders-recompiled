@@ -214,6 +214,7 @@ FUNCTION(timeGetTime, 0)
 
 FUNCTION(QueryPerformanceCounter, 1)
 {
+    film_skip_gap();
     uint64_t now = film_nanoseconds() / SDL_NS_PER_US;
     if (A32(0)) {
         MEM32(A32(0)) = (uint32_t)now;
@@ -224,9 +225,10 @@ FUNCTION(QueryPerformanceCounter, 1)
 
 static void follow_film(void)
 {
-    static const win32hle_shim functions[] = {ENTRY(GetTickCount), ENTRY(timeGetTime), ENTRY(QueryPerformanceCounter), {0}};
-    if (options.seconds)
-        win32hle_register(functions);
+    static const win32hle_shim test[] = {ENTRY(GetTickCount), ENTRY(timeGetTime), ENTRY(QueryPerformanceCounter), {0}};
+    static const win32hle_shim usual[] = {ENTRY(QueryPerformanceCounter), {0}};
+    if (options.seconds || !options.original)
+        win32hle_register(options.seconds ? test : usual);
 }
 
 void imports_install(void)
