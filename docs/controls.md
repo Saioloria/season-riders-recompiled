@@ -93,7 +93,8 @@ The game opens its pause. A controller that is plugged in works at once.
 
 - Menus are walked through entry by entry. The button to press stands in white to the right of the chosen entry, in the
   look of the controller that was touched last. Grey entries are skipped.
-- Questions such as accepting a quest begin at Yes. The right button stands next to No and answers with it.
+- In windows no picture of a button lies on a button or a thing. It stands beside or above what is chosen, and a white frame shows which one that is.
+- Questions such as accepting a quest begin at Yes. The bottom button gives the answer with the white frame, whichever that is, and the right button says No.
 - The questions before leaving the game and before a new game have a button that saves first, for the mouse too. A
   controller begins there.
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of

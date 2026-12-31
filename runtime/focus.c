@@ -56,6 +56,7 @@
 #define SCROLLBAR 16.0f
 #define MAP_HEIGHT 80.0f
 #define MAP_FRAME 40.0f
+#define TALL_QUESTION 300.0f
 #define SLOT_KIND 0x26C
 #define SLOT_TAKES 0x274
 #define SLOT_THING 0x2B4
@@ -803,6 +804,19 @@ static const item_t *find_by_name(const char *name)
     return NULL;
 }
 
+static bool is_question(uint32_t window)
+{
+    int answers = 0;
+    if (is_full(window) || !engine_info.modal_window || MEM32(engine_info.modal_window) != window)
+        return false;
+    for (int i = 0; i < item_count; i++) {
+        if (items[i].window == window && items[i].kind != ITEM_BUTTON)
+            return false;
+        answers += items[i].window == window;
+    }
+    return answers > 1;
+}
+
 static void show_frame(const rect_t *area, float around)
 {
     float aside = around * scale * 2.0f;
@@ -822,6 +836,18 @@ static void show_chosen(const item_t *item)
     show_frame(&area, item->kind == ITEM_LIST ? 0.0f : FRAME_ASIDE);
 }
 
+static void show_answer(const item_t *item, const char *click)
+{
+    float aside = FRAME_ASIDE * scale * 2.0f, size = ICON_SIZE * scale * OUTER_SIZE;
+    rect_t window = view_rect(item->window);
+    float middle = item->area.x + item->area.width / 2.0f;
+    if (click && window.height > TALL_QUESTION)
+        prompts_add_below(click, middle, window.y + window.height * scale, size);
+    else if (click)
+        prompts_add_above(click, middle, item->area.y - aside / 2.0f, size);
+    show_frame(&item->area, FRAME_ASIDE);
+}
+
 static const item_t *last_row(void)
 {
     const char *name = settings_menu_last_row();
@@ -830,12 +856,17 @@ static const item_t *last_row(void)
 
 static void show_prompts(const item_t *item)
 {
+    bool question = is_question(item->window);
     const char *click = controls_input(CONTROL_CLICK);
     const item_t *back = way_back();
     float size = ICON_SIZE * scale, right = item->area.x + item->area.width;
     float y = item->area.y + item->area.height / 2;
     if (item->kind == ITEM_LETTER)
         return;
+    if (question) {
+        show_answer(item, click);
+        return;
+    }
     if (item->kind == ITEM_LIST && !count_rows(item->object))
         return;
     show_chosen(item);
