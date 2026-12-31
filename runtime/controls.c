@@ -31,6 +31,7 @@
 #define SWIPE_SPEED 700.0f
 #define SWIPE_REST 18.0f
 #define STEP_AGAIN 600
+#define JUST_CLOSED 400
 #define MENU_COMES 1200
 #define ESCAPE 0x01
 #define SPRINT_ENDS 250
@@ -506,6 +507,7 @@ static void read_pad(controls_state_t *state)
     state->in_world = in_world;
     bool captured = pages_open() || focus_fills_screen(), walking = in_world && !captured;
     static bool still_walking;
+    static Uint64 captured_at;
     still_walking = (walking || still_walking) && max(fabsf(left_x), fabsf(left_y)) > STICK_RESTS;
     read_navigation(walking || still_walking ? 0.0f : left_x, walking || still_walking ? 0.0f : left_y, &state->navigation);
     state->pages = (page_buttons_t){any_input(&functions[MAP]), any_input(&functions[WINDOWS]),
@@ -518,6 +520,9 @@ static void read_pad(controls_state_t *state)
         pad_state.behind = pad_state.faster = pad_state.slower = 0;
         if (pad_state.brake)
             pad_state.brake = 2;
+        captured_at = film_ticks();
+    } else if (pad_state.jump && film_ticks() - captured_at < JUST_CLOSED) {
+        pad_state.jump = 2;
     }
     state->pad_click = any_input(&functions[CLICK]);
     int across = gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"));
