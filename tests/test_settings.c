@@ -40,8 +40,8 @@ static bool button_is(const char *function, const char *button)
 static void test_file(void)
 {
     const settings_t changed = {.classic = true, .controls_chosen = true, .invert_camera = true, .swap_sticks = true, .white_buttons = true, .wheel_known = true,
-                                .hud = HUD_DETAILS, .graphics = GRAPHICS_VULKAN, .skip_logos = true, .vsync = true, .discord = true, .camera_return = RETURN_NEVER, .camera_speed = 8, .mouse_speed = 2, .swipe_speed = 7, .music = 3, .effects = 0, .look = LOOK_SWITCH, .language = 3, .edges = 1,
-                                .rate = 4, .quality = 2, .resolution = 6, .sharpness = 3, .lowered = 1, .found = 4, .pack = "My pack"};
+                                .hud = HUD_DETAILS, .graphics = GRAPHICS_VULKAN, .skip_logos = true, .vsync = true, .discord = true, .camera_return = RETURN_NEVER, .camera_speed = 8, .mouse_speed = 2, .swipe_speed = 7, .dead_zone = 2, .large_text = LARGE_TEXT_OFF, .hide_bar = true, .music = 3, .effects = 0, .look = LOOK_SWITCH, .language = 3, .edges = 1,
+                                .rate = 4, .quality = 2, .resolution = 6, .sharpness = 3, .lowered = 1, .found = 4, .measured = 7, .measured_rows = 2160, .measured_rate = 120, .pack = "My pack"};
     controls_load();
     settings = changed;
     gamepad_vibration = false;
@@ -57,10 +57,10 @@ static void test_file(void)
     controls_load();
     expect("settings come back from the file",
            settings.classic && settings.controls_chosen && settings.invert_camera && settings.swap_sticks && !settings.fullscreen && settings.white_buttons &&
-               settings.camera_speed == 8 && settings.mouse_speed == 2 && settings.swipe_speed == 7 && settings.music == 3 && settings.effects == 0 && !settings.autosave &&
+               settings.camera_speed == 8 && settings.mouse_speed == 2 && settings.swipe_speed == 7 && settings.dead_zone == 2 && settings.large_text == LARGE_TEXT_OFF && settings.hide_bar && settings.music == 3 && settings.effects == 0 && !settings.autosave &&
                settings.look == LOOK_SWITCH && settings.language == 3 && settings.edges == 1 && !strcmp(settings.pack, "My pack") && settings.rate == 4 &&
                settings.hud == HUD_DETAILS && settings.graphics == GRAPHICS_VULKAN && settings.skip_logos && settings.vsync && settings.discord && settings.camera_return == RETURN_NEVER && settings.wheel_known && settings.quality == 2 && settings.resolution == 6 && settings.sharpness == 3 && settings.lowered == 1 &&
-               settings.found == 4);
+               settings.found == 4 && settings.measured == 7 && settings.measured_rows == 2160 && settings.measured_rate == 120);
     expect("vibration comes back from the file", !gamepad_vibration);
     expect("a changed key comes back from the file", key_is("jump", "G"));
 }
@@ -342,6 +342,58 @@ static void test_wheel(void)
                                                         wheel_direction(0, 1) == 4 && wheel_direction(-1, 0) == 6 && wheel_direction(-0.8f, -0.8f) == 7);
 }
 
+static void test_ways(void)
+{
+    static const play_way_t order[] = {WAY_ORIGINAL, WAY_NOSTALGIA, WAY_REMASTERED, WAY_ORIGINAL, WAY_REMASTERED, WAY_NOSTALGIA, WAY_ORIGINAL};
+    settings_t seen[WAYS];
+    bool known[WAYS] = {false}, same = true, right = true;
+    settings_make_usual();
+    settings.classic = settings.old_shape = settings.coarse = false;
+    settings.camera_speed = 7;
+    for (size_t i = 0; i < SDL_arraysize(order); i++) {
+        settings_use_way(order[i], "Pack");
+        const bool old = order[i] == WAY_ORIGINAL;
+        right &= settings_way() == order[i] && settings.classic == old && settings.old_shape == old && settings.camera_speed == 7;
+        settings_t now = settings;
+        memset(now.pack, 0, sizeof now.pack);
+        if (!old)
+            SDL_strlcpy(now.pack, settings.pack, sizeof now.pack);
+        if (known[order[i]])
+            same &= !memcmp(&seen[order[i]], &now, sizeof now);
+        seen[order[i]] = now;
+        known[order[i]] = true;
+    }
+    expect("each way to play sets the picture and the controls that belong to it", right);
+    expect("changing the way to play and back leaves nothing behind", same);
+    settings_use_way(WAY_NOSTALGIA, "Pack");
+    settings.classic = true;
+    settings_use_way(WAY_REMASTERED, "Pack");
+    expect("the controls stay as chosen between the two sharp ways", settings.classic);
+    settings_use_way(WAY_ORIGINAL, "Pack");
+    settings_next_style(1, "", false);
+    expect("the next style after the original way has today's controls and the whole screen", settings_style() == STYLE_ORIGINAL_PLUS && !settings.classic && !settings.old_shape);
+    settings_next_style(-1, "", false);
+    expect("the style alone does not bring the old controls", settings_style() == STYLE_ORIGINAL && !settings.classic && !settings.old_shape);
+    settings_make_usual();
+    settings.classic = false;
+}
+
+static void test_larger_texts(void)
+{
+    settings_make_usual();
+    settings.coarse = false;
+    settings.large_text = 0;
+    expect("texts are larger by themselves on a small screen only", settings_text_factor(800.0f) > 1.0f && settings_text_factor(720.0f) > 1.0f && settings_text_factor(1080.0f) == 1.0f);
+    settings.coarse = true;
+    expect("the original picture keeps its texts", settings_text_factor(800.0f) == 1.0f);
+    settings.large_text = LARGE_TEXT_ON;
+    expect("larger texts can be chosen on every screen", settings_text_factor(2160.0f) > 1.0f);
+    settings.large_text = LARGE_TEXT_OFF;
+    settings.coarse = false;
+    expect("and switched off on a small one", settings_text_factor(800.0f) == 1.0f);
+    settings_make_usual();
+}
+
 int main(int count, char **arguments)
 {
     char file[MAX_PATH];
@@ -371,6 +423,8 @@ int main(int count, char **arguments)
     test_wheel();
     test_old_file(file);
     test_old_jump(file);
+    test_ways();
+    test_larger_texts();
     printf("%d failures\n", failures);
     return failures != 0;
 }
