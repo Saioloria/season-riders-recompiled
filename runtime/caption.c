@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "prompt_files.h"
+#include "spacing.h"
 
 #pragma warning(push, 0)
 #define STBTT_STATIC
@@ -101,6 +102,16 @@ static SDL_Surface *empty(int width, int height)
     if (surface)
         memset(surface->pixels, 0, (size_t)surface->pitch * (size_t)height);
     return surface;
+}
+
+float caption_width(const char *text, float height)
+{
+    Uint32 letters[LETTERS];
+    if (!load())
+        return 0.0f;
+    int count = take_line(&text, letters);
+    float letter = height * LETTER_SHARE;
+    return ceilf(measure(letters, count, stbtt_ScaleForPixelHeight(&font, letter)) + letter * GAP_BETWEEN * 2.0f);
 }
 
 SDL_Surface *caption_draw_lines(const char *text, int line)

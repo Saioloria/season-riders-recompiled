@@ -32,8 +32,11 @@
 #define SHORT_TEXT 16
 #define OBJECT_PLACE 0x5C
 #define PLACE_SCALE 0x0C
-#define VIEW_TEXT_PLACE 0xB4
-#define TEXT_CENTERED 0x0A
+#define VIEW_ANCHOR 0xB4
+#define ANCHOR_LEFT_TOP 0x0A
+#define BUTTON_TEXT_PLACE 0x1D4
+#define TEXT_SIDES 0x0E
+#define TEXT_MIDDLE 0x04
 #define FLAG_MOVED 0x0008
 #define FLAG_SCALED 0x0040
 #define VIEW_AREA 0x74
@@ -267,7 +270,13 @@ static void move_if_needed(uint32_t object, float x, float y)
 
 void view_center_text(uint32_t object)
 {
-    MEM32(object + VIEW_TEXT_PLACE) = TEXT_CENTERED;
+    MEM32(object + VIEW_ANCHOR) = ANCHOR_LEFT_TOP;
+    MEM32(object + BUTTON_TEXT_PLACE) = (MEM32(object + BUTTON_TEXT_PLACE) & ~(uint32_t)TEXT_SIDES) | TEXT_MIDDLE;
+}
+
+bool view_text_is_centered(uint32_t object)
+{
+    return (MEM32(object + BUTTON_TEXT_PLACE) & TEXT_SIDES) == TEXT_MIDDLE;
 }
 
 void view_place_part(uint32_t part, float x, float y, float width, float height)

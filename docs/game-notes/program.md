@@ -229,7 +229,9 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | height, last letter | `+0x88`, `+0x98` of the font |
 | glyph number of each letter, glyphs | `+0x9C`, `+0xA4`, with their count at `+0xA0` |
 | a glyph | 24 bytes: place in the picture as four numbers from 0 to 1, then distance, width and step to the next letter |
-| place of a text in its view | `+0xB4`: `0x0A` in the middle, `0x0C` on the right |
+| place of a text in its button | `+0x1D4`: `0x04` in the middle, `0x08` on the right, `0x02` on the left, `0x20` and `0x10` for the height. The same in all three engine builds |
+| text of a button | `+0x184`, the same in all three engine builds |
+| side of the window a view keeps its distance to, read at `0x0050BEEB` | `+0xB4`: `0x02` left, `0x04` right, `0x08` top, `0x10` bottom, none of a pair the middle |
 | picture of the font | first texture (`+0x90`) of the material at `+0xBC`. The Direct3D texture is at `+0x88` of it, in DXT3 for `Arial_11` and `Arial_14` |
 
 The fonts have Greek and Cyrillic letters, which the game never shows. `font_pictures.c` takes nine of the Greek glyphs for

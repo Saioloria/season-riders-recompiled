@@ -11,15 +11,20 @@
 #include "options.h"
 #include "prompt_files.h"
 #include "settings.h"
+#include "spacing.h"
 
 #define SHOWN 32
 #define CAPTIONS 4
 #define LINES 480
 #define TEXTURES 256
 #define SMALLEST 8
+#define CLOSE 0.35f
+#define SOLID 128
 #define FAINT 0x70FFFFFF
+#define FRAME_FILL 0x18FFFFFF
+#define FRAME_SURFACE 16
 
-typedef enum { KIND_BUTTON, KIND_PICTURE, KIND_CAPTION } kind_t;
+typedef enum { KIND_BUTTON, KIND_PICTURE, KIND_CAPTION, KIND_FRAME } kind_t;
 
 typedef struct {
     kind_t kind;
@@ -47,7 +52,8 @@ static IDirect3DDevice9 *owner;
 static IDirect3DTexture9 *textures[TEXTURES];
 static bool forgotten;
 static caption_t wanted[CAPTIONS], drawn[CAPTIONS];
-static IDirect3DTexture9 *captions[CAPTIONS];
+static IDirect3DTexture9 *captions[CAPTIONS], *plain;
+static float frame_line;
 static int caption_count;
 static struct {
     char text[LINES], drawn[LINES];
@@ -55,6 +61,47 @@ static struct {
     int line, line_drawn;
     IDirect3DTexture9 *texture;
 } lines;
+
+static int find_picture(const char *input)
+{
+    char name[48];
+    snprintf(name, sizeof name, "%s_%s", gamepad_family(), input);
+    for (int i = 0; i < TEXTURES && prompt_files[i].name; i++)
+        if (!strcmp(prompt_files[i].name, name) || !strcmp(prompt_files[i].name, input))
+            return i;
+    return -1;
+}
+
+static prompt_edges_t measure_edges(const char *name)
+{
+    SDL_Surface *surface = prompts_picture(name);
+    if (!surface)
+        return (prompt_edges_t){0.5f, 0.5f, 0.5f, 0.5f, 1.0f};
+    int left = surface->w, right = 0, top = surface->h, bottom = 0;
+    for (int y = 0; y < surface->h; y++)
+        for (int x = 0; x < surface->w; x++) {
+            if (((const Uint8 *)surface->pixels)[y * surface->pitch + x * 4 + 3] < SOLID)
+                continue;
+            left = SDL_min(left, x);
+            right = SDL_max(right, x + 1);
+            top = SDL_min(top, y);
+            bottom = SDL_max(bottom, y + 1);
+        }
+    float wide = (float)surface->w, high = (float)surface->h;
+    prompt_edges_t edges = {0.5f - (float)left / wide, (float)right / wide - 0.5f, 0.5f - (float)top / high, (float)bottom / high - 0.5f, (float)(bottom - top) / high};
+    SDL_DestroySurface(surface);
+    return edges;
+}
+
+prompt_edges_t prompts_edges(const char *input, float size)
+{
+    static prompt_edges_t known[TEXTURES];
+    int number = find_picture(input);
+    prompt_edges_t whole = {0.5f, 0.5f, 0.5f, 0.5f, 1.0f}, *edges = number < 0 ? &whole : &known[number];
+    if (edges->tall <= 0.0f)
+        *edges = measure_edges(prompt_files[number].name);
+    return (prompt_edges_t){edges->left * size, edges->right * size, edges->top * size, edges->bottom * size, edges->tall * size};
+}
 
 void prompts_clear(void)
 {
@@ -78,6 +125,33 @@ static void add(const char *input, float x, float y, float size, D3DCOLOR color)
 void prompts_add(const char *input, float x, float y, float size)
 {
     add(input, x, y, size, 0xFFFFFFFF);
+}
+
+void prompts_add_from(const char *input, float left, float y, float size)
+{
+    prompts_add(input, left + prompts_edges(input, size).left, y, size);
+}
+
+void prompts_add_up_to(const char *input, float right, float y, float size)
+{
+    prompts_add(input, right - prompts_edges(input, size).right, y, size);
+}
+
+void prompts_add_behind(const char *input, float edge, float y, float size)
+{
+    prompts_add_from(input, edge + prompts_edges(input, size).tall * GAP_INSIDE, y, size);
+}
+
+void prompts_add_above(const char *input, float x, float edge, float size)
+{
+    prompt_edges_t edges = prompts_edges(input, size);
+    prompts_add(input, x, edge - edges.tall * GAP_INSIDE - edges.bottom, size);
+}
+
+void prompts_add_below(const char *input, float x, float edge, float size)
+{
+    prompt_edges_t edges = prompts_edges(input, size);
+    prompts_add(input, x, edge + edges.tall * GAP_INSIDE + edges.top, size);
 }
 
 void prompts_add_faint(const char *input, float x, float y, float size)
@@ -107,6 +181,16 @@ void prompts_add_caption(const char *text, float x, float y, float width, float 
     shown[count - 1].kind = KIND_CAPTION;
     shown[count - 1].caption = caption_count++;
     shown[count - 1].height = (float)caption->height;
+}
+
+void prompts_add_frame(float x, float y, float width, float height, float line)
+{
+    if (count == SHOWN)
+        return;
+    add("", x, y, width, 0xFFFFFFFF);
+    shown[count - 1].kind = KIND_FRAME;
+    shown[count - 1].height = height;
+    frame_line = SDL_max(SDL_roundf(line), 1.0f);
 }
 
 void prompts_add_lines(const char *text, float left, float top, float line)
@@ -264,8 +348,36 @@ static void draw_corners(IDirect3DDevice9 *device, IDirect3DTexture9 *texture, f
     IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLESTRIP, 2, corners, sizeof corners[0]);
 }
 
+static bool has_plain(IDirect3DDevice9 *device)
+{
+    if (plain)
+        return true;
+    SDL_Surface *surface = SDL_CreateSurface(FRAME_SURFACE, FRAME_SURFACE, SDL_PIXELFORMAT_ARGB8888);
+    if (surface)
+        SDL_FillSurfaceRect(surface, NULL, 0xFFFFFFFF);
+    plain = prompts_upload(device, surface);
+    return plain != NULL;
+}
+
+static void draw_frame(IDirect3DDevice9 *device, const prompt_t *prompt)
+{
+    float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->height / 2) - 0.5f;
+    float width = SDL_roundf(prompt->size), height = SDL_roundf(prompt->height), line = frame_line;
+    if (!has_plain(device))
+        return;
+    draw_corners(device, plain, left, top, width, height, FRAME_FILL);
+    draw_corners(device, plain, left, top, width, line, prompt->color);
+    draw_corners(device, plain, left, top + height - line, width, line, prompt->color);
+    draw_corners(device, plain, left, top + line, line, height - line * 2.0f, prompt->color);
+    draw_corners(device, plain, left + width - line, top + line, line, height - line * 2.0f, prompt->color);
+}
+
 static void draw(IDirect3DDevice9 *device, const prompt_t *prompt)
 {
+    if (prompt->kind == KIND_FRAME) {
+        draw_frame(device, prompt);
+        return;
+    }
     IDirect3DTexture9 *texture = prompt->kind == KIND_CAPTION ? find_caption(device, prompt->caption) : find(device, prompt);
     if (texture)
         draw_corners(device, texture, SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, SDL_roundf(prompt->y - prompt->height / 2) - 0.5f, prompt->size, prompt->height,
@@ -287,11 +399,34 @@ static void draw_lines(IDirect3DDevice9 *device)
     draw_corners(device, lines.texture, SDL_roundf(lines.left) - 0.5f, SDL_roundf(lines.top) - 0.5f, (float)size.Width, (float)size.Height, 0xFFFFFFFF);
 }
 
+static prompt_edges_t edges_of(const prompt_t *prompt)
+{
+    if (prompt->kind == KIND_BUTTON || prompt->kind == KIND_PICTURE)
+        return prompts_edges(prompt->input, prompt->size);
+    return (prompt_edges_t){prompt->size / 2.0f, prompt->size / 2.0f, prompt->height / 2.0f, prompt->height / 2.0f, prompt->height};
+}
+
+static float gap_across(const prompt_t *a, const prompt_t *b)
+{
+    prompt_edges_t first = edges_of(a), second = edges_of(b);
+    return SDL_max(b->x - second.left - a->x - first.right, a->x - first.left - b->x - second.right);
+}
+
+static float gap_down(const prompt_t *a, const prompt_t *b)
+{
+    prompt_edges_t first = edges_of(a), second = edges_of(b);
+    return SDL_max(b->y - second.top - a->y - first.bottom, a->y - first.top - b->y - second.bottom);
+}
+
 static bool overlap(const prompt_t *a, const prompt_t *b)
 {
-    return a->kind == KIND_BUTTON && b->kind != KIND_PICTURE &&
-           SDL_fabsf(a->x - b->x) < (a->size + b->size) / 2 - 1 &&
-           SDL_fabsf(a->y - b->y) < (a->height + b->height) / 2 - 1;
+    return a->kind == KIND_BUTTON && b->kind != KIND_PICTURE && b->kind != KIND_FRAME && gap_across(a, b) < -1.0f && gap_down(a, b) < -1.0f;
+}
+
+static bool too_close(const prompt_t *a, const prompt_t *b)
+{
+    float across = gap_across(a, b), down = gap_down(a, b), least = SDL_min(edges_of(a).tall, edges_of(b).tall) * CLOSE;
+    return a->kind == KIND_BUTTON && b->kind != KIND_FRAME && !overlap(a, b) && across < least && down < least;
 }
 
 static void complain(const prompt_t *prompt, const char *problem, const char *other)
@@ -317,6 +452,8 @@ static void check_places(IDirect3DDevice9 *device)
         for (int k = i + 1; k < count; k++)
             if (overlap(prompt, &shown[k]) || overlap(&shown[k], prompt))
                 complain(prompt, "lies on", shown[k].input[0] ? shown[k].input : "text");
+            else if (too_close(prompt, &shown[k]) || too_close(&shown[k], prompt))
+                complain(prompt, "stands too close to", shown[k].input[0] ? shown[k].input : "text");
     }
 }
 
@@ -332,7 +469,7 @@ void prompts_use(IDirect3DDevice9 *device)
     if (owner != device) {
         memset(textures, 0, sizeof textures);
         memset(captions, 0, sizeof captions);
-        lines.texture = NULL;
+        lines.texture = plain = NULL;
     }
     owner = device;
     if (forgotten)

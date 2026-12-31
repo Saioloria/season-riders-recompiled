@@ -61,6 +61,8 @@ static symbol_t symbols[SYMBOLS];
 static char pictures[SYMBOLS][48];
 static uint32_t version;
 static int last_size = USUAL_SIZE;
+static uint32_t menu_font;
+static float menu_scale;
 
 const char *font_pictures_symbol(const char *function)
 {
@@ -349,11 +351,36 @@ static bool has_symbol(uint32_t text)
     return false;
 }
 
+static float text_width(uint32_t font, uint32_t text)
+{
+    const uint16_t *map = map_of(font);
+    const glyph_t *glyphs = (const glyph_t *)guest_pointer(MEM32(font + FONT_GLYPHS));
+    uint32_t last = MEM16(font + FONT_LAST);
+    float line = 0.0f, width = 0.0f;
+    for (const uint16_t *letter = (const uint16_t *)guest_pointer(text); map && letter && *letter; letter++) {
+        if (*letter == '\n')
+            line = 0.0f;
+        else if (*letter <= last && map[*letter] < MEM32(font + FONT_COUNT))
+            line += (float)glyphs[map[*letter]].advance;
+        width = SDL_max(width, line);
+    }
+    return width;
+}
+
+float font_pictures_width(uint32_t text)
+{
+    return menu_font && text ? text_width(menu_font, text) * menu_scale : 0.0f;
+}
+
 void font_pictures_draw(uint32_t font, uint32_t text, float scale)
 {
     D3DSURFACE_DESC shape;
     painted_t painted = {0};
     DWORD length = sizeof painted;
+    if (*(float *)guest_pointer(font + FONT_HEIGHT) > LARGEST_FONT && MEM32(font + FONT_MAP) && MEM32(font + FONT_GLYPHS)) {
+        menu_font = font;
+        menu_scale = scale;
+    }
     if (!ready(font, &shape))
         return;
     if (has_symbol(text)) {
