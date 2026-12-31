@@ -133,15 +133,27 @@ static bool run(const char *const *arguments, SDL_AtomicInt *stop)
     return !code;
 }
 
+static bool move_to_trash(const char *folder)
+{
+#ifdef __APPLE__
+    typedef id (*of_text_t)(Class, SEL, const char *);
+    typedef id (*of_object_t)(Class, SEL, id);
+    typedef id (*plain_t)(Class, SEL);
+    typedef BOOL (*trash_t)(id, SEL, id, id *, id *);
+    id path = ((of_text_t)objc_msgSend)(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), folder);
+    id place = path ? ((of_object_t)objc_msgSend)(objc_getClass("NSURL"), sel_registerName("fileURLWithPath:"), path) : NULL;
+    id files = ((plain_t)objc_msgSend)(objc_getClass("NSFileManager"), sel_registerName("defaultManager"));
+    return place && ((trash_t)objc_msgSend)(files, sel_registerName("trashItemAtURL:resultingItemURL:error:"), place, NULL, NULL);
+#else
+    const char *const trash[] = {"gio", "trash", folder, NULL};
+    return run(trash, NULL);
+#endif
+}
+
 bool platform_delete_folder(const char *folder, bool for_good)
 {
-#ifndef __APPLE__
-    const char *const trash[] = {"gio", "trash", folder, NULL};
-    if (!for_good && run(trash, NULL))
-        return true;
-#endif
     if (!for_good)
-        return false;
+        return move_to_trash(folder);
     bool ok = true;
     SDL_EnumerateDirectory(folder, remove_entry, &ok);
     return SDL_RemovePath(folder) && ok;
