@@ -195,7 +195,7 @@ static bool rider_presses(uint32_t action)
     uint32_t state = MEM32(ridden + HORSE_STATE);
     switch (action) {
     case ACTION_FASTER:
-        return pad_state.faster != 0;
+        return pad_state.faster != 0 || (!settings.classic && pad_state.in_use && !pad_state.slows && *field(ridden, HORSE_TARGET_SPEED) < 0.0f);
     case ACTION_SLOWER:
         return pad_state.slower == 1 || (pad_state.slower && *field(ridden, HORSE_TARGET_SPEED) > 0.0f);
     case ACTION_JUMP:

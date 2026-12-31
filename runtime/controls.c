@@ -396,6 +396,7 @@ static void read_gaits(void)
     static bool down[2];
     pad_state.faster = stepped(FASTER, &again[0], &down[0]);
     pad_state.slower = stepped(SLOWER, &again[1], &down[1]);
+    pad_state.slows = down[1];
 }
 
 const char *controls_input(control_t control)
