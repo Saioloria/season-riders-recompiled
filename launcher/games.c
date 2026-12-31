@@ -159,7 +159,7 @@ static void read_saves(game_t *game)
     int count = 0;
     char path[1024], folder[512] = "";
     game->save_count = 0;
-    if (!options.user[0] && !platform_data_folder(folder, sizeof folder))
+    if (!options.user[0] && !platform_saves_folder(folder, sizeof folder))
         return;
     SDL_snprintf(game->saves_folder, sizeof game->saves_folder, "%s/%s/SaveGame", options.user[0] ? options.user : folder,
                  game->title);

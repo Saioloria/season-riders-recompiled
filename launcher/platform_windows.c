@@ -18,6 +18,11 @@ bool platform_data_folder(char *folder, size_t size)
     return length && length < size;
 }
 
+bool platform_saves_folder(char *folder, size_t size)
+{
+    return platform_data_folder(folder, size);
+}
+
 bool platform_full_path(const char *from, char *path, size_t size)
 {
     DWORD length = GetFullPathNameA(from, (DWORD)size, path, NULL);

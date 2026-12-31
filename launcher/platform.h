@@ -24,6 +24,7 @@ typedef struct {
 } drive_t;
 
 bool platform_data_folder(char *folder, size_t size);
+bool platform_saves_folder(char *folder, size_t size);
 bool platform_full_path(const char *from, char *path, size_t size);
 int platform_headless(void);
 bool platform_wants_calm(void);

@@ -19,7 +19,7 @@
 #define SHORT_WAIT 50
 #define PATH 1200
 
-bool platform_data_folder(char *folder, size_t size)
+bool platform_saves_folder(char *folder, size_t size)
 {
     char *own = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
     if (!own)
@@ -29,6 +29,13 @@ bool platform_data_folder(char *folder, size_t size)
     size_t length = strlen(folder);
     if (length > 1 && folder[length - 1] == '/')
         folder[length - 1] = 0;
+    return true;
+}
+
+bool platform_data_folder(char *folder, size_t size)
+{
+    if (!platform_saves_folder(folder, size))
+        return false;
     char *end = strrchr(folder, '/');
     if (end)
         *end = 0;

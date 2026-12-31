@@ -25,6 +25,7 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 
 Saved games lie in the folder the original uses, `%LOCALAPPDATA%\Star Stable 1\SaveGame` for Autumn, up to `Star Stable 4` for
 Summer. Whoever has played before finds the old saves in the list. This has not been tried with saves of an old installation yet.
+On Linux and macOS these folders lie in the one of the launcher, `~/.local/share/Season Riders Recompiled` and `~/Library/Application Support/Season Riders Recompiled`.
 
 **Another computer.** Export writes the saves of all four games into one ZIP file, without the backups. Import takes such a file on Windows, Linux or
 macOS, and single `.sav` files too, such as those of an old installation. A saved game holds no folders and nothing about
