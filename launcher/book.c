@@ -1054,7 +1054,7 @@ static void draw_pack_adding(void)
         act(SAY_ADD_ZIP, text);
         return;
     }
-    if (working && state == ADD_DONE) {
+    if (working && state == ADD_DONE && report.taken) {
         SDL_strlcpy(settings.pack, report.name, sizeof settings.pack);
         controls_save();
     }
@@ -1068,10 +1068,24 @@ static void draw_pack_adding(void)
         SDL_ShowOpenFolderDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), NULL, false);
     }
     if (state == ADD_DONE) {
-        SDL_snprintf(text, sizeof text, phrase(SAY_ADD_DONE), report.name, report.taken);
-        paragraph(text);
+        if (report.files) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_MOD_ADDED), report.name, report.files);
+            paragraph(text);
+        }
+        if (report.taken) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_ADD_DONE), report.name, report.taken);
+            paragraph(text);
+        }
+        if (report.game != preferences.game && (report.files || report.taken)) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_ADDED_TO), phrase(SAY_AUTUMN + report.game));
+            paragraph(text);
+        }
         if (report.unknown) {
             SDL_snprintf(text, sizeof text, phrase(SAY_ADD_UNKNOWN), report.unknown);
+            paragraph(text);
+        }
+        if (report.looks) {
+            SDL_snprintf(text, sizeof text, phrase(HAS_RESHADE ? SAY_LOOK_ADDED : SAY_RESHADE_WINDOWS), report.looks);
             paragraph(text);
         }
     } else if (state != ADD_NOTHING) {

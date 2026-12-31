@@ -150,7 +150,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `draw.c`, `gl.c`, `pictures.c` | text and shapes, OpenGL 3.3, reading pictures |
 | `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
 | `textures.c`, `pack_maker.c`, `enlarge.c` | [texture packs](textures.md) with an AI |
-| `pack_add.c` | adds mods as a texture pack |
+| `pack_add.c` | adds what is dropped or chosen, and tells [mods](mods.md), texture packs and looks for ReShade apart |
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |

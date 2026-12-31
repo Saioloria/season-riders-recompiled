@@ -9,19 +9,19 @@ on the player's graphics card, and everybody can make their own.
 | F8 | loads the pack again, for example after changing a picture |
 | Options, Graphics | chooses a pack too |
 
-"Delete the pack" in the launcher shows how many pictures and how much space the chosen pack has. It asks once more and puts the
+"Delete the pack" on the page "Mods" of the launcher shows how many pictures and how much space the chosen pack has. It asks once more and puts the
 pack into the recycle bin.
 
 ## Add mods of other players
 
-Settings, page "Mods", "Add mods". It takes one or several files at once and makes one pack of them:
+Settings, page "Mods", "Add mods", or drop the files onto the window. The launcher makes one pack of them. Sounds, texts and models that lie beside the pictures become a [mod](mods.md):
 
 | File | What is taken |
 |---|---|
 | `.tpf`, made for the tool TexMod | every texture that is on one of the discs. The pack is added to all games that have been read and know a texture of it |
 | `.zip` | pictures with the names of the textures, for the open game |
 
-"Add a folder with pictures" does the same with a folder. Pictures that fit no texture are left out and counted. If two files change the
+"Add a folder" does the same with a folder. Pictures that fit no texture are left out and counted. If two files change the
 same texture, the last one counts. TexMod itself is not needed.
 
 The launcher shows who made a pack: TexMod writes the author into the file, and it is kept as `credit.txt` in the pack.

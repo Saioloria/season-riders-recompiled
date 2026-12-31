@@ -101,7 +101,7 @@ void *archive_read(const archive_t *archive, int number, size_t *size)
     const char *entry = archive->table + (size_t)number * ENTRY;
     Uint32 start = number_at(entry);
     *size = number_at(entry + 4);
-    if (*size < DDS_SIZE || (Sint64)start + (Sint64)*size > archive->size)
+    if (!*size || (Sint64)start + (Sint64)*size > archive->size)
         return NULL;
     char *data = SDL_malloc(*size);
     if (data && SDL_SeekIO(archive->file, start, SDL_IO_SEEK_SET) == start && SDL_ReadIO(archive->file, data, *size) == *size)
@@ -114,7 +114,7 @@ SDL_Surface *archive_picture(const archive_t *archive, int number)
 {
     size_t size;
     char *data = archive_read(archive, number, &size);
-    SDL_Surface *picture = data ? decode(data, size) : NULL;
+    SDL_Surface *picture = data && size >= DDS_SIZE ? decode(data, size) : NULL;
     SDL_free(data);
     if (!picture && number >= 0 && number < archive->count)
         log_line("the launcher cannot read %s", archive_name(archive, number));
