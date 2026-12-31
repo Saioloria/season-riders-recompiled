@@ -9,6 +9,8 @@
 | [Roadmap](roadmap.md) | the one list: what is next, what has to be tried, what is wished and what is there |
 | [Plan for the first release](release-plan.md) | what the first version has to do, its steps, and what closes each open issue |
 | [What is different from the original](original.md) | what we changed, how it was, and where to turn it off |
+| [Known faults](known-faults.md) | what does not work, what nobody has tried, and what helps |
+| [Your data](your-data.md) | what is stored on your computer, and what leaves it |
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |
 | [Mods](mods.md) | sounds, texts and models of your own, how to add and make them |

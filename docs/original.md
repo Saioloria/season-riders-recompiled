@@ -66,5 +66,5 @@ An autosave never replaces a save of yours. Saved games lie in the folder of the
 The original has mistakes that stop a competition from starting, give no prize or lose the things of a quest. We repair those we know. The [list of them](game-notes/bugs.md) says what was wrong and how it was
 found. They are off only with `--original`.
 
-What looks like a mistake but was meant that way stays. If something plays differently and is not on this page, it is a fault of ours: please
+What looks like a mistake but was meant that way stays. If something plays differently and is neither on this page nor among the [known faults](known-faults.md), it is a fault of ours: please
 [tell us](https://github.com/Saioloria/season-riders-recompiled/issues).
