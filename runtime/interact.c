@@ -77,7 +77,7 @@ static bool may_get_on_or_off(uint32_t object)
 {
     if (strcmp(view_name(view_parent(object)), "Horse"))
         return true;
-    return !strcmp(view_name(object), SADDLE) && !competes && (!pad_state_riding() || pad_state.standing);
+    return !strcmp(view_name(object), SADDLE) && (!pad_state_riding() || (pad_state.standing && !competes));
 }
 
 static bool ask(uint32_t object, bool *usable)
