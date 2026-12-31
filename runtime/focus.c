@@ -1109,7 +1109,7 @@ static bool click_jumps(void)
 {
     if (!pad_state.jump)
         return false;
-    return pad_state_riding() ? pad_state.may_jump : !interact_reaches();
+    return pad_state_riding() ? pad_state.may_jump : !interact_reaches() && !(pad_state.clicks && interact_shows_far());
 }
 
 bool focus_takes_click(void)

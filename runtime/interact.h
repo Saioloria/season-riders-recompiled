@@ -5,6 +5,7 @@
 
 bool interact_update(bool confirm);
 bool interact_reaches(void);
+bool interact_shows_far(void);
 void interact_stop(void);
 
 #endif

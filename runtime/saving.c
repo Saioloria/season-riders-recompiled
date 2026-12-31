@@ -44,7 +44,7 @@ static bool runs(const char *window)
 
 bool saving_possible(void)
 {
-    return engine_info.run_script && engine_find("global/Player") && engine_find("/Mission") && !runs("global/CompetitionWindow") &&
+    return engine_info.run_script && engine_find("global/Player") && engine_find("/Mission") && !engine_in_competition() &&
            !runs("global/RaceResultWindow");
 }
 

@@ -25,6 +25,10 @@
 #define NO_ICON 0xFFFFFFFFu
 #define PERSON_IN_REACH 0x130
 #define THING_IN_REACH 0x1A4
+#define MESSAGE_ANSWERS 0x38A9
+#define MESSAGE_ANSWER_CLICKS 0x38AC
+#define MESSAGE_IGNORE_CLICKS 0x38AD
+#define RIDER_IS_NEAR 0x20
 #define THING_KIND 0xE8
 #define THING_ITEMS 0x15C
 #define KIND_HORSE 3
@@ -101,6 +105,17 @@ bool engine_event(const char *path, uint32_t event)
     if (object)
         call_method(object, METHOD_EVENT, event, 0, 0);
     return object != 0;
+}
+
+static bool is_started(const char *window)
+{
+    uint32_t object = engine_find(window);
+    return object && view_is_started(object);
+}
+
+bool engine_in_competition(void)
+{
+    return is_started("global/CompetitionWindow") || is_started("global/CompetitionWindowDressage");
 }
 
 void engine_click(uint32_t object)
@@ -284,6 +299,13 @@ bool engine_accepts(uint32_t object, uint32_t carried)
     return accepted;
 }
 
+bool engine_answers(uint32_t object)
+{
+    uint32_t answers = 1;
+    engine_ask(object, MESSAGE_ANSWERS, &answers, sizeof answers, 0);
+    return answers != 0;
+}
+
 bool engine_in_reach(uint32_t object)
 {
     return MEM32(object + (view_class(object) == CLASS_PERSON ? PERSON_IN_REACH : THING_IN_REACH)) != 0;
@@ -295,6 +317,8 @@ bool engine_set_in_reach(uint32_t object, bool in_reach)
     bool saddle = !person && MEM32(object + THING_KIND) == KIND_HORSE && !MEM32(object + THING_ITEMS);
     if (in_reach && saddle && engine_find("global/Player/Items/Hat/Hat_D"))
         return false;
+    uint32_t who = RIDER_IS_NEAR;
+    engine_ask(object, in_reach ? MESSAGE_ANSWER_CLICKS : MESSAGE_IGNORE_CLICKS, &who, sizeof who, 0);
     MEM32(object + (person ? PERSON_IN_REACH : THING_IN_REACH)) = in_reach;
     return true;
 }

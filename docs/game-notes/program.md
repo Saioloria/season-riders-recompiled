@@ -158,6 +158,8 @@ is below the ground, in the saved game everything is in its place.
 | picture for the pointer and 0.5 if too far away | message `0x1AF` to the object |
 | does it take the carried thing | method `0xBC` with the place the thing comes from |
 | in reach | `+0x130` of a person, `+0x1A4` of a thing. Set at `0x0048A602` when the rider's feeler enters its area |
+| answers at all | message `0x38A9` gives bit 0 of `+0xE4`. It is 0 for a thing whose task is not open, such as the hay in the stable, although it can be seen and has a picture for the pointer |
+| may be clicked | message `0x38AC` with `0x20` when the feeler enters, `0x38AD` with `0x20` when it leaves (`0x0048A5F0`, `0x0048A591`; people `0x00488105`, `0x004880DE`). The mark above only changes the picture for the pointer: without the message a click does nothing. The numbers are the same in all three builds |
 | place a carried thing comes from | `0x005BA1E4`, 0 if nothing is carried |
 | kinds of things it takes | `+0x15C` of the thing, compared with `+0xDC` of the item. `+0x1FC` bit 2 of the item allows using it |
 

@@ -24,12 +24,12 @@
 #define HOLD 3
 #define PATIENCE 5
 #define POINTS 10
-#define FAR_REACH 4.5f
+#define FAR_REACH 3.5f
 #define HELPED 16
 #define BESIDE 0.45f
 #define PERSON_HEAD 1.55f
 #define THING_ABOVE 0.15f
-#define HELP_REACH 1.5f
+#define HELP_REACH 2.0f
 #define HELP_HEIGHT 2.2f
 #define WANTED 30
 #define REACHED 200
@@ -44,10 +44,13 @@
 #define SADDLE "HorseSaddleItem"
 #define SHOWN_IN_SADDLE 3000
 #define STICK_RESTS 0.25f
+#define NEAREST 0.5f
+#define ASIDE 0.6f
+#define PERSON_FIRST 0.7f
 
 typedef struct {
     uint32_t object;
-    float distance;
+    float distance, order;
     bool usable;
 } thing_t;
 
@@ -59,7 +62,8 @@ static thing_t things[THINGS];
 static int thing_count, tried, point, held, misses, pressing, wanted;
 static uint32_t target;
 static DWORD reached;
-static float aim_x, aim_y;
+static float aim_x, aim_y, ahead[2];
+static bool competes, shows_far;
 static uint32_t helped[HELPED];
 
 static uint32_t carried(void)
@@ -71,7 +75,7 @@ static bool may_get_on_or_off(uint32_t object)
 {
     if (strcmp(view_name(view_parent(object)), "Horse"))
         return true;
-    return !strcmp(view_name(object), SADDLE) && (!pad_state_riding() || pad_state.standing);
+    return !strcmp(view_name(object), SADDLE) && !competes && (!pad_state_riding() || pad_state.standing);
 }
 
 static bool ask(uint32_t object, bool *usable)
@@ -99,6 +103,8 @@ static void help_reach(uint32_t object, float x, float y, float z)
     if (place < HELPED && !near_enough) {
         engine_set_in_reach(object, false);
         helped[place] = 0;
+    } else if (place < HELPED && !engine_in_reach(object)) {
+        engine_set_in_reach(object, true);
     } else if (place == HELPED && near_enough && empty >= 0 && !engine_in_reach(object) &&
                engine_set_in_reach(object, true)) {
         helped[empty] = object;
@@ -107,18 +113,34 @@ static void help_reach(uint32_t object, float x, float y, float z)
 
 static bool comes_first(const thing_t *a, const thing_t *b)
 {
-    return a->usable != b->usable ? a->usable : a->distance < b->distance;
+    return a->usable != b->usable ? a->usable : a->order < b->order;
+}
+
+static float order_of(uint32_t object, float distance, float x, float z)
+{
+    float flat = hypotf(x, z), facing = flat > NEAREST ? (x * ahead[0] + z * ahead[1]) / flat : 1.0f;
+    return distance * (1.0f + ASIDE * (1.0f - facing)) * (view_class(object) == CLASS_PERSON ? PERSON_FIRST : 1.0f);
+}
+
+static void look_ahead(void)
+{
+    float right[3], up[3];
+    direct3d_camera_axes(right, up);
+    float x = right[1] * up[2] - right[2] * up[1], z = right[0] * up[1] - right[1] * up[0], length = hypotf(x, z);
+    ahead[0] = length > 0.0f ? x / length : 0.0f;
+    ahead[1] = length > 0.0f ? z / length : 0.0f;
 }
 
 static void add_thing(uint32_t object, const float *player)
 {
-    thing_t thing = {object, 0.0f, false};
+    thing_t thing = {object, 0.0f, 0.0f, false};
     float place[3];
     view_place(object, place);
     float x = place[0] - player[0], y = place[1] - player[1], z = place[2] - player[2];
     thing.distance = sqrtf(x * x + y * y + z * z);
-    if (thing.distance > REACH)
+    if (thing.distance > REACH || !engine_answers(object))
         return;
+    thing.order = order_of(object, thing.distance, x, z);
     help_reach(object, x, y, z);
     if (!ask(object, &thing.usable))
         return;
@@ -144,6 +166,22 @@ static void find_things(uint32_t object, const float *player, int depth)
     }
 }
 
+static DWORD reported;
+
+static void report(const float *player)
+{
+    if (!options.seconds || film_ticks() - reported < 1000)
+        return;
+    reported = film_ticks();
+    for (int i = 0; i < min(thing_count, 8); i++) {
+        float place[3];
+        view_place(things[i].object, place);
+        log_line("thing: %s, %.1f away, order %.1f, ahead %.2f, %s%s", view_name(things[i].object), things[i].distance, things[i].order,
+                 ((place[0] - player[0]) * ahead[0] + (place[2] - player[2]) * ahead[1]) / max(things[i].distance, 0.01f), things[i].usable ? "in reach" : "too far",
+                 things[i].object == target ? ", chosen" : "");
+    }
+}
+
 static void refresh(void)
 {
     float player[3];
@@ -152,7 +190,10 @@ static void refresh(void)
     if (!rider)
         return;
     view_place(rider, player);
+    look_ahead();
+    competes = engine_in_competition();
     find_things(root, player, 0);
+    report(player);
 }
 
 static const thing_t *find_thing(uint32_t object)
@@ -192,7 +233,7 @@ static bool beside(uint32_t object, float *x, float *y)
     float height = view_class(object) == CLASS_PERSON ? PERSON_HEAD : THING_ABOVE;
     for (int i = 0; i < 3; i++)
         place[i] += right[i] * BESIDE + up[i] * height;
-    return direct3d_project(place, x, y);
+    return direct3d_project(place, x, y) && *x > 0.0f && *x < 1.0f && *y > 0.0f && *y < 1.0f;
 }
 
 static int usable_count(void)
@@ -232,8 +273,14 @@ static void next_point(void)
     rest();
 }
 
+bool interact_shows_far(void)
+{
+    return shows_far;
+}
+
 void interact_stop(void)
 {
+    shows_far = false;
     target = 0;
     thing_count = misses = pressing = wanted = 0;
     rest();
@@ -267,6 +314,8 @@ static void update(uint32_t hit)
         lock(hit);
         return;
     }
+    if (options.seconds && held == HOLD && film_ticks() - reported < 400)
+        log_line("aim: %s, point %d at %.2f %.2f, meets %s", view_name(things[tried].object), point, aim_x, aim_y, hit ? view_name(hit) : "nothing");
     if (held++ > HOLD || !aim_at(&things[tried], point))
         next_point();
 }
@@ -288,6 +337,7 @@ static void show_far(float width, float height, float size)
     for (int i = 0; i < thing_count; i++) {
         if (things[i].usable || things[i].distance > FAR_REACH || !beside(things[i].object, &x, &y))
             continue;
+        shows_far = true;
         prompts_add_faint(controls_input(CONTROL_CLICK), x * width, y * height, size);
         break;
     }
@@ -303,6 +353,7 @@ bool interact_update(bool confirm)
         pointer_aim(aim_x * width, aim_y * height);
         return pressing-- > 2;
     }
+    shows_far = false;
     update(view_cursor_hit().object);
     if (target)
         reached = film_ticks();
