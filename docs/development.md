@@ -276,7 +276,7 @@ Test runs do not ask how to play unless they have `--first-start`.
 
 `hooks` in the engine's config names functions of the game that we replace. `make lift` builds the replacement in and keeps
 the translated function next to it. `--original` runs the translated one. In a test run `--verify` runs both and compares
-the results; `tools/play.py` passes both options on.
+the results; `tools/play.py` passes both options on. The first five values that differ stand in the log. Numbers below 1.2e-38 do not count, because a `float` cannot hold them exactly.
 
 ### Scripts
 

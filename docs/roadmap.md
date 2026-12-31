@@ -47,7 +47,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 ## Known faults
 
-- [ ] The comparison with `--verify` crashes now and then. Only for developers ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
+- [ ] The comparison with `--verify` crashed now and then. Only for developers. The 64-bit program does not show it any more in 16 runs, the 32-bit tool has not been tried since ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [ ] Pictures wider than 16:9 are an experiment, because nobody has tried them on a real screen. In 32:9 a part of the distance is missing in Spring: a fence, a horse, trees and ground
 - [ ] Making [texture packs](textures.md) with an AI works on Windows and on a Mac. Nobody has tried it on Linux, and for Linux on ARM the makers offer no program ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
 - [ ] Found on a Mac:

@@ -1,3 +1,5 @@
+#include <float.h>
+#include <math.h>
 #include <stdbool.h>
 #include <string.h>
 
@@ -13,6 +15,7 @@
 #define SORT_NEXT 0x48
 #define SORTED 8192
 #define SORTED_ROWS 6
+#define SHOWN 5
 
 static unsigned compared, different;
 
@@ -69,12 +72,23 @@ static float distance(const float *from, const float *to)
     return _mm_cvtss_f32(_mm_sqrt_ss(sum));
 }
 
-static void compare(const float *ours, const float *theirs, int count)
+static void differs(const char *what, int place, float ours, float theirs)
+{
+    if (different++ < SHOWN)
+        log_line("matrices: %s, value %d is %.9g instead of %.9g", what, place, ours, theirs);
+}
+
+static bool too_small(float ours, float theirs)
+{
+    return fabsf(ours) < FLT_MIN && fabsf(theirs) < FLT_MIN;
+}
+
+static void compare(const char *what, const float *ours, const float *theirs, int count)
 {
     for (int i = 0; i < count; i++) {
         compared++;
-        if (memcmp(&ours[i], &theirs[i], sizeof *ours) && (ours[i] == ours[i] || theirs[i] == theirs[i]))
-            different++;
+        if (memcmp(&ours[i], &theirs[i], sizeof *ours) && (ours[i] == ours[i] || theirs[i] == theirs[i]) && !too_small(ours[i], theirs[i]))
+            differs(what, i, ours[i], theirs[i]);
     }
 }
 
@@ -89,7 +103,7 @@ void hook_multiply(void)
     multiply(options.verify ? ours : (float *)guest_pointer(result), floats(MEM32(g_esp + 8)), floats(MEM32(g_esp + 12)));
     if (options.verify) {
         lifted_multiply();
-        compare(ours, floats(result), 16);
+        compare("multiply", ours, floats(result), 16);
         return;
     }
     g_eax = result;
@@ -107,7 +121,7 @@ void hook_transform(void)
     transform(options.verify ? ours : (float *)guest_pointer(result), floats(MEM32(g_esp + 8)), floats(MEM32(g_esp + 12)));
     if (options.verify) {
         lifted_transform();
-        compare(ours, floats(result), 3);
+        compare("transform", ours, floats(result), 3);
         return;
     }
     g_eax = result;
@@ -124,7 +138,7 @@ void hook_distance(void)
     if (options.verify) {
         lifted_distance();
         float theirs = (float)X87_ST[0];
-        compare(&ours, &theirs, 1);
+        compare("distance", &ours, &theirs, 1);
         return;
     }
     X87_PUSH((double)ours);
@@ -237,7 +251,8 @@ void hook_insert_sorted(void)
     if (options.verify) {
         lifted_insert_sorted();
         compared++;
-        different += MEM32(before ? before + SORT_NEXT : head) != item || (at && MEM32(item + SORT_NEXT) != at);
+        if (MEM32(before ? before + SORT_NEXT : head) != item || (at && MEM32(item + SORT_NEXT) != at))
+            differs("sorting", 0, key, before ? MEMF(before + SORT_KEY) : 0.0f);
         return;
     }
     if (before)

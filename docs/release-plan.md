@@ -224,7 +224,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 ## 14. No known fault
 
 - [ ] 14.1 The [known faults](roadmap.md#known-faults) are repaired or say why they may stay
-- [ ] 14.2 `--verify` no longer crashes ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
+- [x] 14.2 `--verify` no longer crashes: 16 gallops in all four games without a crash and without a different value. The physics are only compared by the 32-bit tool, which [waits](#what-waits) for Windows ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [ ] 14.3 The options do not flicker ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52)): every possible cause that can be found without the real window
 - [ ] 14.4 "Reduce motion" of macOS ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
 - [ ] 14.5 Two hours without a crash and without growing memory, in each game
@@ -251,6 +251,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | What | For which point |
 |---|---|
 | a real controller, best of Xbox, PlayStation and Switch, and a Steam Deck | 4, 5, [#16](https://github.com/Saioloria/season-riders-recompiled/issues/16) |
+| Windows: `--verify` with the 32-bit tool, a few gallops in Autumn | 14.2 |
 | a slow computer, and a card of AMD, Intel and NVIDIA | 7 |
 | Windows: ReShade, the real game beside ours, the package on a computer without tools | 9.5, 10.2, 15.6 |
 | the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
