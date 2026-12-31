@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum { REQUEST_CLICK, REQUEST_MOUNT, REQUEST_TREE, REQUEST_SCRIPT } request_t;
+typedef enum { REQUEST_CLICK, REQUEST_MOUNT, REQUEST_TREE, REQUEST_SCRIPT, REQUEST_QUESTS } request_t;
 
 uint32_t engine_find(const char *path);
 uint32_t engine_message(uint32_t object, uint32_t message, uint32_t first, uint32_t second);

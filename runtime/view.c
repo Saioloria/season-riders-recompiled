@@ -1,6 +1,7 @@
 #include "view.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include <windows.h>
 
@@ -532,20 +533,26 @@ static void log_hovered(void)
     log_path("carried", engine_info.carried ? MEM32(engine_info.carried) : 0);
 }
 
-static void log_objects(uint32_t object, int depth)
+static void log_objects(uint32_t object, bool in_world, int depth)
 {
     if (!object || depth > 24)
         return;
-    log_line("tree: %*s%s, class %02X at %08X", depth * 2, "", view_name(object), view_class(object), object);
+    char where[80] = "";
+    if (in_world) {
+        float place[3];
+        view_place(object, place);
+        snprintf(where, sizeof where, ", place %.2f %.2f %.2f%s", place[0], place[1], place[2], view_active(object) && view_visible(object) ? "" : ", hidden");
+    }
+    log_line("tree: %*s%s, class %02X at %08X%s", depth * 2, "", view_name(object), view_class(object), object, where);
     for (uint32_t i = 0; i < view_child_count(object); i++)
-        log_objects(view_child(object, i), depth + 1);
+        log_objects(view_child(object, i), in_world, depth + 1);
 }
 
 void view_log_tree(const char *path)
 {
     if (*path) {
         uint32_t player = strcmp(path, "global") ? 0 : engine_find("global/Player");
-        log_objects(player ? view_parent(player) : engine_find(path), 0);
+        log_objects(player ? view_parent(player) : engine_find(path), !strncmp(path, "global", 6), 0);
         return;
     }
     log_hovered();

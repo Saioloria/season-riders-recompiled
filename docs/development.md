@@ -319,7 +319,9 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |
 | `choose NAME` | moves the choice of the controller to an entry with this name |
 | `mount` | sits the rider on the horse, as soon as no window such as a tutorial is open. Below an open one she would sit backwards |
-| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name. `tree global` lists the whole world |
+| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name. `tree global` lists the whole world, with the place of each object and `hidden` for what is not drawn |
+| `quests` | writes every task whose state changed since the last question: 0 not yet, 1 can be taken, 2 taken, 3 done and not yet told, 4 finished. It also names what is chosen in the open window, or `nothing` |
+| `listen` | from here on the run also does what is added to the file `SCRIPT.more`, one command in each line and without a time, so that a program can look at the log and decide what comes next. `end` closes the game |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
 | `compare NAME` | saves the same frame twice, `NAME-before` without [the looks](graphics.md#looks) and `NAME` with them |

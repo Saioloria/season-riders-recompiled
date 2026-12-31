@@ -22,7 +22,7 @@ typedef struct {
     int width, height, row;
     bool windowed;
     bool original;
-    bool verify, speed, trace, repeatable;
+    bool verify, speed, real_pace, trace, repeatable;
     bool display_input, simulated;
     bool load, new_game;
     bool first_start;

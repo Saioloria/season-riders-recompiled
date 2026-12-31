@@ -173,13 +173,18 @@ static void pace_test_run(void)
     last = now;
 }
 
+static bool own_pace(void)
+{
+    return options.seconds && !options.speed && !options.real_pace;
+}
+
 static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, const RECT *target, HWND window,
                               const RGNDATA *region)
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
     prompts_draw(device);
-    if (options.seconds && !options.speed && reshade_loaded())
+    if (own_pace() && reshade_loaded())
         result = real_present(device, source, target, window, region);
     if (path) {
         if (before_path && render9_active()) {
@@ -197,7 +202,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     } else if (film_counts()) {
         render9_finish();
         film_next();
-    } else if (options.seconds && !options.speed) {
+    } else if (own_pace()) {
         render9_finish();
         pace_test_run();
     } else {

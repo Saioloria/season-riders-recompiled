@@ -10,6 +10,7 @@
 #include "native32.h"
 #include "options.h"
 #include "pad_state.h"
+#include "quest_log.h"
 #include "view.h"
 #include "words.h"
 
@@ -333,6 +334,10 @@ void engine_run_queue(void)
     }
     if (queued_request == REQUEST_TREE) {
         view_log_tree(queued);
+        return;
+    }
+    if (queued_request == REQUEST_QUESTS) {
+        quest_log_report();
         return;
     }
     bool done = queued_request == REQUEST_MOUNT ? mount() : engine_event(queued, EVENT_BUTTON_CLICK);

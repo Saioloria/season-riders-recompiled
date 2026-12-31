@@ -256,6 +256,11 @@ bool focus_active(void)
     return active;
 }
 
+const char *focus_chosen(void)
+{
+    return active && focused ? view_name(focused) : "nothing";
+}
+
 static item_t *find(uint32_t object)
 {
     for (int i = 0; i < item_count; i++)

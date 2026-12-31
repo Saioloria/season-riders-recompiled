@@ -7,6 +7,7 @@
 void film_start(float seconds);
 bool film_runs(void);
 const char *film_picture(void);
+int film_number(void);
 void film_next(void);
 uint32_t film_ticks(void);
 uint64_t film_nanoseconds(void);

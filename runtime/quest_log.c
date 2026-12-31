@@ -6,6 +6,7 @@
 
 #include "engine.h"
 #include "engine_info.h"
+#include "focus.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -21,6 +22,7 @@
 #define BUTTON_WIDTH 146.0f
 
 #define LONGEST 4096
+#define MOST_QUESTS 512
 
 static bool shows_done;
 
@@ -118,4 +120,24 @@ void quest_log_switch(void)
         quest_log_show(quest);
     else if (engine_info.quest_text && MEM32(engine_info.quest_text))
         engine_set_text(MEM32(engine_info.quest_text), "");
+}
+
+static void report(uint32_t object, uint32_t states[MOST_QUESTS], int *number)
+{
+    if (object && view_class(object) == CLASS_QUEST && *number < MOST_QUESTS) {
+        uint32_t state = MEM32(object + QUEST_STATE), *last = &states[(*number)++];
+        if (state != *last)
+            log_line("quest: %s is now %u, it was %u", view_name(object), state, *last);
+        *last = state;
+    }
+    for (uint32_t i = 0; object && i < view_child_count(object); i++)
+        report(view_child(object, i), states, number);
+}
+
+void quest_log_report(void)
+{
+    static uint32_t states[MOST_QUESTS];
+    int number = 0;
+    report(engine_find(QUESTS), states, &number);
+    log_line("quest: %d looked at, chosen is %s", number, focus_chosen());
 }

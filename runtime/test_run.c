@@ -32,7 +32,8 @@
 #include "sound.h"
 #include "window.h"
 
-#define MAX_STEPS 256
+#define MAX_STEPS 1024
+#define PAUSE 15
 
 typedef struct {
     double seconds;
@@ -45,11 +46,12 @@ static step_t steps[MAX_STEPS];
 static int step_count;
 static uint64_t started;
 static void *game_thread;
+static bool heard_end;
 
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -287,6 +289,8 @@ static void run_step(const step_t *step)
         wait_frames(3);
     } else if (!strcmp(command, "swipe")) {
         mouse_test_swipe(value, step->values[1]);
+    } else if ((!strcmp(command, "press") || !strcmp(command, "release") || !strcmp(command, "key")) && !value) {
+        log_line("unknown key: %s, a DirectInput code such as 0x1C is needed", step->text);
     } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
         input_test_key(value, command[0] == 'p');
     } else if (!strcmp(command, "key")) {
@@ -308,6 +312,8 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_SCRIPT, step->text);
     } else if (!strcmp(command, "tree")) {
         engine_queue(REQUEST_TREE, step->text);
+    } else if (!strcmp(command, "quests")) {
+        engine_queue(REQUEST_QUESTS, "");
     } else if (!strcmp(command, "crash")) {
         *(volatile int *)guest_pointer(0x10) = value;
     } else if (!strcmp(command, "slow")) {
@@ -375,6 +381,45 @@ static void run_step(const step_t *step)
     }
 }
 
+static bool over(void)
+{
+    return (double)(film_nanoseconds() - started) / 1e9 >= options.seconds;
+}
+
+static void listen(void)
+{
+    char path[MAX_PATH + 8], line[320];
+    long at = 0;
+    FILE *file;
+    snprintf(path, sizeof path, "%s.more", options.script);
+    log_line("listening to %s", path);
+    while (!over()) {
+        step_t step = {0};
+        rest(PAUSE);
+        if (fopen_s(&file, path, "rb"))
+            continue;
+        fseek(file, at, SEEK_SET);
+        bool whole = fgets(line, sizeof line, file) && strchr(line, '\n');
+        if (whole)
+            at = ftell(file);
+        fclose(file);
+        if (!whole || sscanf(line, "%15s %255[^\r\n]", step.command, step.text) < 1)
+            continue;
+        if (!strcmp(step.command, "end")) {
+            heard_end = true;
+            return;
+        }
+        if (!is_command(step.command)) {
+            log_line("unknown command: %s", line);
+            continue;
+        }
+        sscanf(step.text, "%i %i", &step.values[0], &step.values[1]);
+        log_line("step: %s %s", step.command, step.text);
+        run_step(&step);
+        wait_frames(2);
+    }
+}
+
 static int SDLCALL run(void *unused)
 {
     RECT area = {0};
@@ -384,10 +429,18 @@ static int SDLCALL run(void *unused)
     started = film_nanoseconds();
     for (int i = 0; i < step_count && steps[i].seconds < options.seconds; i++) {
         wait_until(steps[i].seconds);
-        log_line("step: %s %s", steps[i].command, steps[i].text);
+        if (film_runs())
+            log_line("step: %s %s, while picture %d is made", steps[i].command, steps[i].text, film_number());
+        else
+            log_line("step: %s %s", steps[i].command, steps[i].text);
+        if (!strcmp(steps[i].command, "listen")) {
+            listen();
+            break;
+        }
         run_step(&steps[i]);
     }
-    wait_until(options.seconds);
+    if (!heard_end)
+        wait_until(options.seconds);
     HWND window = display_window();
     if (window) {
         GetClientRect(window, &area);

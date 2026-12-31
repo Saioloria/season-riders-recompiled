@@ -119,6 +119,8 @@ does the same with `curve.c` in the last step to the window. Pictures of test ru
 ```
 
 `--speed` really shows the frames, as fast as possible, and logs FPS, the slowest hundredth and every frame that took more than 25 ms.
+`--real-pace` shows them the way a player gets them, with VSync and the limit of the settings. On a Mac a hidden window follows the rate of the screen, so this
+finds the stutter of a fast monitor without a visible window.
 `--setting` sets any line of [`controls.ini`](controls.md#the-file-controlsini).
 
 ## Looks

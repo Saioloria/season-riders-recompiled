@@ -98,6 +98,9 @@ bool options_parse(int argc, char **argv)
         } else if (!strcmp(name, "--trace-graphics")) {
             options.trace = true;
             test_option = name;
+        } else if (!strcmp(name, "--real-pace")) {
+            options.real_pace = true;
+            test_option = name;
         } else if (!strcmp(name, "--speed")) {
             options.speed = true;
             test_option = name;

@@ -18,5 +18,6 @@ uint32_t quest_log_button(void);
 void quest_log_switch(void);
 bool quest_log_shows_done(void);
 void quest_log_show(uint32_t quest);
+void quest_log_report(void);
 
 #endif

@@ -79,6 +79,11 @@ void film_start(float seconds)
     SDL_SetAtomicInt(&left, (int)(seconds * (float)rate() + 0.5f));
 }
 
+int film_number(void)
+{
+    return number;
+}
+
 const char *film_picture(void)
 {
     static char path[sizeof options.shots + 32];
