@@ -335,6 +335,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `ways NAME` | writes every way to draw that the run has used so far into `NAME.csv`, for [the list](graphics.md#preparing-the-shaders) of what is prepared |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
 | `slow MS` | makes every picture slower, to see the quality go down |
+| `stutter MS` | holds one picture back, to see the red spike in the FPS display |
 | `crash` | crashes on purpose, to look at the report |
 | `profile` | measures from here on where the time goes, `profile stop` ends it. The 32-bit program writes the result into the log, the 64-bit one into `log.txt.places`, and `python tools/places.py` names the functions and who called the driver. Only on Windows |
 

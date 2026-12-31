@@ -10,6 +10,7 @@
 #include "engine_info.h"
 #include "film.h"
 #include "focus.h"
+#include "hud.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -54,6 +55,7 @@ static void save(void)
     QueryPerformanceCounter(&before);
     engine_run_script(MEM32(engine_info.engine_object), SCRIPT);
     QueryPerformanceCounter(&after);
+    hud_reason("the game is saved");
     log_line("saved%s in %.1f ms", by_itself ? " by itself" : "", (double)(after.QuadPart - before.QuadPart) * 1000.0 / (double)second.QuadPart);
 }
 

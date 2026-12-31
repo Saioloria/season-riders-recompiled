@@ -23,6 +23,10 @@
 #define FAINT 0x70FFFFFF
 #define FRAME_FILL 0x18FFFFFF
 #define FRAME_SURFACE 16
+#define CURVE 160
+#define CURVE_HEIGHT 2.0f
+#define CURVE_PLATE 0xA00A0D18
+#define CURVE_GOAL 0x50FFFFFF
 
 typedef enum { KIND_BUTTON, KIND_PICTURE, KIND_CAPTION, KIND_FRAME } kind_t;
 
@@ -61,6 +65,12 @@ static struct {
     int line, line_drawn;
     IDirect3DTexture9 *texture;
 } lines;
+
+static struct {
+    float heights[CURVE], goal;
+    Uint32 colors[CURVE];
+    int count;
+} curve;
 
 static int find_picture(const char *input)
 {
@@ -105,6 +115,7 @@ prompt_edges_t prompts_edges(const char *input, float size)
 
 void prompts_clear(void)
 {
+    curve.count = 0;
     count = caption_count = 0;
     lines.text[0] = 0;
 }
@@ -199,6 +210,14 @@ void prompts_add_lines(const char *text, float left, float top, float line)
     lines.left = left;
     lines.top = top;
     lines.line = (int)line;
+}
+
+void prompts_add_curve(const float *heights, const Uint32 *colors, int number, float goal)
+{
+    curve.count = SDL_min(number, CURVE);
+    curve.goal = goal;
+    memcpy(curve.heights, heights, sizeof *heights * (size_t)curve.count);
+    memcpy(curve.colors, colors, sizeof *colors * (size_t)curve.count);
 }
 
 static SDL_Surface *half(SDL_Surface *source)
@@ -359,6 +378,27 @@ static bool has_plain(IDirect3DDevice9 *device)
     return plain != NULL;
 }
 
+static void draw_curve(IDirect3DDevice9 *device, float left, float top, float width, float height)
+{
+    static vertex_t corners[CURVE * 6];
+    static const float across[] = {0, 1, 0, 1, 1, 0}, down[] = {0, 0, 1, 0, 1, 1};
+    float border = SDL_roundf(height * 0.1f), step = (width - border * 2.0f) / (float)curve.count;
+    int used = 0;
+    left = SDL_roundf(left) - 0.5f;
+    top = SDL_roundf(top) - 0.5f;
+    if (!has_plain(device))
+        return;
+    draw_corners(device, plain, left, top, width, height, CURVE_PLATE);
+    draw_corners(device, plain, left + border, SDL_roundf(top + height - border - curve.goal * (height - border * 2.0f)) - 0.5f, width - border * 2.0f, 1.0f, CURVE_GOAL);
+    for (int i = 0; i < curve.count; i++) {
+        float tall = SDL_roundf(curve.heights[i] * (height - border * 2.0f));
+        for (int k = 0; tall >= 1.0f && k < 6; k++)
+            corners[used++] = (vertex_t){left + border + (float)i * step + across[k] * SDL_max(step, 1.0f), top + height - border - tall * (1.0f - down[k]), 0, 1, curve.colors[i], across[k], down[k]};
+    }
+    if (used)
+        IDirect3DDevice9_DrawPrimitiveUP(device, D3DPT_TRIANGLELIST, (UINT)used / 3, corners, sizeof corners[0]);
+}
+
 static void draw_frame(IDirect3DDevice9 *device, const prompt_t *prompt)
 {
     float left = SDL_roundf(prompt->x - prompt->size / 2) - 0.5f, top = SDL_roundf(prompt->y - prompt->height / 2) - 0.5f;
@@ -397,6 +437,8 @@ static void draw_lines(IDirect3DDevice9 *device)
     if (!lines.texture || FAILED(IDirect3DTexture9_GetLevelDesc(lines.texture, 0, &size)))
         return;
     draw_corners(device, lines.texture, SDL_roundf(lines.left) - 0.5f, SDL_roundf(lines.top) - 0.5f, (float)size.Width, (float)size.Height, 0xFFFFFFFF);
+    if (curve.count)
+        draw_curve(device, lines.left, SDL_roundf(lines.top) + (float)size.Height, (float)size.Width, SDL_roundf((float)lines.line * CURVE_HEIGHT));
 }
 
 static prompt_edges_t edges_of(const prompt_t *prompt)

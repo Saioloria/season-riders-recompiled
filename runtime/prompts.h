@@ -20,6 +20,7 @@ void prompts_add_caption(const char *text, float x, float y, float width, float 
 void prompts_add_frame(float x, float y, float width, float height, float line);
 void prompts_add_lines(const char *text, float left, float top, float line);
 void prompts_add_faint(const char *input, float x, float y, float size);
+void prompts_add_curve(const float *heights, const Uint32 *colors, int number, float goal);
 SDL_Surface *prompts_picture(const char *name);
 void prompts_forget(void);
 void prompts_report(void);

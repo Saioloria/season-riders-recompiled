@@ -161,7 +161,7 @@ The first start asks whether to play with modern or original controls. What that
 | | Aspect ratio | [automatic or original 4:3](#window) |
 | | Dock at the edge | only on a Mac: on or off |
 | | FPS limit | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
-| | FPS display | off, only the FPS, or details, in the top left corner of the picture. Details adds the time for a frame, the FPS of the slowest hundredth of the last frames, how the picture is drawn, graphics card, size, edges, processor, memory and the place in the world |
+| | FPS display | off, only the FPS, or [details](#fps-display) |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
 | | Sensitivity of the controller, the mouse and, on a Mac, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
@@ -193,6 +193,13 @@ Finnish, Czech and Hungarian have not been read by a native speaker yet.
 | a menu has been open for a moment, on battery | 60, or 30 with a controller |
 
 A computer that slept in the middle of the game goes on where it was: a gap of more than five seconds between two pictures does not count as time in the game.
+
+### FPS display
+
+It stands in the top left corner of the picture: the FPS of the last second and those of the slowest hundredth of the last frames. A number is green from nine tenths of what the FPS limit or the monitor asks for, yellow below, and
+red below 40, or below half on a monitor of 60. The curve beside it shows the last five seconds. A picture that came late is a red spike in it, so a stutter can be seen after it has passed.
+
+Details adds the time for a frame, how the picture is drawn, the graphics card, the size of the window with the factor of the resolution such as "1920 x 1080 (1.5x)", smooth edges, processor, memory, the place in the world, the texture pack and the version.
 
 ## Window
 

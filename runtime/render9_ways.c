@@ -6,6 +6,7 @@
 
 #include "display.h"
 #include "known_ways.h"
+#include "hud.h"
 #include "log.h"
 #include "options.h"
 #include "packs.h"
@@ -127,6 +128,7 @@ static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
         wanted.depth_stencil_state = (SDL_GPUDepthStencilState){.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_depth_test = true, .enable_depth_write = true};
         wanted.target_info = (SDL_GPUGraphicsPipelineTargetInfo){maps, 2, SDL_GPU_TEXTUREFORMAT_D32_FLOAT, true};
     }
+    hud_reason("a shader is made for the first time");
     SDL_GPUGraphicsPipeline *pipeline = SDL_CreateGPUGraphicsPipeline(render9_gpu, &wanted);
     if (!pipeline)
         render9_stop("no pipeline for format %08lX: %s", recipe->format, SDL_GetError());

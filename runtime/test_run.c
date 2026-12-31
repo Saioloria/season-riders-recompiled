@@ -17,6 +17,7 @@
 #include "focus.h"
 #include "guest.h"
 #include "hooks.h"
+#include "hud.h"
 #include "input.h"
 #include "log.h"
 #include "mouse.h"
@@ -52,7 +53,7 @@ static bool heard_end;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "battery", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "stutter", "battery", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -317,6 +318,8 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_QUESTS, "");
     } else if (!strcmp(command, "crash")) {
         *(volatile int *)guest_pointer(0x10) = value;
+    } else if (!strcmp(command, "stutter")) {
+        hud_test_stutter(value);
     } else if (!strcmp(command, "battery")) {
         pace_test_battery(value != 0);
     } else if (!strcmp(command, "slow")) {

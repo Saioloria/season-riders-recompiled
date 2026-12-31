@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "film.h"
+#include "hud.h"
 #include "log.h"
 #include "options.h"
 #include "paths.h"
@@ -61,6 +62,7 @@ static void own_CreateFileA(void)
     hle_scratch_release(mark);
     if (!writes && g_eax != NO_FILE)
         saving_was_read(path);
+    hud_file(path, writes);
     log_line("file %s %s: %s", writes ? "write" : "read", path, g_eax == NO_FILE ? "failed" : "ok");
 }
 

@@ -108,6 +108,7 @@ static bool write_bmp(const char *path, const D3DSURFACE_DESC *description, cons
 
 static void save_picture(IDirect3DDevice9 *device, const char *path)
 {
+    hud_reason("a picture is saved");
     IDirect3DSurface9 *target = NULL, *copy = NULL;
     D3DSURFACE_DESC description = {0};
     D3DLOCKED_RECT pixels = {0};
@@ -212,10 +213,12 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         result = real_present(device, source, target, window, region);
         if (!trial_runs())
             pace_wait();
+        const Uint64 slept = SDL_GetTicksNS();
         if (film_ticks() - pad_state.world_seen > OUTSIDE)
             Sleep(1);
         else
             Sleep(0);
+        hud_waited(slept, "the system woke the game late");
     }
     trial_frame();
     if (!film_runs() && !trial_runs())

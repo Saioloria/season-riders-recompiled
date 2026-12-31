@@ -91,6 +91,26 @@ with those of Windows. Whether "unlimited" goes above that in a real window has 
 Nothing of this changes a result. With `--verify` every matrix, every animated vertex and every fifth step of the physics is compared with the game's own
 code. In all four games there was no difference, down to the last bit.
 
+### Stutter
+
+A frame that takes twice as long as the ones before it, and at least 20 ms, stands in every log, for players too:
+
+```text
+stutter: 34 ms instead of 8, 0 of them waiting, in the world, in a window or dialogue, the game is saved
+```
+
+After the times come the place (outside the world, on foot, on the horse, in a window or dialogue) and the reason: a file or a saved game is loaded, the game is saved, a shader is
+made for the first time, new pictures go to the graphics card, a picture of a pack arrives, the screen or the graphics card was not ready, or the game itself took that long. The same frames are the red spikes of
+the [FPS display](controls.md#fps-display).
+
+On 2026-12-31 all four games ran at 120 FPS in 3456x2234 on a Mac with an M5 Pro, with `--real-pace`: 45 seconds with a saved game, walking and opening pages, and 58 seconds with a new game, the opening
+scene skipped and the first dialogue. The only stutters were a world being loaded, its first picture, and the saving after the opening scene with 22 to 34 ms. The main menu of Autumn had none in 30 seconds.
+
+### From the button to the picture
+
+In all four games the camera and the first step answer in the very next picture, and so does the choice in the menu of Autumn. That was counted with the script command `film`, whose pictures have the
+number that the log names beside each step. How long that picture then waits for the screen cannot be measured in a hidden window.
+
 ## Preparing the shaders
 
 The program brings its shaders compiled, but the driver of the graphics card translates each one again for its own card, together with the way it is used. On an old card this can take a tenth of a second and more, and in the middle of

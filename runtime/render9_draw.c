@@ -12,6 +12,7 @@
 #include "effects_tracks.h"
 #include "figure.h"
 #include "guest.h"
+#include "hud.h"
 #include "log.h"
 #include "pace.h"
 #include "packs.h"
@@ -356,11 +357,13 @@ static void run_uploads(SDL_GPUCommandBuffer *commands)
         return;
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     ALL(uploads, upload_t, upload) {
-        if (upload->texture)
+        if (upload->texture) {
+            hud_reason("new pictures go to the graphics card");
             SDL_UploadToGPUTexture(copy, &(SDL_GPUTextureTransferInfo){.transfer_buffer = upload->from, .offset = upload->at},
                                    &(SDL_GPUTextureRegion){.texture = upload->texture, .mip_level = upload->level, .w = upload->width, .h = upload->height, .d = 1}, false);
-        else
+        } else {
             SDL_UploadToGPUBuffer(copy, &(SDL_GPUTransferBufferLocation){upload->from, upload->at}, &(SDL_GPUBufferRegion){upload->buffer, upload->target, upload->size}, false);
+        }
     }
     SDL_EndGPUCopyPass(copy);
 }
@@ -475,7 +478,9 @@ static void take_turn(SDL_GPUFence *fence)
     turns[turn].fence = fence;
     turn = (turn + 1) % TURNS;
     if (turns[turn].fence) {
+        const Uint64 asked = SDL_GetTicksNS();
         SDL_WaitForGPUFences(render9_gpu, true, &turns[turn].fence, 1);
+        hud_waited(asked, "the graphics card was not ready");
         SDL_ReleaseGPUFence(render9_gpu, turns[turn].fence);
         turns[turn].fence = NULL;
     }
@@ -1121,7 +1126,9 @@ bool render9_show(device_t *device)
     next_frame();
     Uint32 width, height;
     SDL_GPUCommandBuffer *commands = run_all(true);
+    const Uint64 asked = SDL_GetTicksNS();
     bool ok = SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height);
+    hud_waited(asked, "the screen or the graphics card was not ready");
     RECT picture;
     display_bars((int)width, (int)height, &picture);
     SDL_GPUTexture *shown = back->resolved ? back->resolved : back->gpu;
