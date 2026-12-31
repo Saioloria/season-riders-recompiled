@@ -28,6 +28,8 @@ typedef struct {
     bool first_start;
     bool ride;
     bool version;
+    bool measure;
+    float card_times, processor_times;
 } options_t;
 
 extern options_t options;

@@ -125,6 +125,7 @@ static bool without_effects, measures;
 static uint32_t grass_at = UINT32_MAX;
 static float frame_times[TIMES];
 static int time_count;
+static float last_time;
 static SDL_GPUTexture *white;
 static SDL_GPUBuffer *nothing;
 static known_sampler_t samplers[SAMPLERS];
@@ -466,6 +467,11 @@ float render9_measured(void)
     return time_count ? frame_times[time_count / 2] : 0.0f;
 }
 
+float render9_last_time(void)
+{
+    return last_time;
+}
+
 static void wait_for_turns(void)
 {
     for (int i = 0; i < TURNS; i++)
@@ -518,8 +524,10 @@ static SDL_GPUFence *submit(SDL_GPUCommandBuffer *commands, bool whole)
     if (measures && fence) {
         SDL_WaitForGPUFences(render9_gpu, true, &fence, 1);
         spent += SDL_GetTicksNS() - before;
+        if (whole)
+            last_time = (float)spent / 1e6f;
         if (whole && time_count < TIMES)
-            frame_times[time_count++] = (float)spent / 1e6f;
+            frame_times[time_count++] = last_time;
     }
     if (whole)
         spent = 0;

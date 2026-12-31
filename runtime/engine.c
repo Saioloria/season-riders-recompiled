@@ -1,5 +1,6 @@
 #include "engine.h"
 
+#include <SDL3/SDL.h>
 #include <string.h>
 #include <windows.h>
 
@@ -338,6 +339,20 @@ static bool mount(void)
     return player && horse;
 }
 
+static void go_to_open_place(void)
+{
+    static const char *const places[] = {"global/WarpPoints/ScarecrowHill", "global/WarpPoints/CapePoint_Stable", "global/E3_Race_05/Race/StartPos", "global/E4_Race_04/Race/StartPos"};
+    char script[160];
+    for (size_t i = 0; i < SDL_arraysize(places); i++) {
+        if (!engine_find(places[i]))
+            continue;
+        SDL_snprintf(script, sizeof script, "global/Horse.SetOrientationByObject(\"%s\");", places[i]);
+        engine_run_script(MEM32(engine_info.engine_object), script);
+        return;
+    }
+    log_line("there is no open place to ride");
+}
+
 static void ride_when_asked(void)
 {
     static bool was_down;
@@ -365,6 +380,10 @@ void engine_run_queue(void)
     }
     if (queued_request == REQUEST_QUESTS) {
         quest_log_report();
+        return;
+    }
+    if (queued_request == REQUEST_OPEN_PLACE) {
+        go_to_open_place();
         return;
     }
     bool done = queued_request == REQUEST_MOUNT ? mount() : engine_event(queued, EVENT_BUTTON_CLICK);

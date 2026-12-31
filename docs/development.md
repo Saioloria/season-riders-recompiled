@@ -361,6 +361,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c`, `effects_ground.c`, `effects_grass.c`, `effects_tracks.c`, `effects_snow.c`, `effects_halo.c`, `effects_air.c`, `effects_puffs.c`, `effects_finish.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, darkness in corners, the ground from above, grass, tracks, snow, the halos of lamps, what is in the air, what hooves throw up, and the finished picture with its filters |
 | `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
+| `measure.c`, `clip.c` | [measuring the computer](graphics.md#measuring-the-computer) for the launcher, and the films of a ride it makes |
 | `trial.c` | the [computer test](graphics.md#as-much-as-the-computer-can-do) that chooses the strength of the effects |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |

@@ -233,7 +233,7 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `global/PlayerLevel` | the level. The message `0x58F2` reads such a value |
 | `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`). In halt the seconds stay at 0 |
 | `0x00410B50` | asked before the pointer is drawn |
-| `0x00415940` | draws one entry of the list of a frame. The entry begins with its kind, followed by a matrix. From kind 5 on it is flat |
+| `0x00415940` | draws one entry of the list of a frame. The entry begins with its kind, followed by a matrix. The table at `0x00416794` leads to the code of each kind: 1, 2, 4 and 13 are things in the world, 5 is a picture in pixels, 6, 7 and 9 belong to the world too, 10 lets an object draw itself, such as the ground. 3, 8, 11 and 12 draw nothing |
 | `0x004196D0` | puts into that list a picture into a rectangle in pixels, the pointer among them, which is always 32 pixels wide |
 | `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 

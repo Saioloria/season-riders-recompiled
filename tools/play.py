@@ -155,13 +155,17 @@ def main():
     parser.add_argument("--hand", type=Path, help="with --screen kwin, a file for tools/hand.py: a real mouse and keyboard instead of simulated input")
     parser.add_argument("--panel", type=int, help="with --screen kwin, room taken away at the bottom, as the panel of a desktop does")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
+    parser.add_argument("--measure", action="store_true", help="let the game find out what this computer can do")
+    parser.add_argument("--as-if", metavar="CARD,PROCESSOR", help="with --measure, as on a computer whose card and processor need so many times longer")
     parser.add_argument("--cold-shaders", type=int, metavar="MS", help="as on a computer that has never seen our shaders and needs MS milliseconds more for each")
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
         parser.error("--saves and --keep-user exclude each other")
-    extra = [f"--{name}" for name in ("original", "verify", "speed", "real-pace", "repeatable", "trace-graphics", "load", "new", "ride", "first-start")
+    extra = [f"--{name}" for name in ("original", "verify", "speed", "real-pace", "repeatable", "trace-graphics", "load", "new", "ride", "first-start", "measure")
              if getattr(arguments, name.replace("-", "_"))]
     extra += ["--frame-rate", arguments.frame_rate]
+    if arguments.as_if:
+        extra += ["--as-if", arguments.as_if]
     if arguments.cold_shaders is not None:
         extra += ["--cold-shaders", arguments.cold_shaders]
     if arguments.row:

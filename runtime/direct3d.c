@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "api.h"
+#include "clip.h"
 #include "discord.h"
 #include "engine_info.h"
 #include "film.h"
@@ -17,6 +18,7 @@
 #include "imports.h"
 #include "loading.h"
 #include "log.h"
+#include "measure.h"
 #include "native32.h"
 #include "options.h"
 #include "pace.h"
@@ -90,19 +92,37 @@ static void replace(void **slot, void *function, void **original)
     vtable_replace(slot, function);
 }
 
+static void average_row(uint8_t *row, const D3DLOCKED_RECT *pixels, LONG width, LONG y, LONG times)
+{
+    for (LONG x = 0; x < width; x++)
+        for (LONG c = 0; c < 4; c++) {
+            unsigned sum = 0;
+            for (LONG k = 0; k < times * times; k++)
+                sum += ((const uint8_t *)pixels->pBits)[(y * times + k / times) * pixels->Pitch + (x * times + k % times) * 4 + c];
+            row[x * 4 + c] = (uint8_t)(sum / (unsigned)(times * times));
+        }
+}
+
 static bool write_bmp(const char *path, const D3DSURFACE_DESC *description, const D3DLOCKED_RECT *pixels)
 {
-    LONG width = (LONG)description->Width, height = (LONG)description->Height;
+    LONG times = measure_small_width() ? max((LONG)description->Width / measure_small_width(), 1) : 1;
+    LONG width = (LONG)description->Width / times, height = (LONG)description->Height / times;
+    uint8_t *row = malloc((size_t)width * 4);
     DWORD size = (DWORD)(width * height * 4);
     BITMAPINFOHEADER info = {sizeof info, width, -height, 1, 32, BI_RGB};
     BITMAPFILEHEADER header = {0x4D42, sizeof header + sizeof info + size, 0, 0, sizeof header + sizeof info};
     FILE *file;
-    if (fopen_s(&file, path, "wb"))
+    if (!row || fopen_s(&file, path, "wb")) {
+        free(row);
         return false;
+    }
     fwrite(&header, sizeof header, 1, file);
     fwrite(&info, sizeof info, 1, file);
-    for (LONG y = 0; y < height; y++)
-        fwrite((const char *)pixels->pBits + y * pixels->Pitch, 4, (size_t)width, file);
+    for (LONG y = 0; y < height; y++) {
+        average_row(row, pixels, width, y, times);
+        fwrite(row, 4, (size_t)width, file);
+    }
+    free(row);
     return !fclose(file);
 }
 
@@ -115,13 +135,14 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
     HRESULT result = IDirect3DDevice9_GetBackBuffer(device, 0, 0, D3DBACKBUFFER_TYPE_MONO, &target);
     if (SUCCEEDED(result))
         result = IDirect3DSurface9_GetDesc(target, &description);
-    if (SUCCEEDED(result) && description.MultiSampleType != D3DMULTISAMPLE_NONE) {
+    const bool smaller = SUCCEEDED(result) && clip_runs() && render9_active() && clip_shrink(&description.Width, &description.Height);
+    if (SUCCEEDED(result) && (smaller || description.MultiSampleType != D3DMULTISAMPLE_NONE)) {
         IDirect3DSurface9 *smooth = target;
         target = NULL;
         result = IDirect3DDevice9_CreateRenderTarget(device, description.Width, description.Height, description.Format, D3DMULTISAMPLE_NONE, 0,
                                                      FALSE, &target, NULL);
         if (SUCCEEDED(result))
-            result = IDirect3DDevice9_StretchRect(device, smooth, NULL, target, NULL, D3DTEXF_NONE);
+            result = IDirect3DDevice9_StretchRect(device, smooth, NULL, target, NULL, smaller ? D3DTEXF_LINEAR : D3DTEXF_NONE);
         IDirect3DSurface9_Release(smooth);
     }
     if (SUCCEEDED(result))
@@ -132,8 +153,8 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
     if (SUCCEEDED(result))
         result = IDirect3DSurface9_LockRect(copy, &pixels, NULL, D3DLOCK_READONLY);
     if (SUCCEEDED(result)) {
-        bool written = write_bmp(path, &description, &pixels);
-        if (!written || !film_runs())
+        bool written = clip_runs() ? clip_add(path, pixels.pBits, pixels.Pitch, (int)description.Width, (int)description.Height) : write_bmp(path, &description, &pixels);
+        if (!written || !(film_runs() || clip_runs()))
             log_line("picture %s: %s, %ux%u, format %u", path, written ? "ok" : "not written", description.Width,
                      description.Height, description.Format);
         IDirect3DSurface9_UnlockRect(copy);
@@ -187,7 +208,8 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
-    prompts_draw(device);
+    if (!clip_runs())
+        prompts_draw(device);
     if (own_pace() && reshade_loaded())
         result = real_present(device, source, target, window, region);
     if (path) {
@@ -223,6 +245,8 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     trial_frame();
     if (!film_runs() && !trial_runs())
         quality_watch();
+    if (options.measure)
+        measure_frame();
     hud_frame();
     if (options.speed && frames % 1024 == 1023)
         hud_report_speed();

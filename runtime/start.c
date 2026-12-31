@@ -20,7 +20,7 @@ typedef enum { OPEN_LIST, CHOOSE, LOAD, WAIT, DONE } stage_t;
 
 static stage_t stage;
 static DWORD last, world_since;
-static bool in_game, fresh;
+static bool in_game, fresh, asks_name;
 
 static uint32_t find_shown(uint32_t object, const char *window, const char *name)
 {
@@ -71,6 +71,11 @@ bool start_in_game(void)
     return in_game;
 }
 
+bool start_asks_name(void)
+{
+    return asks_name;
+}
+
 bool start_is_new(void)
 {
     return in_game && fresh;
@@ -88,7 +93,8 @@ static void watch_game(uint32_t root)
     bool now = root && view_find(root, "GameUI");
     for (size_t i = 0; now && i < sizeof outside / sizeof outside[0]; i++)
         now = !is_open(root, outside[i]);
-    if (root && is_open(root, "NewGameMenu"))
+    asks_name = root && is_open(root, "NewGameMenu");
+    if (asks_name)
         fresh = true;
     else if (root && (is_open(root, "MainMenu") || is_open(root, "LoadGameMenu")))
         fresh = false;

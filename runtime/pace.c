@@ -66,7 +66,7 @@ static bool on_battery(void)
 
 static int calm_rate(void)
 {
-    if (options.original || options.speed || film_runs() || film_counts())
+    if (options.original || options.speed || options.measure || film_runs() || film_counts())
         return 0;
     if (display_window() && IsIconic(display_window()))
         return UNSEEN_RATE;

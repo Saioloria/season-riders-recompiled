@@ -127,6 +127,20 @@ a ride the picture stands still for that long. So it happens before the game sta
 What is still missing stands in the [plan](speed-plan.md#shaders). The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, those of the effects only with `--setting try_effects=on`, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
 smaller ones. `--cold-shaders MS` lets a test run behave like a computer that has never seen these shaders and needs so many milliseconds more for each.
 
+## Measuring the computer
+
+`--measure` starts the run behind [the launcher's measurement](launcher.md#measuring-the-computer), `runtime/measure.c`. It prints one line for each step, and the launcher reads them.
+
+| Part | How |
+|---|---|
+| The way there | a new game, from the logos into the world with a simulated controller. The clock counts pictures, not seconds, so a slow computer does the same |
+| A step | 96 pictures while the camera turns, after 14 to settle. The middle time of the card and of the processor count apart, and the slowest tenth of the card too |
+| Which step | the steps are halved, close ones are tried again, and the one that is taken passes twice. On the card a picture may take 55 % of its time for 60 FPS, 65 % for 120, the processor 75 % |
+| The ride | horse and rider are put to an open place that every game has, once without a camera, then once in each style. The random numbers start from the same seed, so horse, camera and trees move alike. The rectangles of the game's own display are left out |
+| The film | the graphics card makes the picture small, `clip.c` cuts out half of its height and writes JPEG files in six threads |
+
+`tools/play.py SCRIPT --measure` runs it without the launcher. `--as-if 8,1` pretends that the card needs eight times as long and the processor as long as it does.
+
 ## Gamma
 
 In real fullscreen, which only the original mode uses, the games set a gamma curve once: `(i * 1.1 - 5) * 256` for each of the 256 steps. That is a little more contrast than in a window. With DirectX 9 the graphics card applies it, our renderer

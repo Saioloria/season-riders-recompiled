@@ -15,7 +15,7 @@ and look at them:
 | [pcrecomp](https://github.com/sp00nznet/pcrecomp), copyright (c) 2026 sp00nz | `c5ef9775e773f1d6f1c198b97770a3e5230dfa51` | MIT | submodule `pcrecomp/`, changed at build time by `patches/pcrecomp/`. Its translator, ported to C, is in `recomp/`: every file from it says so in its first lines |
 | [SDL](https://github.com/libsdl-org/SDL) | 3.4.22 | Zlib | downloaded by CMake, linked into the program |
 | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | 1.5A | CC0 | `assets/prompts/` |
-| [stb](https://github.com/nothings/stb): stb_image, stb_truetype, stb_dxt | `21866938dc8288aec83f31bb02e655a0d3847cd7` | MIT or public domain | downloaded by CMake, compiled into the launcher and the program of the game |
+| [stb](https://github.com/nothings/stb): stb_image, stb_image_write, stb_truetype, stb_dxt | `21866938dc8288aec83f31bb02e655a0d3847cd7` | MIT or public domain | downloaded by CMake, compiled into the launcher and the program of the game |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), copyright (c) 2021 Xintao Wang | network `realesr-animevideov3-x4`, release 0.2.5.0 | BSD-3-Clause | `assets/launcher/realesr-animevideov3-x4.ncnn`, licence next to it. `launcher/sharpen.c` runs it and is our own code |
 | [Sansita](https://github.com/Omnibus-Type/Sansita) by Omnibus-Type | 1.006, from Google Fonts | OFL-1.1 | `assets/launcher/` and `site/fonts/`, licence next to it. The letters of the logo are cut out of it, and the program of the game holds the bold one for its wheel menu |
 | [Capstone](https://www.capstone-engine.org/) | 5.0.9 | BSD-3-Clause | downloaded by CMake, its x86 part is linked into our recompiler. Also a Python package for the tools |

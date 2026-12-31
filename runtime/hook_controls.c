@@ -2,6 +2,7 @@
 #include <windows.h>
 
 #include "bar.h"
+#include "clip.h"
 #include "display.h"
 #include "engine_info.h"
 #include "film.h"
@@ -20,6 +21,7 @@
 #define PICTURE_AREA 8
 #define POINTER_FRAME 0x60
 #define DESIGN_HEIGHT 768.0f
+#define ENTRY_PICTURE 5
 #define ACTION_SIDE 0x00
 #define ACTION_FORWARD 0x01
 #define ACTION_CAMERA_X 0x02
@@ -377,9 +379,14 @@ void hook_draw_picture(void)
     lifted_draw_picture();
 }
 
+static bool hides_for_clip(uint32_t entry)
+{
+    return clip_runs() && MEM32(entry) == ENTRY_PICTURE;
+}
+
 void hook_draw_entry(void)
 {
-    if (bar_replaces(MEM32(g_esp + 4)))
+    if (hides_for_clip(MEM32(g_esp + 4)) || bar_replaces(MEM32(g_esp + 4)))
         g_esp += 8;
     else
         lifted_draw_entry();
