@@ -5,10 +5,12 @@
 #include "controls.h"
 #include "files.h"
 #include "log.h"
+#include "mod_files.h"
 #include "options.h"
 #include "platform.h"
 #include "preferences.h"
 #include "settings.h"
+#include "texture_key.h"
 
 #define ARCHIVE "data.csa"
 #define EXE "PXStudioEngine.exe"
@@ -354,12 +356,36 @@ static SDL_EnumerationResult SDLCALL remove_entry(void *unused, const char *fold
     return SDL_ENUM_CONTINUE;
 }
 
+static SDL_EnumerationResult SDLCALL keep_entry(void *data, const char *folder, const char *name)
+{
+    char from[1024], to[1024];
+    SDL_snprintf(from, sizeof from, "%s%s", folder, name);
+    SDL_snprintf(to, sizeof to, "%s/%s", (const char *)data, name);
+    if (!exists("%s", to))
+        log_line("%s is kept: %s", to, SDL_RenamePath(from, to) ? "ok" : SDL_GetError());
+    return SDL_ENUM_CONTINUE;
+}
+
+static void keep_own_things(int number, const char *unloaded)
+{
+    static const char *const own[] = {TEXTURE_PACKS, MODS_FOLDER};
+    char from[1024], to[1024];
+    for (size_t i = 0; i < SDL_arraysize(own); i++) {
+        SDL_snprintf(from, sizeof from, "%s/%s", unloaded, own[i]);
+        SDL_snprintf(to, sizeof to, "%s/%s", games[number].folder, own[i]);
+        if (exists("%s", from) && SDL_CreateDirectory(to))
+            SDL_EnumerateDirectory(from, keep_entry, to);
+    }
+}
+
 void games_forget_unloaded(int number)
 {
     char path[1024];
     unloaded_folder(number, path, sizeof path);
     if (!root[0] || !exists("%s", path))
         return;
+    if (exists("%s/" ARCHIVE, games[number].folder))
+        keep_own_things(number, path);
     SDL_EnumerateDirectory(path, remove_entry, NULL);
     SDL_RemovePath(path);
     log_line("the unloaded copy of %s is gone", games[number].id);
