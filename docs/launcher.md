@@ -50,7 +50,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
 | Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, Discord, updates, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
-| Mods | [textures](textures.md): add mods, make a pack with an AI on Windows, open the folder for your own |
+| Mods | [mods](mods.md): add, switch, sort and delete them, save sounds and texts of the game. [Texture packs](textures.md): choose one, make one with an AI. [Looks for ReShade](reshade.md) on Windows |
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
 
@@ -151,6 +151,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
 | `textures.c`, `pack_maker.c`, `enlarge.c` | [texture packs](textures.md) with an AI |
 | `pack_add.c` | adds what is dropped or chosen, and tells [mods](mods.md), texture packs and looks for ReShade apart |
+| `mod_list.c` | the list of the mods: switching, sorting, deleting, and who covers whom |
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
@@ -196,4 +197,4 @@ in for discs and games. If its `data.csa` files hold nothing, the launcher shows
 `docs/images/` were made that way, except those that show the games.
 
 `tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
-`tests/test_prepare.c` checks reading a disc.
+`tests/test_adding.c` checks adding mods, packs and looks, and that they stay when a disc is read again. `tests/test_prepare.c` checks reading a disc.

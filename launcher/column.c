@@ -7,6 +7,7 @@
 #include "games.h"
 #include "log.h"
 #include "options.h"
+#include "mod_list.h"
 #include "parts.h"
 #include "phrases.h"
 #include "preferences.h"
@@ -489,7 +490,11 @@ static menu_action_t draw_crash(int *row)
 {
     static char report[1024];
     char folder[1024];
-    float top = paragraph(SAY_CRASHED_WHAT, "") + 6.0f;
+    static SDL_Time looked;
+    static bool by_mod;
+    if (looked != games_started())
+        by_mod = mod_list_blames(games[preferences.game].folder, looked = games_started());
+    float top = paragraph(by_mod ? SAY_CRASHED_BY_MOD : SAY_CRASHED_WHAT, "") + 6.0f;
     title(phrase(SAY_CRASHED));
     if (icon_entry(ENTRY_FIRST, &top, ICON_ABOUT, phrase(SAY_OPEN_REPORT), NULL)) {
         SDL_snprintf(folder, sizeof folder, "%s/" CRASH_FOLDER, games_settings_folder());

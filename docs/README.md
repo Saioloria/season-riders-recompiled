@@ -10,6 +10,7 @@
 | [Plan for the first release](release-plan.md) | what the first version has to do, its steps, and what closes each open issue |
 | [Controls](controls.md) | keys, controllers and how to change them |
 | [Launcher](launcher.md) | what it does, how it is built and tested |
+| [Mods](mods.md) | sounds, texts and models of your own, how to add and make them |
 | [Texture packs](textures.md) | larger textures, with an AI or your own |
 | [Graphics API and speed](graphics.md) | DirectX 9, DirectX 12 and Vulkan, and what makes the game fast |
 | [Plan for the effects](effects-plan.md) | how the effects of Remastered+ were built anew, and how each gets to the players after the first release |

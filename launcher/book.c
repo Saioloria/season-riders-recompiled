@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "crash.h"
 #include "dock.h"
+#include "mod_list.h"
 #include "pack_add.h"
 #include "pack_files.h"
 #include "pack_maker.h"
@@ -60,6 +61,7 @@
 #define FIRST_BUTTON 130
 #define WAIT_TIME 8.0f
 #define ASK_TIME 6000
+#define INSET 26.0f
 #define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
 #define NOTHING "\xE2\x80\x93"
@@ -99,7 +101,7 @@ static const binding_t bindings[] = {
 
 static tab_t tab;
 static char query[32];
-static float top, waited;
+static float top, waited, inset;
 static int row_id, waiting, dragged;
 static bool released;
 static menu_action_t action;
@@ -149,6 +151,7 @@ static const struct {
     {SAY_PACK, "KI AI upscaling HD Mods"},
     {SAY_ADD_ZIP, "Mods Texturen textures Import"},
     {SAY_ADD_FOLDER, "Mods Texturen textures Import"},
+    {SAY_OPEN_MODS, "Mods Dateien files"},
     {SAY_RESHADE_LOOK, "Preset Filter Shader"},
     {SAY_PLAYING, "Verbesserungen improvements original KI AI klassisch classic"},
     {SAY_SHARP_PICTURES, "KI AI upscaling"},
@@ -265,7 +268,7 @@ void book_turn(int by)
 
 static void name_row(int id, const char *name)
 {
-    float warm = id ? ui_warmth(id) : 0.0f, middle = top + ROW / 2.0f, width = draw_text_width(FONT_TEXT, TEXT_SIZE, name), x = LEFT + 7.0f * warm;
+    float warm = id ? ui_warmth(id) : 0.0f, middle = top + ROW / 2.0f, width = draw_text_width(FONT_TEXT, TEXT_SIZE, name), x = LEFT + inset + 7.0f * warm;
     parts_mark(x - 6.0f, middle + 11.0f, width + 32.0f, 11.0f, warm, 1.0f);
     draw_text(FONT_TEXT, TEXT_SIZE, x, middle + 7.6f, ALIGN_LEFT, id ? draw_mix(parts_text, parts_white, warm) : draw_color("#7d89a6", 1.0f), name);
 }
@@ -378,17 +381,22 @@ static void paragraph(const char *text)
 {
     if (*query)
         return;
-    top += draw_paragraph(FONT_TEXT, READ_SIZE, LEFT, parts_baseline(top, READ_SIZE * LINE_HEIGHT, READ_SIZE), 620.0f, READ_SIZE * LINE_HEIGHT, draw_color("#d5dbe8", 1.0f), text) + READ_AFTER;
+    top += draw_paragraph(FONT_TEXT, READ_SIZE, LEFT + inset, parts_baseline(top, READ_SIZE * LINE_HEIGHT, READ_SIZE), 620.0f - inset, READ_SIZE * LINE_HEIGHT, draw_color("#d5dbe8", 1.0f), text) + READ_AFTER;
     ui_explained(top - READ_AFTER);
 }
 
-static void heading(phrase_t name)
+static void heading_of(const char *text)
 {
     if (*query)
         return;
     top += top > VIEW_TOP + START ? 18.0f : 0.0f;
-    draw_text(FONT_BOLD, 19.0f, LEFT, top + 24.0f, ALIGN_LEFT, parts_quiet, phrase(name));
+    draw_text(FONT_BOLD, 19.0f, LEFT, top + 24.0f, ALIGN_LEFT, parts_quiet, text);
     top += 34.0f;
+}
+
+static void heading(phrase_t name)
+{
+    heading_of(phrase(name));
 }
 
 static void draw_playing(void)
@@ -1058,6 +1066,8 @@ static void draw_pack_adding(void)
         SDL_strlcpy(settings.pack, report.name, sizeof settings.pack);
         controls_save();
     }
+    if (working)
+        mod_list_forget();
     working = false;
     if (link(SAY_ADD_ZIP) && !dialog_open && !options.seconds) {
         dialog_open = true;
@@ -1113,6 +1123,96 @@ static void draw_pack_credit(const char *folder)
     gap(8.0f);
 }
 
+static bool mod_row(const char *name, const mod_t *mod, bool *pressed)
+{
+    int id = row_id++;
+    bool mouse = input.device == DEVICE_MOUSE;
+    *pressed = ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
+    bool changed = ui_change(id) || (*pressed && mouse && (over_arrow(false) || over_arrow(true)));
+    if (changed)
+        *pressed = false;
+    for (int i = 0; i < 2; i++)
+        parts_arrow(LEFT + WIDTH - (i ? ARROW : VALUE_WIDTH * 2.0f - ARROW) / 2.0f, top + ROW / 2.0f, i == 1, mouse && ui_pointed(id) && over_arrow(i == 1) ? 1.0f : 0.62f + 0.3f * ui_warmth(id));
+    name_row(id, name);
+    draw_text(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, ALIGN_CENTER, mod->state == MOD_ON ? parts_white : parts_quiet, phrase(mod->state == MOD_ON ? SAY_ON : SAY_OFF));
+    top += ROW;
+    return changed;
+}
+
+static void draw_mod_facts(int number, const mod_t *mod)
+{
+    char text[256];
+    mod_facts_t facts = mod_list_facts(number);
+    if (mod->state == MOD_BROKEN)
+        paragraph(phrase(SAY_MOD_BROKEN));
+    int used = SDL_snprintf(text, sizeof text, phrase(facts.files == 1 ? SAY_MOD_ONE_FILE : SAY_MOD_FILES), facts.files);
+    if (facts.covered)
+        SDL_snprintf(text + used, sizeof text - (size_t)used, phrase(facts.files == 1 ? SAY_MOD_COVERED_ONE : SAY_MOD_COVERED), facts.covered_by, facts.covered);
+    paragraph(text);
+}
+
+static void draw_mods(const char *folder)
+{
+    static int open = -1, result;
+    static Uint64 asked;
+    static char opened[MOD_NAME];
+    char text[96];
+    int count;
+    const mod_t *mods = mod_list(folder, &count);
+    if (*query)
+        return;
+    SDL_snprintf(text, sizeof text, phrase(SAY_MODS_THERE), phrase(SAY_AUTUMN + preferences.game));
+    heading_of(text);
+    if (!count)
+        paragraph(phrase(SAY_NO_MODS));
+    if (open >= count || (open >= 0 && strcmp(opened, mods[open].name)))
+        open = -1;
+    for (int i = 0, first = row_id; i < count; i++) {
+        bool pressed;
+        if (mod_row(mods[i].name, &mods[i], &pressed)) {
+            mod_list_switch(i);
+        } else if (pressed) {
+            open = open == i ? -1 : i;
+            result = 0;
+            asked = 0;
+            SDL_strlcpy(opened, mods[i].name, sizeof opened);
+            ui_follow(LIST_ROWS, first + i);
+            return;
+        }
+        if (open != i)
+            continue;
+        inset = INSET;
+        draw_mod_facts(i, &mods[i]);
+        int step = act(SAY_MOD_UP, "") ? -1 : 0;
+        if (act(SAY_MOD_DOWN, ""))
+            step = 1;
+        bool sure = asked && SDL_GetTicks() - asked < ASK_TIME, deletes = act(SAY_MOD_DELETE, sure ? phrase(SAY_DELETE_REALLY) : "");
+        if (result < 0)
+            paragraph(phrase(SAY_MOD_NOT_DELETED));
+        inset = 0.0f;
+        if (step && i + step >= 0 && i + step < count) {
+            mod_list_move(i, step);
+            open += step;
+            ui_follow(LIST_ROWS, ui_focused(LIST_ROWS) + step);
+            return;
+        }
+        if (deletes)
+            asked = sure ? 0 : SDL_GetTicks();
+        if (deletes && sure) {
+            result = mod_list_delete(i) ? 1 : -1;
+            open = result > 0 ? -1 : open;
+            if (result > 0)
+                ui_follow(LIST_ROWS, first);
+            return;
+        }
+        gap(10.0f);
+    }
+    if (result > 0)
+        paragraph(phrase(SAY_MOD_DELETED));
+    if (count > 1)
+        paragraph(phrase(SAY_MOD_ORDER));
+}
+
 static void draw_textures(void)
 {
     const game_t *game = &games[preferences.game];
@@ -1122,7 +1222,15 @@ static void draw_textures(void)
         paragraph(phrase(SAY_NEEDS_DISC));
         return;
     }
+    paragraph(phrase(SAY_MODS_WHAT));
     draw_pack_adding();
+    draw_mods(game->folder);
+    if (link(SAY_OPEN_MODS))
+        open_inside(game->folder, MODS_FOLDER);
+    paragraph(phrase(SAY_OWN_MODS));
+    heading(SAY_PACKS);
+    if (!*query)
+        draw_pack_choice(game->folder);
     if (link(SAY_OPEN_PACKS)) {
         SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
         open_inside(game->folder, text);

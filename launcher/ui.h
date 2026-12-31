@@ -34,6 +34,7 @@ bool ui_pointed(int id);
 float ui_warmth(int id);
 int ui_change(int id);
 void ui_focus(list_t list, int id);
+void ui_follow(list_t list, int id);
 int ui_focused(list_t list);
 void ui_activate(list_t list);
 list_t ui_active(void);

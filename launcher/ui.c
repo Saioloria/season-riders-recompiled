@@ -32,6 +32,7 @@ static target_t targets[TARGETS];
 static int target_count;
 static state_t lists[LISTS];
 static list_t current, active;
+static int follows;
 static float warmth[IDS], amount;
 static int pointed;
 static bool scrolling;
@@ -144,6 +145,12 @@ int ui_change(int id)
     return x;
 }
 
+void ui_follow(list_t list, int id)
+{
+    lists[list].focus = id;
+    follows = 2;
+}
+
 void ui_focus(list_t list, int id)
 {
     lists[list].focus = id;
@@ -221,6 +228,8 @@ void ui_end(void)
         lists[active].focus = in_row(0, 0)->id;
         return;
     }
+    if (follows && !--follows)
+        show(from);
     if (input.x)
         aside(from);
     if (!input.y)
