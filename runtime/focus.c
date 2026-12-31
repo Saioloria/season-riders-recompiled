@@ -816,6 +816,11 @@ bool focus_wants_text(void)
     return field && (!pad_state.by_keys || field->object == focused);
 }
 
+static const item_t *start_button(void)
+{
+    return find_by_name(NAME_FIELD) ? find_by_name(NAME_DONE) : NULL;
+}
+
 static Uint64 skip_since, last_dialogue;
 
 static float skipped(void)
@@ -940,6 +945,8 @@ static void show_prompts(const item_t *item)
         prompt_at_button(controls_input(settings_menu_waits() ? CONTROL_MENU : CONTROL_CANCEL), last_row());
     else if (full_menu && back && back != item)
         prompt_at_button(controls_input(CONTROL_CANCEL), back);
+    if (start_button() && start_button() != item)
+        prompt_at_button(controls_input(CONTROL_MENU), start_button());
 }
 
 static void type_letter(void)
@@ -1280,6 +1287,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!press.frame) {
         if (moved)
             move(item, navigation->x, navigation->y);
+        else if (navigation->done && start_button())
+            confirm(start_button());
         else if (navigation->confirm || (item->kind == ITEM_DIALOG && skipped() >= 1.0f))
             confirm(item);
         else if (navigation->cancel && settings_menu_open())
