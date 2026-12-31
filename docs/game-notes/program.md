@@ -257,6 +257,11 @@ pictures of keys and buttons. It replaces the font's texture with one of twice t
 lower half, in the size they have on the screen. In the texts they are the letters U+0531 to U+0539. `texts.c` puts them
 there while the game reads `Data\Word.pxw`, by handing it a changed copy that Windows deletes when it is closed.
 
+The texts of all languages are written with small and capital letters. Speech bubbles show only capitals because their font, `CCJoeMad_SW_12`, draws both alike. With "Speech bubbles: normal"
+`hook_text.c` hands the engine `Arial_14` instead, which every game brings along. `load_font` in `config/` gets a font by its name: a method of the object at `resources`, with the name and three
+zeros. It gives back a font that is already there and counts it once more, so it stays when a saved game is loaded. The caller puts the picture of its own font into the first stage before a text
+is drawn, so ours is put there for as long as that takes.
+
 ## Physics
 
 The game uses the Open Dynamics Engine 0.7 with its OPCODE for meshes. `0x00407FA0` moves the world on by one step, `0x00513C80`

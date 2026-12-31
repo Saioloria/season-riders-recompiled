@@ -73,6 +73,7 @@ static const entry_t entries[] = {
     {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},
     {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
     {"hints", &settings.show_hints, NULL, "on", "off"},
+    {"speech_bubbles", &settings.plain_letters, NULL, "normal", "comic"},
     {"hints_known", NULL, &settings.hints, NULL, NULL},
     {"quality", NULL, &settings.quality, NULL, NULL, settings_qualities, SETTING_QUALITIES},
     {"quality_found", NULL, &settings.found, NULL, NULL},

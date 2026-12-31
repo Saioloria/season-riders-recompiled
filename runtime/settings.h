@@ -19,7 +19,7 @@ typedef enum { GROUP_GRAPHICS, GROUP_DISPLAY, GROUP_SOUND, GROUP_CONTROLS, GROUP
 typedef enum { EDITION_ORIGINAL, EDITION_REMASTERED, EDITION_REMASTERED_PLUS, EDITIONS } edition_t;
 
 typedef struct {
-    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, hide_bar, looks_off, own_effects, try_effects, show_hints;
+    bool classic, controls_chosen, invert_camera, swap_sticks, fullscreen, white_buttons, autosave, wheel_known, skip_logos, vsync, reshade, discord, modern_bar, half_fullscreen, dock_at_edge, coarse, old_shape, maximized, hide_bar, looks_off, own_effects, try_effects, show_hints, plain_letters;
     int camera_speed, mouse_speed, swipe_speed, dead_zone, large_text, hints, camera_return, hud, graphics, music, effects, look, language, edges, rate, quality, resolution, sharpness, lowered, found, filter, filter_strength, rain, effects_found, effects_lowered, measured, measured_rows, measured_rate;
     int scene[SCENE_LOOKS];
     char pack[64];

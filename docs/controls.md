@@ -217,6 +217,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
 | | HUD bar with a controller | on or off. Off keeps the picture free while a controller is used: the bar comes with the directional pad, with the wheel and with windows |
 | | Larger texts | automatic, on or off, see [below](#small-screens) |
+| | Speech bubbles | comic, as in the original, or normal: small and capital letters as they are usually written |
 | | Hints | on or off, see [above](#hints) |
 
 "Graphics" and "Display" show a changed value at once but use it only after "Apply", which appears as soon as something differs. Going back with open
@@ -347,7 +348,7 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `mouse_speed`, `trackpad_speed`, `dead_zone` (`normal`, `large` or `small`), `camera_return` (`soon`, `later` or `never`), `invert_camera`,
   `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
-  (`installed` or a code such as `de`), `autosave`, `larger_texts` (`automatic`, `on` or `off`), `bar_with_controller` (`shown` or `hidden`), `hints` (`on` or `off`), `hints_known` (a number, 0 shows all [hints](#hints) again), `quality` (`automatic`, `low`,
+  (`installed` or a code such as `de`), `autosave`, `larger_texts` (`automatic`, `on` or `off`), `speech_bubbles` (`comic` or `normal`), `bar_with_controller` (`shown` or `hidden`), `hints` (`on` or `off`), `hints_known` (a number, 0 shows all [hints](#hints) again), `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the
   name of a folder), `reshade`, `music` and `effects`. `measured`, `measured_rows` and `measured_rate` hold what the [launcher measured](launcher.md#measuring-the-computer): the step, the lines of the screen and the FPS. The lines of the effects, the filter and the rain stand under [Looks](graphics.md#looks) and count only with `try_effects = on`.

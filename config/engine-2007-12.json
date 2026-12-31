@@ -35,6 +35,8 @@
     "quest_text": "0x005BA5A8",
     "quest_windows": "0x005BA590",
     "fill_text": "0x0040DBC0",
+    "resources": "0x005BA09C",
+    "load_font": "0x00418650",
     "load_texts": "0x0041BCA0",
     "pointer": "0x005BA040",
     "pointer_base": "0x005B72E0",

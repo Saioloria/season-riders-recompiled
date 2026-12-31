@@ -49,7 +49,7 @@ Our own renderer draws in every case, because the Direct3D 9 of the games does n
 | "Options" has more pages | a few settings | only with `--original` |
 | the quest window shows the whole dialogue again, and the quests that are done | a short text | only with `--original` |
 
-The bar at the bottom is that of the game. A modern one exists, but only for those who choose it.
+The bar at the bottom and the comic lettering in the speech bubbles are those of the game. A modern bar and normal letters exist, but only for those who choose them.
 
 ## Saving
 

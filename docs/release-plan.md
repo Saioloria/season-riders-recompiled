@@ -220,6 +220,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 - [x] 13.4 The hints of ours can be switched off
 - [x] 13.5 A page "What is different from the original", so that everybody can trust it
 - [x] 13.6 The logos and the opening scene can be seen in full, and skipped
+- [x] 13.7 The speech bubbles can be read in normal letters, with small ones and capitals as each language writes them. A choice in the game and in the launcher, the old lettering stays the usual one
 
 ## 14. No known fault
 

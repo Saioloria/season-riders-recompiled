@@ -160,6 +160,9 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Hints", "Hinweise", "Tips", "Tips", "Vihjeet", "Tipy", "Tippek"},
     {"Saved in your Pictures folder", "Im Ordner Bilder gespeichert", "Sparad i mappen Bilder", "Lagret i mappen Bilder", "Tallennettu Kuvat-kansioon", "Uloženo do složky Obrázky", "Mentve a Képek mappába"},
     {"The picture was not saved", "Das Bild wurde nicht gespeichert", "Bilden sparades inte", "Bildet ble ikke lagret", "Kuvaa ei tallennettu", "Obrázek se neuložil", "A kép nem lett elmentve"},
+    {"Speech bubbles", "Sprechblasen", "Pratbubblor", "Snakkebobler", "Puhekuplat", "Bubliny", "Szövegbuborék"},
+    {"comic", "Comic", "serie", "tegneserie", "sarjakuva", "komiks", "képregény"},
+    {"normal", "normal", "normal", "vanlig", "tavallinen", "běžné", "normál"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

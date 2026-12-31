@@ -65,6 +65,8 @@
     "quest_text": "0x005BF5A8",
     "quest_windows": "0x005BF590",
     "fill_text": "0x0040DB90",
+    "resources": "0x005BF0A0",
+    "load_font": "0x00418780",
     "load_texts": "0x0041BDF0",
     "pointer": "0x005BF040",
     "pointer_base": "0x005BC2E0",

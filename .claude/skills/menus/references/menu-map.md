@@ -11,7 +11,7 @@
 | Sound | Ton | Both: music, effects |
 | Controls | Steuerung | Both: modern or original, sensitivity for controller, mouse and trackpad, invert camera, left-handed sticks, dead zone, vibration, button pictures and colours. Launcher: when the camera swings back, every key and button |
 | Keybinds | Tastenbelegung | Game: keyboard, controller for riding, controller for menus, each a page. In the launcher they stand below Controls |
-| Game | Spiel | Both: language, autosave, bar in the game, bar with a controller, larger texts, hints. Launcher: how to play (recommended, own, original), language of the launcher, logos, title pictures, Discord, updates, everything beside the program (only packaged) |
+| Game | Spiel | Both: language, autosave, bar in the game, bar with a controller, larger texts, lettering of the speech bubbles, hints. Launcher: how to play (recommended, own, original), language of the launcher, logos, title pictures, Discord, updates, everything beside the program (only packaged) |
 | Mods | Mods | Launcher only: add mods, the list of the mods (switch, move, delete), save sounds and texts, texture packs (choosing one also stands on Graphics), make textures with an AI, looks for ReShade on Windows, folders. In the game F8 loads the textures again |
 | Collection, About | Sammlung, Über | Launcher only |
 

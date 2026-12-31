@@ -540,6 +540,19 @@ static HRESULT STDMETHODCALLTYPE device_set_texture(IDirect3DDevice9Ex *raw, DWO
     return D3D_OK;
 }
 
+static HRESULT STDMETHODCALLTYPE device_get_texture(IDirect3DDevice9Ex *raw, DWORD stage, IDirect3DBaseTexture9 **texture)
+{
+    SELF;
+    if (stage >= STAGES || !texture)
+        return D3DERR_INVALIDCALL;
+    EnterCriticalSection(&render9_lock);
+    *texture = (IDirect3DBaseTexture9 *)self->state.textures[stage];
+    if (*texture)
+        IDirect3DBaseTexture9_AddRef(*texture);
+    LeaveCriticalSection(&render9_lock);
+    return D3D_OK;
+}
+
 static HRESULT STDMETHODCALLTYPE device_set_stage(IDirect3DDevice9Ex *raw, DWORD stage, D3DTEXTURESTAGESTATETYPE state, DWORD value)
 {
     SELF;
@@ -761,6 +774,7 @@ static HRESULT make_device(IDirect3D9Ex *parent, HWND window, DWORD flags, D3DPR
     table.CreateStateBlock = device_block;
     table.BeginStateBlock = device_begin_block;
     table.EndStateBlock = device_end_block;
+    table.GetTexture = device_get_texture;
     table.SetTexture = device_set_texture;
     table.SetTextureStageState = device_set_stage;
     table.SetSamplerState = device_set_sampler;

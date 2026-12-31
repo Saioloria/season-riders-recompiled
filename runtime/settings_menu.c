@@ -59,7 +59,7 @@
 
 typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_WEATHER, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_PAD_WORLD, PAGE_PAD_MENUS, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
 typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_WEATHER, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS, ITEM_GAME,
-               ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_HINTS, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
+               ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_BUBBLES, ITEM_HINTS, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
                ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE,
                ITEM_MUSIC, ITEM_EFFECTS, ITEM_FILTER, ITEM_FILTER_STRENGTH, ITEM_RAIN, ITEM_TRIAL, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
 typedef enum { ROW_HEADING, ROW_FIRST, ROW_SECOND, ROW_THIRD } question_row_t;
@@ -79,7 +79,7 @@ static const item_t rows[PAGES][ROWS] = {
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR},
     [PAGE_KEYS] = {ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS},
-    [PAGE_GAME] = {ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_HINTS},
+    [PAGE_GAME] = {ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_BUBBLES, ITEM_HINTS},
 };
 static const struct {
     page_t page, above;
@@ -353,6 +353,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_STICKS: SDL_snprintf(text, size, "%s: %s", word(WORD_SWAP_STICKS), on_off(settings.swap_sticks)); break;
     case ITEM_BAR_HIDES: SDL_snprintf(text, size, "%s: %s", word(WORD_BAR_HIDES), word(settings.hide_bar ? WORD_OFF : WORD_ON)); break;
     case ITEM_LARGER_TEXTS: SDL_snprintf(text, size, "%s: %s", word(WORD_LARGER_TEXTS), word(settings.large_text == LARGE_TEXT_ON ? WORD_ON : settings.large_text == LARGE_TEXT_OFF ? WORD_OFF : WORD_AUTOMATIC)); break;
+    case ITEM_BUBBLES: SDL_snprintf(text, size, "%s: %s", word(WORD_BUBBLES), word(settings.plain_letters ? WORD_PLAIN : WORD_COMIC)); break;
     case ITEM_HINTS: SDL_snprintf(text, size, "%s: %s", word(WORD_HINTS), on_off(settings.show_hints)); break;
     case ITEM_DEAD_ZONE: SDL_snprintf(text, size, "%s: %s", word(WORD_DEAD_ZONE), word((word_t)(WORD_USUAL_SIZE + settings.dead_zone))); break;
     case ITEM_VIBRATION: SDL_snprintf(text, size, "%s: %s", word(WORD_VIBRATION), on_off(gamepad_vibration)); break;
@@ -845,6 +846,9 @@ static void change_item(item_t item, int step, bool around)
         break;
     case ITEM_BAR_HIDES:
         settings.hide_bar = !settings.hide_bar;
+        break;
+    case ITEM_BUBBLES:
+        settings.plain_letters = !settings.plain_letters;
         break;
     case ITEM_HINTS:
         settings_switch_hints();

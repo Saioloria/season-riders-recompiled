@@ -394,3 +394,32 @@ void font_pictures_draw(uint32_t font, uint32_t text, float scale)
     }
     set_glyphs(font, &shape, last_size);
 }
+
+static IDirect3DBaseTexture9 *bind(IDirect3DTexture9 *owner, IDirect3DBaseTexture9 *texture)
+{
+    IDirect3DDevice9 *device;
+    IDirect3DBaseTexture9 *before = NULL;
+    if (FAILED(IDirect3DTexture9_GetDevice(owner, &device)))
+        return NULL;
+    IDirect3DDevice9_GetTexture(device, 0, &before);
+    IDirect3DDevice9_SetTexture(device, 0, texture);
+    IDirect3DDevice9_Release(device);
+    return before;
+}
+
+void font_pictures_draw_with(uint32_t font, void (*draw)(void))
+{
+    uint32_t image = image_of(font);
+    IDirect3DTexture9 *own = image && MEM32(image) ? (IDirect3DTexture9 *)guest_object_host(MEM32(image)) : NULL;
+    if (!own) {
+        draw();
+        return;
+    }
+    IDirect3DBaseTexture9 *before = bind(own, (IDirect3DBaseTexture9 *)own);
+    draw();
+    IDirect3DBaseTexture9 *last = bind(own, before);
+    if (last)
+        IDirect3DBaseTexture9_Release(last);
+    if (before)
+        IDirect3DBaseTexture9_Release(before);
+}

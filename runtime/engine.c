@@ -74,6 +74,21 @@ uint32_t engine_find(const char *path)
     return object;
 }
 
+uint32_t engine_font(const char *name)
+{
+    if (!engine_info.resources || !engine_info.load_font || !MEM32(engine_info.resources))
+        return 0;
+    mach_enter();
+    size_t size = strlen(name) + 1;
+    uint32_t arguments[4] = {guest_push(name, size), 0, 0, 0};
+    g_ecx = MEM32(engine_info.resources);
+    native32_call_guest(engine_info.load_font, 4, arguments);
+    guest_pop(NULL, size);
+    uint32_t font = g_eax;
+    mach_leave();
+    return font;
+}
+
 static uint32_t call_method(uint32_t object, uint32_t method, uint32_t first, uint32_t second, uint32_t third)
 {
     uint32_t arguments[3] = {first, second, third};

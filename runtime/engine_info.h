@@ -23,6 +23,8 @@ typedef struct {
     uint32_t quest_text;
     uint32_t quest_windows;
     uint32_t fill_text;
+    uint32_t resources;
+    uint32_t load_font;
     uint32_t load_texts;
     uint32_t pointer;
     uint32_t pointer_base;
