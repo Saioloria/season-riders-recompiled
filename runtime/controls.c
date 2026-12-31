@@ -31,6 +31,8 @@
 #define SWIPE_SPEED 700.0f
 #define SWIPE_REST 18.0f
 #define STEP_AGAIN 600
+#define MENU_COMES 1200
+#define ESCAPE 0x01
 #define SPRINT_ENDS 250
 #define LAYOUT 2
 
@@ -536,6 +538,27 @@ static void read_pad(controls_state_t *state)
     state->pad_click = false;
 }
 
+static void open_menu_once(controls_state_t *state)
+{
+    static bool was_down, ignored;
+    static Uint64 opened;
+    bool down = state->menu || state->keys[ESCAPE];
+    Uint64 now = film_ticks();
+    if (!state->in_world)
+        opened = 0;
+    if (down && !was_down) {
+        ignored = opened && now - opened < MENU_COMES;
+        if (!ignored && state->in_world)
+            opened = now;
+    }
+    was_down = down;
+    if (!down || !ignored)
+        return;
+    state->menu = false;
+    state->keys[ESCAPE] = 0;
+    pad_state.menu = 2;
+}
+
 void controls_read(const bool *pressed, bool focused, controls_state_t *state)
 {
     memset(state, 0, sizeof *state);
@@ -560,6 +583,8 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
             state->keys[key_pairs[i].directinput] = 0x80;
+    if (!options.original)
+        open_menu_once(state);
 }
 
 static const struct {
