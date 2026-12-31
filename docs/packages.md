@@ -45,7 +45,7 @@ folders and reject the file. To go the whole way with a real disc, start the pac
 When the folder `clang/` lies next to the launcher, it is a package, otherwise it uses the project folder. Then:
 
 1. `season-riders-recomp.exe install` unpacks the disc, translates the engine and compiles it to `code.dll`. Everything goes to `%LOCALAPPDATA%\Season Riders Recompiled`, about
-   400 to 650 MB for each game. The folder of the launcher is never written to
+   400 to 650 MB for each game. The folder of the launcher is never written to, unless the player wants [everything beside the program](launcher.md)
 2. `code.dll` fits exactly one build of `season-riders-game.exe`. It carries a sum over that program, and `code.key` next to it does too. After an update
    the launcher sees that they differ and builds the games again by itself, with `install --again GAME`
 

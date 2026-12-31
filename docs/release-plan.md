@@ -235,7 +235,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 - [ ] 15.2 A disc that is interrupted, too little space, a wrong disc
 - [ ] 15.3 The README in five sentences: what it is, what one needs, how it begins
 - [ ] 15.4 A page with the known faults, and one that says what is stored and what is sent
-- [ ] 15.5 Everything in one folder beside the program, as a choice, for a stick or a handheld
+- [x] 15.5 Everything in one folder beside the program, as a choice, for a stick or a handheld
 - [ ] 15.6 Packages for all three systems, built and opened
 
 ## 16. Release
@@ -257,6 +257,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
 | a minute of play in the real window at 120 Hz, then a look at the lines with `stutter` in its log. An older version had one of 21 to 25 ms every few seconds there, hidden runs have none | 6.4, 6.5 |
 | a saved game of a real old installation, on Windows and out of Wine | 13.2 |
+| everything beside the program, with a real package on Windows, macOS and Linux | 15.5 |
 | a PC with Linux and a graphics card, to make a texture pack | 11.1 |
 | the sound by ear | 16.2 |
 | somebody who speaks Swedish, Norwegian, Finnish, Czech or Hungarian | 4.7, 8.1 |

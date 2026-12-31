@@ -31,6 +31,12 @@ On Linux and macOS these folders lie in the one of the launcher, `~/.local/share
 fixed drive, elsewhere in the folders of Wine, CrossOver, Steam, Lutris, Heroic, Bottles and PlayOnMac or PlayOnLinux. It only counts what is not in the list yet. "2 old ones found" stands below "Saves" as long as the game has none of its own, and
 "Take over 2 old ones" on that page copies them with their dates. The old files stay where they are. Tried with made-up folders on a Mac, not yet with a real old installation. On another disk or stick "Import" takes them.
 
+**Everything beside the program.** This choice stands on the page Game of a packaged launcher, for a stick or a handheld. Saves, settings and the games that were read then lie in the folder
+`Season Riders Files`: on Windows in the folder of the launcher, on macOS beside the app, on Linux beside the AppImage. It counts from the next start of the launcher. The settings are copied, the saves of the other
+place are offered like those of an old installation, and each game has to be read there once. Photos still go to the pictures of the computer. Nothing is moved or deleted. Switching it off writes `off.txt` into the folder, and the usual folders count again.
+The row is missing where nothing can be written beside the program, and on a Mac as long as the app was not moved after the download, because macOS then starts it from a passing place.
+Tried on a Mac with a made-up package, the places of the Mac app and the AppImage only by the test.
+
 **Another computer.** Export writes the saves of all four games into one ZIP file, without the backups. Import takes such a file on Windows, Linux or
 macOS, and single `.sav` files too, such as those of an old installation. A saved game holds no folders and nothing about
 the computer, and the game writes it the same way on every system. So far only Windows has been tried.
@@ -54,7 +60,7 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 | Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [borderless and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
-| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, larger texts, hints, Discord, updates, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
+| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, larger texts, hints, Discord, updates, everything beside the program, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
 | Mods | [mods](mods.md): add, switch, sort and delete them, save sounds and texts of the game. [Texture packs](textures.md): choose one, make one with an AI. [Looks for ReShade](reshade.md) on Windows |
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
@@ -184,6 +190,7 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
 | `saves.c`, `old_saves.c` | importing and exporting saves, and finding those of an old installation |
+| `beside.c` | the folder beside the program: where it can be, and whether it counts |
 | `trial.c`, `trial_page.c` | [measuring the computer](#measuring-the-computer): starting the hidden game and reading its result, and the two boxes |
 | `rides.c` | plays the rides beside each other: threads decode a few pictures ahead, and both sides always show the same moment. If the computer is too slow for that, it shows every second or fourth picture |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
@@ -229,4 +236,4 @@ in for discs and games. If its `data.csa` files hold nothing, the launcher shows
 `docs/images/` were made that way, except those that show the games.
 
 `tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
-`tests/test_old_saves.c` checks finding saves of an old installation. `tests/test_adding.c` checks adding mods, packs and looks, and that they stay when a disc is read again. `tests/test_prepare.c` checks reading a disc.
+`tests/test_old_saves.c` checks finding saves of an old installation. `tests/test_beside.c` checks where the folder beside the program is and when it counts. `tests/test_adding.c` checks adding mods, packs and looks, and that they stay when a disc is read again. `tests/test_prepare.c` checks reading a disc.

@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
+#include "beside.h"
 #include "games.h"
 #include "log.h"
 #include "options.h"
@@ -144,7 +145,8 @@ static int SDLCALL look(void *unused)
     static char places[PLACES][512];
     int count = 0;
     (void)unused;
-    if (options.seconds && options.user[0])
+    char other[PATH];
+    if (options.seconds && options.user[0] && !beside_is_used())
         SDL_snprintf(places[count++], sizeof places[0], "%s/old", options.user);
     else
         count = platform_old_places(places, PLACES);
@@ -156,6 +158,8 @@ static int SDLCALL look(void *unused)
         for (size_t k = 0; k < SDL_arraysize(windows_folders); k++)
             look_in(places[i], windows_folders[k], "");
     }
+    if (beside_other_saves(other, sizeof other))
+        look_in(other, "", "");
     for (int i = 0; i < GAMES; i++)
         if (looked[i].count)
             log_line("%d old saves for %s", looked[i].count, games[i].id);

@@ -4,6 +4,7 @@
 
 #include "api.h"
 #include "artwork.h"
+#include "beside.h"
 #include "controls.h"
 #include "gamepad.h"
 #include "log.h"
@@ -125,6 +126,7 @@ static const struct {
     {SAY_PHOTO, "Screenshot Bild Bildschirmfoto picture Kamera F12"},
     {SAY_HINTS, "Hilfe help Tipps tips Knöpfe buttons Tutorial erklären explain Controller"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
+    {SAY_BESIDE, "portabel portable tragbar Ordner folder Stick USB Speicherort Handheld Steam Deck Spielstände saves"},
     {SAY_FILTER, "Winterstimmung Winter mood Stimmung Farben colours Look Jahreszeit season Nostalgie nostalgia"},
     {SAY_FILTER_STRENGTH, "Farben colours Look Stimmung mood"},
     {SAY_RAIN, "Wetter weather Pfützen puddles nass wet"},
@@ -449,6 +451,16 @@ static void draw_reset(group_t group)
     }
 }
 
+static void draw_beside(void)
+{
+    if (!beside_is_possible())
+        return;
+    bool on = beside_is_on();
+    if (toggle(SAY_BESIDE, &on, SAY_ON, SAY_OFF))
+        beside_turn(on);
+    paragraph(phrase(on == beside_is_used() ? SAY_BESIDE_WHAT : SAY_BESIDE_NEXT));
+}
+
 static void draw_game_page(void)
 {
     static int language = -1;
@@ -502,6 +514,7 @@ static void draw_game_page(void)
             updates_look();
         }
     }
+    draw_beside();
     if (toggle(SAY_SKIP_LOGOS, &settings.skip_logos, SAY_ON, SAY_OFF))
         controls_save();
     if (!preferences.original && toggle(SAY_SHARP_PICTURES, &preferences.plain_pictures, SAY_AS_ON_DISC, SAY_SHARPENED))

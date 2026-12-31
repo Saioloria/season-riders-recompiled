@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "beside.h"
 #include "controls.h"
 #include "files.h"
 #include "log.h"
@@ -66,6 +67,16 @@ static void find_data(void)
     log_line("games in %s", data);
 }
 
+bool games_usual_settings(char *folder, size_t size)
+{
+    char *found = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
+    size_t length = found ? strlen(found) : 0;
+    if (length > 1)
+        SDL_strlcpy(folder, found, SDL_min(size, length));
+    SDL_free(found);
+    return length > 1;
+}
+
 bool games_find_root(const char *asked)
 {
     SDL_strlcpy(root, asked[0] ? asked : SDL_GetBasePath(), sizeof root);
@@ -89,11 +100,10 @@ bool games_find_root(const char *asked)
     } else if (root[0] && !packed) {
         SDL_snprintf(settings_folder, sizeof settings_folder, "%s/build/user", root);
         SDL_strlcpy(options.user, settings_folder, sizeof options.user);
-    } else {
-        char *folder = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
-        SDL_strlcpy(settings_folder, folder ? folder : "./", sizeof settings_folder);
-        settings_folder[strlen(settings_folder) - 1] = 0;
-        SDL_free(folder);
+    } else if (packed && beside_start(root)) {
+        SDL_strlcpy(settings_folder, options.user, sizeof settings_folder);
+    } else if (!games_usual_settings(settings_folder, sizeof settings_folder)) {
+        SDL_strlcpy(settings_folder, ".", sizeof settings_folder);
     }
     SDL_CreateDirectory(settings_folder);
     find_data();
