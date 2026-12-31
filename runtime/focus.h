@@ -8,7 +8,7 @@
 
 typedef struct {
     int x, y;
-    bool confirm, cancel, change, done, other;
+    bool confirm, cancel, change, done, other, holds_cancel, holds_key;
     float scroll;
 } navigation_t;
 

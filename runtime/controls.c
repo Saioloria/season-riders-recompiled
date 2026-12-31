@@ -488,6 +488,7 @@ static void read_navigation(float stick_x, float stick_y, navigation_t *navigati
     navigation->change = change && !changing;
     navigation->done = done && !finishing;
     navigation->other = other && !switching;
+    navigation->holds_cancel = cancel;
     confirming = confirm;
     cancelling = cancel;
     changing = change;
@@ -612,6 +613,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;
     state->click = any_key(&functions[CLICK], pressed);
+    state->navigation.holds_key = any_key(&functions[JUMP], pressed);
     read_menu_keys(pressed, &state->navigation);
     state->camera = any_key(&functions[CAMERA], pressed);
     pad_state.mount = pressed[SDL_SCANCODE_F9];

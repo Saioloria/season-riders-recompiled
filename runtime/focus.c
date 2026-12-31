@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "caption.h"
 #include "display.h"
 #include "controls.h"
 #include "engine.h"
@@ -26,11 +27,16 @@
 #include "settings_menu.h"
 #include "spacing.h"
 #include "view.h"
+#include "words.h"
 
 #define ITEMS 160
 #define CALM 400
 #define FADE 2800
 #define APPEAR 1000
+#define SKIP_AFTER 500
+#define SKIP_ENDS 1500
+#define SKIP_HEIGHT 0.8f
+#define SKIP_GROWS 0.2f
 #define FRAME_LINE 2.0f
 #define FRAME_ASIDE 3.0f
 #define AIM_AT_SLOT 0.08f
@@ -810,6 +816,38 @@ bool focus_wants_text(void)
     return field && (!pad_state.by_keys || field->object == focused);
 }
 
+static Uint64 skip_since, last_dialogue;
+
+static float skipped(void)
+{
+    return skip_since ? SDL_min((float)(film_ticks() - skip_since) / SKIP_AFTER, 1.0f) : 0.0f;
+}
+
+static float show_skip(const item_t *item)
+{
+    RECT area;
+    char key[48];
+    const char *text = word(WORD_SKIP);
+    float size = ICON_SIZE * scale, wide = caption_width(text, size * SKIP_HEIGHT), grown = size * (1.0f + SKIP_GROWS * skipped());
+    display_area(&area);
+    snprintf(key, sizeof key, "key_%s", controls_key_picture("jump"));
+    prompt_edges_t edges = prompts_edges(pad_state.in_use ? controls_input(CONTROL_CANCEL) : key, size);
+    float x = item->area.x + edges.left, y = item->area.y + item->area.height + edges.tall * GAP_BETWEEN + edges.top;
+    y = min(y, (float)area.bottom - size * 0.6f);
+    if (pad_state.in_use)
+        prompts_add(controls_input(CONTROL_CANCEL), x, y, grown);
+    else
+        prompts_add_picture(key, x, y, grown, 1.0f);
+    prompts_add_caption(text, x + edges.right + edges.tall * GAP_INSIDE + wide / 2.0f, y, wide, size * SKIP_HEIGHT, true);
+    return y;
+}
+
+static void show_dialogue_prompts(const item_t *item)
+{
+    float size = ICON_SIZE * scale;
+    prompts_add_up_to(controls_input(CONTROL_CLICK), item->area.x + item->area.width, show_skip(item), size);
+}
+
 static bool is_question(uint32_t window)
 {
     int answers = 0;
@@ -887,7 +925,7 @@ static void show_prompts(const item_t *item)
     else if (item->kind == ITEM_LIST)
         prompts_add_behind(click, right + SCROLLBAR * scale, row_place(item), size * OUTER_SIZE);
     else if (item->kind == ITEM_DIALOG)
-        prompts_add_up_to(click, right, item->area.y + item->area.height + size * 0.1f, size);
+        show_dialogue_prompts(item);
     else if (item->kind == ITEM_SELECTOR)
         prompts_add_behind("dpad_horizontal", right, y, size);
     else if (item->kind == ITEM_SLOT && slot_answers(item->object))
@@ -1100,6 +1138,19 @@ static void use_quest_log(bool pressed)
     chosen_by_player = false;
 }
 
+static void watch_skip(bool held, const item_t *item)
+{
+    static bool was_held;
+    bool dialogue = item && item->kind == ITEM_DIALOG;
+    if (dialogue)
+        last_dialogue = film_ticks();
+    if (held && !was_held && dialogue)
+        skip_since = film_ticks();
+    if (!held || (item && !dialogue) || film_ticks() - last_dialogue > SKIP_ENDS)
+        skip_since = 0;
+    was_held = held;
+}
+
 static bool in_between(void)
 {
     for (int i = 0; i < window_count; i++) {
@@ -1112,6 +1163,25 @@ static bool in_between(void)
         }
     }
     return false;
+}
+
+static bool skip_by_key(bool held)
+{
+    const item_t *item = NULL;
+    for (int i = 0; i < item_count && !item; i++)
+        if (items[i].kind == ITEM_DIALOG || is_question(items[i].window))
+            item = &items[i];
+    watch_skip(held, item);
+    if (!item || item->kind != ITEM_DIALOG) {
+        press.frame = 0;
+        return false;
+    }
+    show_skip(item);
+    if (is_appearing() || in_between())
+        prompts_clear();
+    if (!press.frame && skipped() >= 1.0f)
+        press_item(item);
+    return run_press();
 }
 
 bool focus_update(const navigation_t *navigation, bool in_world)
@@ -1129,11 +1199,11 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!pad_state.in_use && !pad_state.by_keys) {
         letters_stop();
         active = false;
-        press.frame = 0;
         interact_stop();
-        return false;
+        return skip_by_key(navigation->holds_key);
     }
     type_letter();
+    watch_skip(navigation->holds_cancel, active ? find(focused) : NULL);
     if (was_full && !full_menu) {
         active = false;
         left_menu = film_ticks();
@@ -1210,7 +1280,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!press.frame) {
         if (moved)
             move(item, navigation->x, navigation->y);
-        else if (navigation->confirm)
+        else if (navigation->confirm || (item->kind == ITEM_DIALOG && skipped() >= 1.0f))
             confirm(item);
         else if (navigation->cancel && settings_menu_open())
             settings_menu_back();
