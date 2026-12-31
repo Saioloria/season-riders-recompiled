@@ -2,6 +2,7 @@
 
 #include "engine.h"
 #include "engine_info.h"
+#include "game_fixes.h"
 #include "guest.h"
 #include "hooks.h"
 #include "log.h"
@@ -45,6 +46,8 @@ void hook_quest_message(void)
     }
     bool before = after_loading;
     after_loading = !options.original && message == engine_info.loaded_message;
+    if (after_loading)
+        game_fixes_loaded();
     lifted_quest_message();
     after_loading = before;
     if (options.original || message != MESSAGE_CHOSEN || !MEM32(data + ROW_CHOSEN))
