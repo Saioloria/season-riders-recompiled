@@ -27,8 +27,8 @@ Games that were read lie in `%LOCALAPPDATA%\Season Riders Recompiled` and stay w
 
 ## macOS and Linux
 
-`--look macos` shows how it is meant for a Mac: the horseshoe is dragged from the black side into the folder with the applications. There is no
-program for macOS yet, so nothing is installed, and the window says so at the end. Linux gets an AppImage, which needs no setup.
+`--look macos` shows how it is meant for a Mac: the horseshoe is dragged from the black side into the folder with the applications. A Mac
+gets a disk image instead, see [packages](packages.md#linux-and-macos), so nothing is installed here, and the window says so at the end. Linux gets an AppImage, which needs no setup.
 
 ## How it is built
 

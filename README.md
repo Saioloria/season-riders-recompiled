@@ -27,6 +27,14 @@
 > **This is an unofficial fan project.** It is not affiliated with or endorsed by Star Stable Entertainment AB
 > ([legal notes](LEGAL.md)).
 
+## In five sentences
+
+Season Riders Recompiled brings the four old Star Stable games back, on a computer of today. You need your own copy of a game, as a disc, an ISO or a ZIP.
+Download the launcher and open it, nothing else has to be installed. Put in the disc or choose the file, and the launcher reads the game and makes it ready, once for each game: on a new Mac
+that took about a minute. Then press "Ride" and play, with keyboard and mouse or with a controller.
+
+What does not work yet stands under [known faults](docs/known-faults.md), and what is stored on your computer under [your data](docs/your-data.md).
+
 ## Four games, one launcher
 
 ![The launcher opens the title pictures of Autumn, Winter, Spring and Summer Riders one after the other, each with its medal and the entry Ride](docs/images/launcher.svg)
@@ -77,7 +85,7 @@ Very wide screens work too, here Spring Riders in 21:9:
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/gear.svg" width="56" height="56" alt=""></td>
-<td><b>Let it translate</b><br>The launcher turns the game's old program into one for today's Windows, on your own computer.</td>
+<td><b>Let it translate</b><br>The launcher turns the game's old program into one for your system, on your own computer.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/play.svg" width="56" height="56" alt=""></td>
@@ -85,8 +93,8 @@ Very wide screens work too, here Spring Riders in 21:9:
 </tr>
 </table>
 
-There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is the newest state of the
-work for Windows 10 and 11 and for Linux, with a package for macOS that nobody has played with yet. It is replaced with every change and may break things that worked.
+There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is an early state of the
+work for Windows 10 and 11, Linux and macOS, and may break things that worked. The next one comes when macOS and Linux are fully supported.
 
 ## What is there
 
@@ -148,14 +156,14 @@ Most controller tests used a simulated controller, so please [tell us](https://g
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>
-<td><b>macOS</b><br>The package is there, but whether the games run in it has not been tried. On Linux all four start, and Autumn can be ridden and saved. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
+<td><b>macOS and Linux</b><br>On a Mac with a chip by Apple all four games are read, start, and can be ridden and saved, mostly in test runs so far. On Linux all four start, and Autumn can be ridden and saved. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
 </tr>
 </table>
 
 ## How it works
 
 1. The recompiler reads the game's program from your copy and turns each of its functions into C.
-2. That code is compiled together with our runtime, which connects it to today's Windows. There is no emulator.
+2. That code is compiled together with our runtime, which connects it to the system of today. There is no emulator.
 3. Improvements are added on top, and each can be switched off.
 
 The translated code comes from the game, so it stays on your computer and is never part of this repository.

@@ -233,7 +233,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 - [ ] 15.1 Disc or ISO, translation, first start: tried on a clean folder, with every message read as somebody who knows nothing about computers
 - [x] 15.2 A disc that is interrupted, too little space, a wrong disc
-- [ ] 15.3 The README in five sentences: what it is, what one needs, how it begins
+- [x] 15.3 The README in five sentences: what it is, what one needs, how it begins
 - [x] 15.4 A page with the known faults, and one that says what is stored and what is sent
 - [x] 15.5 Everything in one folder beside the program, as a choice, for a stick or a handheld
 - [ ] 15.6 Packages for all three systems, built and opened

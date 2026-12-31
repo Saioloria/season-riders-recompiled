@@ -9,6 +9,7 @@ What does not work yet, what nobody has tried, and what helps meanwhile. The [ro
 | in a very wide picture a part of the distance is missing, such as a fence, a horse or trees | seen in Spring at 32:9 | Display, Aspect ratio: 16:9 |
 | a texture pack cannot be made with an AI | Linux on ARM, because the makers of the AI offer no program for it. On other Linux computers it has not been tried | a pack that was made on another computer can be [added](textures.md) |
 | ReShade is not in the settings | macOS and Linux, because it exists only for Windows | none |
+| macOS does not want to open the app | every Mac, because the app is not signed by Apple | try to open it once, then choose "Open Anyway" in the System Settings under "Privacy & Security" within an hour |
 | the effects of Remastered+ are grey | everywhere. They come after the first release, one at a time | none |
 
 ## What nobody has tried
