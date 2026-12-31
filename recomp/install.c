@@ -143,6 +143,8 @@ static bool build_code(const choices_t *choices, const known_t *known, problem_t
     bool ok = compile_is_current(folder, choices->host) || (translate_engine(choices, known, form, folder, problem) && !known_stopped() && (!can_play(choices) || compile_engine(choices, folder, problem)));
     if (ok)
         files_remove_tree(source);
+    else
+        known_blame_space(problem, choices->orig);
     SDL_free(folder);
     SDL_free(source);
     return ok;

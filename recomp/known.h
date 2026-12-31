@@ -20,5 +20,6 @@ bool known_game(const char *config, const char *folder, known_t *known, problem_
 void known_stop(void);
 bool known_stopped(void);
 bool known_problem(problem_t *problem, const char *reason, const char *format, ...);
+void known_blame_space(problem_t *problem, const char *folder);
 
 #endif

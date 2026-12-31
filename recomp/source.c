@@ -469,6 +469,8 @@ bool source_unpack(const source_t *job, known_t *known, problem_t *problem)
     else if (ok)
         ok = known_problem(problem, "nothing", "expected a ZIP, an ISO, a CD drive or a folder");
     ok = ok && known_game(job->config, work.target, known, problem) && put_in_place(&work, known);
+    if (!ok)
+        known_blame_space(problem, job->orig);
     files_remove_tree(work.temporary);
     SDL_free(work.temporary);
     SDL_free(work.target);
