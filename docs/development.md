@@ -315,6 +315,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `title` | a double click on the title bar of the window |
 | `shape VALUE` | 1 shows the picture in 4:3, 0 in the shape of the window |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
+| `close` | closes the window as the player does. The game then takes everything down itself, which the end of a test run skips |
 | `battery VALUE` | 1 lets the game believe that the computer runs on its battery, 0 that it does not |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |

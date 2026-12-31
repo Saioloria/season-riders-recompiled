@@ -53,7 +53,7 @@ static bool heard_end;
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "stutter", "battery", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "stutter", "battery", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen", "close"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -352,6 +352,8 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
         change_focus(value != 0);
+    } else if (!strcmp(command, "close")) {
+        SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT});
     } else if (!strcmp(command, "size")) {
         display_ask_size(value, step->values[1]);
     } else if (!strcmp(command, "title")) {
