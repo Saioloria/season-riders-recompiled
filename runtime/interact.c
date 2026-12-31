@@ -23,7 +23,7 @@
 #define REACH 9.0f
 #define HOLD 3
 #define PATIENCE 5
-#define POINTS 13
+#define POINTS 15
 #define FAR_REACH 3.5f
 #define HELPED 16
 #define BESIDE 0.45f
@@ -208,7 +208,8 @@ static const thing_t *find_thing(uint32_t object)
 }
 
 static const offset_t other[POINTS] = {{0, 0},         {0.3f, 0},      {-0.3f, 0},      {0, 0.25f}, {0, -0.25f}, {0.55f, 0.1f}, {-0.55f, 0.1f},
-                                       {0.3f, -0.25f}, {-0.3f, -0.25f}, {0, HIGH}, {0, 0.8f},   {0, 1.1f},   {0, 1.4f}};
+                                       {0.3f, -0.25f}, {-0.3f, -0.25f}, {0, HIGH}, {0, 0.8f},   {0, 1.1f},   {0, 1.4f},
+                                       {0, -0.7f}, {0, -1.1f}};
 
 static bool aim_at(const thing_t *thing, int number)
 {
