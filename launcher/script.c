@@ -95,9 +95,13 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         SDL_Event event = {.key = {.type = SDL_EVENT_KEY_DOWN, .windowID = SDL_GetWindowID(window), .scancode = SDL_SCANCODE_F, .mod = SDL_KMOD_LCTRL, .down = true}};
         SDL_PushEvent(&event);
     } else if (!strcmp(command, "pad")) {
-        SDL_strlcpy(released_pad, step->text, sizeof released_pad);
-        release_at = seconds + HOLD;
-        if (!input_test_pad(step->text, 1.0f))
+        char name[32] = "";
+        float value = 1.0f;
+        if (SDL_sscanf(step->text, "%31s %f", name, &value) == 1) {
+            SDL_strlcpy(released_pad, name, sizeof released_pad);
+            release_at = seconds + HOLD;
+        }
+        if (!input_test_pad(name, value))
             log_line("unknown button or axis: %s", step->text);
     } else if (!strcmp(command, "controller")) {
         if (!input_test_controller(step->text))

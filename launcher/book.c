@@ -62,6 +62,7 @@
 #define ASK_TIME 6000
 #define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
+#define NOTHING "\xE2\x80\x93"
 
 typedef enum { TAB_GRAPHICS, TAB_DISPLAY, TAB_SOUND, TAB_CONTROLS, TAB_GAME, TAB_MODS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
 
@@ -314,9 +315,11 @@ static void closed_row(phrase_t name)
     if (!wanted(name))
         return;
     int id = row_id++;
-    const SDL_FColor quiet = draw_mix(draw_color("#7d89a6", 1.0f), draw_color("#a3aec7", 1.0f), ui_warmth(id));
+    const float warm = ui_warmth(id), x = LEFT + SLIDE * warm;
+    const SDL_FColor quiet = draw_mix(draw_color("#7d89a6", 1.0f), draw_color("#a3aec7", 1.0f), warm);
     ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
-    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + ROW / 2.0f + 7.6f, ALIGN_LEFT, quiet, phrase(name));
+    parts_mark(x - 6.0f, top + ROW / 2.0f + 11.0f, draw_text_width(FONT_TEXT, TEXT_SIZE, phrase(name)) + 32.0f, 11.0f, warm, 0.5f);
+    draw_text(FONT_TEXT, TEXT_SIZE, x, top + ROW / 2.0f + 7.6f, ALIGN_LEFT, quiet, phrase(name));
     draw_fitting(FONT_TEXT, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, quiet, phrase(SAY_LATER));
     top += ROW;
 }
@@ -372,6 +375,7 @@ static void paragraph(const char *text)
     if (*query)
         return;
     top += draw_paragraph(FONT_TEXT, READ_SIZE, LEFT, parts_baseline(top, READ_SIZE * LINE_HEIGHT, READ_SIZE), 620.0f, READ_SIZE * LINE_HEIGHT, draw_color("#d5dbe8", 1.0f), text) + READ_AFTER;
+    ui_explained(top - READ_AFTER);
 }
 
 static void heading(phrase_t name)
@@ -708,7 +712,9 @@ static void draw_binding(int number)
         return;
     }
     const SDL_FRect keys = {KEY_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f}, buttons = {BUTTON_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f};
-    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, parts_text, phrase(binding->name));
+    const float warm = SDL_max(binding->key ? ui_warmth(FIRST_KEY + number) : 0.0f, binding->button ? ui_warmth(FIRST_BUTTON + number) : 0.0f);
+    parts_mark(LEFT + SLIDE * warm - 6.0f, top + BIND_ROW / 2.0f + 11.0f, draw_text_width(FONT_TEXT, TEXT_SIZE, phrase(binding->name)) + 28.0f, 10.0f, warm, 1.0f);
+    draw_text(FONT_TEXT, TEXT_SIZE, LEFT + SLIDE * warm, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, draw_mix(parts_text, parts_white, warm), phrase(binding->name));
     if (binding->key) {
         const char *name = controls_key_picture(binding->key);
         bool other = !strcmp(name, "other");
@@ -719,10 +725,11 @@ static void draw_binding(int number)
     } else if (binding->shown_key) {
         draw_cell(0, KEY_MIDDLE, binding->shown_key, NULL, false);
     }
-    SDL_snprintf(picture, sizeof picture, "%s_%s", gamepad_family(), binding->button ? controls_button_name(binding->button) : binding->shown_button);
+    const char *button = binding->button ? controls_button_name(binding->button) : binding->shown_button;
+    SDL_snprintf(picture, sizeof picture, "%s_%s", gamepad_family(), button ? button : "");
     if (binding->button && ui_cell(FIRST_BUTTON + number, buttons, 2) && !waiting)
         wait_for(FIRST_BUTTON + number);
-    draw_cell(binding->button ? FIRST_BUTTON + number : 0, BUTTON_MIDDLE, picture, NULL, true);
+    draw_cell(binding->button ? FIRST_BUTTON + number : 0, BUTTON_MIDDLE, button && button[0] ? picture : NULL, NOTHING, true);
     top += BIND_ROW;
 }
 
@@ -1240,8 +1247,11 @@ static void draw_search(void)
         draw_box((SDL_FRect){x + wide + 2.0f, area.y + 10.0f, 2.0f, 24.0f}, parts_white);
 }
 
+static bool enters;
+
 static void draw_tabs(void)
 {
+    enters = false;
     static const phrase_t names[TABS] = {SAY_GRAPHICS_PAGE, SAY_DISPLAY_PAGE, SAY_SOUND, SAY_CONTROLS, SAY_GAME_PAGE, SAY_MODS, SAY_COLLECTION, SAY_ABOUT};
     static const icon_t icons[TABS] = {ICON_PICTURE, ICON_LOOKS, ICON_SOUND, ICON_CONTROLS, ICON_GENERAL, ICON_MODS, ICON_EXTRAS, ICON_ABOUT};
     const float text_left = TABS_LEFT + 42.0f, size = 26.0f, leave = TABS_TOP + TAB_STEP * TABS + 62.0f;
@@ -1255,6 +1265,7 @@ static void draw_tabs(void)
         if (ui_item(FIRST_TAB + i, (SDL_FRect){TABS_LEFT - 8.0f, y, TABS_WIDTH, TAB_STEP})) {
             end_search();
             show_tab((tab_t)i);
+            enters = input.device != DEVICE_MOUSE;
         }
         if (open)
             parts_mark(text_left - 6.0f, y + 37.0f, width + 32.0f, 11.0f, 1.0f, 0.5f + 0.5f * ui_warmth(FIRST_TAB + i));
@@ -1296,7 +1307,7 @@ menu_action_t book_draw(float seconds)
     float at = ui_scrolled(LIST_ROWS, &part), track = VIEW_HEIGHT - 32.0f;
     if (at >= 0.0f)
         draw_box((SDL_FRect){LEFT + WIDTH + 18.0f, VIEW_TOP + 16.0f + track * (1.0f - part) * at, 3.0f, track * part}, draw_color("#54678f", 1.0f));
-    if (ui_active() == LIST_TABS && input.x > 0 && row_id > FIRST_ROW) {
+    if (ui_active() == LIST_TABS && (input.x > 0 || enters) && row_id > FIRST_ROW) {
         ui_activate(LIST_ROWS);
         input.x = 0;
     }

@@ -183,7 +183,7 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 |---|---|
 | `move X Y`, `click X Y`, `press X Y`, `release X Y`, `wheel N` | the pointer |
 | `key NAME` | presses a key, with SDL's name |
-| `pad NAME`, `controller NAME` | presses a button of a simulated controller, changes its kind to `xbox`, `playstation` or `switch` |
+| `pad NAME`, `pad NAME VALUE`, `controller NAME` | presses a button of a simulated controller, moves a stick such as `rightx` from -1 to 1, changes its kind to `xbox`, `playstation` or `switch` |
 | `size W H` | size of the window |
 | `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |
 | `pack PATH` | adds mods, several with a vertical bar between them |

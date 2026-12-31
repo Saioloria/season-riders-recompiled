@@ -37,6 +37,7 @@ void ui_focus(list_t list, int id);
 int ui_focused(list_t list);
 void ui_activate(list_t list);
 list_t ui_active(void);
+void ui_explained(float bottom);
 float ui_scrolled(list_t list, float *part);
 
 #endif
