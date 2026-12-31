@@ -21,6 +21,7 @@
 #include "pointer.h"
 #include "prompts.h"
 #include "quest_log.h"
+#include "saving.h"
 #include "settings_menu.h"
 #include "view.h"
 
@@ -57,6 +58,7 @@
 #define THING_CAN_GO 1
 #define KIND_WASTE 3
 #define KIND_SALE 4
+#define LOOK_FOR_GAMES 2000
 #define ACROSS 2.5f
 #define CONE 1.5f
 #define CENTERED 0.1f
@@ -78,6 +80,7 @@ typedef struct {
 static item_t items[ITEMS];
 static uint32_t windows[WINDOWS];
 static int item_count, window_count;
+static const char *menu_choice;
 static bool full_menu, on_page, active, chosen_by_player, covered;
 static uint32_t place_on_page, front_window, last_carried, brought_to, came_from;
 static DWORD uncovered, front_since;
@@ -301,9 +304,62 @@ static uint32_t carried_from(void)
     return engine_info.carried ? MEM32(engine_info.carried) : 0;
 }
 
+static bool has_saved_games(void)
+{
+    static DWORD looked;
+    static bool found;
+    if (looked && film_ticks() - looked < LOOK_FOR_GAMES)
+        return found;
+    looked = film_ticks();
+    bool before = found;
+    found = saving_has_games();
+    if (options.seconds && found != before)
+        log_line("menu: there are saved games");
+    return found;
+}
+
+static const char *menu_entry(void)
+{
+    static const char *const entries[] = {"LoadGame", "Credits", "SettingsEntry", "NewGame"};
+    for (size_t i = 0; i < ARRAYSIZE(entries); i++)
+        if (menu_choice && !strcmp(menu_choice, entries[i]))
+            return entries[i];
+    return has_saved_games() ? "LoadGame" : NULL;
+}
+
+static item_t *entry_of_menu(void)
+{
+    item_t *entry = NULL;
+    bool can_resume = false;
+    const char *wanted = NULL;
+    for (int i = 0; i < item_count; i++) {
+        if (strcmp(view_name(items[i].window), "MainMenu"))
+            return NULL;
+        can_resume |= named(&items[i], "ResumeGame") && view_enabled(items[i].object);
+    }
+    if (!item_count || settings_menu_open() || (can_resume && !menu_choice))
+        return NULL;
+    wanted = menu_entry();
+    for (int i = 0; wanted && i < item_count; i++)
+        if (!strcmp(view_name(items[i].object), wanted))
+            entry = &items[i];
+    return entry;
+}
+
+static void note_menu_choice(const item_t *item)
+{
+    static char name[24];
+    if (strcmp(view_name(item->window), "MainMenu") || settings_menu_open())
+        return;
+    SDL_strlcpy(name, view_name(item->object), sizeof name);
+    menu_choice = name;
+}
+
 static item_t *first(void)
 {
-    item_t *best = NULL;
+    item_t *best = entry_of_menu();
+    if (best)
+        return best;
     for (int i = 0; i < item_count; i++)
         if (!strcmp(view_name(items[i].window), "DestroyItemDialog") && named(&items[i], "No"))
             return &items[i];
@@ -753,6 +809,7 @@ static void confirm(const item_t *item)
         return;
     }
     if (item->kind != ITEM_LIST) {
+        note_menu_choice(item);
         press_item(item);
         return;
     }
@@ -846,6 +903,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (options.original)
         return false;
     bool was_full = full_menu, was_covered = covered;
+    if (in_world)
+        menu_choice = NULL;
     collect();
     if (was_covered && !covered)
         uncovered = film_ticks();

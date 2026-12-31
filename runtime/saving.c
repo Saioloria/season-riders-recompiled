@@ -48,6 +48,12 @@ bool saving_possible(void)
            !runs("global/RaceResultWindow");
 }
 
+bool saving_has_games(void)
+{
+    uint32_t menu = engine_info.engine_object ? view_find(MEM32(engine_info.engine_object), "LoadGameMenu") : 0, list = menu ? view_find(menu, "TableView") : 0;
+    return list && engine_row_count(list);
+}
+
 static void save(void)
 {
     LARGE_INTEGER before, after, second;

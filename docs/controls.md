@@ -98,6 +98,7 @@ The game opens its pause. A controller that is plugged in works at once.
   controller begins there.
 - Lists choose a line, and the bottom button then does what the list is for, such as loading the chosen game. The looks of
   the rider change with left and right.
+- The main menu begins at "Load Game" when there are saved games. Coming back from a page chooses the entry it was opened from.
 - A new game needs a name. The bottom button on the name or on OK opens a keyboard on the screen, with the letters in the
   places of the own keyboard. The right button deletes, the top button changes between large and small, Start, Options or +
   is done. Without a name the rider is called "Rider".

@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 bool saving_possible(void);
+bool saving_has_games(void);
 bool saving_now(void);
 void saving_update(bool in_world);
 void saving_keep_before(const char *path);
