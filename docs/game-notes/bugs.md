@@ -19,6 +19,7 @@ all of it off. The game files stay as they are: a script is corrected on its way
 | Summer | Castle Bay Pole Bending Training trains nothing | the skill of `E4_Quest_L08_011` is empty | the correction is in the log |
 | Winter | three sounds are never heard | they have two channels but are made for a place in the world, and DirectSound refuses that. Our mixer plays both from the place | no failure in the log. Which sounds they are is not known |
 | Summer | the help of Snake Bite Show Jumping never opens | `E4_Quest_L04_006` opens `Tutorial_WesternPleasure`, the page is called `Tutorial_ShowJump` | the correction is in the log |
+| all four | things that a quest gives are lost after saving and loading, and the quest cannot be finished any more | after loading, message `0x1B0` tells every quest's state to its things again. A thing of a finished quest then takes its item out of the bag if a quest has given it (`thing_state` in the engine's config, flag `0x10` at `+0x1FC` of the item), even if another quest gave it. It needs an item that one quest lets you collect and a later one gives | `E4_Quest_L03_002` in Summer: 5 skulls after loading, 0 with `--original`. Which quests of the other games it hits is not known |
 | all four | Escape does nothing in the world | the program starts `/Inventory/FadeDownGoToMenu`, and no game has an object at that place. `focus.c` presses the button of the menu in the bar instead | the menu opens |
 
 The races without a limit use that of `E4_Race_XX`, a template which the game carries but never starts.

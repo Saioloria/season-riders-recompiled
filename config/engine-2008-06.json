@@ -89,6 +89,7 @@
     "measure_line": "0x004DF4F0",
     "measure_text": "0x004DF830",
     "quest_message": "0x00487330",
+    "thing_state": "0x0048AF20",
     "step_world": "0x00407F90",
     "collide_two": "0x004080C0",
     "collide_all": "0x004080D0",
