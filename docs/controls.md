@@ -160,8 +160,8 @@ rider is made, and never again. It does not show in a loaded game, or once the w
 ## Keys and buttons in texts
 
 The game's tutorials name keys and the mouse. In their place stand pictures: of the keys that are set, or of the buttons
-of the controller touched last. They change at once, in all seven languages. The rest of a text stays as it was, so some
-sentences still speak of the cursor.
+of the controller touched last. They change at once, in all seven languages. Sentences about moving the cursor and dragging are worded so that they are true for both, such as "take it" instead
+of "turn it into the cursor". Only that the names of the bars show below the mouse, and that the map has a + and a -, still speaks of the mouse.
 
 ## Quests
 
