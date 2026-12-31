@@ -98,6 +98,7 @@ a ride the picture stands still for that long. So it happens before the game sta
 
 - `runtime/known_ways.h` lists every way in which the four games draw, with and without effects. When the Direct3D device is made, and again when smooth edges, size or style change, everything on the list that is still missing is prepared,
   on as many threads as the processor has cores, but not more than six.
+- `want_others` in `runtime/render9_ways.c` adds what follows from the list by rules: light, fog and see-through parts on and off, and the same surface seen from its other side.
 - If that takes longer than 0.3 seconds, a picture with a bar shows how far it is. The driver keeps what it has translated, so the bar comes only at the first start and after a new driver.
 - Without `try_effects = on` neither the shaders of the effects nor their ways are made.
 - F4, F7 and the levels of the effects find everything ready, because the ways of the other styles are on the list too.

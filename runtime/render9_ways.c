@@ -216,9 +216,30 @@ static UINT smooth_samples(void)
     return 1u << quality_smooth_edges((int)area.right, (int)area.bottom);
 }
 
+static void forget_unused(recipe_t *recipe)
+{
+    if (!recipe->blends) {
+        recipe->from = D3DBLEND_ONE;
+        recipe->to = D3DBLEND_ZERO;
+    }
+    if (!recipe->tests)
+        recipe->compares = D3DCMP_ALWAYS;
+}
+
+static void want_in_mirror(const recipe_t *recipe)
+{
+    recipe_t mirrored = *recipe;
+    if (recipe->variant || !recipe->tests || !recipe->depth)
+        return;
+    mirrored.samples = 1;
+    mirrored.cull = recipe->cull == D3DCULL_CW ? D3DCULL_CCW : recipe->cull == D3DCULL_CCW ? D3DCULL_CW : recipe->cull;
+    want(&mirrored);
+}
+
 static void want_others(const recipe_t *recipe, bool ground, bool water, bool lit)
 {
     recipe_t other = *recipe;
+    want_in_mirror(recipe);
     if (options.original)
         return;
     other.samples = recipe->samples > 1 ? 1 : smooth_samples();
@@ -246,7 +267,10 @@ static void want_known(const picture_t *shown, UINT samples, bool effects)
         memset(&recipe, 0, sizeof recipe);
         recipe = (recipe_t){k->format, k->fill, k->cull, k->tests, k->writes, k->compares, k->blends, k->from, k->to, k->stride, k->shown ? samples : 1, (D3DPRIMITIVETYPE)k->type,
                             k->shown ? shown->kind : (SDL_GPUTextureFormat)k->kind, k->depth, (variant_t)k->variant};
+        forget_unused(&recipe);
         want(&recipe);
+        if (k->shown)
+            want_in_mirror(&recipe);
     }
 }
 
@@ -306,6 +330,7 @@ SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, 
     memset(&recipe, 0, sizeof recipe);
     recipe = (recipe_t){state->format, s[D3DRS_FILLMODE], s[D3DRS_CULLMODE], s[D3DRS_ZENABLE] != 0, s[D3DRS_ZWRITEENABLE] != 0, s[D3DRS_ZFUNC], s[D3DRS_ALPHABLENDENABLE] != 0, s[D3DRS_SRCBLEND], s[D3DRS_DESTBLEND],
                         stride, SDL_max(color->samples, 1), type, color->kind, depth, variant};
+    forget_unused(&recipe);
     if (last[variant] && !memcmp(&last[variant]->recipe, &recipe, sizeof recipe))
         return last[variant]->pipeline;
     if (s[D3DRS_FILLMODE] == D3DFILL_POINT || s[D3DRS_STENCILENABLE] || s[D3DRS_BLENDOP] != D3DBLENDOP_ADD || s[D3DRS_SEPARATEALPHABLENDENABLE])
