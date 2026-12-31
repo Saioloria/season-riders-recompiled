@@ -211,6 +211,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
+| | HUD bar with a controller | on or off. Off keeps the picture free while a controller is used: the bar comes with the directional pad, with the wheel and with windows |
 | | Larger texts | automatic, on or off, see [below](#small-screens) |
 
 "Graphics" and "Display" show a changed value at once but use it only after "Apply", which appears as soon as something differs. Going back with open

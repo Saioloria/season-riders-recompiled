@@ -317,6 +317,11 @@ static bool only_bars(void)
     return true;
 }
 
+bool focus_at_edge(void)
+{
+    return active && !full_menu && focused;
+}
+
 bool focus_fills_screen(void)
 {
     return full_menu || covered;

@@ -16,6 +16,7 @@ bool focus_active(void);
 const char *focus_chosen(void);
 bool focus_takes_click(void);
 bool focus_fills_screen(void);
+bool focus_at_edge(void);
 bool focus_wants_text(void);
 bool focus_shows_world(void);
 int focus_count_rows(uint32_t list);
