@@ -78,6 +78,7 @@
     "buffer_vertices": "0xC8",
     "skin_source": "0x44",
     "skin_vertices": "0x48",
+    "loaded_message": "0x1B1",
     "texture_image": "0x88",
     "camera_follows": "0x3E8"
   }

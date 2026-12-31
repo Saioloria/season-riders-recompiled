@@ -108,6 +108,7 @@
     "buffer_vertices": "0xC0",
     "skin_source": "0x50",
     "skin_vertices": "0x54",
+    "loaded_message": "0x1B0",
     "texture_image": "0xA4",
     "camera_follows": "0x3F4",
     "missing_messages": "1"

@@ -37,6 +37,7 @@ typedef struct {
     uint32_t buffer_vertices;
     uint32_t skin_source;
     uint32_t skin_vertices;
+    uint32_t loaded_message;
     uint32_t texture_image;
     uint32_t camera_follows;
     uint32_t missing_messages;

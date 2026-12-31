@@ -11,7 +11,7 @@
 static const char *const places[] = {
     "fullscreen", "engine_object", "find_object", "copy_object", "run_script", "assign_text", "horse_obeys", "facing", "vector_angle", "camera_angle",
     "quest_text", "quest_windows", "fill_text", "resources", "load_font", "load_texts", "pointer", "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer",
-    "buffer_vertices", "skin_source", "skin_vertices", "texture_image", "camera_follows", "missing_messages", NULL,
+    "buffer_vertices", "skin_source", "skin_vertices", "loaded_message", "texture_image", "camera_follows", "missing_messages", NULL,
 };
 
 static const char *const hooks[] = {

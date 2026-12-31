@@ -8,7 +8,6 @@
 #include "options.h"
 #include "quest_log.h"
 
-#define MESSAGE_LOADED 0x1B0
 #define MESSAGE_ROW 0x2796
 #define MESSAGE_CHOSEN 0x2E15
 #define THING_ITEM 0x140
@@ -45,7 +44,7 @@ void hook_quest_message(void)
         return;
     }
     bool before = after_loading;
-    after_loading = !options.original && message == MESSAGE_LOADED;
+    after_loading = !options.original && message == engine_info.loaded_message;
     lifted_quest_message();
     after_loading = before;
     if (options.original || message != MESSAGE_CHOSEN || !MEM32(data + ROW_CHOSEN))
