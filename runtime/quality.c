@@ -12,6 +12,7 @@
 #include "graphics.h"
 #include "log.h"
 #include "options.h"
+#include "pace.h"
 #include "pointer.h"
 #include "settings.h"
 
@@ -253,7 +254,7 @@ void quality_watch(void)
     QueryPerformanceCounter(&now);
     double used = (double)(now.QuadPart - last.QuadPart) / (double)frequency.QuadPart;
     last = now;
-    if (used > INTERRUPTION || !pointer_focused()) {
+    if (used > INTERRUPTION || !pointer_focused() || pace_calm()) {
         time = 0.0;
         count = 0;
         return;

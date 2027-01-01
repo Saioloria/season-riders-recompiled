@@ -247,6 +247,8 @@ of a dialogue has 13 pixels instead of 11. A window never grows beyond the pictu
 | another window is in front | 30 |
 | a menu has been open for a moment, on battery | 60, or 30 with a controller |
 
+The automatic quality does not judge the speed meanwhile, and these pictures do not count as stutter.
+
 A computer that slept in the middle of the game goes on where it was: a gap of more than five seconds between two pictures does not count as time in the game.
 
 ### FPS display
