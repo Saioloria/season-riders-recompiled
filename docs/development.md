@@ -76,6 +76,7 @@ make lift                         # ENGINE=2007-12 is the default
 
 The command fails if a function has an error or an instruction has no translation. A function the analysis missed goes
 into `extra_entries` in `config/engine-<version>.json`. The other way round, a table that was read as code goes into `tables`.
+Each build has such places because of short texts in the program: `ZAF`, the name of a country in its C library, has the same bytes as the address `0x0046415A`, and the analysis takes it for a pointer.
 
 ## Build and test
 

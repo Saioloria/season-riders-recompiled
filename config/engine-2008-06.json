@@ -7,6 +7,7 @@
   "image_base": "0x00400000",
   "entry_point": "0x0055BC0F",
   "tables": [
+    "0x0046415A",
     "0x00556D10"
   ],
   "extra_entries": [

@@ -6,6 +6,9 @@
   "built": "2007-12-17T17:02:03Z",
   "image_base": "0x00400000",
   "entry_point": "0x00557FFF",
+  "tables": [
+    "0x004A4E45"
+  ],
   "extra_entries": [],
   "known_differences": {
     "0x00539D10": "divides by its argument. The CPU stops at 0, the translated code goes on",
