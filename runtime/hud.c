@@ -129,7 +129,7 @@ static Uint32 judge(float took)
 {
     float frame, rate = average(&frame), goal = 1000.0f / pace_goal();
     bool in_world = film_ticks() - pad_state.world_seen <= OUTSIDE;
-    if (rate > 0.0f && took > max(frame * STUTTER, STUTTER_LEAST)) {
+    if (rate > 0.0f && took > max(max(frame, goal) * STUTTER, STUTTER_LEAST)) {
         if (stutters++ < MOST_LINES)
             log_line("stutter: %.0f ms instead of %.0f, %.0f of them waiting, %s, %s", took, frame, waited, place(), why(took));
         return in_world ? BAR_BAD : BAR_LOADING;
