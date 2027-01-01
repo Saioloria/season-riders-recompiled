@@ -12,6 +12,7 @@ typedef struct {
     unsigned calls, compared, disturbed, values, different;
 } comparison_t;
 
+void original_install(void);
 void original_compare(comparison_t *comparison, recomp_func_t lifted);
 void original_report(const comparison_t *comparison);
 

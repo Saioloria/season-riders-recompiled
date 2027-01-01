@@ -134,6 +134,14 @@ void steady_heap_install(void)
     native32_redirect("HeapSize", (void *)(uintptr_t)size_of);
 }
 
+void steady_heap_hold(bool on)
+{
+    if (on)
+        AcquireSRWLockExclusive(&lock);
+    else
+        ReleaseSRWLockExclusive(&lock);
+}
+
 uint8_t *steady_heap_start(void)
 {
     if (state)

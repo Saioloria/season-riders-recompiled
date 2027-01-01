@@ -271,7 +271,10 @@ or `0x00513C10` behind it are the engine's two ways to do that. `0x004080D0` and
 In a test run with `--verify` every fifth of these calls runs twice from the same state: once our translation, once the machine code of the
 original, which lies at its old addresses in the same process. Then every number both of them wrote is compared. At three
 places of the story, riding, jumping, sprinting and walking, 2,832 calls wrote 60,690 numbers, and none was different, down to
-the last bit. Calls during which another thread of the game wrote something do not count.
+the last bit.
+
+Between the two the memory is put back page by page. All other threads of the program stand still meanwhile, or what they write into the same page would be lost. Files that are just being
+read are read to their end first, because Windows cannot read into a page that is locked. `stop_others` in `original.c` does both.
 
 What the game itself calculates around that, such as the way the horse steers, is only covered by `make check`.
 

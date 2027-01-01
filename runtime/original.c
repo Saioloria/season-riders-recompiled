@@ -14,6 +14,8 @@
 #define REGIONS 8192
 #define CALLERS 65536u
 #define ARGUMENTS 4
+#define THREADS 512
+#define SHOWN 60
 #define RETURN_ADDRESS 0xDEAD0000u
 
 typedef uint32_t(__cdecl *function_t)(uint32_t, uint32_t, uint32_t, uint32_t);
@@ -24,12 +26,68 @@ typedef struct {
     DWORD protection;
 } region_t;
 
+typedef struct {
+    uint32_t place, ours, theirs;
+} finding_t;
+
+typedef LONG(NTAPI *next_thread_t)(HANDLE process, HANDLE thread, ACCESS_MASK access, ULONG attributes, ULONG flags, HANDLE *next);
+
+static HANDLE threads[THREADS];
+static bool stopped[THREADS];
+static int thread_count, finding_count;
+static next_thread_t next_thread;
+static SRWLOCK reading = SRWLOCK_INIT;
+static finding_t findings[SHOWN];
 static region_t regions[REGIONS];
 static uint8_t *pages[PAGES], *before, *after;
 static int region_count, page_count;
 static bool watching, disturbed;
 static DWORD own_thread;
 static uint8_t callers_before[CALLERS], callers_after[CALLERS];
+
+static BOOL WINAPI read_file(HANDLE file, LPVOID to, DWORD size, LPDWORD got, LPOVERLAPPED later)
+{
+    AcquireSRWLockShared(&reading);
+    BOOL ok = ReadFile(file, to, size, got, later);
+    DWORD error = GetLastError();
+    ReleaseSRWLockShared(&reading);
+    SetLastError(error);
+    return ok;
+}
+
+void original_install(void)
+{
+    next_thread = (next_thread_t)(void *)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtGetNextThread");
+    native32_redirect("ReadFile", (void *)(uintptr_t)read_file);
+}
+
+static void stop_others(void)
+{
+    HANDLE last = NULL;
+    AcquireSRWLockExclusive(&reading);
+    steady_heap_hold(true);
+    for (thread_count = 0; thread_count < THREADS; thread_count++) {
+        HANDLE *thread = &threads[thread_count];
+        if (next_thread(GetCurrentProcess(), last, THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION, 0, 0, thread) < 0)
+            break;
+        last = *thread;
+        CONTEXT context = {.ContextFlags = CONTEXT_CONTROL};
+        stopped[thread_count] = GetThreadId(last) != GetCurrentThreadId() && SuspendThread(last) != (DWORD)-1;
+        if (stopped[thread_count])
+            GetThreadContext(last, &context);
+    }
+    steady_heap_hold(false);
+    ReleaseSRWLockExclusive(&reading);
+}
+
+static void let_others_go_on(void)
+{
+    for (int i = 0; i < thread_count; i++) {
+        if (stopped[i])
+            ResumeThread(threads[i]);
+        CloseHandle(threads[i]);
+    }
+}
 
 static LONG CALLBACK keep_page(EXCEPTION_POINTERS *error)
 {
@@ -110,7 +168,6 @@ static void compare(comparison_t *comparison, uint32_t start, const uint8_t *old
                     uint32_t size)
 {
     for (uint32_t i = 0; i < size; i += 4) {
-        float a, b;
         uint32_t x, y;
         if (!memcmp(old + i, ours + i, 4) && !memcmp(old + i, theirs + i, 4))
             continue;
@@ -119,12 +176,21 @@ static void compare(comparison_t *comparison, uint32_t start, const uint8_t *old
         memcpy(&y, theirs + i, 4);
         if (x == y || (x & 0xFFFF0000) == RETURN_ADDRESS)
             continue;
-        if (comparison->different++ > 59)
-            continue;
-        memcpy(&a, ours + i, 4);
-        memcpy(&b, theirs + i, 4);
-        log_line("%s, call %u: at %08X our code writes %.9g (%08X), the original %.9g (%08X)", comparison->name, comparison->calls, start + i, a, x, b, y);
+        if (comparison->different++ < SHOWN)
+            findings[finding_count++] = (finding_t){start + i, x, y};
     }
+}
+
+static void tell(const comparison_t *comparison)
+{
+    for (int i = 0; i < finding_count; i++) {
+        float a, b;
+        memcpy(&a, &findings[i].ours, 4);
+        memcpy(&b, &findings[i].theirs, 4);
+        log_line("%s, call %u: at %08X our code writes %.9g (%08X), the original %.9g (%08X)", comparison->name, comparison->calls, findings[i].place, a, findings[i].ours, b,
+                 findings[i].theirs);
+    }
+    finding_count = 0;
 }
 
 static int find_page(const uint8_t *page, int from, int to)
@@ -154,10 +220,11 @@ static void take_back(int from, int to, const uint8_t *memory)
 void original_compare(comparison_t *comparison, recomp_func_t lifted)
 {
     uint32_t arguments[ARGUMENTS], registers[8], entry = g_esp;
-    if (comparison->calls++ % (unsigned)comparison->every || watching || !prepare()) {
+    if (comparison->calls++ % (unsigned)comparison->every || watching || !next_thread || !prepare()) {
         lifted();
         return;
     }
+    stop_others();
     uint32_t callers = min(CALLERS, (MEM32(g_fs_base + 4) - entry) & ~3u);
     memcpy(arguments, (const void *)(uintptr_t)(entry + 4), sizeof arguments);
     memcpy(callers_before, (const void *)(uintptr_t)entry, callers);
@@ -195,6 +262,8 @@ void original_compare(comparison_t *comparison, recomp_func_t lifted)
     take_back(touched, page_count, before);
     take_back(0, touched, after);
     memcpy((void *)(uintptr_t)entry, callers_after, callers);
+    let_others_go_on();
+    tell(comparison);
 }
 
 void original_report(const comparison_t *comparison)

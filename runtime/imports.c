@@ -16,6 +16,7 @@
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "original.h"
 #include "pointer.h"
 #include "saving.h"
 #include "sound.h"
@@ -160,8 +161,10 @@ static void redirect(const char *name, FARPROC function)
 void imports_install(void)
 {
     native32_set_command_line(engine_info.exe_name);
-    if (options.verify)
+    if (options.verify) {
         steady_heap_install();
+        original_install();
+    }
     direct3d_find_itself();
     native32_is_quick = recomp_is_import = direct3d_is_quick;
     redirect("EnterCriticalSection", (FARPROC)enter_section);

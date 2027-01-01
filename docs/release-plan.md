@@ -227,7 +227,7 @@ What was played and what was only set to done stands under [played](game-notes/p
 ## 14. No known fault
 
 - [x] 14.1 The [known faults](roadmap.md#known-faults) are repaired or say why they may stay
-- [x] 14.2 `--verify` no longer crashes: 16 gallops in all four games without a crash and without a different value. The physics are only compared by the 32-bit tool, which [waits](#what-waits) for Windows ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
+- [x] 14.2 `--verify` no longer crashes: 16 gallops in all four games without a crash and without a different value. The physics are only compared by the 32-bit tool, which was repaired on Windows ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [x] 14.3 The options do not flicker ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52)): every possible cause that can be found without the real window. Filmed at 120 Hz in all four games, out of the main menu and out of the world, with shaders made slow on purpose: the picture changes once, and nothing touches the window. The real window [waits](#what-waits)
 - [x] 14.4 "Reduce motion" of macOS ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49)): with the answer yes from the system the launcher stands still and changes at once
 - [x] 14.5 Long runs without a crash: two hours in Autumn, Winter and Spring, 99 minutes in Summer. More is not needed, decided by the owner on 2027-01-01
@@ -255,7 +255,6 @@ For a person, a real screen or another computer. Everything else goes on without
 | What | For which point |
 |---|---|
 | a real controller, best of Xbox, PlayStation and Switch, and a Steam Deck | 4, 5 |
-| Windows: `--verify` with the 32-bit tool, a few gallops in Autumn. Its build has to be repaired first | 14.2 |
 | a slow computer, and a card of AMD, Intel and NVIDIA | 7 |
 | Windows: ReShade, the real game beside ours, the package on a computer without tools | 9.5, 10.2, 15.6 |
 | the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
@@ -276,7 +275,7 @@ New ideas become a line in the [roadmap](roadmap.md#wishes), not an issue.
 |---|---|
 | [#6](https://github.com/Saioloria/season-riders-recompiled/issues/6), [#36](https://github.com/Saioloria/season-riders-recompiled/issues/36) | ideas that are a line in the roadmap already. They come after the release |
 | [#42](https://github.com/Saioloria/season-riders-recompiled/issues/42) | step 11 |
-| [#37](https://github.com/Saioloria/season-riders-recompiled/issues/37), [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) | step 14, and a look at the real window on a Mac |
+| [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) | step 14, and a look at the real window on a Mac |
 
 ## Later
 
