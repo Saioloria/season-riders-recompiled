@@ -30,7 +30,7 @@ static SDL_Thread *workers[WORKERS];
 static SDL_Mutex *lock;
 static SDL_Condition *changed;
 static play_way_t right, wanted;
-static bool stops, open;
+static bool stops, opened;
 static int shown, step = 1, rate;
 static float ahead_by, late, watched;
 
@@ -129,12 +129,12 @@ static void begin(void)
     rides[WAY_ORIGINAL].from = rides[wanted].from = 1;
     for (int i = 0; i < WORKERS; i++)
         workers[i] = SDL_CreateThread(work, "ride", NULL);
-    open = true;
+    opened = true;
 }
 
 void rides_close(void)
 {
-    if (open) {
+    if (opened) {
         SDL_LockMutex(lock);
         stops = true;
         SDL_BroadcastCondition(changed);
@@ -144,7 +144,7 @@ void rides_close(void)
         forget_ahead();
         log_line("rides: one picture in %d was shown", step);
     }
-    open = false;
+    opened = false;
     for (int i = 0; i < WAYS; i++) {
         gl_forget(&rides[i].texture);
         rides[i] = (ride_t){0};
@@ -208,7 +208,7 @@ void rides_update(float seconds, play_way_t way, bool stands)
 {
     if (!rides[WAY_ORIGINAL].count || !rides[way].count)
         return;
-    if (!open) {
+    if (!opened) {
         wanted = way;
         begin();
     }
