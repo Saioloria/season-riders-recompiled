@@ -516,6 +516,20 @@ static const item_t *only_button(void)
     return only;
 }
 
+static const item_t *button_in(const char *window, const char *name)
+{
+    for (int i = 0; i < item_count; i++)
+        if (!strcmp(view_name(items[i].window), window) && !strcmp(view_name(items[i].object), name))
+            return &items[i];
+    return NULL;
+}
+
+static const item_t *way_out(void)
+{
+    const item_t *button = button_in("RaceResultWindow", "OkButton");
+    return button ? button : only_button();
+}
+
 static const item_t *way_on(const item_t *list)
 {
     for (int i = 0; i < item_count; i++)
@@ -1294,8 +1308,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
             return false;
         }
     }
-    if (navigation->cancel && !on_page && !press.frame && !letters_open() && only_button()) {
-        press_item(only_button());
+    if (navigation->cancel && !on_page && !press.frame && !letters_open() && way_out()) {
+        press_item(way_out());
         return run_press();
     }
     if (settings_menu_open() && !pad_state.by_keys)

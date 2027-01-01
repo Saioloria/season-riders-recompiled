@@ -97,6 +97,7 @@ The game opens its pause. A controller that is plugged in works at once.
   look of the controller that was touched last. Grey entries are skipped.
 - In windows no picture of a button lies on a button or a thing. It stands beside or above what is chosen, and a white frame shows which one that is.
 - Questions such as accepting a quest begin at Yes. The bottom button gives the answer with the white frame, whichever that is, and the right button says No.
+- In the window after a race the right button presses OK, also when the race can be tried again.
 - While the logos are shown (`logos = shown`), the bottom or right button, the space bar, Return, Escape or a click goes to the main menu. For a second after that nothing is pressed there, so that pressing twice does not start a new game.
 - Holding the right button or the space bar for half a second skips a dialogue. It stops at a question and never answers one. The hint stands below the window.
 - The scene at the start of a new game is skipped with the bottom or right button, or by holding the space bar. The hint stands beside the button of the game.
