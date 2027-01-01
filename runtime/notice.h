@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-void notice_saved(void);
+void notice_saved(bool saved);
 void notice_saved_by_itself(void);
 void notice_textures(void);
 void notice_reload(void);

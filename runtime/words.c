@@ -163,6 +163,7 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Speech bubbles", "Sprechblasen", "Pratbubblor", "Snakkebobler", "Puhekuplat", "Bubliny", "Szövegbuborék"},
     {"comic", "Comic", "serie", "tegneserie", "sarjakuva", "komiks", "képregény"},
     {"normal", "normal", "normal", "vanlig", "tavallinen", "běžné", "normál"},
+    {"Saving is not possible now", "Speichern geht gerade nicht", "Det går inte att spara nu", "Du kan ikke lagre nå", "Nyt ei voi tallentaa", "Teď nelze uložit hru", "Most nem lehet menteni"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

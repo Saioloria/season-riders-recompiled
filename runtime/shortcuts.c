@@ -61,13 +61,13 @@ void shortcuts_update(const bool pressed[SHORTCUTS], bool in_world)
             photo_ask(possible && !pages_any_window());
         else if (i >= TEXTURES)
             change_picture(i);
-        if (i >= TEXTURES || !possible)
+        if (i == SAVE && in_world)
+            notice_saved(possible && saving_now());
+        if (i >= TEXTURES || i == SAVE || !possible)
             continue;
         uint32_t button = buttons[i] ? view_find(MEM32(engine_info.engine_object), buttons[i]) : 0;
         if (button)
             engine_click(button);
-        else if (i == SAVE && saving_now())
-            notice_saved();
     }
     memcpy(was, pressed, sizeof was);
 }

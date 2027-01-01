@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include "caption.h"
+#include "engine.h"
 #include "film.h"
 #include "hud.h"
 #include "packs.h"
@@ -19,6 +20,7 @@
 #define LONG 2600u
 #define HEIGHT 0.075f
 #define AT 0.16f
+#define AT_COMPETITION 0.225f
 #define SIGN "bar_save"
 #define SIGN_SIZE 0.05f
 #define SMALL_SIGN 0.045f
@@ -29,20 +31,22 @@
 #define FAINT 0.2f
 #define SOFT 180.0f
 
-typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_SAVED_BY_ITSELF, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE, NOTICE_FILTER, NOTICE_TRIAL, NOTICE_PHOTO, NOTICE_NO_PHOTO } notice_t;
+typedef enum { NOTICE_NONE, NOTICE_SAVED, NOTICE_SAVED_BY_ITSELF, NOTICE_TEXTURES, NOTICE_RELOAD, NOTICE_PICTURE, NOTICE_FILTER, NOTICE_TRIAL, NOTICE_PHOTO, NOTICE_NO_PHOTO, NOTICE_NOT_SAVED } notice_t;
 
 static notice_t shown;
 static DWORD since;
+static float place = AT;
 
 static void say(notice_t notice)
 {
     shown = notice;
     since = film_ticks();
+    place = engine_in_competition() ? AT_COMPETITION : AT;
 }
 
-void notice_saved(void)
+void notice_saved(bool saved)
 {
-    say(NOTICE_SAVED);
+    say(saved ? NOTICE_SAVED : NOTICE_NOT_SAVED);
 }
 
 void notice_saved_by_itself(void)
@@ -98,7 +102,7 @@ static void show_small_sign(float width, float height, DWORD age)
 
 static void show_text(const char *text, float width, float height)
 {
-    prompts_add_caption(text, width / 2, height * AT, caption_width(text, height * HEIGHT), height * HEIGHT, true);
+    prompts_add_caption(text, width / 2, height * place, caption_width(text, height * HEIGHT), height * HEIGHT, true);
 }
 
 static void show_saved(const char *text, float width, float height, DWORD age)
@@ -107,9 +111,9 @@ static void show_saved(const char *text, float width, float height, DWORD age)
     prompt_edges_t sign = prompts_edges(SIGN, size);
     float wide = caption_width(text, height * HEIGHT), more = sign.left + sign.right + sign.tall * GAP_INSIDE, edge = caption_width("", height * HEIGHT) / 2.0f;
     float left = (width - wide - more) / 2.0f;
-    prompts_add_caption("", width / 2, height * AT, wide + more, height * HEIGHT, true);
-    prompts_add_caption(text, left + more + wide / 2.0f, height * AT, wide, height * HEIGHT, false);
-    prompts_add_picture(SIGN, left + edge + sign.left, height * AT, size, SDL_min((float)SDL_min(age, LONG - SDL_min(age, LONG)) / SOFT, 1.0f));
+    prompts_add_caption("", width / 2, height * place, wide + more, height * HEIGHT, true);
+    prompts_add_caption(text, left + more + wide / 2.0f, height * place, wide, height * HEIGHT, false);
+    prompts_add_picture(SIGN, left + edge + sign.left, height * place, size, SDL_min((float)SDL_min(age, LONG - SDL_min(age, LONG)) / SOFT, 1.0f));
 }
 
 static void describe_filter(char *text, size_t size)
@@ -169,6 +173,8 @@ void notice_show(float width, float height)
         snprintf(text, sizeof text, "%s", word(WORD_SAVED));
     else if (shown == NOTICE_PHOTO || shown == NOTICE_NO_PHOTO)
         snprintf(text, sizeof text, "%s", word(shown == NOTICE_PHOTO ? WORD_PHOTO : WORD_NO_PHOTO));
+    else if (shown == NOTICE_NOT_SAVED)
+        snprintf(text, sizeof text, "%s", word(WORD_NOT_SAVED));
     else if (shown == NOTICE_RELOAD)
         snprintf(text, sizeof text, packs_waiting() ? "%s: %s" : "%s", word(WORD_RELOAD), word(WORD_LOADING));
     else if (shown == NOTICE_PICTURE)

@@ -84,8 +84,8 @@ static void act(int number)
         pages_show(entries[number].page);
     else if (entries[number].action == DO_MENU)
         focus_open_menu();
-    else if (saving_now())
-        notice_saved();
+    else
+        notice_saved(saving_now());
 }
 
 void wheel_update(const wheel_input_t *input, bool in_world)

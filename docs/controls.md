@@ -306,7 +306,7 @@ is as large as the one of the game, without black bars at the side. No button of
 
 ## Saving
 
-- The menu of a running game has "Save". It writes the same saved game as a save point. After saving by hand "Game saved" stands on the screen for a moment.
+- The menu of a running game has "Save". It writes the same saved game as a save point. After saving by hand "Game saved" stands on the screen for a moment, or that saving is not possible now, as in a competition or a dialogue.
 - Autosave writes every five minutes, for the first time ten seconds after arriving in the world at the earliest. It waits
   while a menu, a window or a dialogue is open and while the horse jumps.
 - While it saves by itself, a small disk blinks in the bottom right corner, without a text.
