@@ -35,6 +35,12 @@ one for scores is at `+0xF4`.
 
 - Autumn has six competitions without a course: the four races against Sabine, the marsh cross-country and the Firgrove
   endurance ride. Nobody in the world offers them, and their medals are switched off. They were given up before the release.
+- Nobody gives 19 quests of Autumn: `L00_025` to `028`, `L00_045` to `048`, `L01_007`, `L02_012`, `L03_008`, `L05_004` to `006`, `L07_005`, `L09_001`, `L09_002`,
+  `L10_002` and `L11_002`. In Spring it is the same with `L07_008`, `L08_011` and `L08_012`.
+- After loading far away from the horse, the four small bars at the bottom are full and the yellow one is empty. They are right again as soon as the rider is beside it, and no value is
+  lost. It is the same with `--original`, seen in Winter. Players may have meant this when they wrote that the horse is reset after loading.
+- In Summer a rider who stands on a slope slides down, and the bar of experience is empty after loading until the next points. Both also with `--original`.
+- In Winter it snows inside the riding hall, also with `--original`.
 - Castle Pole Bending in Summer is called faulty by players. Its scripts are complete, and the training is won and paid.
 - Players report a crash when a dressage reaches exactly 0 points. Here it ends as a lost race, in Spring and in Summer.
 

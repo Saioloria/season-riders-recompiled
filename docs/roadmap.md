@@ -26,7 +26,7 @@ Each finished one becomes a version. There is no release yet.
 |---|---|---|---|
 | M0 to M4 | `v0.1.0` to `v0.5.0` | Groundwork, translation, start, first picture, controls and sound | nothing |
 | M5 | `v0.6.0` | Autumn playable | a person who plays it, see [below](#to-be-tried-by-a-person) |
-| M6 | `v0.7.0` | All four games | in Winter, Spring and Summer the tasks of the quests, the competitions and the shops. So far a script has only set their quests to done, up to the closing scene. Then all seven languages |
+| M6 | `v0.7.0` | All four games | the quests that were [only set to done](game-notes/played.md), and a person who plays |
 | M7 | `v0.8.0` | For players | a try on a Windows computer without tools for developers |
 | M8 | open | Better than before | the [wishes](#wishes) |
 | M9 | open | Linux and macOS | macOS |
@@ -35,7 +35,7 @@ Each finished one becomes a version. There is no release yet.
 
 Built and tested in hidden runs, but nobody has confirmed it on a real screen or with a real device:
 
-- [ ] Autumn from the beginning to the end by hand. A script has gone through all quests and competitions, and the owner has played one quest on a Mac with an Xbox controller
+- [ ] All four games from the beginning to the end by hand. A simulated player has reached the end of each and [played](game-notes/played.md) 267 of 473 quests, and the owner has played one quest on a Mac with an Xbox controller
 - [ ] Fullscreen, window and a wide or 4K screen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
 - [ ] Real controllers of the Xbox, the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)): button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
@@ -54,7 +54,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher named Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignored "Reduce motion". Fixed, but nobody has seen it on a Mac yet ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
   - [ ] The options flicker when they are opened for the first time. Hidden runs do not show it ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52))
-- [ ] A player on Reddit says that the values of the horse are reset after loading ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)). Not seen in hidden runs of all four games, the game and the values are not known
+- [ ] A player on Reddit says that the values of the horse are reset after loading ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)). They are the same in all four games. Only the bars look so until the rider is beside the horse, as [in the original](game-notes/bugs.md#not-a-mistake)
 
 ## Wishes
 

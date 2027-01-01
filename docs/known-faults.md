@@ -26,7 +26,7 @@ These parts were built and tested by programs, but no person has used them for l
 ## What belongs to the original
 
 Not everything that seems odd is a fault. With a brush, a bucket or anything else in your hand, for example, you cannot talk to anybody until you put it back into the bag. Things like this were
-there from 2007 to 2009, and we leave them.
+there from 2007 to 2009, and we leave them. Another one: if you save and load far away from your horse, the bars at the bottom look wrong until you are beside it again. Nothing is lost.
 
 Everything we did change stands under [what is different from the original](original.md).
 

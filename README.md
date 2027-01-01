@@ -39,8 +39,8 @@ What does not work yet stands under [known faults](docs/known-faults.md), and wh
 
 ![The launcher opens the title pictures of Autumn, Winter, Spring and Summer Riders one after the other, each with its medal and the entry Ride](docs/images/launcher.svg)
 
-All four games start, and their first steps work, on foot and on the horse. Autumn has been tested the most: a script has completed all of
-its quests and competitions. Nobody has played any of the four from beginning to end by hand yet.
+All four games start and can be played. A simulated player has reached the end of each and [played 267 of 473 quests](docs/game-notes/played.md), the others were only set to
+done. Nobody has played any of the four from beginning to end by hand yet.
 
 The title pictures and medals belong to the games. The launcher does not bring them along, it takes them from your disc. Only until then it
 shows four landscapes designed by Claude, an AI, with directions from the owner. Their colours and mood follow the main menus of the games, so they look
@@ -152,7 +152,7 @@ Most controller tests used a simulated controller, so please [tell us](https://g
 <table>
 <tr>
 <td width="76"><img src="docs/images/icons/snow-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Winter, Spring and Summer from beginning to end</b><br>They start already. Every quest, competition and window still has to be tried.</td>
+<td><b>Every game from beginning to end, by hand</b><br>A simulated player has reached the end of all four. Now people have to play them.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>

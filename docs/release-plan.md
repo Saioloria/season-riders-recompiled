@@ -204,13 +204,15 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 ## 12. Every game to its end
 
-- [ ] 12.1 Autumn: once more after all these changes, by script
-- [ ] 12.2 Winter: every quest is really done by script, not only set to done
-- [ ] 12.3 Spring, the same
-- [ ] 12.4 Summer, the same
-- [ ] 12.5 Every competition and every shop
-- [ ] 12.6 The values of the horse before and after loading, in all four games, also with `--original` ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43))
-- [ ] 12.7 All seven languages: nothing runs out of its window
+What was played and what was only set to done stands under [played](game-notes/played.md).
+
+- [x] 12.1 Autumn once more after all these changes, by script: the end is reached, 62 quests are played
+- [ ] 12.2 Winter: every quest is really done by script, not only set to done. The end is reached, 68 of 113 are played
+- [ ] 12.3 Spring, the same. The end is reached, 63 of 102 are played
+- [ ] 12.4 Summer, the same. The end is reached, 74 of 104 are played
+- [ ] 12.5 Every competition and every shop. Summer has every course, Winter all three shops. Missing are above all the races with fences in Spring
+- [x] 12.6 The values of the horse before and after loading, in all four games, also with `--original` ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)): the same
+- [x] 12.7 All seven languages: nothing runs out of its window, seen in Autumn, Winter and Summer at 800x600
 
 ## 13. For people who love old games
 
@@ -224,7 +226,7 @@ Proof: a text and a texture replaced in all four games, in both forms, seen in t
 
 ## 14. No known fault
 
-- [ ] 14.1 The [known faults](roadmap.md#known-faults) are repaired or say why they may stay
+- [x] 14.1 The [known faults](roadmap.md#known-faults) are repaired or say why they may stay
 - [x] 14.2 `--verify` no longer crashes: 16 gallops in all four games without a crash and without a different value. The physics are only compared by the 32-bit tool, which [waits](#what-waits) for Windows ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [x] 14.3 The options do not flicker ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52)): every possible cause that can be found without the real window. Filmed at 120 Hz in all four games, out of the main menu and out of the world, with shaders made slow on purpose: the picture changes once, and nothing touches the window. The real window [waits](#what-waits)
 - [x] 14.4 "Reduce motion" of macOS ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49)): with the answer yes from the system the launcher stands still and changes at once
@@ -261,6 +263,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | everything beside the program, with a real package on Windows, macOS and Linux | 15.5 |
 | a PC with Linux and a graphics card, to make a texture pack | 11.1 |
 | the first start of the downloaded app on a Mac, with "Open Anyway" in the System Settings | 15.1 |
+| the quests that were only set to done, by hand or with more time for the simulated player | 12.2 to 12.5 |
 | the sound by ear | 16.2 |
 | somebody who speaks Swedish, Norwegian, Finnish, Czech or Hungarian | 4.7, 8.1 |
 
@@ -275,7 +278,7 @@ New ideas become a line in the [roadmap](roadmap.md#wishes), not an issue.
 | [#3](https://github.com/Saioloria/season-riders-recompiled/issues/3) | step 9 |
 | [#19](https://github.com/Saioloria/season-riders-recompiled/issues/19), [#16](https://github.com/Saioloria/season-riders-recompiled/issues/16) | step 4 and a real controller |
 | [#42](https://github.com/Saioloria/season-riders-recompiled/issues/42) | step 11 |
-| [#43](https://github.com/Saioloria/season-riders-recompiled/issues/43) | point 12.6 |
+| [#43](https://github.com/Saioloria/season-riders-recompiled/issues/43) | can be closed when the owner agrees: no value is lost, only the bars look wrong until the rider is beside the horse |
 | [#37](https://github.com/Saioloria/season-riders-recompiled/issues/37), [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) | step 14, and a look at the real window on a Mac |
 
 ## Later
