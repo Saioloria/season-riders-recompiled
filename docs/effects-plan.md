@@ -168,7 +168,7 @@ ReShade stays what it is, an extra of its own for those who know it. Our filter 
 - [x] Play each game for ten minutes with everything on, two with Vulkan and two with DirectX 12: no crash. Memory grew by 20 to 34 MB a minute while changing places, with and without effects alike. That was no effect and is [repaired](development.md#libraries-and-patches)
 - [x] Not an effect, and last of all: F11 changes between fullscreen and window, beside Alt and Enter, and the menu names both. A Mac uses F11 for itself, so it keeps its own way
 - [x] Remove `unfinished_effects`, update Graphics, Controls, Launcher and [Made with AI](ai.md)
-- [ ] Close #40, #44, #45 and #46 when this is on GitHub, and bring #41 up to date
+- [x] Close #40, #41, #44, #45 and #46
 
 ### 12. Mac and Linux
 

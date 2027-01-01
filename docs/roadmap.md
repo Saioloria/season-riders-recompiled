@@ -36,8 +36,8 @@ Each finished one becomes a version. There is no release yet.
 Built and tested in hidden runs, but nobody has confirmed it on a real screen or with a real device:
 
 - [ ] All four games from the beginning to the end by hand. A simulated player has reached the end of each and [played](game-notes/played.md) 267 of 473 quests, and the owner has played one quest on a Mac with an Xbox controller
-- [ ] Fullscreen, window and a wide or 4K screen ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
-- [ ] Real controllers of the Xbox, the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)): button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
+- [ ] A screen wider than 16:9, and one in 4K ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
+- [ ] Real controllers of the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)), and one of the Xbox on Windows, because it was last used on a Mac: button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
 - [ ] The sound. It was only measured
 - [ ] Saves of an old installation, saves taken to another system, and saves after an update
@@ -47,14 +47,13 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 ## Known faults
 
-- [ ] The comparison with `--verify` crashed now and then. Only for developers. The 64-bit program does not show it any more in 16 runs, the 32-bit tool has not been tried since ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
+- [ ] The comparison with `--verify` crashed now and then. Only for developers. The 64-bit program does not show it any more in 16 runs, the 32-bit tool has not been tried since, and it cannot be built at the moment ([#37](https://github.com/Saioloria/season-riders-recompiled/issues/37))
 - [ ] Pictures wider than 16:9 are an experiment, because nobody has tried them on a real screen. In 32:9 a part of the distance is missing in Spring: a fence, a horse, trees and ground
 - [ ] Making [texture packs](textures.md) with an AI works on Windows and on a Mac. Nobody has tried it on Linux, and for Linux on ARM the makers offer no program ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
 - [ ] Found on a Mac:
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher named Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignored "Reduce motion". Fixed, but nobody has seen it on a Mac yet ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
   - [ ] The options flicker when they are opened for the first time. Hidden runs do not show it ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52))
-- [ ] A player on Reddit says that the values of the horse are reset after loading ([#43](https://github.com/Saioloria/season-riders-recompiled/issues/43)). They are the same in all four games. Only the bars look so until the rider is beside the horse, as [in the original](game-notes/bugs.md#not-a-mistake)
 
 ## Wishes
 
@@ -64,7 +63,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 | Wish | There or to be known |
 |---|---|
-| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: [sounds, texts, textures and models](mods.md) replace those of the game, seen for texts, textures and sounds. Missing: a mod with a changed scene or script has not been tried, and there is no tool to make one |
+| Put files of one's own in the place of those of the game, without a tool such as TexMod ([#3](https://github.com/Saioloria/season-riders-recompiled/issues/3)) | partly: [sounds, texts, textures, models and scenes with their scripts](mods.md) replace those of the game, seen for all of them except models. Missing: a tool to make one |
 | Models of one's own, for horses, clothes and people | the format of models is [partly known](game-notes/files.md#models-pme) |
 | Simple tools for new colours of horses, courses and whole quests | comes after the two above |
 

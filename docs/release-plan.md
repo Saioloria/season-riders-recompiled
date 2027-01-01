@@ -254,8 +254,8 @@ For a person, a real screen or another computer. Everything else goes on without
 
 | What | For which point |
 |---|---|
-| a real controller, best of Xbox, PlayStation and Switch, and a Steam Deck | 4, 5, [#16](https://github.com/Saioloria/season-riders-recompiled/issues/16) |
-| Windows: `--verify` with the 32-bit tool, a few gallops in Autumn | 14.2 |
+| a real controller, best of Xbox, PlayStation and Switch, and a Steam Deck | 4, 5 |
+| Windows: `--verify` with the 32-bit tool, a few gallops in Autumn. Its build has to be repaired first | 14.2 |
 | a slow computer, and a card of AMD, Intel and NVIDIA | 7 |
 | Windows: ReShade, the real game beside ours, the package on a computer without tools | 9.5, 10.2, 15.6 |
 | the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
@@ -274,12 +274,8 @@ New ideas become a line in the [roadmap](roadmap.md#wishes), not an issue.
 
 | Issue | What closes it |
 |---|---|
-| [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12), [#25](https://github.com/Saioloria/season-riders-recompiled/issues/25), [#35](https://github.com/Saioloria/season-riders-recompiled/issues/35), [#41](https://github.com/Saioloria/season-riders-recompiled/issues/41) | can be closed as soon as the owner agrees: repaired, or a list whose rest stands here, in the roadmap or in the [plan for the effects](effects-plan.md) |
 | [#6](https://github.com/Saioloria/season-riders-recompiled/issues/6), [#36](https://github.com/Saioloria/season-riders-recompiled/issues/36) | ideas that are a line in the roadmap already. They come after the release |
-| [#3](https://github.com/Saioloria/season-riders-recompiled/issues/3) | step 9 |
-| [#19](https://github.com/Saioloria/season-riders-recompiled/issues/19), [#16](https://github.com/Saioloria/season-riders-recompiled/issues/16) | step 4 and a real controller |
 | [#42](https://github.com/Saioloria/season-riders-recompiled/issues/42) | step 11 |
-| [#43](https://github.com/Saioloria/season-riders-recompiled/issues/43) | can be closed when the owner agrees: no value is lost, only the bars look wrong until the rider is beside the horse |
 | [#37](https://github.com/Saioloria/season-riders-recompiled/issues/37), [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) | step 14, and a look at the real window on a Mac |
 
 ## Later
