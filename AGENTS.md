@@ -174,7 +174,7 @@ The history should be readable, and every part of it can be taken back on its ow
 2026-12-31, and its [plan](docs/release-plan.md) comes first. The launcher shows them in grey, the game not at all, and only `try_effects = on` in `controls.ini` brings them back for work on them. Afterwards they
 return one at a time, each only after the owner has looked at it and said yes. Nothing may turn them on by itself, not even the settings of an older version.
 
-**No nightly yet:** the owner decided on 2026-12-30 that the next nightly comes only when macOS and Linux are fully supported. Until then the last commit of every push to
+**Nightly only when the owner asks for it:** on 2027-01-01 they asked for one to try this state on Windows and Linux. Until they want one with every push again, the last commit of every other push to
 `main` has `[skip ci]` in its body, also the merge of a pull request. `gh workflow run build.yml` builds every system without publishing anything.
 
 **Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes

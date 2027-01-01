@@ -173,7 +173,7 @@ ReShade stays what it is, an extra of its own for those who know it. Our filter 
 ### 12. Mac and Linux
 
 - [ ] Look for the pull request from the Mac, read it, and check whether it and the effects get in each other's way. The owner makes a second one after testing by hand. If one arrives during the work, it is taken in between two steps
-- [ ] Mac with Metal, then Linux with Vulkan. Only after both work fully comes the next nightly
+- [ ] Mac with Metal, then Linux with Vulkan
 
 ## Strengths
 

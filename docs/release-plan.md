@@ -297,5 +297,5 @@ Not in the first version. The [wishes](roadmap.md#wishes) have the details.
 
 - The original behaviour stays available, and `--original` has none of this.
 - What does not fit the old game is left to mods.
-- No nightly before Linux and macOS are fully supported.
+- A nightly comes only when the owner asks for it.
 - What was not tested is said, also in the text of the release.

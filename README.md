@@ -94,7 +94,7 @@ Very wide screens work too, here Spring Riders in 21:9:
 </table>
 
 There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is an early state of the
-work for Windows 10 and 11, Linux and macOS, and may break things that worked. The next one comes when macOS and Linux are fully supported.
+work for Windows 10 and 11, Linux and macOS, and may break things that worked.
 
 ## What is there
 
