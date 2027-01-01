@@ -167,7 +167,6 @@ static int SDLCALL work_ahead(void *unused)
         }
         SDL_AddAtomicInt(&done, 1);
     }
-    return 0;
 }
 
 static way_t *look_up(const recipe_t *recipe, bool *is_new)

@@ -84,7 +84,7 @@ static void decide(void)
 
 void trial_frame(void)
 {
-    static const int none[SCENE_LOOKS];
+    static const int none[SCENE_LOOKS] = {0};
     bool wanted = asked || (!options.seconds && !settings.own_effects && !settings.effects_found);
     if (!wanted && step < 0)
         return;

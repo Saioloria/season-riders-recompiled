@@ -7,7 +7,6 @@
 #include "guest.h"
 #include "log.h"
 #include "native32.h"
-#include "win32hle.h"
 
 #define SEED 2007
 #define FIRST 0x1000

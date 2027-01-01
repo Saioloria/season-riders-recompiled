@@ -262,11 +262,11 @@ static void describe(char *text, size_t size, float width, float height)
     int at = snprintf(text, size, "%s%.0f FPS" CAPTION_PLAIN "   1 %%: %s%.0f" CAPTION_PLAIN, ink_of(rate), rate, ink_of(slowest), slowest);
     if (settings.hud != HUD_DETAILS)
         return;
-    char times[16];
+    char factor[16];
     float scale = display_scale() * (float)picture_height / height;
     at += snprintf(text + at, size - (size_t)at, "   %.1f ms\n%s\n%s\n%.0f x %.0f", frame, api_name(), graphics_name(), width / display_scale(), height / display_scale());
     if (SDL_fabsf(scale - 1.0f) > 0.005f)
-        at += snprintf(text + at, size - (size_t)at, "   (%s)", settings_times(times, sizeof times, scale, words_language() != 0));
+        at += snprintf(text + at, size - (size_t)at, "   (%s)", settings_times(factor, sizeof factor, scale, words_language() != 0));
     if (edges)
         at += snprintf(text + at, size - (size_t)at, "   MSAA %dx", edges);
     at += snprintf(text + at, size - (size_t)at, "\nCPU %.0f %%   %.0f MB", processor_share(), computer_memory_used());

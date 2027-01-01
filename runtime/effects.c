@@ -27,7 +27,7 @@ scene_view_t effects_scene = {.frame = 1};
 static SDL_GPUDevice *gpu;
 static SDL_GPUTexture *sun_map, *no_sun, *shade_map, *depth_map;
 static SDL_GPUTexture *track_map;
-static SDL_GPUSampler *compared, *plain, *around;
+static SDL_GPUSampler *compared, *plain, *tiled;
 static int sun_width;
 static bool possible, on;
 static int shows_kinds;
@@ -124,8 +124,8 @@ bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
     plain = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
     compared = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR, .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_compare = true});
-    around = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
-    possible = around && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) && halo_start(device) && air_start(device) && puffs_start(device) && finish_start(device) &&
+    tiled = SDL_CreateGPUSampler(gpu, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR});
+    possible = tiled && tracks_start(device) && shaders->vertex && shaders->pixel && shaders->ground && shaders->above && shaders->water && no_sun && plain && compared && things_start(device) && corners_start(device) && ground_start(device) && grass_start(device) && snowfield_start(device) && halo_start(device) && air_start(device) && puffs_start(device) && finish_start(device) &&
                SDL_GPUTextureSupportsFormat(gpu, deep, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (!possible)
         log_line("effects: not possible here: %s", SDL_GetError());
@@ -429,6 +429,6 @@ void effects_bind(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, SDL_G
     if (!on || !effects_scene.seen)
         return;
     const roof_map_t *roof = air_roof();
-    SDL_BindGPUFragmentSamplers(pass, 8, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, around}, {effects_ground.depth ? effects_ground.depth : white, plain}, {roof ? roof->depth : white, plain}}, 7);
+    SDL_BindGPUFragmentSamplers(pass, 8, (SDL_GPUTextureSamplerBinding[]){{sun_map ? sun_map : no_sun, compared}, {shade_map ? shade_map : white, plain}, {shade_map ? depth_map : white, plain}, {effects_ground.surface ? effects_ground.surface : white, plain}, {track_map ? track_map : white, tiled}, {effects_ground.depth ? effects_ground.depth : white, plain}, {roof ? roof->depth : white, plain}}, 7);
     SDL_PushGPUFragmentUniformData(commands, 1, &block, sizeof block);
 }

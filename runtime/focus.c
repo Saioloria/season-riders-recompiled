@@ -258,7 +258,7 @@ static rect_t map_area(void)
 
 static void show_page_prompts(void)
 {
-    float right = 0.0f, top = 0.0f, size = ICON_SIZE * scale, small = size * OUTER_SIZE;
+    float right = 0.0f, top = 0.0f, size = ICON_SIZE * scale, outer = size * OUTER_SIZE;
     if (!pages_settled() || !window_count)
         return;
     rect_t last = {0}, start = view_rect(windows[0]), map = map_area();
@@ -272,12 +272,12 @@ static void show_page_prompts(void)
         right = max(right, area.x + area.width * scale);
     }
     const char *cancel = controls_input(CONTROL_CANCEL);
-    prompt_edges_t back = prompts_edges(cancel, small);
+    prompt_edges_t back = prompts_edges(cancel, outer);
     float header = HEADER_MIDDLE * scale, end = right + back.tall * GAP_INSIDE + back.left + back.right;
     if (end > map.x && last.y + header - back.top < map.y + map.height)
-        prompts_add_up_to(cancel, start.x - back.tall * GAP_INSIDE, start.y + header, small);
+        prompts_add_up_to(cancel, start.x - back.tall * GAP_INSIDE, start.y + header, outer);
     else
-        prompts_add_behind(cancel, right, last.y + header, small);
+        prompts_add_behind(cancel, right, last.y + header, outer);
     if (!pages_can_turn())
         return;
     prompts_add_from(controls_input(CONTROL_PREVIOUS), start.x, row_above(top), size);

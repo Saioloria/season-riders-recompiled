@@ -121,6 +121,7 @@ A method nobody has written stops the program with its name. `names.h` gives our
 
 `cmake --preset x86` and `cmake --build --preset compare` build the older 32-bit program with Visual Studio. It runs on the real functions of Windows, can draw with the card's own Direct3D 9 and has
 what needs the machine code of the games: `--trace-graphics`, and `--verify` where it compares with that code. `SR_BUILD=x86` lets the tools use it. Players never get it, and it wants `d3dx9_28.dll` in the unpacked game.
+GitHub does not build it, so a change in `runtime/` can break it without anybody noticing.
 
 ## The program for players
 

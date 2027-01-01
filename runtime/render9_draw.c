@@ -377,7 +377,7 @@ static void run_copy(SDL_GPUCommandBuffer *commands, const pass_t *pass)
 
 static void draw_ground(SDL_GPUCommandBuffer *commands)
 {
-    D3DMATRIX space;
+    D3DMATRIX space = {0};
     SDL_GPURenderPass *render = NULL;
     bool is_first = true;
     grass_at = UINT32_MAX;

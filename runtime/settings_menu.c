@@ -468,13 +468,13 @@ static bool game_waits(uint32_t menu)
     return resume && view_enabled(resume);
 }
 
-static void show_menu_entries(uint32_t menu, bool shown)
+static void show_menu_entries(uint32_t menu, bool visible)
 {
     static const char *const entries[] = {"NewGame", "LoadGame", "Credits", "ResumeGame", "Quit", ENTRY, SAVE_ENTRY};
     for (size_t i = 0; i < SDL_arraysize(entries); i++) {
         uint32_t entry = child_of(menu, entries[i]);
         if (entry)
-            engine_set_active(entry, shown);
+            engine_set_active(entry, visible);
     }
 }
 
