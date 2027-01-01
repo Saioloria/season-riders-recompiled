@@ -59,6 +59,7 @@
 #define LEAST_ICON 22.0f
 #define BOUND_SIZE 0.9f
 #define OUTER_SIZE 0.8f
+#define ABOVE_DIAL 17.0f
 #define HEADER_MIDDLE 14.7f
 #define CROSS_ASIDE 11.5f
 #define SCROLLBAR 16.0f
@@ -844,12 +845,20 @@ static float below_map(void)
     return lowest;
 }
 
+static void prompt_beside_price(const char *input, const item_t *item, float size)
+{
+    prompt_edges_t edges = prompts_edges(input, size);
+    prompts_add_above(input, item->area.x - FRAME_ASIDE * 2.0f * scale - edges.tall * GAP_INSIDE - edges.right, item->area.y - ABOVE_DIAL * scale, size);
+}
+
 static void prompt_outside(const char *input, const item_t *item, float y)
 {
     float size = ICON_SIZE * scale * OUTER_SIZE;
     rect_t window = view_rect(item->window);
     if (!in_window(item) && is_at_top(item))
         prompts_add_below(input, item->area.x + item->area.width / 2.0f, below_map() + FRAME_ASIDE * scale, size);
+    else if (!in_window(item) && item->kind == ITEM_SLOT)
+        prompt_beside_price(input, item, size);
     else if (!in_window(item))
         prompts_add_above(input, item->area.x + item->area.width / 2.0f, item->area.y, size);
     else if (belongs_left(item))
