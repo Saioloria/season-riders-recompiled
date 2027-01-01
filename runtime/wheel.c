@@ -12,6 +12,7 @@
 #include "focus.h"
 #include "gamepad.h"
 #include "hints.h"
+#include "interact.h"
 #include "log.h"
 #include "native32.h"
 #include "notice.h"
@@ -120,11 +121,11 @@ void wheel_update(const wheel_input_t *input, bool in_world)
         act(chosen);
 }
 
-static bool show_hint(float width, float height)
+static bool show_hint(float width, float height, bool possible)
 {
     static DWORD shown_for, last;
     DWORD now = film_ticks();
-    if (settings.wheel_known || !settings.show_hints || !in_reach || !start_is_new()) {
+    if (settings.wheel_known || !settings.show_hints || !possible || !start_is_new()) {
         last = now;
         return false;
     }
@@ -149,8 +150,8 @@ void wheel_show(void)
     float width = (float)area.right, height = (float)area.bottom, now = (float)(film_ticks() - opened);
     notice_show(width, height);
     if (!is_open) {
-        bool busy = show_hint(width, height);
-        hints_show(width, height, in_reach && !busy);
+        bool room = in_reach && !interact_competes(), busy = show_hint(width, height, room);
+        hints_show(width, height, room && !busy);
         return;
     }
     float strength = min(now / APPEARS, 1.0f), size = height * SIZE * (0.94f + 0.06f * strength);

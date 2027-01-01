@@ -125,7 +125,8 @@ The game opens its pause. A controller that is plugged in works at once.
 ### Hints
 
 Some buttons are named on the screen the first time they are of use, each until it has been pressed or nine seconds have passed, and then never again.
-"Hints" on the page "Game" switches them off, with the one for the wheel menu. Switched on again they all come once more:
+"Hints" on the page "Game" switches them off, with the one for the wheel menu. Switched on again they all come once more. None comes during a competition, where the game
+shows its own texts at the same place:
 
 | When | Hint |
 |---|---|

@@ -350,6 +350,11 @@ static void show_far(float width, float height, float size)
     }
 }
 
+bool interact_competes(void)
+{
+    return competes;
+}
+
 bool interact_update(bool confirm)
 {
     RECT area;
