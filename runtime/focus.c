@@ -86,6 +86,7 @@
 #define DEFAULT_NAME "Rider"
 #define NAME_FIELD "PlayerNameEdit"
 #define NAME_DONE "StartGameButton"
+#define LAST_SCENE "EndSceneWindow"
 #define OPENING "StartSceneWindow"
 #define MENU_FRAMES 12
 
@@ -160,6 +161,14 @@ static rect_t inner_area(uint32_t object, uint32_t offset)
     return (rect_t){outer.x + edge[0] * size, outer.y + edge[1] * size, (edge[2] - edge[0]) * size, (edge[3] - edge[1]) * size};
 }
 
+static bool returns_already(uint32_t button, uint32_t window)
+{
+    if (strcmp(view_name(window), LAST_SCENE) || strcmp(view_name(button), "Quit"))
+        return false;
+    uint32_t back = view_find(window, "Return");
+    return back && !(view_active(back) && view_visible(back) && view_enabled(back));
+}
+
 static void find_items(uint32_t object, uint32_t window)
 {
     for (uint32_t i = 0; i < view_child_count(object); i++) {
@@ -170,7 +179,7 @@ static void find_items(uint32_t object, uint32_t window)
         switch (view_class(child)) {
         case CLASS_BUTTON:
             if (view_enabled(child) && strcmp(view_name(child), QUEST_LOG_SWITCH) &&
-                !settings_menu_is_fixed(view_name(child)))
+                !settings_menu_is_fixed(view_name(child)) && !returns_already(child, window))
                 add_item(child, window, ITEM_BUTTON, area);
             break;
         case CLASS_TABLE_VIEW:
@@ -419,9 +428,19 @@ static void note_menu_choice(const item_t *item)
     menu_choice = name;
 }
 
+static item_t *button_in(const char *window, const char *name)
+{
+    for (int i = 0; i < item_count; i++)
+        if (!strcmp(view_name(items[i].window), window) && !strcmp(view_name(items[i].object), name))
+            return &items[i];
+    return NULL;
+}
+
 static item_t *first(void)
 {
     item_t *best = entry_of_menu();
+    if (!best)
+        best = button_in(LAST_SCENE, "Return");
     if (best)
         return best;
     for (int i = 0; i < item_count; i++)
@@ -516,17 +535,11 @@ static const item_t *only_button(void)
     return only;
 }
 
-static const item_t *button_in(const char *window, const char *name)
-{
-    for (int i = 0; i < item_count; i++)
-        if (!strcmp(view_name(items[i].window), window) && !strcmp(view_name(items[i].object), name))
-            return &items[i];
-    return NULL;
-}
-
 static const item_t *way_out(void)
 {
     const item_t *button = button_in("RaceResultWindow", "OkButton");
+    if (!button)
+        button = button_in(LAST_SCENE, "Return");
     return button ? button : only_button();
 }
 
@@ -850,10 +863,15 @@ static bool ends_scene(const item_t *item)
     return item->kind == ITEM_BUTTON && !strcmp(view_name(item->window), OPENING);
 }
 
+static bool is_word(const item_t *item)
+{
+    return item->kind == ITEM_BUTTON && is_full(item->window) && strcmp(view_name(item->window), LAST_SCENE);
+}
+
 static void prompt_at_button(const char *input, const item_t *item)
 {
     RECT area;
-    bool in_menu = is_full(item->window) && item->kind == ITEM_BUTTON && !ends_scene(item) && view_text_is_centered(item->object);
+    bool in_menu = is_word(item) && !ends_scene(item) && view_text_is_centered(item->object);
     float y = item->area.y + item->area.height / 2, size = button_size(item), right = item->area.x + item->area.width;
     float wide = in_menu ? text_width(item) : 0.0f;
     display_area(&area);
@@ -949,7 +967,7 @@ static void show_frame(const rect_t *area, float around)
 static void show_chosen(const item_t *item)
 {
     rect_t area = item->area;
-    bool word = item->kind == ITEM_BUTTON && is_full(item->window), map = !in_window(item) && item->area.height > MAP_HEIGHT * scale;
+    bool word = is_word(item), map = !in_window(item) && item->area.height > MAP_HEIGHT * scale;
     if (word || map || item->kind == ITEM_DIALOG || item->kind == ITEM_SELECTOR || (item->kind == ITEM_LIST && !count_rows(item->object)))
         return;
     if (item->kind == ITEM_LIST) {
