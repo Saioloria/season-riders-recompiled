@@ -4,15 +4,19 @@
 #include <windows.h>
 
 #include "engine.h"
+#include "engine_info.h"
 #include "film.h"
 #include "game_fixes.h"
 #include "log.h"
 #include "options.h"
+#include "start.h"
+#include "view.h"
 #include "win32hle.h"
 
 #define POINTS 0xE0
 
 options_t options;
+const engine_info_t engine_info = {0};
 const recomp_dispatch_entry_t recomp_dispatch_table[] = {{0}};
 const uint32_t recomp_dispatch_count = 0;
 
@@ -32,6 +36,27 @@ uint32_t engine_find(const char *path)
         if (!strcmp(path, names[i]))
             return hle_va(quests[i]);
     return 0;
+}
+
+bool start_in_game(void)
+{
+    return false;
+}
+
+bool view_active(uint32_t object)
+{
+    return object != 0;
+}
+
+bool view_visible(uint32_t object)
+{
+    return object != 0;
+}
+
+void engine_run_script(uint32_t object, const char *script)
+{
+    (void)object;
+    (void)script;
 }
 
 void log_line(const char *format, ...)
