@@ -23,6 +23,8 @@ Add `profile` to a script where the measurement begins and `profile stop` where 
 frames are measured too. `--load --ride --saves FOLDER` begins in a saved game. A function of ours that replaces one of the game is also run
 once with `--verify`, which compares the results.
 
+For stutter use `--real-pace` instead: frames come as a player gets them, with VSync. Then read the lines with `stutter:` in the log. Each names the place and the reason.
+
 ## Limits
 
 - Test runs draw on a hidden desktop. Compare test runs only with test runs.

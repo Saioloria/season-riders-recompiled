@@ -101,7 +101,7 @@ Traps:
 | `autosave=off`, `hud=off`, `discord=off` | no messages, no numbers, nobody is told about it |
 | `texture_pack=NAME` | sharper textures. Say in the end card or the description that an AI enlarged them |
 | `interface=modern` | the slim bar |
-| `remastered_plus=on`, `effects_choice=own`, `filter=nostalgia`, `rain=light` | the effects, a filter, rain |
+| `try_effects=on` with `remastered_plus=on`, `effects_choice=own`, `filter=nostalgia`, `rain=light` | the effects, a filter, rain. Players cannot choose them yet, so a video shows them only if the owner asks for it |
 | `button_pictures=coloured`, `buttons=playstation` | other buttons |
 | `language=de` | texts in another language |
 

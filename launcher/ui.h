@@ -5,14 +5,14 @@
 #include <stdbool.h>
 
 typedef enum { DEVICE_MOUSE, DEVICE_KEYBOARD, DEVICE_PAD } device_t;
-typedef enum { LIST_COLUMN, LIST_TABS, LIST_ROWS, LISTS } list_t;
+typedef enum { LIST_COLUMN, LIST_TABS, LIST_ROWS, LIST_BOX, LISTS } list_t;
 
 typedef struct {
     SDL_FPoint pointer;
     bool moved, clicked, held;
     int x, y;
     float wheel;
-    bool confirm, back, previous, next;
+    bool confirm, back, previous, next, stand;
     SDL_Scancode key;
     char text[32];
     bool erase, search;
@@ -34,9 +34,11 @@ bool ui_pointed(int id);
 float ui_warmth(int id);
 int ui_change(int id);
 void ui_focus(list_t list, int id);
+void ui_follow(list_t list, int id);
 int ui_focused(list_t list);
 void ui_activate(list_t list);
 list_t ui_active(void);
+void ui_explained(float bottom);
 float ui_scrolled(list_t list, float *part);
 
 #endif

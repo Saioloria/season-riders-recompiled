@@ -6,6 +6,7 @@
 
 #include "engine.h"
 #include "engine_info.h"
+#include "focus.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -21,6 +22,7 @@
 #define BUTTON_WIDTH 146.0f
 
 #define LONGEST 4096
+#define MOST_QUESTS 512
 
 static bool shows_done;
 
@@ -62,9 +64,31 @@ static void set_label(uint32_t button)
     engine_set_text(button, word(shows_done ? WORD_QUESTS_DONE : WORD_QUESTS_NOW));
 }
 
+static uint32_t find_list(uint32_t window)
+{
+    for (uint32_t i = 0; i < view_child_count(window); i++) {
+        uint32_t child = view_child(window, i);
+        if (child && view_class(child) == CLASS_TABLE_VIEW)
+            return child;
+        uint32_t found = child ? find_list(child) : 0;
+        if (found)
+            return found;
+    }
+    return 0;
+}
+
+static void explain_empty(uint32_t window)
+{
+    uint32_t view = engine_info.quest_text ? MEM32(engine_info.quest_text) : 0, list = view && view_is_started(window) ? find_list(window) : 0;
+    if (list && !view_text_length(view) && !focus_count_rows(list))
+        engine_set_text(view, word(WORD_NO_QUESTS));
+}
+
 void quest_log_update(void)
 {
     uint32_t window = engine_find(WINDOW), pattern = window ? engine_find(PATTERN) : 0;
+    if (window)
+        explain_empty(window);
     if (!pattern || view_find(window, QUEST_LOG_SWITCH))
         return;
     uint32_t button = engine_copy(pattern, window);
@@ -118,4 +142,24 @@ void quest_log_switch(void)
         quest_log_show(quest);
     else if (engine_info.quest_text && MEM32(engine_info.quest_text))
         engine_set_text(MEM32(engine_info.quest_text), "");
+}
+
+static void report(uint32_t object, uint32_t states[MOST_QUESTS], int *number)
+{
+    if (object && view_class(object) == CLASS_QUEST && *number < MOST_QUESTS) {
+        uint32_t state = MEM32(object + QUEST_STATE), *last = &states[(*number)++];
+        if (state != *last)
+            log_line("quest: %s is now %u, it was %u", view_name(object), state, *last);
+        *last = state;
+    }
+    for (uint32_t i = 0; object && i < view_child_count(object); i++)
+        report(view_child(object, i), states, number);
+}
+
+void quest_log_report(void)
+{
+    static uint32_t states[MOST_QUESTS];
+    int number = 0;
+    report(engine_find(QUESTS), states, &number);
+    log_line("quest: %d looked at, chosen is %s", number, focus_chosen());
 }

@@ -6,6 +6,7 @@
 
 #include "display.h"
 #include "known_ways.h"
+#include "hud.h"
 #include "log.h"
 #include "options.h"
 #include "packs.h"
@@ -21,7 +22,7 @@
 typedef enum { WAY_WANTED, WAY_IN_WORK, WAY_READY } progress_t;
 
 typedef struct {
-    DWORD format, cull, tests, writes, compares, blends, from, to;
+    DWORD format, fill, cull, tests, writes, compares, blends, from, to;
     UINT stride, samples;
     D3DPRIMITIVETYPE type;
     SDL_GPUTextureFormat kind;
@@ -113,7 +114,7 @@ static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
         .vertex_shader = recipe->variant ? effect_shaders.vertex : vertex_shader,
         .fragment_shader = recipe->variant == VARIANT_GROUND ? effect_shaders.ground : recipe->variant == VARIANT_WATER ? effect_shaders.water : recipe->variant ? effect_shaders.pixel : pixel_shader, .vertex_input_state = {buffers, 2, places, 7},
         .primitive_type = recipe->type == D3DPT_TRIANGLESTRIP ? SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP : SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-        .rasterizer_state = {.cull_mode = recipe->cull == D3DCULL_CCW ? SDL_GPU_CULLMODE_BACK : recipe->cull == D3DCULL_CW ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE,
+        .rasterizer_state = {.fill_mode = recipe->fill == D3DFILL_WIREFRAME ? SDL_GPU_FILLMODE_LINE : SDL_GPU_FILLMODE_FILL, .cull_mode = recipe->cull == D3DCULL_CCW ? SDL_GPU_CULLMODE_BACK : recipe->cull == D3DCULL_CW ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE,
                              .front_face = SDL_GPU_FRONTFACE_CLOCKWISE, .enable_depth_clip = (recipe->format & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW},
         .multisample_state = {.sample_count = ways_samples(recipe->samples)},
         .depth_stencil_state = {.compare_op = compare_of(recipe->compares), .enable_depth_test = recipe->depth && recipe->tests, .enable_depth_write = recipe->depth && recipe->tests && recipe->writes},
@@ -127,6 +128,7 @@ static SDL_GPUGraphicsPipeline *make(const recipe_t *recipe)
         wanted.depth_stencil_state = (SDL_GPUDepthStencilState){.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, .enable_depth_test = true, .enable_depth_write = true};
         wanted.target_info = (SDL_GPUGraphicsPipelineTargetInfo){maps, 2, SDL_GPU_TEXTUREFORMAT_D32_FLOAT, true};
     }
+    hud_reason("a shader is made for the first time");
     SDL_GPUGraphicsPipeline *pipeline = SDL_CreateGPUGraphicsPipeline(render9_gpu, &wanted);
     if (!pipeline)
         render9_stop("no pipeline for format %08lX: %s", recipe->format, SDL_GetError());
@@ -216,9 +218,30 @@ static UINT smooth_samples(void)
     return 1u << quality_smooth_edges((int)area.right, (int)area.bottom);
 }
 
+static void forget_unused(recipe_t *recipe)
+{
+    if (!recipe->blends) {
+        recipe->from = D3DBLEND_ONE;
+        recipe->to = D3DBLEND_ZERO;
+    }
+    if (!recipe->tests)
+        recipe->compares = D3DCMP_ALWAYS;
+}
+
+static void want_in_mirror(const recipe_t *recipe)
+{
+    recipe_t mirrored = *recipe;
+    if (recipe->variant || !recipe->tests || !recipe->depth)
+        return;
+    mirrored.samples = 1;
+    mirrored.cull = recipe->cull == D3DCULL_CW ? D3DCULL_CCW : recipe->cull == D3DCULL_CCW ? D3DCULL_CW : recipe->cull;
+    want(&mirrored);
+}
+
 static void want_others(const recipe_t *recipe, bool ground, bool water, bool lit)
 {
     recipe_t other = *recipe;
+    want_in_mirror(recipe);
     if (options.original)
         return;
     other.samples = recipe->samples > 1 ? 1 : smooth_samples();
@@ -244,9 +267,12 @@ static void want_known(const picture_t *shown, UINT samples, bool effects)
         if (effects != (k->variant != VARIANT_PLAIN))
             continue;
         memset(&recipe, 0, sizeof recipe);
-        recipe = (recipe_t){k->format, k->cull, k->tests, k->writes, k->compares, k->blends, k->from, k->to, k->stride, k->shown ? samples : 1, (D3DPRIMITIVETYPE)k->type,
+        recipe = (recipe_t){k->format, k->fill, k->cull, k->tests, k->writes, k->compares, k->blends, k->from, k->to, k->stride, k->shown ? samples : 1, (D3DPRIMITIVETYPE)k->type,
                             k->shown ? shown->kind : (SDL_GPUTextureFormat)k->kind, k->depth, (variant_t)k->variant};
+        forget_unused(&recipe);
         want(&recipe);
+        if (k->shown)
+            want_in_mirror(&recipe);
     }
 }
 
@@ -288,12 +314,12 @@ bool ways_write(const char *path)
     FILE *file;
     if (fopen_s(&file, path, "w"))
         return false;
-    fputs("format,cull,tests,writes,compares,blends,from,to,stride,type,kind,depth,variant,samples\n", file);
+    fputs("format,fill,cull,tests,writes,compares,blends,from,to,stride,type,kind,depth,variant,samples\n", file);
     for (int i = 0; i < way_count; i++) {
         const recipe_t *r = &ways[i].recipe;
         if (ways[i].used)
-            fprintf(file, "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%u,%d,%d,%u,%d,%u\n", r->format, r->cull, r->tests, r->writes, r->compares, r->blends, r->from, r->to, r->stride, (int)r->type, (int)r->kind,
-                    r->depth, (int)r->variant, r->samples);
+            fprintf(file, "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%u,%d,%u\n", (unsigned)r->format, (unsigned)r->fill, (unsigned)r->cull, (unsigned)r->tests, (unsigned)r->writes, (unsigned)r->compares, (unsigned)r->blends,
+                    (unsigned)r->from, (unsigned)r->to, r->stride, (int)r->type, (int)r->kind, r->depth, (int)r->variant, r->samples);
     }
     return fclose(file) == 0;
 }
@@ -304,11 +330,12 @@ SDL_GPUGraphicsPipeline *ways_find(const state_t *state, D3DPRIMITIVETYPE type, 
     const DWORD *s = state->states;
     recipe_t recipe;
     memset(&recipe, 0, sizeof recipe);
-    recipe = (recipe_t){state->format, s[D3DRS_CULLMODE], s[D3DRS_ZENABLE] != 0, s[D3DRS_ZWRITEENABLE] != 0, s[D3DRS_ZFUNC], s[D3DRS_ALPHABLENDENABLE] != 0, s[D3DRS_SRCBLEND], s[D3DRS_DESTBLEND],
+    recipe = (recipe_t){state->format, s[D3DRS_FILLMODE], s[D3DRS_CULLMODE], s[D3DRS_ZENABLE] != 0, s[D3DRS_ZWRITEENABLE] != 0, s[D3DRS_ZFUNC], s[D3DRS_ALPHABLENDENABLE] != 0, s[D3DRS_SRCBLEND], s[D3DRS_DESTBLEND],
                         stride, SDL_max(color->samples, 1), type, color->kind, depth, variant};
+    forget_unused(&recipe);
     if (last[variant] && !memcmp(&last[variant]->recipe, &recipe, sizeof recipe))
         return last[variant]->pipeline;
-    if (s[D3DRS_FILLMODE] != D3DFILL_SOLID || s[D3DRS_STENCILENABLE] || s[D3DRS_BLENDOP] != D3DBLENDOP_ADD || s[D3DRS_SEPARATEALPHABLENDENABLE])
+    if (s[D3DRS_FILLMODE] == D3DFILL_POINT || s[D3DRS_STENCILENABLE] || s[D3DRS_BLENDOP] != D3DBLENDOP_ADD || s[D3DRS_SEPARATEALPHABLENDENABLE])
         render9_stop("fill mode %lu, stencil %lu, blending %lu, own alpha %lu", s[D3DRS_FILLMODE], s[D3DRS_STENCILENABLE], s[D3DRS_BLENDOP], s[D3DRS_SEPARATEALPHABLENDENABLE]);
     bool is_new = false;
     way_t *way = look_up(&recipe, &is_new);

@@ -4,6 +4,7 @@
 
 #include "api.h"
 #include "artwork.h"
+#include "beside.h"
 #include "controls.h"
 #include "gamepad.h"
 #include "log.h"
@@ -14,6 +15,8 @@
 #include "settings.h"
 #include "crash.h"
 #include "dock.h"
+#include "game_files.h"
+#include "mod_list.h"
 #include "pack_add.h"
 #include "pack_files.h"
 #include "pack_maker.h"
@@ -23,8 +26,11 @@
 #include "textures.h"
 #include "packs.h"
 #include "texture_key.h"
+#include "trial_page.h"
+#include "spacing.h"
 #include "ui.h"
 #include "updates.h"
+#include "window.h"
 
 #define TABS_LEFT 60.0f
 #define TABS_WIDTH 280.0f
@@ -42,6 +48,8 @@
 #define ROW 52.0f
 #define BIND_ROW 50.0f
 #define TEXT_SIZE 23.0f
+#define READ_SIZE 21.0f
+#define READ_AFTER 14.0f
 #define VALUE_WIDTH 278.0f
 #define ARROW 44.0f
 #define BAR 108.0f
@@ -55,9 +63,12 @@
 #define FIRST_KEY 100
 #define FIRST_BUTTON 130
 #define WAIT_TIME 8.0f
+#define RESULT_AGAIN 2000
 #define ASK_TIME 6000
+#define INSET 26.0f
 #define LOOK_AGAIN 1500
 #define WAIT_LEAST 0.35f
+#define NOTHING "\xE2\x80\x93"
 
 typedef enum { TAB_GRAPHICS, TAB_DISPLAY, TAB_SOUND, TAB_CONTROLS, TAB_GAME, TAB_MODS, TAB_COLLECTION, TAB_ABOUT, TABS } tab_t;
 
@@ -69,10 +80,10 @@ typedef struct {
 static const binding_t bindings[] = {
     {SAY_FORWARD, "forward", NULL, NULL, "left_stick_up"}, {SAY_BACKWARD, "back", NULL, NULL, "left_stick_down"},
     {SAY_LEFT, "left", NULL, NULL, "left_stick_left"},     {SAY_RIGHT, "right", NULL, NULL, "left_stick_right"},
-    {SAY_JUMP, "jump", "jump", NULL, NULL},                {SAY_BRAKE, "brake", NULL, NULL, NULL},
+    {SAY_JUMP, "jump", "jump", NULL, NULL},                {SAY_REAR, "brake", "brake", NULL, NULL},
     {SAY_FASTER, NULL, "faster", NULL, NULL},             {SAY_SLOWER, NULL, "slower", NULL, NULL},
-    {SAY_REAR, NULL, "brake", NULL, NULL},
-    {SAY_SPRINT, "sprint", "sprint", NULL, NULL},          {SAY_MENU, "menu", "menu", NULL, NULL},
+    {SAY_SPRINT, "sprint", "sprint", NULL, NULL},          {SAY_KEEP_SPRINT, NULL, "keep_sprint", NULL, NULL},
+    {SAY_MENU, "menu", "menu", NULL, NULL},
     {SAY_MAP, "map", "map", NULL, NULL},                   {SAY_USE, NULL, "click", "mouse_left", NULL},
     {SAY_CANCEL, NULL, "cancel", NULL, NULL},              {SAY_WINDOWS, NULL, "windows", NULL, NULL},
     {SAY_PREVIOUS, NULL, "previous", NULL, NULL},          {SAY_NEXT, NULL, "next", NULL, NULL},
@@ -88,13 +99,14 @@ static const binding_t bindings[] = {
     {SAY_PACK, "textures", "textures", NULL, NULL},
     {SAY_RELOAD, "reload_textures", "reload_textures", NULL, NULL},
     {SAY_OLD_PICTURE, "old_picture", "old_picture", NULL, NULL},
-    {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
+    {SAY_PHOTO, "photo", "photo", NULL, NULL},
     {SAY_NEXT_FILTER, "filter", "filter", NULL, NULL},
+    {SAY_SHOW_RATE, "show_frame_rate", "show_frame_rate", NULL, NULL},
 };
 
 static tab_t tab;
 static char query[32];
-static float top, waited;
+static float top, waited, inset;
 static int row_id, waiting, dragged;
 static bool released;
 static menu_action_t action;
@@ -109,7 +121,13 @@ static const struct {
     {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
+    {SAY_BAR_HIDES, "Leiste ausblenden verstecken hide HUD Controller Handheld Steam Deck"},
+    {SAY_LARGER_TEXTS, "Schrift Schriftgröße Fenster größer font size text Handheld Steam Deck lesen read"},
+    {SAY_BUBBLES, "Schrift Großbuchstaben Kleinbuchstaben Gespräch Dialog dialogue Text font capitals uppercase lowercase lesen read"},
+    {SAY_PHOTO, "Screenshot Bild Bildschirmfoto picture Kamera F12"},
+    {SAY_HINTS, "Hilfe help Tipps tips Knöpfe buttons Tutorial erklären explain Controller"},
     {SAY_UPDATES, "Version Kanal channel nightly stable neu new"},
+    {SAY_BESIDE, "portabel portable tragbar Ordner folder Stick USB Speicherort Handheld Steam Deck Spielstände saves"},
     {SAY_FILTER, "Winterstimmung Winter mood Stimmung Farben colours Look Jahreszeit season Nostalgie nostalgia"},
     {SAY_FILTER_STRENGTH, "Farben colours Look Stimmung mood"},
     {SAY_RAIN, "Wetter weather Pfützen puddles nass wet"},
@@ -118,6 +136,8 @@ static const struct {
     {SAY_VIGNETTE, "Ecken Rand dunkel corners dark"},
     {SAY_FOCUS, "Unschärfe blur DOF"},
     {SAY_TRIAL, "Benchmark Leistung FPS automatisch automatic"},
+    {SAY_MEASURE, "Benchmark Computertest test Leistung performance speed FPS automatisch automatic"},
+    {SAY_COMPARE_WAYS, "Stil style Original Nostalgie Nostalgia Remastered FPS Bild picture"},
     {SAY_LIGHT, "Licht light Sonne sun Ecken corners AO ambient occlusion"},
     {SAY_SHADOWS, "Schatten shadow Licht light Sonne sun FPS"},
     {SAY_GRASS, "Wiese Halme Büschel meadow blades tufts FPS"},
@@ -142,6 +162,8 @@ static const struct {
     {SAY_PACK, "KI AI upscaling HD Mods"},
     {SAY_ADD_ZIP, "Mods Texturen textures Import"},
     {SAY_ADD_FOLDER, "Mods Texturen textures Import"},
+    {SAY_OPEN_MODS, "Mods Dateien files"},
+    {SAY_RESHADE_LOOK, "Preset Filter Shader"},
     {SAY_PLAYING, "Verbesserungen improvements original KI AI klassisch classic"},
     {SAY_SHARP_PICTURES, "KI AI upscaling"},
     {SAY_MODEL, "KI AI upscaling HD"},
@@ -149,6 +171,7 @@ static const struct {
     {SAY_RESHADE, "Shader Filter Effekte effects"},
     {SAY_VIBRATION, "Rumble Controller"},
     {SAY_SWAP, "Sticks tauschen swap Controller"},
+    {SAY_DEAD_ZONE, "Totzone Deadzone Stick Drift driften Controller"},
     {SAY_MUSIC, "Lautstärke volume Ton sound"},
     {SAY_EFFECTS, "Lautstärke volume Ton sound"},
 };
@@ -256,7 +279,7 @@ void book_turn(int by)
 
 static void name_row(int id, const char *name)
 {
-    float warm = id ? ui_warmth(id) : 0.0f, middle = top + ROW / 2.0f, width = draw_text_width(FONT_TEXT, TEXT_SIZE, name), x = LEFT + 7.0f * warm;
+    float warm = id ? ui_warmth(id) : 0.0f, middle = top + ROW / 2.0f, width = draw_text_width(FONT_TEXT, TEXT_SIZE, name), x = LEFT + inset + 7.0f * warm;
     parts_mark(x - 6.0f, middle + 11.0f, width + 32.0f, 11.0f, warm, 1.0f);
     draw_text(FONT_TEXT, TEXT_SIZE, x, middle + 7.6f, ALIGN_LEFT, id ? draw_mix(parts_text, parts_white, warm) : draw_color("#7d89a6", 1.0f), name);
 }
@@ -303,6 +326,20 @@ static bool act(phrase_t name, const char *value)
     draw_fitting(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, parts_white, value);
     top += ROW;
     return pressed;
+}
+
+static void closed_row(phrase_t name)
+{
+    if (!wanted(name))
+        return;
+    int id = row_id++;
+    const float warm = ui_warmth(id), x = LEFT + SLIDE * warm;
+    const SDL_FColor quiet = draw_mix(draw_color("#7d89a6", 1.0f), draw_color("#a3aec7", 1.0f), warm);
+    ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
+    parts_mark(x - 6.0f, top + ROW / 2.0f + 11.0f, draw_text_width(FONT_TEXT, TEXT_SIZE, phrase(name)) + 32.0f, 11.0f, warm, 0.5f);
+    draw_text(FONT_TEXT, TEXT_SIZE, x, top + ROW / 2.0f + 7.6f, ALIGN_LEFT, quiet, phrase(name));
+    draw_fitting(FONT_TEXT, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, VALUE_WIDTH - ARROW * 2.0f, ALIGN_CENTER, quiet, phrase(SAY_LATER));
+    top += ROW;
 }
 
 static bool toggle(phrase_t name, bool *flag, phrase_t on, phrase_t off)
@@ -355,17 +392,22 @@ static void paragraph(const char *text)
 {
     if (*query)
         return;
-    top += 12.0f;
-    top += draw_paragraph(FONT_TEXT, 21.0f, LEFT, parts_baseline(top, 30.0f, 21.0f), 620.0f, 30.0f, draw_color("#d5dbe8", 1.0f), text);
+    top += draw_paragraph(FONT_TEXT, READ_SIZE, LEFT + inset, parts_baseline(top, READ_SIZE * LINE_HEIGHT, READ_SIZE), 620.0f - inset, READ_SIZE * LINE_HEIGHT, draw_color("#d5dbe8", 1.0f), text) + READ_AFTER;
+    ui_explained(top - READ_AFTER);
 }
 
-static void heading(phrase_t name)
+static void heading_of(const char *text)
 {
     if (*query)
         return;
     top += top > VIEW_TOP + START ? 18.0f : 0.0f;
-    draw_text(FONT_BOLD, 19.0f, LEFT, top + 24.0f, ALIGN_LEFT, parts_quiet, phrase(name));
+    draw_text(FONT_BOLD, 19.0f, LEFT, top + 24.0f, ALIGN_LEFT, parts_quiet, text);
     top += 34.0f;
+}
+
+static void heading(phrase_t name)
+{
+    heading_of(phrase(name));
 }
 
 static void draw_playing(void)
@@ -410,6 +452,16 @@ static void draw_reset(group_t group)
     }
 }
 
+static void draw_beside(void)
+{
+    if (!beside_is_possible())
+        return;
+    bool on = beside_is_on();
+    if (toggle(SAY_BESIDE, &on, SAY_ON, SAY_OFF))
+        beside_turn(on);
+    paragraph(phrase(on == beside_is_used() ? SAY_BESIDE_WHAT : SAY_BESIDE_NEXT));
+}
+
 static void draw_game_page(void)
 {
     static int language = -1;
@@ -435,6 +487,25 @@ static void draw_game_page(void)
         controls_save();
     if (toggle(SAY_BAR, &settings.modern_bar, SAY_MODERN, SAY_ORIGINAL))
         controls_save();
+    if (toggle(SAY_BAR_HIDES, &settings.hide_bar, SAY_OFF, SAY_ON))
+        controls_save();
+    paragraph(phrase(SAY_BAR_HIDES_WHAT));
+    static const phrase_t sizes[LARGE_TEXTS] = {SAY_AUTOMATIC, SAY_ON, SAY_OFF};
+    int other = choice(SAY_LARGER_TEXTS, phrase(sizes[settings.large_text]));
+    if (other) {
+        settings.large_text = (settings.large_text + other + LARGE_TEXTS) % LARGE_TEXTS;
+        controls_save();
+    }
+    paragraph(phrase(SAY_LARGER_TEXTS_WHAT));
+    if (toggle(SAY_BUBBLES, &settings.plain_letters, SAY_BUBBLES_NORMAL, SAY_BUBBLES_COMIC))
+        controls_save();
+    paragraph(phrase(SAY_BUBBLES_WHAT));
+    bool hints = settings.show_hints;
+    if (toggle(SAY_HINTS, &hints, SAY_ON, SAY_OFF)) {
+        settings_switch_hints();
+        controls_save();
+    }
+    paragraph(phrase(SAY_HINTS_WHAT));
     if (toggle(SAY_DISCORD, &settings.discord, SAY_ON, SAY_OFF))
         controls_save();
     if (updates_packaged()) {
@@ -447,6 +518,7 @@ static void draw_game_page(void)
             updates_look();
         }
     }
+    draw_beside();
     if (toggle(SAY_SKIP_LOGOS, &settings.skip_logos, SAY_ON, SAY_OFF))
         controls_save();
     if (!preferences.original && toggle(SAY_SHARP_PICTURES, &preferences.plain_pictures, SAY_AS_ON_DISC, SAY_SHARPENED))
@@ -461,11 +533,27 @@ static void open_inside(const char *folder, const char *name)
     SDL_snprintf(path, sizeof path, "%s/%s", folder, name);
     SDL_CreateDirectory(path);
     SDL_snprintf(url, sizeof url, "file:///%s", path);
-    if (!SDL_OpenURL(url))
+    if (!window_show_outside(url))
         log_line("%s does not open: %s", path, SDL_GetError());
 }
 
 #ifdef _WIN32
+static void draw_reshade_look(void)
+{
+    static char names[RESHADE_LOOKS][RESHADE_LOOK];
+    char shown[RESHADE_LOOK];
+    int chosen, count = reshade_setup_looks(names, &chosen);
+    if (!count)
+        return;
+    SDL_strlcpy(shown, chosen < 0 ? NOTHING : names[chosen], sizeof shown);
+    char *ending = strrchr(shown, '.');
+    if (ending)
+        *ending = 0;
+    int step = choice(SAY_RESHADE_LOOK, shown);
+    if (step)
+        reshade_setup_choose(names[chosen < 0 ? 0 : (chosen + step + count) % count]);
+}
+
 static void draw_reshade(void)
 {
     char text[64];
@@ -486,6 +574,8 @@ static void draw_reshade(void)
     if (state == RESHADE_FAILED)
         paragraph(phrase(SAY_NO_NET));
     paragraph(phrase(SAY_RESHADE_WHAT));
+    if (state == RESHADE_THERE)
+        draw_reshade_look();
     if (state == RESHADE_THERE && link(SAY_RESHADE_FOLDER))
         open_inside(games_settings_folder(), RESHADE_FOLDER);
 }
@@ -558,7 +648,7 @@ static const char *of_level(phrase_t name)
 static void draw_quality(void)
 {
     static const phrase_t names[QUALITIES] = {SAY_LOW, SAY_MEDIUM, SAY_HIGH, SAY_HIGHEST};
-    char text[32], found[64];
+    char text[32], found[64], what[256];
     SDL_Rect screen = {0, 0, 1920, 1080};
     quality_t level = quality_level();
     if (setting(SAY_QUALITY, &settings.quality, SETTING_QUALITIES, settings.quality ? phrase(names[level]) : of_level(names[level]))) {
@@ -572,9 +662,11 @@ static void draw_quality(void)
     screen.w = (int)((float)screen.w * density + 0.5f);
     screen.h = (int)((float)screen.h * density + 0.5f);
     float scale = quality_scale(screen.w, screen.h);
-    SDL_snprintf(text, sizeof text, "%d x %d", (int)((float)screen.w * scale + 0.5f), (int)((float)screen.h * scale + 0.5f));
+    settings_times(text, sizeof text, scale, phrases_speech == SPEECH_GERMAN);
     SDL_snprintf(found, sizeof found, phrase(SAY_BY_ITSELF), text);
     setting(SAY_RESOLUTION, &settings.resolution, SETTING_RESOLUTIONS, settings.resolution ? text : found);
+    SDL_snprintf(what, sizeof what, phrase(SAY_RESOLUTION_WHAT), screen.w, screen.h);
+    paragraph(what);
     setting(SAY_SMOOTHER_EDGES, &settings.edges, SETTING_EDGES,
             settings.edges == EDGES_AUTOMATIC ? by_itself(level ? settings_edges[level] : phrase(SAY_OFF)) : settings.edges ? settings_edges[settings.edges] : phrase(SAY_OFF));
     setting(SAY_DISTANT_TEXTURES, &settings.sharpness, SETTING_SHARPNESSES,
@@ -636,8 +728,8 @@ static void draw_display(void)
         paragraph(phrase(SAY_GAME_DISPLAY_WHAT));
     if (toggle(SAY_SHAPE, &settings.old_shape, SAY_OLD_SHAPE, SAY_AUTOMATIC))
         controls_save();
-    if (settings.old_shape)
-        paragraph(phrase(SAY_SHAPE_WHAT));
+    if (wanted(SAY_SHAPE))
+        paragraph(phrase(settings.old_shape ? SAY_SHAPE_WHAT : SAY_SHAPE_WIDE));
     if (*query || (!settings.fullscreen && !settings.old_shape))
         draw_window_size();
     setting(SAY_FRAME_RATE, &settings.rate, SETTING_RATES, rate_name());
@@ -686,8 +778,16 @@ static void draw_binding(int number)
     char picture[40];
     if (!wanted(binding->name))
         return;
+    if (binding->name == SAY_NEXT_FILTER && !settings.try_effects) {
+        draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, draw_color("#7d89a6", 1.0f), phrase(binding->name));
+        draw_text(FONT_TEXT, 19.0f, KEY_MIDDLE, top + BIND_ROW / 2.0f + 6.5f, ALIGN_CENTER, draw_color("#7d89a6", 1.0f), phrase(SAY_LATER));
+        top += BIND_ROW;
+        return;
+    }
     const SDL_FRect keys = {KEY_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f}, buttons = {BUTTON_MIDDLE - CELL / 2.0f, top + 2.0f, CELL, BIND_ROW - 4.0f};
-    draw_text(FONT_TEXT, TEXT_SIZE, LEFT, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, parts_text, phrase(binding->name));
+    const float warm = SDL_max(binding->key ? ui_warmth(FIRST_KEY + number) : 0.0f, binding->button ? ui_warmth(FIRST_BUTTON + number) : 0.0f);
+    parts_mark(LEFT + SLIDE * warm - 6.0f, top + BIND_ROW / 2.0f + 11.0f, draw_text_width(FONT_TEXT, TEXT_SIZE, phrase(binding->name)) + 28.0f, 10.0f, warm, 1.0f);
+    draw_text(FONT_TEXT, TEXT_SIZE, LEFT + SLIDE * warm, top + BIND_ROW / 2.0f + 7.6f, ALIGN_LEFT, draw_mix(parts_text, parts_white, warm), phrase(binding->name));
     if (binding->key) {
         const char *name = controls_key_picture(binding->key);
         bool other = !strcmp(name, "other");
@@ -698,10 +798,11 @@ static void draw_binding(int number)
     } else if (binding->shown_key) {
         draw_cell(0, KEY_MIDDLE, binding->shown_key, NULL, false);
     }
-    SDL_snprintf(picture, sizeof picture, "%s_%s", gamepad_family(), binding->button ? controls_button_name(binding->button) : binding->shown_button);
+    const char *button = binding->button ? controls_button_name(binding->button) : binding->shown_button;
+    SDL_snprintf(picture, sizeof picture, "%s_%s", gamepad_family(), button ? button : "");
     if (binding->button && ui_cell(FIRST_BUTTON + number, buttons, 2) && !waiting)
         wait_for(FIRST_BUTTON + number);
-    draw_cell(binding->button ? FIRST_BUTTON + number : 0, BUTTON_MIDDLE, picture, NULL, true);
+    draw_cell(binding->button ? FIRST_BUTTON + number : 0, BUTTON_MIDDLE, button && button[0] ? picture : NULL, NOTHING, true);
     top += BIND_ROW;
 }
 
@@ -747,6 +848,9 @@ static void draw_controls(void)
     change |= toggle(SAY_SWAP, &settings.swap_sticks, SAY_ON, SAY_OFF);
     if (settings.swap_sticks)
         paragraph(phrase(SAY_SWAP_WHAT));
+    static const phrase_t zones[DEAD_ZONES] = {SAY_DEAD_NORMAL, SAY_DEAD_LARGE, SAY_DEAD_SMALL};
+    change |= setting(SAY_DEAD_ZONE, &settings.dead_zone, DEAD_ZONES, phrase(zones[settings.dead_zone]));
+    paragraph(phrase(SAY_DEAD_ZONE_WHAT));
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);
     static const char *const looks[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
     int turn = choice(SAY_BUTTON_LOOK, settings.look == LOOK_AUTOMATIC ? phrase(SAY_AUTOMATIC) : looks[settings.look]);
@@ -800,7 +904,7 @@ static void open_place(const char *path)
 {
     char url[640];
     SDL_snprintf(url, sizeof url, "file:///%s", path);
-    if (!SDL_OpenURL(url))
+    if (!window_show_outside(url))
         log_line("%s does not open: %s", path, SDL_GetError());
 }
 
@@ -835,7 +939,6 @@ static void draw_pack_choice(const char *folder)
     controls_save();
 }
 
-#ifdef _WIN32
 static int model;
 
 static const char *time_left(int seconds)
@@ -905,8 +1008,6 @@ static void draw_model(void)
     gap(8.0f);
 }
 
-#endif
-
 static void draw_pack_files(const char *folder)
 {
     static char counted[700];
@@ -971,6 +1072,15 @@ void book_add_pack(const char *const *files, int count)
         pack_add_start(files, count, preferences.game);
 }
 
+void book_add_dropped(const char *const *files, int count)
+{
+    menu_open(PAGE_SETTINGS);
+    end_search();
+    show_tab(TAB_MODS);
+    ui_activate(LIST_ROWS);
+    book_add_pack(files, count);
+}
+
 static void draw_pack_adding(void)
 {
     static SDL_DialogFileFilter filter = {"TexMod (TPF), ZIP", "tpf;zip"};
@@ -989,24 +1099,40 @@ static void draw_pack_adding(void)
         act(SAY_ADD_ZIP, text);
         return;
     }
-    if (working && state == ADD_DONE) {
+    if (working && state == ADD_DONE && report.taken) {
         SDL_strlcpy(settings.pack, report.name, sizeof settings.pack);
         controls_save();
     }
+    if (working)
+        mod_list_forget();
     working = false;
-    if (link(SAY_ADD_ZIP) && !dialog_open) {
+    if (link(SAY_ADD_ZIP) && !dialog_open && !options.seconds) {
         dialog_open = true;
         SDL_ShowOpenFileDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), &filter, 1, NULL, true);
     }
-    if (link(SAY_ADD_FOLDER) && !dialog_open) {
+    if (link(SAY_ADD_FOLDER) && !dialog_open && !options.seconds) {
         dialog_open = true;
         SDL_ShowOpenFolderDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), NULL, false);
     }
     if (state == ADD_DONE) {
-        SDL_snprintf(text, sizeof text, phrase(SAY_ADD_DONE), report.name, report.taken);
-        paragraph(text);
+        if (report.files) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_MOD_ADDED), report.name, report.files);
+            paragraph(text);
+        }
+        if (report.taken) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_ADD_DONE), report.name, report.taken);
+            paragraph(text);
+        }
+        if (report.game != preferences.game && (report.files || report.taken)) {
+            SDL_snprintf(text, sizeof text, phrase(SAY_ADDED_TO), phrase(SAY_AUTUMN + report.game));
+            paragraph(text);
+        }
         if (report.unknown) {
             SDL_snprintf(text, sizeof text, phrase(SAY_ADD_UNKNOWN), report.unknown);
+            paragraph(text);
+        }
+        if (report.looks) {
+            SDL_snprintf(text, sizeof text, phrase(HAS_RESHADE ? SAY_LOOK_ADDED : SAY_RESHADE_WINDOWS), report.looks);
             paragraph(text);
         }
     } else if (state != ADD_NOTHING) {
@@ -1034,6 +1160,96 @@ static void draw_pack_credit(const char *folder)
     gap(8.0f);
 }
 
+static bool mod_row(const char *name, const mod_t *mod, bool *pressed)
+{
+    int id = row_id++;
+    bool mouse = input.device == DEVICE_MOUSE;
+    *pressed = ui_item(id, (SDL_FRect){LEFT - 8.0f, top, WIDTH + 16.0f, ROW});
+    bool changed = ui_change(id) || (*pressed && mouse && (over_arrow(false) || over_arrow(true)));
+    if (changed)
+        *pressed = false;
+    for (int i = 0; i < 2; i++)
+        parts_arrow(LEFT + WIDTH - (i ? ARROW : VALUE_WIDTH * 2.0f - ARROW) / 2.0f, top + ROW / 2.0f, i == 1, mouse && ui_pointed(id) && over_arrow(i == 1) ? 1.0f : 0.62f + 0.3f * ui_warmth(id));
+    name_row(id, name);
+    draw_text(FONT_BOLD, TEXT_SIZE, LEFT + WIDTH - VALUE_WIDTH / 2.0f, top + ROW / 2.0f + 7.6f, ALIGN_CENTER, mod->state == MOD_ON ? parts_white : parts_quiet, phrase(mod->state == MOD_ON ? SAY_ON : SAY_OFF));
+    top += ROW;
+    return changed;
+}
+
+static void draw_mod_facts(int number, const mod_t *mod)
+{
+    char text[256];
+    mod_facts_t facts = mod_list_facts(number);
+    if (mod->state == MOD_BROKEN)
+        paragraph(phrase(SAY_MOD_BROKEN));
+    int used = SDL_snprintf(text, sizeof text, phrase(facts.files == 1 ? SAY_MOD_ONE_FILE : SAY_MOD_FILES), facts.files);
+    if (facts.covered)
+        SDL_snprintf(text + used, sizeof text - (size_t)used, phrase(facts.files == 1 ? SAY_MOD_COVERED_ONE : SAY_MOD_COVERED), facts.covered_by, facts.covered);
+    paragraph(text);
+}
+
+static void draw_mods(const char *folder)
+{
+    static int open = -1, result;
+    static Uint64 asked;
+    static char opened[MOD_NAME];
+    char text[96];
+    int count;
+    const mod_t *mods = mod_list(folder, &count);
+    if (*query)
+        return;
+    SDL_snprintf(text, sizeof text, phrase(SAY_MODS_THERE), phrase(SAY_AUTUMN + preferences.game));
+    heading_of(text);
+    if (!count)
+        paragraph(phrase(SAY_NO_MODS));
+    if (open >= count || (open >= 0 && strcmp(opened, mods[open].name)))
+        open = -1;
+    for (int i = 0, first = row_id; i < count; i++) {
+        bool pressed;
+        if (mod_row(mods[i].name, &mods[i], &pressed)) {
+            mod_list_switch(i);
+        } else if (pressed) {
+            open = open == i ? -1 : i;
+            result = 0;
+            asked = 0;
+            SDL_strlcpy(opened, mods[i].name, sizeof opened);
+            ui_follow(LIST_ROWS, first + i);
+            return;
+        }
+        if (open != i)
+            continue;
+        inset = INSET;
+        draw_mod_facts(i, &mods[i]);
+        int step = act(SAY_MOD_UP, "") ? -1 : 0;
+        if (act(SAY_MOD_DOWN, ""))
+            step = 1;
+        bool sure = asked && SDL_GetTicks() - asked < ASK_TIME, deletes = act(SAY_MOD_DELETE, sure ? phrase(SAY_DELETE_REALLY) : "");
+        if (result < 0)
+            paragraph(phrase(SAY_MOD_NOT_DELETED));
+        inset = 0.0f;
+        if (step && i + step >= 0 && i + step < count) {
+            mod_list_move(i, step);
+            open += step;
+            ui_follow(LIST_ROWS, ui_focused(LIST_ROWS) + step);
+            return;
+        }
+        if (deletes)
+            asked = sure ? 0 : SDL_GetTicks();
+        if (deletes && sure) {
+            result = mod_list_delete(i) ? 1 : -1;
+            open = result > 0 ? -1 : open;
+            if (result > 0)
+                ui_follow(LIST_ROWS, first);
+            return;
+        }
+        gap(10.0f);
+    }
+    if (result > 0)
+        paragraph(phrase(SAY_MOD_DELETED));
+    if (count > 1)
+        paragraph(phrase(SAY_MOD_ORDER));
+}
+
 static void draw_textures(void)
 {
     const game_t *game = &games[preferences.game];
@@ -1043,7 +1259,23 @@ static void draw_textures(void)
         paragraph(phrase(SAY_NEEDS_DISC));
         return;
     }
+    paragraph(phrase(SAY_MODS_WHAT));
     draw_pack_adding();
+    draw_mods(game->folder);
+    if (link(SAY_OPEN_MODS))
+        open_inside(game->folder, MODS_FOLDER);
+    done = game_files_saved(&whole);
+    if (!whole && link(SAY_SAVE_GAME_FILES)) {
+        game_files_save(game->folder);
+        open_inside(game->folder, GAME_FILES_FOLDER);
+    } else if (whole) {
+        SDL_snprintf(text, sizeof text, phrase(SAY_SAVING), done, whole);
+        act(SAY_SAVE_GAME_FILES, text);
+    }
+    paragraph(phrase(SAY_OWN_MODS));
+    heading(SAY_PACKS);
+    if (!*query)
+        draw_pack_choice(game->folder);
     if (link(SAY_OPEN_PACKS)) {
         SDL_snprintf(text, sizeof text, "%s", TEXTURE_PACKS);
         open_inside(game->folder, text);
@@ -1059,19 +1291,19 @@ static void draw_textures(void)
     }
     paragraph(phrase(SAY_OWN_PACKS));
     heading(SAY_AI_PART);
-#ifdef _WIN32
+    if (!maker_exists()) {
+        paragraph(phrase(SAY_AI_NOT_HERE));
+        return;
+    }
     draw_model();
     draw_maker_step(game->folder);
     paragraph(phrase(SAY_PACK_WHAT));
-#else
-    paragraph(phrase(SAY_AI_WINDOWS));
-#endif
 }
 
-static const char *first_pack(void)
+const char *book_first_pack(int number)
 {
     static char names[PACKS][PACK_NAME];
-    const game_t *game = &games[preferences.game];
+    const game_t *game = &games[number];
     return game->state != GAME_MISSING && packs_find(game->folder, names) ? names[0] : "";
 }
 
@@ -1079,13 +1311,17 @@ static const phrase_t strengths[STRENGTHS + 1] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDD
 
 static void save_effects(void)
 {
-    settings_use_style(STYLE_REMASTERED_PLUS, first_pack());
+    settings_use_style(STYLE_REMASTERED_PLUS, book_first_pack(preferences.game));
     controls_save();
 }
 
 static void draw_strength(void)
 {
     bool plus = settings_style() == STYLE_REMASTERED_PLUS;
+    if (!settings.try_effects) {
+        closed_row(SAY_REMASTERED_PLUS);
+        return;
+    }
     if (!plus && !*query)
         return;
     int step = choice(SAY_STRENGTH, settings.own_effects ? phrase(strengths[settings_strength()]) : by_itself(phrase(strengths[settings_suggested()])));
@@ -1108,10 +1344,10 @@ static void draw_style(void)
     static const struct {
         phrase_t name, what;
     } styles[STYLES] = {{SAY_ORIGINAL_NAME, SAY_ORIGINAL_WHAT}, {SAY_ORIGINAL_PLUS, SAY_ORIGINAL_PLUS_WHAT}, {SAY_REMASTERED, SAY_REMASTERED_WHAT}, {SAY_REMASTERED_PLUS, SAY_PLUS_WHAT}};
-    const char *pack = first_pack();
+    const char *pack = book_first_pack(preferences.game);
     int step = choice(SAY_STYLE, phrase(styles[settings_style()].name));
     if (step) {
-        settings_next_style(step, pack, true);
+        settings_next_style(step, pack, settings.try_effects);
         controls_save();
     }
     paragraph(phrase(styles[settings_style()].what));
@@ -1132,9 +1368,13 @@ static void draw_looks(scene_look_t from, scene_look_t to)
     } scene[SCENE_LOOKS] = {{SAY_LIGHT, SAY_LIGHT_WHAT}, {SAY_SHADOWS, SAY_SHADOWS_WHAT}, {SAY_GRASS, SAY_GRASS_WHAT}, {SAY_WIND, SAY_WIND_WHAT}, {SAY_TRACKS, SAY_TRACKS_WHAT}, {SAY_SNOW, SAY_SNOW_WHAT}, {SAY_WATER, SAY_WATER_WHAT}, {SAY_LAMPS, SAY_LAMPS_WHAT}, {SAY_AIR, SAY_AIR_WHAT},
                             {SAY_BLOOM, SAY_BLOOM_WHAT}, {SAY_RAYS, SAY_RAYS_WHAT}, {SAY_VIGNETTE, SAY_VIGNETTE_WHAT}, {SAY_FOCUS, SAY_FOCUS_WHAT}};
     static const phrase_t grass[GRASSES] = {SAY_OFF, SAY_AS_BEFORE, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONGLY, SAY_ULTRA}, tracks[TRACKS] = {SAY_OFF, SAY_FADE, SAY_STAY};
-    if (!*query && settings_style() != STYLE_REMASTERED_PLUS)
+    if (settings.try_effects && !*query && settings_style() != STYLE_REMASTERED_PLUS)
         return;
     for (int i = from; i <= (int)to; i++) {
+        if (!settings.try_effects) {
+            closed_row(scene[i].name);
+            continue;
+        }
         const phrase_t *levels = i == SCENE_GRASS ? grass : i == SCENE_TRACKS ? tracks : strengths;
         int step = settings_look_is_built((scene_look_t)i) ? choice(scene[i].name, phrase(levels[settings.scene[i]])) : 0;
         if (step) {
@@ -1150,6 +1390,13 @@ static void draw_weather(void)
 {
     static const phrase_t filters[FILTERS] = {SAY_OFF, SAY_SEASON, SAY_NOSTALGIA}, rains[RAINS] = {SAY_OFF, SAY_LIGHTLY, SAY_MIDDLE, SAY_STRONG};
     heading(SAY_WEATHER_PART);
+    if (!settings.try_effects) {
+        closed_row(SAY_FILTER);
+        closed_row(SAY_FILTER_STRENGTH);
+        closed_row(SAY_RAIN);
+        draw_looks(SCENE_BLOOM, SCENE_FOCUS);
+        return;
+    }
     setting(SAY_FILTER, &settings.filter, FILTERS, phrase(filters[settings.filter]));
     paragraph(phrase(SAY_FILTER_WHAT));
     if (settings.filter || *query)
@@ -1163,15 +1410,38 @@ static void draw_weather(void)
     draw_looks(SCENE_BLOOM, SCENE_FOCUS);
 }
 
+static void draw_measuring(void)
+{
+    static bool shows;
+    static Uint64 looked;
+    if (!looked || SDL_GetTicks() - looked > RESULT_AGAIN) {
+        shows = trial_page_can_show();
+        looked = SDL_GetTicks();
+    }
+    if (shows && act(SAY_COMPARE_WAYS, phrase(SAY_COMPARE_OPEN)))
+        trial_page_show();
+    if (!trial_page_can_measure())
+        return;
+    if (act(SAY_MEASURE, phrase(SAY_MEASURE_NOW)))
+        trial_page_measure();
+    if (wanted(SAY_MEASURE))
+        paragraph(phrase(SAY_MEASURE_ROW_WHAT));
+}
+
 static void draw_graphics_page(void)
 {
     draw_style();
     if (*query || settings_style() != STYLE_ORIGINAL)
         draw_quality();
+    draw_measuring();
     if (!HAS_DOCK)
         draw_graphics();
-    if (settings_style() == STYLE_REMASTERED_PLUS)
+    if (settings_style() == STYLE_REMASTERED_PLUS || !settings.try_effects)
         heading(SAY_EACH);
+    if (!settings.try_effects) {
+        paragraph(phrase(SAY_EFFECTS_LATER));
+        closed_row(SAY_STRENGTH);
+    }
     draw_looks(SCENE_LIGHT, SCENE_AIR);
     draw_weather();
 #ifdef _WIN32
@@ -1199,8 +1469,11 @@ static void draw_search(void)
         draw_box((SDL_FRect){x + wide + 2.0f, area.y + 10.0f, 2.0f, 24.0f}, parts_white);
 }
 
+static bool enters;
+
 static void draw_tabs(void)
 {
+    enters = false;
     static const phrase_t names[TABS] = {SAY_GRAPHICS_PAGE, SAY_DISPLAY_PAGE, SAY_SOUND, SAY_CONTROLS, SAY_GAME_PAGE, SAY_MODS, SAY_COLLECTION, SAY_ABOUT};
     static const icon_t icons[TABS] = {ICON_PICTURE, ICON_LOOKS, ICON_SOUND, ICON_CONTROLS, ICON_GENERAL, ICON_MODS, ICON_EXTRAS, ICON_ABOUT};
     const float text_left = TABS_LEFT + 42.0f, size = 26.0f, leave = TABS_TOP + TAB_STEP * TABS + 62.0f;
@@ -1214,6 +1487,7 @@ static void draw_tabs(void)
         if (ui_item(FIRST_TAB + i, (SDL_FRect){TABS_LEFT - 8.0f, y, TABS_WIDTH, TAB_STEP})) {
             end_search();
             show_tab((tab_t)i);
+            enters = input.device != DEVICE_MOUSE;
         }
         if (open)
             parts_mark(text_left - 6.0f, y + 37.0f, width + 32.0f, 11.0f, 1.0f, 0.5f + 0.5f * ui_warmth(FIRST_TAB + i));
@@ -1255,7 +1529,7 @@ menu_action_t book_draw(float seconds)
     float at = ui_scrolled(LIST_ROWS, &part), track = VIEW_HEIGHT - 32.0f;
     if (at >= 0.0f)
         draw_box((SDL_FRect){LEFT + WIDTH + 18.0f, VIEW_TOP + 16.0f + track * (1.0f - part) * at, 3.0f, track * part}, draw_color("#54678f", 1.0f));
-    if (ui_active() == LIST_TABS && input.x > 0 && row_id > FIRST_ROW) {
+    if (ui_active() == LIST_TABS && (input.x > 0 || enters) && row_id > FIRST_ROW) {
         ui_activate(LIST_ROWS);
         input.x = 0;
     }

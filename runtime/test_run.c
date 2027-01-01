@@ -17,10 +17,12 @@
 #include "focus.h"
 #include "guest.h"
 #include "hooks.h"
+#include "hud.h"
 #include "input.h"
 #include "log.h"
 #include "mouse.h"
 #include "options.h"
+#include "pace.h"
 #include "settings.h"
 #include "trial.h"
 #include "quality.h"
@@ -32,7 +34,8 @@
 #include "sound.h"
 #include "window.h"
 
-#define MAX_STEPS 256
+#define MAX_STEPS 1024
+#define PAUSE 15
 
 typedef struct {
     double seconds;
@@ -45,11 +48,12 @@ static step_t steps[MAX_STEPS];
 static int step_count;
 static uint64_t started;
 static void *game_thread;
+static bool heard_end;
 
 static bool is_command(const char *name)
 {
     static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
-                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways"};
+                                        "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "stutter", "battery", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen", "close"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
             return true;
@@ -159,6 +163,12 @@ static UINT scan_of(int key)
 #endif
 }
 
+static void need_effects(void)
+{
+    if (!settings.try_effects)
+        log_line("test run: the effects are off, --setting try_effects=on brings them");
+}
+
 static void choose_looks(const char *text)
 {
     quality_follow_settings();
@@ -181,8 +191,10 @@ static void choose_looks(const char *text)
                     SDL_strlcpy(settings.pack, pack, sizeof settings.pack);
                 quality_test_looks(NULL);
                 settings.filter = settings.rain = 0;
-                if (known[i].strength != STRENGTHS)
+                if (known[i].strength != STRENGTHS) {
+                    need_effects();
                     settings_use_strength(known[i].strength);
+                }
                 display_picture_changed();
             }
         const struct {
@@ -191,12 +203,14 @@ static void choose_looks(const char *text)
         } others[] = {{"filter", &settings.filter, FILTERS}, {"filter_strength", &settings.filter_strength, FILTER_STRENGTHS}, {"rain", &settings.rain, RAINS}};
         for (int i = 0; i < 3; i++)
             if (!strcmp(name, others[i].name) && sscanf(text, "%d%n", &amount, &used) == 1) {
+                need_effects();
                 *others[i].number = SDL_clamp(amount, 0, others[i].count - 1);
                 text += used;
             }
         for (int i = 0; i < SCENE_LOOKS; i++)
             if (!strcmp(name, settings_scene_names[i]) && sscanf(text, "%d%n", &amount, &used) == 1) {
                 int levels[SCENE_LOOKS];
+                need_effects();
                 memcpy(levels, quality_looks(), sizeof levels);
                 levels[i] = SDL_clamp(amount, 0, settings_look_levels((scene_look_t)i) - 1);
                 quality_test_looks(levels);
@@ -277,6 +291,8 @@ static void run_step(const step_t *step)
         wait_frames(3);
     } else if (!strcmp(command, "swipe")) {
         mouse_test_swipe(value, step->values[1]);
+    } else if ((!strcmp(command, "press") || !strcmp(command, "release") || !strcmp(command, "key")) && !value) {
+        log_line("unknown key: %s, a DirectInput code such as 0x1C is needed", step->text);
     } else if (!strcmp(command, "press") || !strcmp(command, "release")) {
         input_test_key(value, command[0] == 'p');
     } else if (!strcmp(command, "key")) {
@@ -298,8 +314,14 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_SCRIPT, step->text);
     } else if (!strcmp(command, "tree")) {
         engine_queue(REQUEST_TREE, step->text);
+    } else if (!strcmp(command, "quests")) {
+        engine_queue(REQUEST_QUESTS, "");
     } else if (!strcmp(command, "crash")) {
         *(volatile int *)guest_pointer(0x10) = value;
+    } else if (!strcmp(command, "stutter")) {
+        hud_test_stutter(value);
+    } else if (!strcmp(command, "battery")) {
+        pace_test_battery(value != 0);
     } else if (!strcmp(command, "slow")) {
         quality_test_slow(value);
     } else if (!strcmp(command, "quality") || !strcmp(command, "resolution")) {
@@ -311,6 +333,7 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "kinds")) {
         render9_show_kinds(value);
     } else if (!strcmp(command, "trial")) {
+        need_effects();
         trial_ask();
     } else if (!strcmp(command, "measure")) {
         measure(step->text);
@@ -329,6 +352,8 @@ static void run_step(const step_t *step)
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
         change_focus(value != 0);
+    } else if (!strcmp(command, "close")) {
+        SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT});
     } else if (!strcmp(command, "size")) {
         display_ask_size(value, step->values[1]);
     } else if (!strcmp(command, "title")) {
@@ -364,6 +389,45 @@ static void run_step(const step_t *step)
     }
 }
 
+static bool over(void)
+{
+    return (double)(film_nanoseconds() - started) / 1e9 >= options.seconds;
+}
+
+static void listen(void)
+{
+    char path[MAX_PATH + 8], line[320];
+    long at = 0;
+    FILE *file;
+    snprintf(path, sizeof path, "%s.more", options.script);
+    log_line("listening to %s", path);
+    while (!over()) {
+        step_t step = {0};
+        rest(PAUSE);
+        if (fopen_s(&file, path, "rb"))
+            continue;
+        fseek(file, at, SEEK_SET);
+        bool whole = fgets(line, sizeof line, file) && strchr(line, '\n');
+        if (whole)
+            at = ftell(file);
+        fclose(file);
+        if (!whole || sscanf(line, "%15s %255[^\r\n]", step.command, step.text) < 1)
+            continue;
+        if (!strcmp(step.command, "end")) {
+            heard_end = true;
+            return;
+        }
+        if (!is_command(step.command)) {
+            log_line("unknown command: %s", line);
+            continue;
+        }
+        sscanf(step.text, "%i %i", &step.values[0], &step.values[1]);
+        log_line("step: %s %s", step.command, step.text);
+        run_step(&step);
+        wait_frames(2);
+    }
+}
+
 static int SDLCALL run(void *unused)
 {
     RECT area = {0};
@@ -373,10 +437,18 @@ static int SDLCALL run(void *unused)
     started = film_nanoseconds();
     for (int i = 0; i < step_count && steps[i].seconds < options.seconds; i++) {
         wait_until(steps[i].seconds);
-        log_line("step: %s %s", steps[i].command, steps[i].text);
+        if (film_runs())
+            log_line("step: %s %s, while picture %d is made", steps[i].command, steps[i].text, film_number());
+        else
+            log_line("step: %s %s", steps[i].command, steps[i].text);
+        if (!strcmp(steps[i].command, "listen")) {
+            listen();
+            break;
+        }
         run_step(&steps[i]);
     }
-    wait_until(options.seconds);
+    if (!heard_end)
+        wait_until(options.seconds);
     HWND window = display_window();
     if (window) {
         GetClientRect(window, &area);

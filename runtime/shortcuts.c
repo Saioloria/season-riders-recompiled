@@ -12,13 +12,15 @@
 #include "options.h"
 #include "saving.h"
 #include "packs.h"
+#include "pages.h"
+#include "photo.h"
 #include "quality.h"
 #include "settings.h"
 #include "view.h"
 
 static const char *const buttons[SHORTCUTS] = {"InventoryButton", "CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
 
-enum { SAVE = 6, TEXTURES, RELOAD, OLD_PICTURE, FRAME_RATE, NEXT_FILTER };
+enum { SAVE = 6, TEXTURES, RELOAD, OLD_PICTURE, FRAME_RATE, NEXT_FILTER, PHOTO };
 
 static void next_filter(void)
 {
@@ -55,15 +57,17 @@ void shortcuts_update(const bool pressed[SHORTCUTS], bool in_world)
     for (int i = 0; i < SHORTCUTS; i++) {
         if (!pressed[i] || was[i] || options.original)
             continue;
-        if (i >= TEXTURES)
+        if (i == PHOTO)
+            photo_ask(possible && !pages_any_window());
+        else if (i >= TEXTURES)
             change_picture(i);
-        if (i >= TEXTURES || !possible)
+        if (i == SAVE && in_world)
+            notice_saved(possible && saving_now());
+        if (i >= TEXTURES || i == SAVE || !possible)
             continue;
         uint32_t button = buttons[i] ? view_find(MEM32(engine_info.engine_object), buttons[i]) : 0;
         if (button)
             engine_click(button);
-        else if (i == SAVE && saving_now())
-            notice_saved();
     }
     memcpy(was, pressed, sizeof was);
 }

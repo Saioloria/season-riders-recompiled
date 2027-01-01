@@ -10,13 +10,16 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "film.h"
+#include "focus.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
 #include "pad_state.h"
+#include "pages.h"
 #include "paint.h"
 #include "settings.h"
 #include "view.h"
+#include "wheel.h"
 #include "words.h"
 
 #define DESIGN_HEIGHT 768.0f
@@ -27,7 +30,6 @@
 #define HORSE_WANTED 0xE8
 #define HORSE_SPEED 0xF4
 #define HORSE_FASTEST 0xFC
-#define FIRST_FLAT 5
 #define ENTRY_PLACE 0x34
 #define EDGE 16.0f
 #define PLATE 44.0f
@@ -46,6 +48,7 @@
 #define UNFOLDS 140.0f
 #define AWAY 4000.0f
 #define ENTRIES 7
+#define FIRST_FLAT 5
 #define COVERED (1 + ENTRIES + SLOTS)
 #define MOVED 48
 #define TURN "SeasonRidersBar"
@@ -59,6 +62,8 @@
 #define LOW 0.25f
 #define LEVEL_WIDTH 92.0f
 #define LEVEL_HEIGHT 32.0f
+#define DEPTH 130.0f
+#define HIDING 220.0f
 
 typedef struct {
     uint32_t object;
@@ -90,7 +95,7 @@ static uint32_t gui, turn, riders_level;
 static bool ready, unfolded, painted, measured;
 static corner_t covered[COVERED];
 static DWORD changed;
-static float scale, wide, level_bottom;
+static float scale, wide, level_bottom, hidden;
 
 static void place(uint32_t object, float x, float y)
 {
@@ -137,9 +142,14 @@ static float opening(void)
     return unfolded ? part : 1.0f - part;
 }
 
+static float sunk(void)
+{
+    return hidden * hidden * (3.0f - 2.0f * hidden) * DEPTH;
+}
+
 static float row_top(void)
 {
-    return DESIGN_HEIGHT - EDGE - LINE - ABOVE_LINE - PLATE;
+    return DESIGN_HEIGHT - EDGE - LINE - ABOVE_LINE - PLATE + sunk();
 }
 
 static float entry_left(int number)
@@ -213,6 +223,38 @@ static void keep_others(void)
     }
 }
 
+static corner_t own_place(uint32_t object)
+{
+    rect_t now = view_local_rect(object);
+    for (int i = 0; i < moved_count; i++)
+        if (moved[i].object == object && fabsf(now.x - moved[i].x) <= 0.5f && fabsf(now.y - moved[i].y) <= 0.5f)
+            return (corner_t){moved[i].own_x, moved[i].own_y};
+    return (corner_t){now.x, now.y};
+}
+
+static void sink(void)
+{
+    corner_t own = own_place(gui);
+    place(gui, own.x, own.y + sunk());
+    for (uint32_t i = 0; i < view_child_count(gui); i++) {
+        uint32_t child = view_child(gui, i);
+        if (!child || !view_is_view(child) || is_ours(view_name(child)))
+            continue;
+        own = own_place(child);
+        place(child, own.x, own.y - sunk());
+    }
+}
+
+static void hide_with_controller(bool in_world)
+{
+    static uint32_t before;
+    uint32_t now = film_ticks();
+    float step = min((float)(now - before) / HIDING, 1.0f);
+    bool wanted = settings.hide_bar && pad_state.in_use && in_world && !options.original && !pages_open() && !wheel_open() && !focus_at_edge();
+    hidden = max(0.0f, min(hidden + (wanted ? step : -step), 1.0f));
+    before = now;
+}
+
 void bar_turn(void)
 {
     unfolded = !unfolded;
@@ -230,9 +272,12 @@ void bar_update(bool in_world)
         ready = unfolded = false;
     }
     painted = measured = false;
+    hide_with_controller(in_world);
     if (!gui || options.original || !settings.modern_bar) {
-        if (gui && moved_count)
+        if (gui && moved_count && (turn || hidden <= 0.0f))
             put_back();
+        if (gui && hidden > 0.0f)
+            sink();
         return;
     }
     display_area(&area);
@@ -376,7 +421,7 @@ float bar_level_bottom(void)
 
 static void draw_line(void)
 {
-    float top = DESIGN_HEIGHT - EDGE - LINE, length = wide - 2.0f * EDGE, part = filled(view_find(gui, "XP_Bar"));
+    float top = DESIGN_HEIGHT - EDGE - LINE + sunk(), length = wide - 2.0f * EDGE, part = filled(view_find(gui, "XP_Bar"));
     slanted(EDGE - 1.0f, top - 1.0f, length + 2.0f, LINE + 2.0f, 2.0f, DARK);
     if (part > 0.0f)
         slanted(EDGE, top, length * part, LINE, 1.5f, paint_season());

@@ -103,7 +103,7 @@ script command `tree` lists it.
 
 Sizes count in units of a screen 768 high. Classes: `0x27` Cursor, `0x29` Window, `0x2A` Button, `0x2B` Edit, `0x2F`
 TableView, `0x5F` TextDialogView, `0x66` PlayerItemSelectionView, `0x75` PlayerItemView, `0x7D` a person, `0x7E` a horse.
-A click on a button is event `0x2914`. A TableView moves its choice by the number written to `+0x43C`. The Cursor holds the
+A click on a button is event `0x2914`. A TableView moves its choice by the number written to `+0x43C`, and `0x004FDF18` does it. `+0x434` then holds the row before the step, only after a click the chosen one, and `+0x438` is no row. `+0x258` is how far it is scrolled: negative after the mouse, positive after `+0x43C`. We therefore choose the row and scroll ourselves, the way the mouse does. The Cursor holds the
 object below the pointer at `+0x84` and its picture at `+0x344`. The size at `+0x358` is 0.5 when it is too far away.
 
 A list asks its owner (`+0x240`) with message `0x2E12` for the number of rows and tells it with `0x2E15` which row is
@@ -149,7 +149,8 @@ therefore asks every view for its text with message `0x2756`, looks it up among 
 `global/Horse.SetOrientationByObject("global/WarpPoints/Valdale");` takes the horse with its rider there. Right after it the camera
 is below the ground, in the saved game everything is in its place.
 
-`global/CompetitionWindow` is started while a competition runs, and `global/RaceResultWindow` after it.
+A competition shows `CompetitionWindow` or `CompetitionWindowDressage`, and `global/RaceResultWindow` after it. Each of the first two is a window with a view of the same name in it. `global/CompetitionWindow` finds the view, and that one stays started when the competition is over, in all three
+engine builds and in the original too. Only its parent, the window, is stopped. So `engine_in_competition` asks both.
 
 ### People and things
 
@@ -158,10 +159,27 @@ is below the ground, in the saved game everything is in its place.
 | picture for the pointer and 0.5 if too far away | message `0x1AF` to the object |
 | does it take the carried thing | method `0xBC` with the place the thing comes from |
 | in reach | `+0x130` of a person, `+0x1A4` of a thing. Set at `0x0048A602` when the rider's feeler enters its area |
+| answers at all | message `0x38A9` gives bit 0 of `+0xE4`. It is 0 for a thing whose task is not open, such as the hay in the stable, although it can be seen and has a picture for the pointer |
+| may be clicked | message `0x38AC` with `0x20` when the feeler enters, `0x38AD` with `0x20` when it leaves (`0x0048A5F0`, `0x0048A591`; people `0x00488105`, `0x004880DE`). The mark above only changes the picture for the pointer: without the message a click does nothing. The numbers are the same in all three builds |
 | place a carried thing comes from | `0x005BA1E4`, 0 if nothing is carried |
 | kinds of things it takes | `+0x15C` of the thing, compared with `+0xDC` of the item. `+0x1FC` bit 2 of the item allows using it |
 
 The saddle does not come into reach while the rider wears the first cap, `Hat_D` (`0x0048A5C6`).
+
+### Places for things
+
+The places of the bag, the shop, the clothes and the quick slots are views of class `0x75`. The offsets are the same in all three builds:
+
+| What | Where |
+|---|---|
+| kind: 0 bag, 1 shop, 2 clothes, 3 waste bin, 4 sale | `+0x26C` of the place |
+| kinds of things it takes | `+0x274`, compared with `+0xDC` of the thing |
+| thing in it | `+0x2B4`, 0 if it is empty |
+| flags: 1 gives its thing, 2 takes one, 4 locked | `+0x2B8` |
+| the thing belongs to the player | `+0xD4` of the thing. Something new needs an empty place, something owned may change places with another |
+| the thing can be sold and thrown away | bit 1 of `+0x1FC` of the thing |
+
+A thing is put down by method `0x28C` of the place: `0x004F57A0` in 2007-12, `0x004F9040` in 2008-06, `0x004F90D0` in 2008-11.
 
 ### Quests
 
@@ -216,7 +234,7 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | `global/PlayerLevel` | the level. The message `0x58F2` reads such a value |
 | `+0x208`, `+0x210` of the horse | the camera, and the seconds since it was turned. After 1 second it swings back, from 4 seconds on at full speed (`0x00450BD3`). In halt the seconds stay at 0 |
 | `0x00410B50` | asked before the pointer is drawn |
-| `0x00415940` | draws one entry of the list of a frame. The entry begins with its kind, followed by a matrix. From kind 5 on it is flat |
+| `0x00415940` | draws one entry of the list of a frame. The entry begins with its kind, followed by a matrix. The table at `0x00416794` leads to the code of each kind: 1, 2, 4 and 13 are things in the world, 5 is a picture in pixels, 6, 7 and 9 belong to the world too, 10 lets an object draw itself, such as the ground. 3, 8, 11 and 12 draw nothing |
 | `0x004196D0` | puts into that list a picture into a rectangle in pixels, the pointer among them, which is always 32 pixels wide |
 | `0x0040D200` | finds the element below the pointer and stores it at `0x005D6848` |
 
@@ -229,13 +247,20 @@ An object asks for an action by number. Keys are `0xFF` plus the DirectInput cod
 | height, last letter | `+0x88`, `+0x98` of the font |
 | glyph number of each letter, glyphs | `+0x9C`, `+0xA4`, with their count at `+0xA0` |
 | a glyph | 24 bytes: place in the picture as four numbers from 0 to 1, then distance, width and step to the next letter |
-| place of a text in its view | `+0xB4`: `0x0A` in the middle, `0x0C` on the right |
+| place of a text in its button | `+0x1D4`: `0x04` in the middle, `0x08` on the right, `0x02` on the left, `0x20` and `0x10` for the height. The same in all three engine builds |
+| text of a button | `+0x184`, the same in all three engine builds |
+| side of the window a view keeps its distance to, read at `0x0050BEEB` | `+0xB4`: `0x02` left, `0x04` right, `0x08` top, `0x10` bottom, none of a pair the middle |
 | picture of the font | first texture (`+0x90`) of the material at `+0xBC`. The Direct3D texture is at `+0x88` of it, in DXT3 for `Arial_11` and `Arial_14` |
 
 The fonts have Greek and Cyrillic letters, which the game never shows. `font_pictures.c` takes nine of the Greek glyphs for
 pictures of keys and buttons. It replaces the font's texture with one of twice the height and paints the pictures into the
 lower half, in the size they have on the screen. In the texts they are the letters U+0531 to U+0539. `texts.c` puts them
 there while the game reads `Data\Word.pxw`, by handing it a changed copy that Windows deletes when it is closed.
+
+The texts of all languages are written with small and capital letters. Speech bubbles show only capitals because their font, `CCJoeMad_SW_12`, draws both alike. With "Speech bubbles: normal"
+`hook_text.c` hands the engine `Arial_14` instead, which every game brings along. `load_font` in `config/` gets a font by its name: a method of the object at `resources`, with the name and three
+zeros. It gives back a font that is already there and counts it once more, so it stays when a saved game is loaded. The caller puts the picture of its own font into the first stage before a text
+is drawn, so ours is put there for as long as that takes.
 
 ## Physics
 
@@ -249,6 +274,28 @@ places of the story, riding, jumping, sprinting and walking, 2,832 calls wrote 6
 the last bit. Calls during which another thread of the game wrote something do not count.
 
 What the game itself calculates around that, such as the way the horse steers, is only covered by `make check`.
+
+### Time between two pictures
+
+A gap of more than 0.1 seconds between two pictures counts as 1/60 of a second, so the game does not jump after a pause.
+
+| What | 2007-12 | 2008-06 | 2008-11 |
+|---|---|---|---|
+| limit | `0x0056F5D8` | `0x005735E8` | `0x005735E8` |
+| comparison | `0x004D794D` | `0x004D900D` | `0x004D909D` |
+
+## Files
+
+Found in 2007-12. The game asks one object for every file, its address stands in the global `0x005941B4`, which `0x00404BA0` sets.
+
+| What | Where |
+|---|---|
+| files on the disk | object of `0x00404B90` with the table `0x0056F4A8` |
+| archive `data.csa` | opened by `0x00405750`, object at `0x00595E38` with the table `0x0056F520` |
+| open a file of the archive | `0x004053D0`, the same address in all three builds |
+| size and place of a file | `0x00405510`, `0x004055B0` |
+
+A name that is not in the archive is not found, whatever lies beside it on the disk.
 
 ## Graphics and sound
 

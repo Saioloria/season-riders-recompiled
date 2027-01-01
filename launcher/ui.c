@@ -15,6 +15,7 @@ typedef struct {
     list_t list;
     bool scrolls;
     SDL_FRect area;
+    float text;
 } target_t;
 
 typedef struct {
@@ -31,6 +32,7 @@ static target_t targets[TARGETS];
 static int target_count;
 static state_t lists[LISTS];
 static list_t current, active;
+static int follows;
 static float warmth[IDS], amount;
 static int pointed;
 static bool scrolling;
@@ -100,7 +102,7 @@ static bool target(int id, SDL_FRect area, int column, bool same_row)
     state_t *list = &lists[current];
     bool over = input.device == DEVICE_MOUSE && ui_over(area) && (!scrolling || ui_over(list->view)), pressed = false;
     if (target_count < TARGETS)
-        targets[target_count++] = (target_t){id, row, column, current, scrolling, area};
+        targets[target_count++] = (target_t){id, row, column, current, scrolling, area, 0.0f};
     if (over) {
         pointed = id;
         if (input.clicked || (input.moved && list->points)) {
@@ -114,6 +116,13 @@ static bool target(int id, SDL_FRect area, int column, bool same_row)
     if (pressed)
         input.confirm = input.clicked = false;
     return pressed;
+}
+
+void ui_explained(float bottom)
+{
+    target_t *last = target_count ? &targets[target_count - 1] : NULL;
+    if (last && last->list == current && last->scrolls)
+        last->text = SDL_max(bottom - last->area.y - last->area.h, 0.0f);
 }
 
 bool ui_item(int id, SDL_FRect area)
@@ -134,6 +143,12 @@ int ui_change(int id)
         return 0;
     input.x = 0;
     return x;
+}
+
+void ui_follow(list_t list, int id)
+{
+    lists[list].focus = id;
+    follows = 2;
 }
 
 void ui_focus(list_t list, int id)
@@ -179,7 +194,7 @@ static void show(const target_t *goal)
     state_t *list = &lists[active];
     if (!goal->scrolls)
         return;
-    float top = goal->area.y - list->view.y + list->offset, bottom = top + goal->area.h;
+    float top = goal->area.y - list->view.y + list->offset, bottom = top + SDL_min(goal->area.h + goal->text, list->view.h - ROOM_ABOVE - ROOM_BELOW);
     if (goal->row == 0)
         list->goal = 0.0f;
     else if (top - ROOM_ABOVE < list->goal)
@@ -213,6 +228,8 @@ void ui_end(void)
         lists[active].focus = in_row(0, 0)->id;
         return;
     }
+    if (follows && !--follows)
+        show(from);
     if (input.x)
         aside(from);
     if (!input.y)

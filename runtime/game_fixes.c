@@ -5,10 +5,13 @@
 #include <windows.h>
 
 #include "engine.h"
+#include "engine_info.h"
 #include "film.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
+#include "start.h"
+#include "view.h"
 
 #define LONGEST 8192
 #define CHANGES 3
@@ -35,6 +38,12 @@ typedef struct {
         uint32_t offset, wrong, right;
     } fields[FIELDS];
 } reward_t;
+
+typedef struct {
+    const char *name, *only, *sign;
+    bool there;
+    const char *script;
+} place_t;
 
 static const fix_t fixes[] = {
     {"Autumn, steeplechase training starts its own course",
@@ -79,6 +88,22 @@ static const reward_t rewards[] = {
     {"Summer, Castle Bay Pole Bending training trains the horse",
      {{"global/E4_Quest_L08_011", QUEST_SKILL, 0, FIVE}}},
 };
+
+#define IN_SCOTLAND "if( global/InScotland.GetDataInt() == 1 ) { "
+#define MAP_OF_SCOTLAND \
+    "global/MapWindow/TerrainMapView.SetViewBackground(\"E1_Scotland_Map\"); " \
+    "global/GameUI/MapView/TerrainMapView.SetViewBackground(\"E1_Scotland_Map\"); " \
+    "global/GlobalTimer.Stop(); }"
+
+static const place_t places[] = {
+    {"Autumn, Scotland has its sky, its rain and its map after loading", "global/E1_Quest_L01_001", "global/Sky_Jorvik", false,
+     IN_SCOTLAND "global/Sky_Jorvik.SetActive(0); global/Sky.SetActive(1); global/ViewportEffect.SetEnableRainEffect(1); "
+                 "global/ViewportEffect.SetViewportEffectGrassMaterial(\"Grass_Detail_Scotland\"); " MAP_OF_SCOTLAND},
+    {"Winter, Mr. Sands is in the castle after loading", "global/E2_Quest_L01_001", "global/MrSands_2", true,
+     IN_SCOTLAND "global/MrSands_2.Start(); " MAP_OF_SCOTLAND},
+};
+
+static bool loaded;
 
 static bool change(char *text, const change_t *change)
 {
@@ -140,6 +165,30 @@ static void correct(const reward_t *reward)
     log_line("game fix: %s", reward->name);
 }
 
+void game_fixes_loaded(void)
+{
+    loaded = true;
+}
+
+static bool is_there(const char *path)
+{
+    uint32_t object = engine_find(path);
+    return object && view_active(object) && view_visible(object);
+}
+
+static void restore_places(void)
+{
+    uint32_t root = MEM32(engine_info.engine_object);
+    loaded = false;
+    for (size_t i = 0; i < sizeof places / sizeof *places; i++) {
+        if (!engine_find(places[i].only) || !engine_find(places[i].sign) || is_there(places[i].sign) == places[i].there)
+            continue;
+        engine_run_script(root, places[i].script);
+        if (is_there(places[i].sign) == places[i].there)
+            log_line("game fix: %s", places[i].name);
+    }
+}
+
 void game_fixes_update(void)
 {
     static ULONGLONG next;
@@ -147,6 +196,8 @@ void game_fixes_update(void)
     if (options.original || now < next)
         return;
     next = now + EVERY_MS;
+    if (loaded && start_in_game())
+        restore_places();
     for (size_t i = 0; i < sizeof rewards / sizeof *rewards; i++)
         correct(&rewards[i]);
 }

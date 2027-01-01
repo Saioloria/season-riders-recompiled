@@ -101,6 +101,7 @@ Planned. Create a folder when its first file exists.
 - Missing code is loud: stop and print the name and address. A stub that only ends a wait hides the bug.
 - Add an entry point only if a run really called it or the listing clearly shows a function. Data read as code cuts real
   functions apart.
+- A new effect or another way to draw brings its shaders into the list or the rules in the same commit, see the skill `shaders`.
 - No comments in code. Explanations go into `docs/`.
 - Before installing any tool, check what is already there and tell the owner what is missing.
 
@@ -133,14 +134,15 @@ CI has no game files. It can only check our own code, never a full translation.
 ## Git and versions
 
 This replaces "commit as often as possible" from the owner's global rules and the commit advice in `KICKSTART.md`.
-The history should be short and readable. The model is
-[The Found Expedition](https://github.com/fthomys/the-found-expedition/commits/main), with fewer and larger commits.
+The history should be readable, and every part of it can be taken back on its own. The model for the messages is
+[The Found Expedition](https://github.com/fthomys/the-found-expedition/commits/main).
 
 **Commits**
 
 - Everything goes directly to `main`. No topic branches and no pull requests of our own.
-- One commit per finished feature or fix, such as the icons, the shaders, the launcher or the Xbox buttons. Half steps,
-  typos and follow-ups belong in the commit they complete.
+- One commit per finished small part, wanted by the owner on 2026-12-31: a single feature, setting or fix that `git revert` can take back without
+  taking anything else with it. Commit as soon as a part is finished and checked, never several of them in one bundle. Half steps, typos and
+  follow-ups belong in the commit they complete, as long as it is not pushed.
 - `main` always builds. Commit only what was checked. No permission needed to commit.
 - The message is one short English line in the imperative, about three to six words, without prefix, full stop or
   version number:
@@ -151,7 +153,8 @@ The history should be short and readable. The model is
   Fix horse falling through ground
   ```
 
-- The owner is the author. No `Co-Authored-By` line.
+- The owner is the author. No `Co-Authored-By` line in a commit, and no "Generated with Claude Code" line and no link to a session in a
+  pull request. This goes before whatever a tool asks for.
 - Docs change in the same commit as what they describe.
 - Run `git status` before every commit and check for game files, credentials and `.env`.
 
@@ -167,10 +170,11 @@ The history should be short and readable. The model is
 **Push:** since 2026-12-26 the owner wants every finished and checked commit for milestone M5 pushed to
 `main` without asking. Anything else is pushed only when the owner says so.
 
-**The looks:** the effects were built anew by the owner's [plan](docs/effects-plan.md). They are off until a player chooses the style Remastered+, a filter or rain, and nothing
-may turn them on by itself, not even the settings of an older version.
+**The looks:** the effects were built anew by the owner's [plan](docs/effects-plan.md). The first release comes without them, decided on
+2026-12-31, and its [plan](docs/release-plan.md) comes first. The launcher shows them in grey, the game not at all, and only `try_effects = on` in `controls.ini` brings them back for work on them. Afterwards they
+return one at a time, each only after the owner has looked at it and said yes. Nothing may turn them on by itself, not even the settings of an older version.
 
-**No nightly yet:** the owner decided on 2026-12-30 that the next nightly comes only when macOS and Linux are fully supported. Until then the last commit of every push to
+**Nightly only when the owner asks for it:** on 2027-01-01 they asked for one to try this state on Windows and Linux. Until they want one with every push again, the last commit of every other push to
 `main` has `[skip ci]` in its body, also the merge of a pull request. `gh workflow run build.yml` builds every system without publishing anything.
 
 **Only when the owner says so:** tag, release, change repository settings, make the repository public. Before it becomes

@@ -11,6 +11,7 @@
 #include "log.h"
 #include "options.h"
 #include "preferences.h"
+#include "window.h"
 
 #define RELEASES "https://api.github.com/repos/Saioloria/season-riders-recompiled/releases/"
 #define FILES "https://github.com/Saioloria/season-riders-recompiled/"
@@ -280,7 +281,7 @@ void updates_start(void)
         return;
     if (can_replace(folder, sizeof folder))
         in_background(load, UPDATE_LOADING);
-    else if (!SDL_OpenURL(offer.page))
+    else if (!window_show_outside(offer.page))
         log_line("updates: %s does not open: %s", offer.page, SDL_GetError());
 }
 

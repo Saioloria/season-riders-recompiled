@@ -18,6 +18,11 @@ bool platform_data_folder(char *folder, size_t size)
     return length && length < size;
 }
 
+bool platform_saves_folder(char *folder, size_t size)
+{
+    return platform_data_folder(folder, size);
+}
+
 bool platform_full_path(const char *from, char *path, size_t size)
 {
     DWORD length = GetFullPathNameA(from, (DWORD)size, path, NULL);
@@ -93,6 +98,11 @@ bool platform_is_written(const char *path)
     return true;
 }
 
+bool platform_make_program(const char *path)
+{
+    return path != NULL;
+}
+
 bool platform_has_space(const char *folder, Uint64 bytes)
 {
     ULARGE_INTEGER left;
@@ -124,6 +134,18 @@ int platform_drives(drive_t *drives, int most)
             drive->label[0] = 0;
     }
     SetErrorMode(mode);
+    return count;
+}
+
+int platform_old_places(char (*places)[512], int most)
+{
+    int count = 0;
+    DWORD letters = GetLogicalDrives();
+    for (int i = 0; i < 26 && count < most; i++) {
+        const char path[] = {(char)('A' + i), ':', '\\', 0};
+        if (letters & 1u << i && GetDriveTypeA(path) == DRIVE_FIXED)
+            SDL_snprintf(places[count++], sizeof places[0], "%c:", 'A' + i);
+    }
     return count;
 }
 

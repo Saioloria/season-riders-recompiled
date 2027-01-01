@@ -16,6 +16,7 @@ void render9_made_of(IDirect3DBaseTexture9 *texture, int kind);
 void render9_hurry(bool on);
 void render9_measure(bool on);
 float render9_measured(void);
+float render9_last_time(void);
 bool render9_is_quick(uint32_t address);
 
 #endif

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "assets" / "launcher" / "icons.png"
 PLATES = ROOT / "docs" / "images" / "icons"
-LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "plus", "sun")
+LAUNCHER = ("barn", "picture", "bell", "stirrup", "brush", "rosette", "signpost", "disc", "play", "save", "gear", "cross", "download", "folder", "plus", "sun", "tick")
 
 GRID = 64
 TURN = math.radians(-7)
@@ -24,7 +24,7 @@ WHEEL_ORDER = ("map", "book", "shoe", "rosette", "menu", "question", "save", "he
 WHEEL, WHEEL_INNER, WHEEL_OUTER, WHEEL_CHOSEN, WHEEL_GAP, WHEEL_ICON = 512, 98, 206, 224, 3.5, 66
 
 BARS = ROOT / "assets" / "bar"
-BAR = ("heart", "moon", "brush", "apple", "drop", "question", "bag", "rosette", "book", "helmet", "shoe", "menu", "snow", "unfold")
+BAR = ("heart", "moon", "brush", "apple", "drop", "question", "bag", "rosette", "book", "helmet", "shoe", "menu", "snow", "unfold", "save")
 BAR_SIZE = 96
 
 PLATE = 96
@@ -171,6 +171,10 @@ def gear():
 def cross():
     return Icon().draw([(8, 13), (14, 7), (32, 23.5), (50, 7), (57, 13.5), (40.5, 32), (57, 50.5), (50.5, 57), (32, 40.5),
                         (13.5, 57), (7, 50.5), (23.5, 32)])
+
+
+def tick():
+    return Icon().draw([(6, 35), (15, 26), (26, 36.5), (49, 9), (59, 17), (27.5, 55)])
 
 
 def plus():
@@ -336,7 +340,7 @@ def unfold():
     return Icon().draw([(32, 12), (60, 40), (51, 49), (32, 30), (13, 49), (4, 40)])
 
 
-ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, plus, download, folder, sun,
+ICONS = {f.__name__: f for f in (barn, picture, bell, stirrup, brush, rosette, signpost, disc, play, save, gear, cross, tick, plus, download, folder, sun,
                                  pad, wheel, globe, clock, snow, hammer, book, compare, screen, key, switch, map, helmet, shoe, question, menu,
                                  heart, drop, apple, moon, bag, unfold)}
 

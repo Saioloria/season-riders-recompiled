@@ -19,8 +19,8 @@
 typedef enum { OPEN_LIST, CHOOSE, LOAD, WAIT, DONE } stage_t;
 
 static stage_t stage;
-static DWORD last, world_since;
-static bool in_game, fresh;
+static DWORD last, world_since, logos_ended;
+static bool in_game, fresh, asks_name, no_logos;
 
 static uint32_t find_shown(uint32_t object, const char *window, const char *name)
 {
@@ -71,6 +71,11 @@ bool start_in_game(void)
     return in_game;
 }
 
+bool start_asks_name(void)
+{
+    return asks_name;
+}
+
 bool start_is_new(void)
 {
     return in_game && fresh;
@@ -88,7 +93,8 @@ static void watch_game(uint32_t root)
     bool now = root && view_find(root, "GameUI");
     for (size_t i = 0; now && i < sizeof outside / sizeof outside[0]; i++)
         now = !is_open(root, outside[i]);
-    if (root && is_open(root, "NewGameMenu"))
+    asks_name = root && is_open(root, "NewGameMenu");
+    if (asks_name)
         fresh = true;
     else if (root && (is_open(root, "MainMenu") || is_open(root, "LoadGameMenu")))
         fresh = false;
@@ -99,11 +105,29 @@ static void watch_game(uint32_t root)
     in_game = now;
 }
 
+bool start_shows_logos(void)
+{
+    uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
+    if (options.original || !root)
+        return false;
+    return view_find(root, "Intro") || (no_logos && film_ticks() - logos_ended < SETTLE);
+}
+
+bool start_end_logos(void)
+{
+    if (!start_shows_logos())
+        return false;
+    if (!no_logos)
+        logos_ended = film_ticks();
+    no_logos = true;
+    return true;
+}
+
 void start_skip_logos(void)
 {
     static bool over;
     uint32_t root = engine_info.engine_object ? MEM32(engine_info.engine_object) : 0;
-    if (over || !root || options.original || (!options.load && !options.new_game && !settings.skip_logos) || !view_find(root, "MainMenu"))
+    if (over || !root || options.original || (!options.load && !options.new_game && !settings.skip_logos && !no_logos) || !view_find(root, "MainMenu"))
         return;
     over = true;
     uint32_t intro = view_find(root, "Intro"), last_logo = intro ? view_find(intro, "StarStableLogo") : 0;

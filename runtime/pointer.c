@@ -117,7 +117,7 @@ void pointer_check_buttons(void)
         let_go();
     if (options.simulated || !read_cursor(&cursor, &inside))
         return;
-    bool usable = pointer_focused() && !camera_held && !pad_state.in_use;
+    bool usable = pointer_focused() && !camera_held && !pad_state.in_use && !pad_state.by_keys;
     bool dock = dock_update(mouse_window(), display_is_fullscreen(), usable);
     gives_way = dock;
     mouse_hide(pointer_focused() && inside && !dock);
@@ -217,7 +217,7 @@ BOOL WINAPI pointer_get(POINT *point)
         anchor = cursor;
     if (!turn && let_go())
         cursor = anchor;
-    if (pad_state.in_use) {
+    if (pad_state.in_use || pad_state.by_keys) {
         RECT area;
         display_area(&area);
         move.x = aiming ? aim.x - pointer.x : away_from_edge(pointer.x, area.right);

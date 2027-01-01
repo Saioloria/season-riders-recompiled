@@ -37,6 +37,7 @@ const char *games_code(void);
 bool games_is_packed(void);
 int games_find_outdated(void);
 const char *games_settings_folder(void);
+bool games_usual_settings(char *folder, size_t size);
 void games_refresh(void);
 int games_by_id(const char *id);
 bool games_play(int number, int row);

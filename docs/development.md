@@ -17,7 +17,8 @@ cd season-riders-recompiled
 make setup
 ```
 
-`make setup` creates `.venv/` with the Python packages from `requirements.txt`. `make` alone lists all commands.
+`make setup` creates `.venv/` with the Python packages from `requirements.txt`. `make` alone lists all commands. On macOS it brings CMake and Ninja too, and the compiler is the one of
+Apple (`xcode-select --install`).
 
 ### On Linux
 
@@ -92,7 +93,7 @@ was made from. `--help` lists its options.
 
 `make run` starts the visible game in a window (`GAME=autumn FORM=patched`) and keeps its saved games in `build/user/`.
 
-Besides the tools, the tests check four parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
+Besides the tools, the tests check parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
 lets keys and buttons change places. `tests/test_texts.c` replaces names of keys in made-up texts of each language. `tests/test_device.c` checks when the controller gives way to
 mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where our renderer finds no graphics card.
@@ -268,14 +269,14 @@ another place. They are in `build/story/`, for `--saves`:
 ```
 
 The saved games are read from and written to `user` in that folder. `--row 2` loads the second one of the list. `--load` and `--ride` work in `tools/play.py` too, and so do `--size 1920x1080` and
-`--fullscreen`. `--language de` plays a copy of the game with the texts of another language.
+`--fullscreen`. `--language de` plays a copy of the game with the texts of another language. `--mods FOLDER` plays with the [mods](mods.md) in that folder. Each run makes its own copy and deletes it at the end, so several can run side by side.
 Test runs do not ask how to play unless they have `--first-start`.
 
 ### Our own versions of functions
 
 `hooks` in the engine's config names functions of the game that we replace. `make lift` builds the replacement in and keeps
 the translated function next to it. `--original` runs the translated one. In a test run `--verify` runs both and compares
-the results; `tools/play.py` passes both options on.
+the results; `tools/play.py` passes both options on. The first five values that differ stand in the log. Numbers below 1.2e-38 do not count, because a `float` cannot hold them exactly.
 
 ### Scripts
 
@@ -307,30 +308,35 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1, a button with 0 |
-| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation` or `switch`. `pad` moves the one plugged in last |
+| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation` or `switch`. `off` pulls it out. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
 | `title` | a double click on the title bar of the window |
 | `shape VALUE` | 1 shows the picture in 4:3, 0 in the shape of the window |
 | `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
+| `close` | closes the window as the player does. The game then takes everything down itself, which the end of a test run skips |
+| `battery VALUE` | 1 lets the game believe that the computer runs on its battery, 0 that it does not |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |
 | `script TEXT` | runs a script of the game, such as `global/Horse.HorseBreak();` |
 | `choose NAME` | moves the choice of the controller to an entry with this name |
 | `mount` | sits the rider on the horse, as soon as no window such as a tutorial is open. Below an open one she would sit backwards |
-| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name. `tree global` lists the whole world |
+| `tree`, `tree NAME` | lists all visible windows and what is below the pointer, or every object below the one with this name. `tree global` lists the whole world, with the place of each object and `hidden` for what is not drawn |
+| `quests` | writes every task whose state changed since the last question: 0 not yet, 1 can be taken, 2 taken, 3 done and not yet told, 4 finished. It also names what is chosen in the open window, or `nothing` |
+| `listen` | from here on the run also does what is added to the file `SCRIPT.more`, one command in each line and without a time, so that a program can look at the log and decide what comes next. `end` closes the game |
 | `type TEXT` | types text |
 | `shot NAME` | saves a picture |
 | `compare NAME` | saves the same frame twice, `NAME-before` without [the looks](graphics.md#looks) and `NAME` with them |
 | `film SECONDS` | saves every picture for this long into the folder `film` below the pictures. Between two of them always lies a sixtieth of a second, or what `--frame-rate` says, however long saving takes. The clock of the game and of our animations stands still meanwhile, `runtime/film.c` makes it. 64-bit program only |
-| `looks TEXT` | sets the [looks](graphics.md#looks): a style (`original`, `original_plus`, `remastered`) or Remastered+ in a strength (`modern_light`, `modern_medium`, `modern`), a name from `controls.ini` with the number of its level, or several of them, such as `looks original_plus shadows 3 lamps 4 filter 2 filter_strength 1 rain 2`. Naming a style switches everything else off |
-| `trial` | runs the [computer test](graphics.md#as-much-as-the-computer-can-do), which test runs never start by themselves. The log names the times |
+| `looks TEXT` | sets the [looks](graphics.md#looks), effects only with `--setting try_effects=on`: a style (`original`, `original_plus`, `remastered`) or Remastered+ in a strength (`modern_light`, `modern_medium`, `modern`), a name from `controls.ini` with the number of its level, or several of them, such as `looks original_plus shadows 3 lamps 4 filter 2 filter_strength 1 rain 2`. Naming a style switches everything else off |
+| `trial` | with `--setting try_effects=on`: runs the [computer test](graphics.md#as-much-as-the-computer-can-do), which test runs never start by themselves. The log names the times |
 | `kinds VALUE` | 1 colours the world by [what it is made of](graphics.md#what-a-surface-is-made-of), 2 by [where grass grows](graphics.md#grass), 0 ends it |
-| `measure NAME` | writes into `NAME.csv` how many milliseconds the graphics card needs for a frame: without looks, with each one alone and with all of them. Nothing else may run meanwhile, and the camera must stand still. The looks take turns in 13 rounds of 20 frames, because the clock of a card changes all the time; `more` compares within a round, `least` and `most` hold the middle half of the rounds. It takes about 35 seconds, without a limit for the frame rate |
+| `measure NAME` | with `--setting try_effects=on`: writes into `NAME.csv` how many milliseconds the graphics card needs for a frame: without looks, with each one alone and with all of them. Nothing else may run meanwhile, and the camera must stand still. The looks take turns in 13 rounds of 20 frames, because the clock of a card changes all the time; `more` compares within a round, `least` and `most` hold the middle half of the rounds. It takes about 35 seconds, without a limit for the frame rate |
 | `draws NAME` | writes every draw of the next frame with its states, textures and light into `NAME.csv` |
 | `ways NAME` | writes every way to draw that the run has used so far into `NAME.csv`, for [the list](graphics.md#preparing-the-shaders) of what is prepared |
 | `quality N`, `resolution N` | changes the setting, by its place in the list |
 | `slow MS` | makes every picture slower, to see the quality go down |
+| `stutter MS` | holds one picture back, to see the red spike in the FPS display |
 | `crash` | crashes on purpose, to look at the report |
 | `profile` | measures from here on where the time goes, `profile stop` ends it. The 32-bit program writes the result into the log, the 64-bit one into `log.txt.places`, and `python tools/places.py` names the functions and who called the driver. Only on Windows |
 
@@ -348,6 +354,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `words.c`, `texts.c` | our words in seven languages, the language, pictures of keys in the game's texts |
 | `graphics.c`, `quality.c` | what the computer can do, and the [quality](controls.md#quality) that fits |
 | `settings_menu.c`, `draft.c` | the pages below "Options", and the changes that wait for "Apply" |
+| `mods.c`, `mod_files.c` | [mods](mods.md): their files in place of those in the archive |
 | `packs.c`, `texture_file.c`, `texture_key.c`, `images.c` | [texture packs](textures.md) in place of the game's textures |
 | `pace.c`, `hud.c`, `notice.c` | the frame rate, its display with details, and short messages on the picture |
 | `reshade.c` | loads [ReShade](reshade.md) |
@@ -355,6 +362,8 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `effects.c`, `effects_things.c`, `effects_sun.c`, `effects_corners.c`, `effects_ground.c`, `effects_grass.c`, `effects_tracks.c`, `effects_snow.c`, `effects_halo.c`, `effects_air.c`, `effects_puffs.c`, `effects_finish.c` | the [looks](graphics.md#looks): what they share, what is remembered of the world, the sun and its maps, darkness in corners, the ground from above, grass, tracks, snow, the halos of lamps, what is in the air, what hooves throw up, and the finished picture with its filters |
 | `film.c` | the one clock of the game and of our own code, and how it stands still for the script command `film` |
 | `draw_list.c` | the list of draws for the script command `draws` |
+| `measure.c`, `clip.c` | [measuring the computer](graphics.md#measuring-the-computer) for the launcher, and the films of a ride it makes |
+| `photo.c` | the [picture without the bar](controls.md#a-picture-without-the-bar) |
 | `trial.c` | the [computer test](graphics.md#as-much-as-the-computer-can-do) that chooses the strength of the effects |
 | `bar.c`, `paint.c` | the [modern bar](controls.md#the-modern-bar), and shapes, icons and text drawn while the game draws |
 | `wheel.c`, `caption.c` | the wheel menu for controllers, and lettering of our own in the font Sansita |

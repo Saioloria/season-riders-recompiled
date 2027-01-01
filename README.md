@@ -27,12 +27,20 @@
 > **This is an unofficial fan project.** It is not affiliated with or endorsed by Star Stable Entertainment AB
 > ([legal notes](LEGAL.md)).
 
+## In five sentences
+
+Season Riders Recompiled brings the four old Star Stable games back, on a computer of today. You need your own copy of a game, as a disc, an ISO or a ZIP.
+Download the launcher and open it, nothing else has to be installed. Put in the disc or choose the file, and the launcher reads the game and makes it ready, once for each game: on a new Mac
+that took about a minute. Then press "Ride" and play, with keyboard and mouse or with a controller.
+
+What does not work yet stands under [known faults](docs/known-faults.md), and what is stored on your computer under [your data](docs/your-data.md).
+
 ## Four games, one launcher
 
 ![The launcher opens the title pictures of Autumn, Winter, Spring and Summer Riders one after the other, each with its medal and the entry Ride](docs/images/launcher.svg)
 
-All four games start, and their first steps work, on foot and on the horse. Autumn has been tested the most: a script has completed all of
-its quests and competitions. Nobody has played any of the four from beginning to end by hand yet.
+All four games start and can be played. A simulated player has reached the end of each and [played 267 of 473 quests](docs/game-notes/played.md), the others were only set to
+done. Nobody has played any of the four from beginning to end by hand yet.
 
 The title pictures and medals belong to the games. The launcher does not bring them along, it takes them from your disc. Only until then it
 shows four landscapes designed by Claude, an AI, with directions from the owner. Their colours and mood follow the main menus of the games, so they look
@@ -77,7 +85,7 @@ Very wide screens work too, here Spring Riders in 21:9:
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/gear.svg" width="56" height="56" alt=""></td>
-<td><b>Let it translate</b><br>The launcher turns the game's old program into one for today's Windows, on your own computer.</td>
+<td><b>Let it translate</b><br>The launcher turns the game's old program into one for your system, on your own computer.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/play.svg" width="56" height="56" alt=""></td>
@@ -85,8 +93,8 @@ Very wide screens work too, here Spring Riders in 21:9:
 </tr>
 </table>
 
-There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is the newest state of the
-work for Windows 10 and 11 and for Linux, with a package for macOS that nobody has played with yet. It is replaced with every change and may break things that worked.
+There is no release yet. The [nightly](https://github.com/Saioloria/season-riders-recompiled/releases/tag/nightly) is an early state of the
+work for Windows 10 and 11, Linux and macOS, and may break things that worked.
 
 ## What is there
 
@@ -133,7 +141,7 @@ work for Windows 10 and 11 and for Linux, with a package for macOS that nobody h
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/switch.svg" width="56" height="56" alt=""></td>
-<td><b>The original</b><br>One switch turns every improvement off.</td>
+<td><b>The original</b><br>One switch turns every improvement off. One page says <a href="docs/original.md">what is different</a>.</td>
 </tr>
 </table>
 
@@ -144,18 +152,18 @@ Most controller tests used a simulated controller, so please [tell us](https://g
 <table>
 <tr>
 <td width="76"><img src="docs/images/icons/snow-soon.svg" width="56" height="56" alt=""></td>
-<td><b>Winter, Spring and Summer from beginning to end</b><br>They start already. Every quest, competition and window still has to be tried.</td>
+<td><b>Every game from beginning to end, by hand</b><br>A simulated player has reached the end of all four. Now people have to play them.</td>
 </tr>
 <tr>
 <td width="76"><img src="docs/images/icons/hammer-soon.svg" width="56" height="56" alt=""></td>
-<td><b>macOS</b><br>The package is there, but whether the games run in it has not been tried. On Linux all four start, and Autumn can be ridden and saved. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
+<td><b>macOS and Linux</b><br>On a Mac with a chip by Apple all four games are read, start, and can be ridden and saved, mostly in test runs so far. On Linux all four start, and Autumn can be ridden and saved. The <a href="docs/roadmap.md">roadmap</a> has every step.</td>
 </tr>
 </table>
 
 ## How it works
 
 1. The recompiler reads the game's program from your copy and turns each of its functions into C.
-2. That code is compiled together with our runtime, which connects it to today's Windows. There is no emulator.
+2. That code is compiled together with our runtime, which connects it to the system of today. There is no emulator.
 3. Improvements are added on top, and each can be switched off.
 
 The translated code comes from the game, so it stays on your computer and is never part of this repository.
@@ -164,7 +172,7 @@ The translated code comes from the game, so it stays on your computer and is nev
 
 The code of this project was written with Claude, an AI, but not blindly. The owner, a graphic designer by profession, decides what is built and how it looks, and somebody trained in IT helps. The result is compared with the original games, and what nobody has tried yet is
 said openly. No image generator was used for its pictures, and there are no new voices and no new music.
-New light, grass, weather and filters, the modern bar and the texture packs are off until you choose them, and one switch gives you the original back. [Every part by name](docs/ai.md).
+The modern bar and the texture packs are off until you choose them, and one switch gives you the original back. New light, grass, weather and filters are still being worked on and cannot be chosen yet. [Every part by name](docs/ai.md).
 
 ## Take part
 

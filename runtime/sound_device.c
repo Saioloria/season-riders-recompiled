@@ -90,7 +90,7 @@ static void choose_driver(void)
 {
     if (!options.seconds)
         return;
-    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, options.sound[0] ? "disk" : "dummy");
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, options.sound[0] ? "disk" : "dummy", SDL_HINT_OVERRIDE);
     if (options.sound[0])
         SDL_SetHint(SDL_HINT_AUDIO_DISK_OUTPUT_FILE, options.sound);
 }

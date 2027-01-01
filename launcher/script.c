@@ -7,6 +7,7 @@
 #include "input.h"
 #include "log.h"
 #include "menu.h"
+#include "trial_page.h"
 #include "options.h"
 #include "pack_add.h"
 
@@ -95,9 +96,13 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         SDL_Event event = {.key = {.type = SDL_EVENT_KEY_DOWN, .windowID = SDL_GetWindowID(window), .scancode = SDL_SCANCODE_F, .mod = SDL_KMOD_LCTRL, .down = true}};
         SDL_PushEvent(&event);
     } else if (!strcmp(command, "pad")) {
-        SDL_strlcpy(released_pad, step->text, sizeof released_pad);
-        release_at = seconds + HOLD;
-        if (!input_test_pad(step->text, 1.0f))
+        char name[32] = "";
+        float value = 1.0f;
+        if (SDL_sscanf(step->text, "%31s %f", name, &value) == 1) {
+            SDL_strlcpy(released_pad, name, sizeof released_pad);
+            release_at = seconds + HOLD;
+        }
+        if (!input_test_pad(name, value))
             log_line("unknown button or axis: %s", step->text);
     } else if (!strcmp(command, "controller")) {
         if (!input_test_controller(step->text))
@@ -106,6 +111,13 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         SDL_SetWindowSize(window, (int)x, (int)y);
     } else if (!strcmp(command, "source")) {
         menu_take_source(step->text);
+    } else if (!strcmp(command, "trial")) {
+        if (*step->text == 's')
+            trial_page_show();
+        else if (*step->text == 'f')
+            trial_page_test();
+        else
+            trial_page_measure();
     } else if (!strcmp(command, "import")) {
         column_import((const char *[]){step->text}, 1);
     } else if (!strcmp(command, "pack")) {
@@ -119,6 +131,10 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
             count++;
         }
         book_add_pack(list, count);
+    } else if (!strcmp(command, "drop")) {
+        const Uint32 type = !strcmp(step->text, "over") ? SDL_EVENT_DROP_BEGIN : !strcmp(step->text, "end") ? SDL_EVENT_DROP_COMPLETE : SDL_EVENT_DROP_FILE;
+        SDL_Event event = {.drop = {.type = type, .windowID = SDL_GetWindowID(window), .data = type == SDL_EVENT_DROP_FILE ? step->text : NULL}};
+        SDL_PushEvent(&event);
     } else if (!strcmp(command, "export")) {
         column_export(step->text);
     } else if (!strcmp(command, "speed")) {

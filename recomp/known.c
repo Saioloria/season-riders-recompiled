@@ -6,6 +6,8 @@
 #include "json.h"
 #include "source.h"
 
+#define FULL (100ull << 20)
+
 static const char *const games[KNOWN_GAMES] = {"autumn", "winter", "spring", "summer"};
 
 static SDL_AtomicInt stopped;
@@ -28,6 +30,12 @@ bool known_problem(problem_t *problem, const char *reason, const char *format, .
     SDL_vsnprintf(problem->detail, sizeof problem->detail, format, arguments);
     va_end(arguments);
     return false;
+}
+
+void known_blame_space(problem_t *problem, const char *folder)
+{
+    if (files_free_space(folder) < FULL)
+        SDL_strlcpy(problem->reason, "space", sizeof problem->reason);
 }
 
 static bool form_of(const char *config, const char *file, const char *hash, bool *patched)

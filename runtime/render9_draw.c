@@ -10,7 +10,9 @@
 #include "draw_list.h"
 #include "effects.h"
 #include "effects_tracks.h"
+#include "figure.h"
 #include "guest.h"
+#include "hud.h"
 #include "log.h"
 #include "pace.h"
 #include "packs.h"
@@ -123,6 +125,7 @@ static bool without_effects, measures;
 static uint32_t grass_at = UINT32_MAX;
 static float frame_times[TIMES];
 static int time_count;
+static float last_time;
 static SDL_GPUTexture *white;
 static SDL_GPUBuffer *nothing;
 static known_sampler_t samplers[SAMPLERS];
@@ -284,7 +287,7 @@ static SDL_GPURenderPass *finish_world(SDL_GPUCommandBuffer *commands, const pas
     effects_in_air(commands, render, &around, white);
     if (effects_finish_picture()) {
         SDL_EndGPURenderPass(render);
-        effects_finish(commands, pass->resolved ? pass->resolved : pass->color, pass->resolved != NULL, &around, pass->width, pass->height);
+        effects_finish(commands, pass->resolved ? pass->resolved : pass->color, &around, pass->width, pass->height);
         render = open_target(commands, pass, true);
         effects_finish_draw(commands, render, &around, white);
     }
@@ -355,11 +358,13 @@ static void run_uploads(SDL_GPUCommandBuffer *commands)
         return;
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     ALL(uploads, upload_t, upload) {
-        if (upload->texture)
+        if (upload->texture) {
+            hud_reason("new pictures go to the graphics card");
             SDL_UploadToGPUTexture(copy, &(SDL_GPUTextureTransferInfo){.transfer_buffer = upload->from, .offset = upload->at},
                                    &(SDL_GPUTextureRegion){.texture = upload->texture, .mip_level = upload->level, .w = upload->width, .h = upload->height, .d = 1}, false);
-        else
+        } else {
             SDL_UploadToGPUBuffer(copy, &(SDL_GPUTransferBufferLocation){upload->from, upload->at}, &(SDL_GPUBufferRegion){upload->buffer, upload->target, upload->size}, false);
+        }
     }
     SDL_EndGPUCopyPass(copy);
 }
@@ -462,6 +467,11 @@ float render9_measured(void)
     return time_count ? frame_times[time_count / 2] : 0.0f;
 }
 
+float render9_last_time(void)
+{
+    return last_time;
+}
+
 static void wait_for_turns(void)
 {
     for (int i = 0; i < TURNS; i++)
@@ -474,7 +484,9 @@ static void take_turn(SDL_GPUFence *fence)
     turns[turn].fence = fence;
     turn = (turn + 1) % TURNS;
     if (turns[turn].fence) {
+        const Uint64 asked = SDL_GetTicksNS();
         SDL_WaitForGPUFences(render9_gpu, true, &turns[turn].fence, 1);
+        hud_waited(asked, "the graphics card was not ready");
         SDL_ReleaseGPUFence(render9_gpu, turns[turn].fence);
         turns[turn].fence = NULL;
     }
@@ -512,8 +524,10 @@ static SDL_GPUFence *submit(SDL_GPUCommandBuffer *commands, bool whole)
     if (measures && fence) {
         SDL_WaitForGPUFences(render9_gpu, true, &fence, 1);
         spent += SDL_GetTicksNS() - before;
+        if (whole)
+            last_time = (float)spent / 1e6f;
         if (whole && time_count < TIMES)
-            frame_times[time_count++] = (float)spent / 1e6f;
+            frame_times[time_count++] = last_time;
     }
     if (whole)
         spent = 0;
@@ -1020,6 +1034,8 @@ void render9_draw(device_t *device, D3DPRIMITIVETYPE type, UINT first, UINT prim
     bool on_screen = (state->format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW;
     draw.viewport = on_screen ? (SDL_GPUViewport){0, 0, (float)pass->width, (float)pass->height, 0.0f, 1.0f} : (SDL_GPUViewport){(float)v->X, (float)v->Y, (float)v->Width, (float)v->Height, v->MinZ, v->MaxZ};
     draw.scissor = (SDL_Rect){(int)v->X, (int)v->Y, (int)SDL_min(v->Width, pass->width - v->X), (int)SDL_min(v->Height, pass->height - v->Y)};
+    if (!on_screen && device->target == device->back && state->projection.m[2][3] != 0.0f)
+        draw.scissor.w = SDL_clamp(figure_right_edge((int)pass->width, (int)pass->height) - draw.scissor.x, 1, draw.scissor.w);
     *ADD(draws, draw_t) = draw;
     pass->count++;
     device->stale = 0;
@@ -1118,7 +1134,9 @@ bool render9_show(device_t *device)
     next_frame();
     Uint32 width, height;
     SDL_GPUCommandBuffer *commands = run_all(true);
+    const Uint64 asked = SDL_GetTicksNS();
     bool ok = SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height);
+    hud_waited(asked, "the screen or the graphics card was not ready");
     RECT picture;
     display_bars((int)width, (int)height, &picture);
     SDL_GPUTexture *shown = back->resolved ? back->resolved : back->gpu;

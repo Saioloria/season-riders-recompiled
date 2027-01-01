@@ -13,6 +13,10 @@ VSWHERE = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / 
     "Microsoft Visual Studio/Installer/vswhere.exe"
 
 
+def use_own_tools():
+    os.environ["PATH"] = os.pathsep.join(filter(None, (os.environ.get("PATH"), str(Path(sys.executable).parent))))
+
+
 def find_cmake():
     found = shutil.which("cmake")
     if found:
@@ -22,7 +26,7 @@ def find_cmake():
                                 capture_output=True, text=True, check=True).stdout.splitlines()
         if output:
             return Path(output[0])
-    sys.exit("no CMake found, install the Visual Studio Build Tools with C++" if os.name == "nt" else "no CMake found, see docs/development.md")
+    sys.exit("no CMake found, install the Visual Studio Build Tools with C++" if os.name == "nt" else "no CMake found, run: make setup")
 
 
 def find_ninja(cmake):
@@ -56,6 +60,7 @@ def main():
             if path.name != "deps":
                 shutil.rmtree(path) if path.is_dir() else path.unlink()
         return 0
+    use_own_tools()
     system = "windows" if os.name == "nt" else "unix"
     kind = "release" if arguments.release else "debug"
     preset = f"{system}-{kind}"

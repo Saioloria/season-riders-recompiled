@@ -6,20 +6,26 @@
 #include "crash.h"
 #include "games.h"
 #include "log.h"
+#include "options.h"
+#include "mod_list.h"
+#include "old_saves.h"
 #include "parts.h"
 #include "phrases.h"
 #include "preferences.h"
 #include "saves.h"
 #include "pack_maker.h"
+#include "spacing.h"
 #include "ui.h"
 #include "updates.h"
 #include "work.h"
+#include "window.h"
 
 #define TITLE_TOP 212.0f
 #define TITLE_SIZE 46.0f
 #define TITLE_LINE 52.0f
 #define LIST_TOP 288.0f
 #define TEXT_TOP 276.0f
+#define READ_SIZE 18.0f
 #define SIZE 31.0f
 #define LINE 36.0f
 #define STEP 50.0f
@@ -104,7 +110,7 @@ static float paragraph(phrase_t text, const char *name)
 {
     char line[256];
     SDL_snprintf(line, sizeof line, phrase(text), name);
-    return TEXT_TOP + draw_paragraph(FONT_TEXT, 18.0f, COLUMN_LEFT, parts_baseline(TEXT_TOP, 25.0f, 18.0f), COLUMN_WIDTH, 25.0f, parts_quiet, line) + 14.0f;
+    return TEXT_TOP + draw_paragraph(FONT_TEXT, READ_SIZE, COLUMN_LEFT, parts_baseline(TEXT_TOP, READ_SIZE * LINE_HEIGHT, READ_SIZE), COLUMN_WIDTH, READ_SIZE * LINE_HEIGHT, parts_quiet, line) + 14.0f;
 }
 
 static bool entry(int id, float *top, phrase_t text)
@@ -201,6 +207,14 @@ static menu_action_t draw_update(float *top)
     return MENU_NOTHING;
 }
 
+static const char *old_text(int number, phrase_t one, phrase_t many)
+{
+    static char text[96];
+    int count = old_saves_found(number);
+    SDL_snprintf(text, sizeof text, phrase(count > 1 ? many : one), count);
+    return text;
+}
+
 static menu_action_t draw_main(const game_t *game, int number, int *row)
 {
     float top = LIST_TOP;
@@ -212,7 +226,8 @@ static menu_action_t draw_main(const game_t *game, int number, int *row)
         action = MENU_PLAY;
     }
     menu_action_t update = draw_update(&top);
-    if (icon_entry(ENTRY_SAVES, &top, ICON_SAVES, phrase(SAY_SAVES), NULL))
+    const bool old = !game->save_count && old_saves_found(number);
+    if (icon_entry(ENTRY_SAVES, &top, ICON_SAVES, phrase(SAY_SAVES), old ? old_text(number, SAY_OLD_FOUND_ONE, SAY_OLD_FOUND) : NULL))
         menu_open(PAGE_SAVES);
     if (game->state != GAME_MISSING && icon_entry(ENTRY_DISC, &top, ICON_DISC, phrase(SAY_DISC), NULL))
         menu_open(PAGE_DISC);
@@ -236,7 +251,7 @@ static void open_folder(const char *folder)
     char url[640];
     SDL_CreateDirectory(folder);
     SDL_snprintf(url, sizeof url, "file:///%s", folder);
-    if (!SDL_OpenURL(url))
+    if (!window_show_outside(url))
         log_line("%s does not open: %s", folder, SDL_GetError());
 }
 
@@ -245,6 +260,7 @@ void column_import(const char *const *files, int count)
     char number[16];
     import_t result = saves_import(files, count);
     games_refresh();
+    old_saves_look();
     if (result.taken) {
         SDL_snprintf(number, sizeof number, "%d", result.taken);
         if (result.game != preferences.game)
@@ -288,16 +304,23 @@ static void draw_exchange(float *top)
         any |= games[i].save_count > 0;
     filters[0] = (SDL_DialogFileFilter){phrase(SAY_SAVE_FILES), "sav;zip"};
     filters[1] = (SDL_DialogFileFilter){phrase(SAY_SAVE_FILES), "zip"};
-    if (half_entry(ENTRY_OTHERS + 3, *top, false, phrase(SAY_IMPORT)) && !dialog_open) {
+    if (half_entry(ENTRY_OTHERS + 3, *top, false, phrase(SAY_IMPORT)) && !dialog_open && !options.seconds) {
         dialog_open = true;
         SDL_ShowOpenFileDialog(take_import, NULL, SDL_GL_GetCurrentWindow(), &filters[0], 1, NULL, true);
     }
-    if (any && half_entry(ENTRY_OTHERS + 4, *top, true, phrase(SAY_EXPORT)) && !dialog_open) {
+    if (any && half_entry(ENTRY_OTHERS + 4, *top, true, phrase(SAY_EXPORT)) && !dialog_open && !options.seconds) {
         dialog_open = true;
         saves_file_name(name, sizeof name);
         SDL_ShowSaveFileDialog(take_export, NULL, SDL_GL_GetCurrentWindow(), &filters[1], 1, name);
     }
     *top += SMALL_STEP;
+}
+
+static void draw_old(int number, float *top)
+{
+    const char *files[OLD_SAVES];
+    if (old_saves_found(number) && small_entry(ENTRY_OTHERS + 5, top, old_text(number, SAY_TAKE_OLD_ONE, SAY_TAKE_OLD)))
+        column_import(files, old_saves_files(number, files));
 }
 
 static menu_action_t draw_saves(const game_t *game, int number, int *row)
@@ -329,12 +352,14 @@ static menu_action_t draw_saves(const game_t *game, int number, int *row)
         if (half_entry(ENTRY_OTHERS + 2, top, true, phrase(SAY_OPEN_FOLDER)))
             open_folder(game->saves_folder);
         top += SMALL_STEP;
+        draw_old(number, &top);
         if (game->state == GAME_PLAYABLE && small_entry(ENTRY_OTHERS + 1, &top, phrase(SAY_START_MENU))) {
             *row = -1;
             action = MENU_PLAY;
         }
     } else {
         top = paragraph(SAY_NO_SAVES_HERE, game->name);
+        draw_old(number, &top);
         draw_exchange(&top);
         if (game->title[0] && small_entry(ENTRY_OTHERS + 2, &top, phrase(SAY_OPEN_FOLDER)))
             open_folder(game->saves_folder);
@@ -446,7 +471,7 @@ static void draw_sources(const game_t *game, int number)
                 menu_open(PAGE_MAIN);
         } else if (i <= drive_count) {
             menu_take_source(drives[i - 1].path);
-        } else {
+        } else if (!options.seconds) {
             dialog_open = true;
             if (i == drive_count + 1)
                 SDL_ShowOpenFileDialog(take_picked, NULL, SDL_GL_GetCurrentWindow(), filters, SDL_arraysize(filters), NULL, false);
@@ -485,7 +510,11 @@ static menu_action_t draw_crash(int *row)
 {
     static char report[1024];
     char folder[1024];
-    float top = paragraph(SAY_CRASHED_WHAT, "") + 6.0f;
+    static SDL_Time looked;
+    static bool by_mod;
+    if (looked != games_started())
+        by_mod = mod_list_blames(games[preferences.game].folder, looked = games_started());
+    float top = paragraph(by_mod ? SAY_CRASHED_BY_MOD : SAY_CRASHED_WHAT, "") + 6.0f;
     title(phrase(SAY_CRASHED));
     if (icon_entry(ENTRY_FIRST, &top, ICON_ABOUT, phrase(SAY_OPEN_REPORT), NULL)) {
         SDL_snprintf(folder, sizeof folder, "%s/" CRASH_FOLDER, games_settings_folder());

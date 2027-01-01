@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "prompt_files.h"
+#include "spacing.h"
 
 #pragma warning(push, 0)
 #define STBTT_STATIC
@@ -19,6 +20,7 @@
 #define LINES_PLATE 0xA00A0D18
 
 static stbtt_fontinfo font;
+static const Uint32 inks[] = {0xFFFFFF, 0x7ADB8A, 0xF5CE55, 0xFF5C5C, 0xFFFFFF};
 
 static bool load(void)
 {
@@ -30,10 +32,17 @@ static bool load(void)
     return ok;
 }
 
+static bool is_ink(Uint32 letter)
+{
+    return letter < SDL_arraysize(inks);
+}
+
 static float measure(const Uint32 *letters, int count, float scale)
 {
     int advance, bearing, width = 0;
     for (int i = 0; i < count; i++) {
+        if (is_ink(letters[i]))
+            continue;
         stbtt_GetCodepointHMetrics(&font, (int)letters[i], &advance, &bearing);
         width += advance + (i + 1 < count ? stbtt_GetCodepointKernAdvance(&font, (int)letters[i], (int)letters[i + 1]) : 0);
     }
@@ -54,7 +63,7 @@ static void fill_plate(SDL_Surface *surface)
         }
 }
 
-static void put(SDL_Surface *surface, const Uint8 *mask, int width, int height, int left, int top)
+static void put(SDL_Surface *surface, const Uint8 *mask, int width, int height, int left, int top, Uint32 ink)
 {
     for (int y = SDL_max(0, -top); y < height && top + y < surface->h; y++)
         for (int x = SDL_max(0, -left); x < width && left + x < surface->w; x++) {
@@ -63,7 +72,7 @@ static void put(SDL_Surface *surface, const Uint8 *mask, int width, int height, 
             if (strength <= 0.0f)
                 continue;
             for (int c = 0; c < 3; c++)
-                pixel[c] = (Uint8)((255.0f * strength + (float)pixel[c] * under) / total + 0.5f);
+                pixel[c] = (Uint8)(((float)(ink >> c * 8 & 255) * strength + (float)pixel[c] * under) / total + 0.5f);
             pixel[3] = (Uint8)(total * 255.0f + 0.5f);
         }
 }
@@ -83,12 +92,17 @@ static int take_line(const char **text, Uint32 *letters)
 
 static void put_line(SDL_Surface *surface, const Uint32 *letters, int count, float scale, float x, float baseline)
 {
+    Uint32 ink = inks[0];
     for (int i = 0; i < count; i++) {
+        if (is_ink(letters[i])) {
+            ink = inks[letters[i]];
+            continue;
+        }
         int w, h, left, top, advance, bearing;
         float part = x - floorf(x);
         Uint8 *mask = stbtt_GetCodepointBitmapSubpixel(&font, scale, scale, part, 0.0f, (int)letters[i], &w, &h, &left, &top);
         if (mask)
-            put(surface, mask, w, h, (int)floorf(x) + left, (int)(baseline + 0.5f) + top);
+            put(surface, mask, w, h, (int)floorf(x) + left, (int)(baseline + 0.5f) + top, ink);
         stbtt_FreeBitmap(mask, NULL);
         stbtt_GetCodepointHMetrics(&font, (int)letters[i], &advance, &bearing);
         x += (float)(advance + (i + 1 < count ? stbtt_GetCodepointKernAdvance(&font, (int)letters[i], (int)letters[i + 1]) : 0)) * scale;
@@ -101,6 +115,16 @@ static SDL_Surface *empty(int width, int height)
     if (surface)
         memset(surface->pixels, 0, (size_t)surface->pitch * (size_t)height);
     return surface;
+}
+
+float caption_width(const char *text, float height)
+{
+    Uint32 letters[LETTERS];
+    if (!load())
+        return 0.0f;
+    int count = take_line(&text, letters);
+    float letter = height * LETTER_SHARE;
+    return ceilf(measure(letters, count, stbtt_ScaleForPixelHeight(&font, letter)) + letter * GAP_BETWEEN * 2.0f);
 }
 
 SDL_Surface *caption_draw_lines(const char *text, int line)

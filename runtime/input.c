@@ -18,6 +18,8 @@
 #include "menu_extras.h"
 #include "mouse.h"
 #include "options.h"
+#include "pad_state.h"
+#include "pages.h"
 #include "pointer.h"
 #include "saving.h"
 #include "settings_menu.h"
@@ -70,6 +72,30 @@ static void follow_name_field(void)
     log_line("text input: %s%s", wanted ? "on" : "off", done ? "" : ", failed");
 }
 
+static void take_captured(bool *pressed)
+{
+    static bool taken[SDL_SCANCODE_COUNT];
+    bool waits = settings_menu_waits();
+    if (waits && pointer_focused())
+        settings_menu_capture(pressed);
+    for (int i = 0; i < SDL_SCANCODE_COUNT; i++) {
+        taken[i] = pressed[i] && (waits || taken[i]);
+        pressed[i] = pressed[i] && !taken[i];
+    }
+}
+
+static void watch_logos(const bool *pressed, controls_state_t *controls)
+{
+    const navigation_t *navigation = &controls->navigation;
+    bool key = pointer_focused() && (pressed[SDL_SCANCODE_SPACE] || pressed[SDL_SCANCODE_RETURN] || pressed[SDL_SCANCODE_ESCAPE]);
+    if (!start_shows_logos())
+        return;
+    if (key || navigation->confirm || navigation->cancel || controls->menu)
+        start_end_logos();
+    controls->navigation = (navigation_t){0};
+    controls->menu = controls->pad_click = false;
+}
+
 void input_read(DWORD size, void *data)
 {
     static bool clicking, turning;
@@ -83,24 +109,28 @@ void input_read(DWORD size, void *data)
     read_keyboard(pressed);
     settings_menu_update();
     font_pictures_update();
-    if (settings_menu_waits()) {
-        if (pointer_focused())
-            settings_menu_capture(pressed);
-        memset(pressed, 0, sizeof pressed);
-    }
+    take_captured(pressed);
     bool alt = pressed[SDL_SCANCODE_LALT] || pressed[SDL_SCANCODE_RALT];
     bool switches = (alt && pressed[SDL_SCANCODE_RETURN]) || (!HAS_DOCK && pressed[SDL_SCANCODE_F11] && !controls_use_key(SDL_SCANCODE_F11));
     display_update(pointer_focused() && switches);
     controls_read(pressed, pointer_focused(), &controls);
+    watch_logos(pressed, &controls);
     if (window)
         memset(data, 0, size);
     for (DWORD i = 0; i < min(size, sizeof controls.keys); i++)
         ((BYTE *)data)[i] |= controls.keys[i];
+    if (gamepad_lost() && pad_state.in_use) {
+        pad_state.in_use = false;
+        if (controls.in_world && !options.original && !pages_open() && !focus_fills_screen())
+            focus_open_menu();
+    }
     menu_extras_update(controls.in_world);
     saving_update(controls.in_world);
     start_update(controls.in_world);
     figure_update();
-    focus_menu_key(controls.menu, controls.in_world);
+    if (settings_menu_waits())
+        controls.navigation = (navigation_t){0};
+    focus_menu_key(controls.menu && !settings_menu_waits(), controls.in_world);
     wheel_update(&controls.wheel, controls.in_world);
     shortcuts_update(controls.shortcuts, controls.in_world);
     pages_update(&controls.pages, controls.in_world);
@@ -166,6 +196,12 @@ bool input_test_controller(const char *family)
         const char *family;
         Uint16 vendor, product;
     } known[] = {{"xbox", 0x045E, 0x0B12}, {"elite", 0x045E, 0x0B22}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}};
+    if (!strcmp(family, "off")) {
+        SDL_JoystickID id = test_pad ? SDL_GetJoystickID(test_pad) : 0;
+        SDL_CloseJoystick(test_pad);
+        test_pad = NULL;
+        return id && SDL_DetachVirtualJoystick(id);
+    }
     for (size_t i = 0; i < SDL_arraysize(known); i++) {
         if (strcmp(family, known[i].family))
             continue;

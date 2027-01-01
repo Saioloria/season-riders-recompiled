@@ -1,5 +1,6 @@
 #include "engine.h"
 
+#include <SDL3/SDL.h>
 #include <string.h>
 #include <windows.h>
 
@@ -10,6 +11,7 @@
 #include "native32.h"
 #include "options.h"
 #include "pad_state.h"
+#include "quest_log.h"
 #include "view.h"
 #include "words.h"
 
@@ -24,6 +26,10 @@
 #define NO_ICON 0xFFFFFFFFu
 #define PERSON_IN_REACH 0x130
 #define THING_IN_REACH 0x1A4
+#define MESSAGE_ANSWERS 0x38A9
+#define MESSAGE_ANSWER_CLICKS 0x38AC
+#define MESSAGE_IGNORE_CLICKS 0x38AD
+#define RIDER_IS_NEAR 0x20
 #define THING_KIND 0xE8
 #define THING_ITEMS 0x15C
 #define KIND_HORSE 3
@@ -68,6 +74,21 @@ uint32_t engine_find(const char *path)
     return object;
 }
 
+uint32_t engine_font(const char *name)
+{
+    if (!engine_info.resources || !engine_info.load_font || !MEM32(engine_info.resources))
+        return 0;
+    mach_enter();
+    size_t size = strlen(name) + 1;
+    uint32_t arguments[4] = {guest_push(name, size), 0, 0, 0};
+    g_ecx = MEM32(engine_info.resources);
+    native32_call_guest(engine_info.load_font, 4, arguments);
+    guest_pop(NULL, size);
+    uint32_t font = g_eax;
+    mach_leave();
+    return font;
+}
+
 static uint32_t call_method(uint32_t object, uint32_t method, uint32_t first, uint32_t second, uint32_t third)
 {
     uint32_t arguments[3] = {first, second, third};
@@ -102,6 +123,22 @@ bool engine_event(const char *path, uint32_t event)
     return object != 0;
 }
 
+static bool is_shown(const char *content)
+{
+    uint32_t view = engine_find(content), window = view ? view_parent(view) : 0;
+    return window && view_is_started(view) && view_class(window) == CLASS_WINDOW && view_is_started(window);
+}
+
+bool engine_in_competition(void)
+{
+    static bool was;
+    bool competes = is_shown("global/CompetitionWindow") || is_shown("global/CompetitionWindowDressage");
+    if (competes != was)
+        log_line("competition: %s", competes ? "begins" : "is over");
+    was = competes;
+    return competes;
+}
+
 void engine_click(uint32_t object)
 {
     call_method(object, METHOD_EVENT, EVENT_BUTTON_CLICK, 0, 0);
@@ -117,10 +154,13 @@ uint32_t engine_row_count(uint32_t list)
 
 bool engine_choose_row(uint32_t list, uint32_t row)
 {
-    uint32_t owner = MEM32(list + LIST_OWNER), choice[3] = {0, row, 1};
-    if (row >= engine_row_count(list))
+    uint32_t owner = MEM32(list + LIST_OWNER), rows = engine_row_count(list);
+    if (row >= rows)
         return false;
-    engine_ask(owner, MESSAGE_CHOOSE_ROW, choice, sizeof choice, list);
+    for (uint32_t i = 0; i <= rows; i++) {
+        uint32_t choice[3] = {0, i < rows ? i : row, i == rows};
+        engine_ask(owner, MESSAGE_CHOOSE_ROW, choice, sizeof choice, list);
+    }
     MEM32(list + LIST_SELECTED) = row;
     call_method(list, METHOD_EVENT, EVENT_ROW_CHOSEN, owner, 0);
     return true;
@@ -280,6 +320,13 @@ bool engine_accepts(uint32_t object, uint32_t carried)
     return accepted;
 }
 
+bool engine_answers(uint32_t object)
+{
+    uint32_t answers = 1;
+    engine_ask(object, MESSAGE_ANSWERS, &answers, sizeof answers, 0);
+    return answers != 0;
+}
+
 bool engine_in_reach(uint32_t object)
 {
     return MEM32(object + (view_class(object) == CLASS_PERSON ? PERSON_IN_REACH : THING_IN_REACH)) != 0;
@@ -291,6 +338,8 @@ bool engine_set_in_reach(uint32_t object, bool in_reach)
     bool saddle = !person && MEM32(object + THING_KIND) == KIND_HORSE && !MEM32(object + THING_ITEMS);
     if (in_reach && saddle && engine_find("global/Player/Items/Hat/Hat_D"))
         return false;
+    uint32_t who = RIDER_IS_NEAR;
+    engine_ask(object, in_reach ? MESSAGE_ANSWER_CLICKS : MESSAGE_IGNORE_CLICKS, &who, sizeof who, 0);
     MEM32(object + (person ? PERSON_IN_REACH : THING_IN_REACH)) = in_reach;
     return true;
 }
@@ -308,6 +357,20 @@ static bool mount(void)
     if (player && horse)
         engine_ask(player, MESSAGE_ENTER_TRANSPORT, &horse, sizeof horse, 0);
     return player && horse;
+}
+
+static void go_to_open_place(void)
+{
+    static const char *const places[] = {"global/WarpPoints/ScarecrowHill", "global/WarpPoints/CapePoint_Stable", "global/E3_Race_05/Race/StartPos", "global/E4_Race_04/Race/StartPos"};
+    char script[160];
+    for (size_t i = 0; i < SDL_arraysize(places); i++) {
+        if (!engine_find(places[i]))
+            continue;
+        SDL_snprintf(script, sizeof script, "global/Horse.SetOrientationByObject(\"%s\");", places[i]);
+        engine_run_script(MEM32(engine_info.engine_object), script);
+        return;
+    }
+    log_line("there is no open place to ride");
 }
 
 static void ride_when_asked(void)
@@ -333,6 +396,14 @@ void engine_run_queue(void)
     }
     if (queued_request == REQUEST_TREE) {
         view_log_tree(queued);
+        return;
+    }
+    if (queued_request == REQUEST_QUESTS) {
+        quest_log_report();
+        return;
+    }
+    if (queued_request == REQUEST_OPEN_PLACE) {
+        go_to_open_place();
         return;
     }
     bool done = queued_request == REQUEST_MOUNT ? mount() : engine_event(queued, EVENT_BUTTON_CLICK);

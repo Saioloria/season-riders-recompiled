@@ -5,9 +5,12 @@
 
 #define USUAL_SPEED 5
 #define SPEED_STEP 0.09f
+#define MOST_MEASURED 16384
+#define SMALL_SCREEN 800.5f
+#define LARGER_TEXT 1.2f
 
 #define ALL_LIGHT {[SCENE_LIGHT] = STRENGTH_LIGHT, [SCENE_GRASS] = GRASS_AS_BEFORE, [SCENE_WIND] = STRENGTH_LIGHT, [SCENE_TRACKS] = TRACKS_FADE, [SCENE_SNOW] = STRENGTH_LIGHT, [SCENE_WATER] = STRENGTH_LIGHT, [SCENE_AIR] = STRENGTH_LIGHT}
-#define USUAL {.looks_off = true, .fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .filter_strength = FILTER_MEDIUM, .scene = ALL_LIGHT}
+#define USUAL {.looks_off = true, .show_hints = true, .fullscreen = true, .dock_at_edge = true, .white_buttons = true, .autosave = true, .skip_logos = true, .discord = true, .edges = EDGES_AUTOMATIC, .camera_speed = USUAL_SPEED, .mouse_speed = USUAL_SPEED, .swipe_speed = USUAL_SPEED, .music = SETTING_STEPS, .effects = SETTING_STEPS, .filter_strength = FILTER_MEDIUM, .scene = ALL_LIGHT}
 
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
@@ -19,7 +22,10 @@ const char *const settings_rates[SETTING_RATES] = {"monitor", "30", "60", "90", 
 const char *const settings_qualities[SETTING_QUALITIES] = {"automatic", "low", "medium", "high", "highest"};
 const char *const settings_resolutions[SETTING_RESOLUTIONS] = {"automatic", "50", "75", "100", "125", "150", "200"};
 const char *const settings_sharpnesses[SETTING_SHARPNESSES] = {"automatic", "off", "4x", "16x"};
+const char *const settings_dead_zones[DEAD_ZONES] = {"normal", "large", "small"};
+const char *const settings_large_texts[LARGE_TEXTS] = {"automatic", "on", "off"};
 const char *const settings_returns[SETTING_RETURNS] = {"soon", "later", "never"};
+const picture_step_t settings_picture_steps[SETTING_STEPS_OF_PICTURE] = {{1, 0}, {2, 0}, {2, 1}, {3, 1}, {3, 2}, {3, 3}, {4, 3}, {5, 3}, {6, 3}};
 const char *const settings_graphics[SETTING_GRAPHICS] = {"automatic", "directx9", "directx12", "vulkan"};
 const char *const settings_huds[SETTING_HUDS] = {"off", "fps", "details"};
 const char *const settings_edges[SETTING_EDGES] = {"off", "2x", "4x", "8x", "automatic"};
@@ -60,23 +66,33 @@ static const entry_t entries[] = {
     {"vsync", &settings.vsync, NULL, "on", "off"},
     {"discord", &settings.discord, NULL, "on", "off"},
     {"interface", &settings.modern_bar, NULL, "modern", "original"},
+    {"bar_with_controller", &settings.hide_bar, NULL, "hidden", "shown"},
     {"reshade", &settings.reshade, NULL, "on", "off"},
     {"graphics", NULL, &settings.graphics, NULL, NULL, settings_graphics, SETTING_GRAPHICS},
     {"hud", NULL, &settings.hud, NULL, NULL, settings_huds, SETTING_HUDS},
     {"frame_rate", NULL, &settings.rate, NULL, NULL, settings_rates, SETTING_RATES},
     {"wheel_known", &settings.wheel_known, NULL, "yes", "no"},
+    {"hints", &settings.show_hints, NULL, "on", "off"},
+    {"speech_bubbles", &settings.plain_letters, NULL, "normal", "comic"},
+    {"hints_known", NULL, &settings.hints, NULL, NULL},
     {"quality", NULL, &settings.quality, NULL, NULL, settings_qualities, SETTING_QUALITIES},
     {"quality_found", NULL, &settings.found, NULL, NULL},
     {"quality_lowered", NULL, &settings.lowered, NULL, NULL},
     {"resolution", NULL, &settings.resolution, NULL, NULL, settings_resolutions, SETTING_RESOLUTIONS},
     {"distant_textures", NULL, &settings.sharpness, NULL, NULL, settings_sharpnesses, SETTING_SHARPNESSES},
+    {"dead_zone", NULL, &settings.dead_zone, NULL, NULL, settings_dead_zones, DEAD_ZONES},
+    {"larger_texts", NULL, &settings.large_text, NULL, NULL, settings_large_texts, LARGE_TEXTS},
     {"camera_return", NULL, &settings.camera_return, NULL, NULL, settings_returns, SETTING_RETURNS},
     {"smooth_edges", NULL, &settings.edges, NULL, NULL, settings_edges, SETTING_EDGES},
     {"pixels", &settings.coarse, NULL, "original", "sharp"},
     {"remastered_plus", &settings.looks_off, NULL, "off", "on"},
     {"effects_choice", &settings.own_effects, NULL, "own", "automatic"},
+    {"try_effects", &settings.try_effects, NULL, "on", "off"},
     {"effects_found", NULL, &settings.effects_found, NULL, NULL},
     {"effects_lowered", NULL, &settings.effects_lowered, NULL, NULL},
+    {"measured", NULL, &settings.measured, NULL, NULL},
+    {"measured_rows", NULL, &settings.measured_rows, NULL, NULL, NULL, MOST_MEASURED},
+    {"measured_rate", NULL, &settings.measured_rate, NULL, NULL, NULL, MOST_MEASURED},
     {"light", NULL, &settings.scene[SCENE_LIGHT], NULL, NULL, strength_names, STRENGTHS},
     {"shadows", NULL, &settings.scene[SCENE_SHADOWS], NULL, NULL, strength_names, STRENGTHS},
     {"grass", NULL, &settings.scene[SCENE_GRASS], NULL, NULL, grass_names, GRASSES},
@@ -97,7 +113,7 @@ static const entry_t entries[] = {
     {"effects", NULL, &settings.effects, NULL, NULL},
 };
 
-static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "remastered_plus", "effects_choice", "shape", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "bloom", "sun_rays", "vignette", "depth_of_field", "filter", "filter_strength", "rain"};
+static const char *const recommended[] = {"controls", "autosave", "logos", "vsync", "interface", "bar_with_controller", "larger_texts", "reshade", "graphics", "hud", "frame_rate", "quality", "resolution", "distant_textures", "camera_return", "smooth_edges", "pixels", "remastered_plus", "effects_choice", "shape", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "bloom", "sun_rays", "vignette", "depth_of_field", "filter", "filter_strength", "rain"};
 
 const char *const settings_scene_names[SCENE_LOOKS] = {"light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "bloom", "sun_rays", "vignette", "depth_of_field"};
 
@@ -116,7 +132,7 @@ int settings_look_levels(scene_look_t look)
 
 bool settings_look_is_built(scene_look_t look)
 {
-    return built[look];
+    return settings.try_effects && built[look];
 }
 
 static bool has_amounts(void)
@@ -129,7 +145,7 @@ static bool has_amounts(void)
 
 edition_t settings_edition(void)
 {
-    return settings.coarse ? EDITION_ORIGINAL : !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
+    return settings.coarse ? EDITION_ORIGINAL : settings.try_effects && !settings.looks_off && has_amounts() ? EDITION_REMASTERED_PLUS : EDITION_REMASTERED;
 }
 
 const int *settings_looks_of_plus(void)
@@ -164,13 +180,42 @@ void settings_use_style(style_t style, const char *pack)
         SDL_strlcpy(settings.pack, last_pack[0] ? last_pack : pack, sizeof settings.pack);
 }
 
+void settings_switch_hints(void)
+{
+    settings.show_hints = !settings.show_hints;
+    if (settings.show_hints) {
+        settings.hints = 0;
+        settings.wheel_known = false;
+    }
+}
+
+play_way_t settings_way(void)
+{
+    const style_t style = settings_style();
+    return style == STYLE_ORIGINAL ? WAY_ORIGINAL : style == STYLE_ORIGINAL_PLUS ? WAY_NOSTALGIA : WAY_REMASTERED;
+}
+
+void settings_use_way(play_way_t way, const char *pack)
+{
+    static const style_t styles[WAYS] = {STYLE_ORIGINAL, STYLE_ORIGINAL_PLUS, STYLE_REMASTERED};
+    const bool old = way == WAY_ORIGINAL;
+    if (old != settings.coarse)
+        settings.classic = settings.old_shape = old;
+    if (old)
+        settings.modern_bar = false;
+    settings_use_style(styles[way], pack);
+}
+
 void settings_next_style(int step, const char *pack, bool with_looks)
 {
     style_t style = settings_style();
+    const bool as_chosen_first = style == STYLE_ORIGINAL && settings.classic && settings.old_shape;
     do
         style = (style_t)(((int)style + step + STYLES) % STYLES);
     while ((style == STYLE_REMASTERED && !pack[0]) || (style == STYLE_REMASTERED_PLUS && !with_looks));
     settings_use_style(style, pack);
+    if (as_chosen_first)
+        settings.classic = settings.old_shape = settings.coarse;
 }
 
 strength_t settings_strength(void)
@@ -279,9 +324,14 @@ static bool is_effect(const entry_t *entry)
     return entry->number >= settings.scene && entry->number < settings.scene + SCENE_LOOKS;
 }
 
+static bool needs_effects(const entry_t *entry)
+{
+    return is_effect(entry) || entry->flag == &settings.looks_off || entry->flag == &settings.own_effects || entry->number == &settings.filter || entry->number == &settings.filter_strength || entry->number == &settings.rain;
+}
+
 static bool is_usual(const entry_t *entry)
 {
-    if (is_effect(entry) && !settings.own_effects)
+    if ((is_effect(entry) && !settings.own_effects) || (needs_effects(entry) && !settings.try_effects))
         return true;
     return entry->flag ? *entry->flag == *(const bool *)usual_of(entry->flag) : *entry->number == *(const int *)usual_of(entry->number);
 }
@@ -316,7 +366,7 @@ static const char *const groups[GROUPS][32] = {
     [GROUP_GRAPHICS] = {"pixels", "remastered_plus", "effects_choice", "light", "shadows", "grass", "wind", "tracks", "snow", "water", "lamps", "air", "quality", "resolution", "distant_textures", "smooth_edges", "reshade", "graphics", "bloom", "sun_rays", "vignette", "depth_of_field", "filter", "filter_strength", "rain"},
     [GROUP_DISPLAY] = {"fullscreen", "shape", "menu_bar", "dock_at_edge", "vsync", "hud", "frame_rate"},
     [GROUP_SOUND] = {"music", "effects"},
-    [GROUP_CONTROLS] = {"controls", "camera_speed", "mouse_speed", "trackpad_speed", "invert_camera", "button_pictures", "buttons", "camera_return"},
+    [GROUP_CONTROLS] = {"controls", "camera_speed", "mouse_speed", "trackpad_speed", "invert_camera", "dead_zone", "button_pictures", "buttons", "camera_return"},
 };
 
 static bool is_in_group(const entry_t *entry, group_t group)
@@ -383,7 +433,7 @@ bool settings_read(const char *name, const char *value)
         else if (entry->names)
             *entry->number = find_name(entry, value);
         else
-            *entry->number = SDL_clamp(SDL_atoi(value), 0, SETTING_STEPS);
+            *entry->number = SDL_clamp(SDL_atoi(value), 0, entry->count ? entry->count : SETTING_STEPS);
         return true;
     }
     return false;
@@ -411,6 +461,32 @@ static float speed_factor(int speed)
 float settings_camera_factor(void)
 {
     return speed_factor(settings.camera_speed);
+}
+
+const char *settings_times(char *text, size_t size, float scale, bool comma)
+{
+    SDL_snprintf(text, size, "%.2f", (double)scale);
+    size_t length = SDL_strlen(text);
+    while (length && text[length - 1] == '0')
+        text[--length] = 0;
+    if (length && text[length - 1] == '.')
+        text[--length] = 0;
+    char *point = SDL_strchr(text, '.');
+    if (point && comma)
+        *point = ',';
+    SDL_strlcat(text, "x", size);
+    return text;
+}
+
+float settings_text_factor(float lines)
+{
+    return settings.large_text == LARGE_TEXT_ON || (settings.large_text != LARGE_TEXT_OFF && !settings.coarse && lines <= SMALL_SCREEN) ? LARGER_TEXT : 1.0f;
+}
+
+float settings_dead_zone(void)
+{
+    static const float parts[DEAD_ZONES] = {0.15f, 0.25f, 0.10f};
+    return parts[settings.dead_zone];
 }
 
 float settings_mouse_factor(void)

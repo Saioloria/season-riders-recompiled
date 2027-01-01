@@ -28,7 +28,7 @@ have but these do not need. A setting stands in one place only. New things follo
 - Options, then the page, then at most one page below it.
 - At most 13 rows on a page of the game, with "Apply" and "Back". More get smaller and closer than the game's own.
 - On a page: the choice that changes most comes first, single values follow, pages below come last, then "Apply", then "Back".
-- A row shows only while it does something here: no Dock on Windows, no empty page, no "coming soon". What needs
+- A row shows only while it does something here: no Dock on Windows, no empty page, no "coming soon". One exception, by the owner: effects that players cannot choose yet stay in the launcher as grey rows (`closed_row`), and only there. What needs
   the shaders of the looks is hidden when `effects_possible()` says no.
 
 ## 2. Write the row
@@ -70,7 +70,7 @@ black. If a real change of the monitor's mode is ever added, it gets one of 15 s
 Hidden runs, and every picture looked at in full size:
 
 - [ ] 800x600, 1024x768, 1920x1080 and 2560x1080
-- [ ] `--language de`, `hu` and `fi` one after the other, because each run makes its own copy of the game. They have the longest words
+- [ ] `--language de`, `hu` and `fi`. They have the longest words
 - [ ] all three engine builds, both forms with `make smoke`
 - [ ] once with the mouse only, once with the controller only, with `controller elite`
 - [ ] out of the main menu and out of a running game

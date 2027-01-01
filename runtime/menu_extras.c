@@ -19,8 +19,8 @@
 #define INTERVAL 500
 #define SETTLED 1000
 #define SAVE "/Mission.SaveHack();"
-#define SAVE_BUTTON_LEFT 20.0f
-#define SAVE_BUTTON_WIDTH 170.0f
+#define SAVE_BUTTON_LEFT 10.0f
+#define SAVE_BUTTON_WIDTH 196.0f
 
 typedef struct {
     const char *dialog, *yes, *pattern, *name, *command;

@@ -4,12 +4,15 @@
 #include <stdio.h>
 #include <windows.h>
 
+#include "caption.h"
 #include "display.h"
 #include "controls.h"
 #include "engine_info.h"
 #include "film.h"
 #include "focus.h"
 #include "gamepad.h"
+#include "hints.h"
+#include "interact.h"
 #include "log.h"
 #include "native32.h"
 #include "notice.h"
@@ -34,9 +37,6 @@
 #define APPEARS 110.0f
 #define HINT_AFTER 3000
 #define HINT_TIME 10000
-#define HINT_WIDTH 0.52f
-#define HINT_HEIGHT 0.062f
-#define HINT_AT 0.79f
 
 typedef enum { DO_PAGE, DO_MENU, DO_SAVE } action_t;
 
@@ -84,8 +84,8 @@ static void act(int number)
         pages_show(entries[number].page);
     else if (entries[number].action == DO_MENU)
         focus_open_menu();
-    else if (saving_now())
-        notice_saved();
+    else
+        notice_saved(saving_now());
 }
 
 void wheel_update(const wheel_input_t *input, bool in_world)
@@ -121,25 +121,25 @@ void wheel_update(const wheel_input_t *input, bool in_world)
         act(chosen);
 }
 
-static void show_hint(float width, float height)
+static bool show_hint(float width, float height, bool possible)
 {
     static DWORD shown_for, last;
     DWORD now = film_ticks();
-    if (settings.wheel_known || !in_reach || !start_is_new()) {
+    if (settings.wheel_known || !settings.show_hints || !possible || !start_is_new()) {
         last = now;
-        return;
+        return false;
     }
     shown_for += min(now - last, 100);
     last = now;
     if (shown_for < HINT_AFTER)
-        return;
+        return true;
     if (shown_for > HINT_AFTER + HINT_TIME) {
         remember_wheel();
-        return;
+        return false;
     }
-    float size = height * HINT_HEIGHT, wide = height * HINT_WIDTH;
-    prompts_add_caption(word(WORD_HOLD), width / 2, height * HINT_AT, wide, size, true);
-    prompts_add(controls_input(CONTROL_WHEEL), width / 2 - wide / 2 - size * 0.7f, height * HINT_AT, size * 1.15f);
+    const hint_part_t part = {controls_input(CONTROL_WHEEL), word(WORD_HOLD)};
+    hints_draw(&part, 1, width, height);
+    return true;
 }
 
 void wheel_show(void)
@@ -150,7 +150,8 @@ void wheel_show(void)
     float width = (float)area.right, height = (float)area.bottom, now = (float)(film_ticks() - opened);
     notice_show(width, height);
     if (!is_open) {
-        show_hint(width, height);
+        bool room = in_reach && !interact_competes(), busy = show_hint(width, height, room);
+        hints_show(width, height, room && !busy);
         return;
     }
     float strength = min(now / APPEARS, 1.0f), size = height * SIZE * (0.94f + 0.06f * strength);

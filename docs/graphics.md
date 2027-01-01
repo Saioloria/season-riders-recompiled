@@ -91,6 +91,26 @@ with those of Windows. Whether "unlimited" goes above that in a real window has 
 Nothing of this changes a result. With `--verify` every matrix, every animated vertex and every fifth step of the physics is compared with the game's own
 code. In all four games there was no difference, down to the last bit.
 
+### Stutter
+
+A frame that takes twice as long as the ones before it, and at least 20 ms, stands in every log, for players too:
+
+```text
+stutter: 34 ms instead of 8, 0 of them waiting, in the world, in a window or dialogue, the game is saved
+```
+
+After the times come the place (outside the world, on foot, on the horse, in a window or dialogue) and the reason: a file or a saved game is loaded, the game is saved, a shader is
+made for the first time, new pictures go to the graphics card, a picture of a pack arrives, the screen or the graphics card was not ready, or the game itself took that long. The same frames are the red spikes of
+the [FPS display](controls.md#fps-display).
+
+On 2026-12-31 all four games ran at 120 FPS in 3456x2234 on a Mac with an M5 Pro, with `--real-pace`: 45 seconds with a saved game, walking and opening pages, and 58 seconds with a new game, the opening
+scene skipped and the first dialogue. The only stutters were a world being loaded, its first picture, and the saving after the opening scene with 22 to 34 ms. The main menu of Autumn had none in 30 seconds.
+
+### From the button to the picture
+
+In all four games the camera and the first step answer in the very next picture, and so does the choice in the menu of Autumn. That was counted with the script command `film`, whose pictures have the
+number that the log names beside each step. How long that picture then waits for the screen cannot be measured in a hidden window.
+
 ## Preparing the shaders
 
 The program brings its shaders compiled, but the driver of the graphics card translates each one again for its own card, together with the way it is used. On an old card this can take a tenth of a second and more, and in the middle of
@@ -98,12 +118,28 @@ a ride the picture stands still for that long. So it happens before the game sta
 
 - `runtime/known_ways.h` lists every way in which the four games draw, with and without effects. When the Direct3D device is made, and again when smooth edges, size or style change, everything on the list that is still missing is prepared,
   on as many threads as the processor has cores, but not more than six.
+- `want_others` in `runtime/render9_ways.c` adds what follows from the list by rules: light, fog and see-through parts on and off, and the same surface seen from its other side.
 - If that takes longer than 0.3 seconds, a picture with a bar shows how far it is. The driver keeps what it has translated, so the bar comes only at the first start and after a new driver.
+- Without `try_effects = on` neither the shaders of the effects nor their ways are made.
 - F4, F7 and the levels of the effects find everything ready, because the ways of the other styles are on the list too.
 - A way that is not on the list is made when it is needed. The log then says `shaders: one that was not prepared took ... ms`.
 
-The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
+What is still missing stands in the [plan](speed-plan.md#shaders). The list comes from test runs. `ways NAME` in a [script](development.md#scripts) writes what a run has used, those of the effects only with `--setting try_effects=on`, and `tools/ways.py` adds it to the list. Record with `--setting smooth_edges=8x`, because that tells the picture of the window from
 smaller ones. `--cold-shaders MS` lets a test run behave like a computer that has never seen these shaders and needs so many milliseconds more for each.
+
+## Measuring the computer
+
+`--measure` starts the run behind [the launcher's measurement](launcher.md#measuring-the-computer), `runtime/measure.c`. It prints one line for each step, and the launcher reads them.
+
+| Part | How |
+|---|---|
+| The way there | a new game, from the logos into the world with a simulated controller. The clock counts pictures, not seconds, so a slow computer does the same |
+| A step | 96 pictures while the camera turns, after 14 to settle. The middle time of the card and of the processor count apart, and the slowest tenth of the card too |
+| Which step | the steps are halved, close ones are tried again, and the one that is taken passes twice. On the card a picture may take 55 % of its time for 60 FPS, 65 % for 120, the processor 75 % |
+| The ride | horse and rider are put to an open place that every game has, once without a camera, then once in each style. The random numbers start from the same seed, so horse, camera and trees move alike. The rectangles of the game's own display are left out |
+| The film | the graphics card makes the picture small, `clip.c` cuts out half of its height and writes JPEG files in six threads |
+
+`tools/play.py SCRIPT --measure` runs it without the launcher. `--as-if 8,1` pretends that the card needs eight times as long and the processor as long as it does.
 
 ## Gamma
 
@@ -117,9 +153,13 @@ does the same with `curve.c` in the last step to the window. Pictures of test ru
 ```
 
 `--speed` really shows the frames, as fast as possible, and logs FPS, the slowest hundredth and every frame that took more than 25 ms.
+`--real-pace` shows them the way a player gets them, with VSync and the limit of the settings. On a Mac a hidden window follows the rate of the screen, so this
+finds the stutter of a fast monitor without a visible window.
 `--setting` sets any line of [`controls.ini`](controls.md#the-file-controlsini).
 
 ## Looks
+
+They are not offered to players yet. The launcher shows them in grey, the game not at all, and only `try_effects = on` in `controls.ini` brings them back, see the [plan](effects-plan.md#how-an-effect-gets-to-the-players). What follows describes them with that line.
 
 Effects for all four games, called "effects" in the menus and "looks" or "scene" in the settings. They belong to the style Remastered+. Each has its own strength, and "Effects" sets all of them at once from a table of
 presets, `presets` in `runtime/settings.c`. A row appears in the menus when its effect is built (`built` there).
@@ -129,11 +169,11 @@ presets, `presets` in `runtime/settings.c`. A row appears in the menus when its 
 | Style | Picture | Textures |
 |---|---|---|
 | Original | the picture of its time: 768 lines as in the real game on today's monitors, enlarged smoothly, no smooth edges, blurred ground. `pixels = original` in `controls.ini` | of the disc |
-| Original+ | full resolution, smooth edges, sharp ground | of the disc |
+| Nostalgia | full resolution, smooth edges, sharp ground | of the disc |
 | Remastered | the same | a [pack](textures.md), the first one that is there if none is chosen |
-| Remastered+ | the same with the effects | as above |
+| Remastered+, not offered yet | the same with the effects | as above |
 
-New players start with Original+, and everything new is off. In `controls.ini` it is `remastered_plus = on`. A file of an older version never turns it on: its line `looks` counts no more.
+New players start with Nostalgia unless they [choose another way](controls.md#first-start), and everything new is off. In `controls.ini` it is `remastered_plus = on`. A file of an older version never turns it on: its line `looks` counts no more.
 
 ### As much as the computer can do
 
@@ -251,6 +291,7 @@ Only in Winter. `effects_snow.c` lays a surface of its own over the ground aroun
 - With all of them off the plain shaders draw, and no pixel differs. `runtime/shaders/scene.frag` and `scene.vert` hold both: with `EFFECTS` they become `world` and `ground` in `effect_shaders.h`. The parts in `shaders/parts/` are included there.
 - Every shader exists for Vulkan, DirectX 12 and Metal. `python tools/shaders.py` makes them on Windows and needs the Vulkan SDK and the Windows SDK. The plain ones changed on 2026-12-30, when the old Winter mood was taken out of them. The pictures stayed the same.
 - A pixel's depth needs one sample, so the corners draw their own depth picture instead of using the one with smooth edges.
+- The last step reads a copy of the picture, never the one it draws into. A Mac shows pink squares otherwise, as soon as the step looks at the pixels beside its own.
 - `render9_ways.c` keeps every way to draw (vertices, blending, smooth edges, shader), see [Preparing the shaders](#preparing-the-shaders).
 - What nobody needs is not done: without shadows and corners nothing in the world is remembered.
 - `python tools/check_effects.py light=3 shadows=3 --saves FOLDER` draws every combination in all four games and looks for flicker, see the [plan](effects-plan.md#the-check).
@@ -259,7 +300,7 @@ What they cost stands in the [menu map](../.claude/skills/menus/references/menu-
 
 ## Filter and rain
 
-Both are off by default and work with every style, not only with Remastered+. Only `--original` has none of them. The key F7 goes to the next filter.
+Both wait like the [looks](#looks) and need `try_effects = on`. With it they are off by default and work with every style, not only with Remastered+. Only `--original` has none of them. The key F7 goes to the next filter.
 
 | Setting | |
 |---|---|

@@ -408,6 +408,18 @@ static bool unpack_iso(work_t *work, const char *path)
     return ok;
 }
 
+static void keep_own_things(const char *old, const char *place)
+{
+    static const char *const own[] = {"packs", "mods"};
+    for (size_t i = 0; i < SDL_arraysize(own); i++) {
+        char *from = files_path("%s/%s", old, own[i]), *to = files_path("%s/%s", place, own[i]);
+        if (files_exist(from) && !files_exist(to))
+            SDL_RenamePath(from, to);
+        SDL_free(from);
+        SDL_free(to);
+    }
+}
+
 static bool put_in_place(work_t *work, const known_t *known)
 {
     char *place = files_path("%s/%s", work->job->orig, known->game), *old = files_path("%s/old", work->temporary);
@@ -417,6 +429,8 @@ static bool put_in_place(work_t *work, const known_t *known)
         if (there)
             SDL_RenamePath(old, place);
     }
+    if (ok && there)
+        keep_own_things(old, place);
     SDL_free(place);
     SDL_free(old);
     return ok || known_problem(work->problem, "broken", "%s cannot be put in place: %s", known->game, SDL_GetError());
@@ -455,6 +469,8 @@ bool source_unpack(const source_t *job, known_t *known, problem_t *problem)
     else if (ok)
         ok = known_problem(problem, "nothing", "expected a ZIP, an ISO, a CD drive or a folder");
     ok = ok && known_game(job->config, work.target, known, problem) && put_in_place(&work, known);
+    if (!ok)
+        known_blame_space(problem, job->orig);
     files_remove_tree(work.temporary);
     SDL_free(work.temporary);
     SDL_free(work.target);

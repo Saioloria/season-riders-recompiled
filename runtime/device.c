@@ -24,6 +24,16 @@ void device_pad_touched(uint32_t now)
     if (!pad_state.in_use)
         log_line("in use: controller");
     pad_state.in_use = true;
+    pad_state.by_keys = false;
+}
+
+void device_menu_keys(uint32_t now)
+{
+    if (pad_state.in_use || pad_state.by_keys)
+        return;
+    log_line("in use: keys in a menu");
+    pad_state.by_keys = true;
+    rest_since = now - WINDOW - 1;
 }
 
 void device_keys(uint32_t now, const bool *pressed)
@@ -39,7 +49,7 @@ void device_keys(uint32_t now, const bool *pressed)
 
 void device_mouse(uint32_t now, long x, long y)
 {
-    if (!pad_state.in_use)
+    if (!pad_state.in_use && !pad_state.by_keys)
         return;
     if (is_quiet(now) || now - rest_since > WINDOW) {
         rest_x = x;
@@ -50,7 +60,7 @@ void device_mouse(uint32_t now, long x, long y)
     if (labs(x - rest_x) < DISTANCE && labs(y - rest_y) < DISTANCE)
         return;
     log_line("in use: mouse, moved by %ld %ld", x - rest_x, y - rest_y);
-    pad_state.in_use = false;
+    pad_state.in_use = pad_state.by_keys = false;
 }
 
 void device_mouse_button(uint32_t now)

@@ -147,21 +147,16 @@ static void find_sun(UINT width, UINT height)
     block.sun[1] = 0.5f - at[1] / at[3] * 0.5f;
 }
 
-void finish_prepare(SDL_GPUCommandBuffer *commands, const finish_t *wanted, SDL_GPUTexture *picture, bool readable, SDL_GPUTextureFormat format, UINT width, UINT height)
+void finish_prepare(SDL_GPUCommandBuffer *commands, const finish_t *wanted, SDL_GPUTexture *picture, SDL_GPUTextureFormat format, UINT width, UINT height)
 {
     static const float glows[STRENGTHS] = {0.0f, 0.30f, 0.48f, 0.68f, 0.9f}, beamed[STRENGTHS] = {0.0f, 0.32f, 0.5f, 0.68f, 0.85f}, corners[STRENGTHS] = {0.0f, 0.22f, 0.36f, 0.5f, 0.62f}, blurred[STRENGTHS] = {0.0f, 0.35f, 0.6f, 0.85f, 1.0f},
                        remembered[] = {1.0f, 1.45f, 1.9f}, colored[] = {0.45f, 0.72f, 1.0f}, wet[] = {0.0f, 0.45f, 0.65f, 0.85f};
     bool nostalgic = wanted->filter == FILTER_NOSTALGIA, seen = wanted->depth != NULL;
-    source = picture;
     deep = wanted->depth;
-    if (!readable) {
-        if (!make(&copy, format, width, height)) {
-            source = NULL;
-            return;
-        }
-        SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = picture, .w = width, .h = height}, .destination = {.texture = copy.texture, .w = width, .h = height}, .load_op = SDL_GPU_LOADOP_DONT_CARE});
-        source = copy.texture;
-    }
+    source = make(&copy, format, width, height) ? copy.texture : NULL;
+    if (!source)
+        return;
+    SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){.source = {.texture = picture, .w = width, .h = height}, .destination = {.texture = copy.texture, .w = width, .h = height}, .load_op = SDL_GPU_LOADOP_DONT_CARE});
     memset(&block, 0, sizeof block);
     block.glow[0] = SDL_max(glows[wanted->bloom], nostalgic ? remembered[wanted->strength] : 0.0f);
     block.glow[2] = nostalgic ? 0.30f * colored[wanted->strength] : 0.0f;

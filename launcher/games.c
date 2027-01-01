@@ -2,13 +2,16 @@
 
 #include <string.h>
 
+#include "beside.h"
 #include "controls.h"
 #include "files.h"
 #include "log.h"
+#include "mod_files.h"
 #include "options.h"
 #include "platform.h"
 #include "preferences.h"
 #include "settings.h"
+#include "texture_key.h"
 
 #define ARCHIVE "data.csa"
 #define EXE "PXStudioEngine.exe"
@@ -64,6 +67,16 @@ static void find_data(void)
     log_line("games in %s", data);
 }
 
+bool games_usual_settings(char *folder, size_t size)
+{
+    char *found = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
+    size_t length = found ? strlen(found) : 0;
+    if (length > 1)
+        SDL_strlcpy(folder, found, SDL_min(size, length));
+    SDL_free(found);
+    return length > 1;
+}
+
 bool games_find_root(const char *asked)
 {
     SDL_strlcpy(root, asked[0] ? asked : SDL_GetBasePath(), sizeof root);
@@ -87,11 +100,10 @@ bool games_find_root(const char *asked)
     } else if (root[0] && !packed) {
         SDL_snprintf(settings_folder, sizeof settings_folder, "%s/build/user", root);
         SDL_strlcpy(options.user, settings_folder, sizeof options.user);
-    } else {
-        char *folder = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
-        SDL_strlcpy(settings_folder, folder ? folder : "./", sizeof settings_folder);
-        settings_folder[strlen(settings_folder) - 1] = 0;
-        SDL_free(folder);
+    } else if (packed && beside_start(root)) {
+        SDL_strlcpy(settings_folder, options.user, sizeof settings_folder);
+    } else if (!games_usual_settings(settings_folder, sizeof settings_folder)) {
+        SDL_strlcpy(settings_folder, ".", sizeof settings_folder);
     }
     SDL_CreateDirectory(settings_folder);
     find_data();
@@ -157,7 +169,7 @@ static void read_saves(game_t *game)
     int count = 0;
     char path[1024], folder[512] = "";
     game->save_count = 0;
-    if (!options.user[0] && !platform_data_folder(folder, sizeof folder))
+    if (!options.user[0] && !platform_saves_folder(folder, sizeof folder))
         return;
     SDL_snprintf(game->saves_folder, sizeof game->saves_folder, "%s/%s/SaveGame", options.user[0] ? options.user : folder,
                  game->title);
@@ -354,12 +366,36 @@ static SDL_EnumerationResult SDLCALL remove_entry(void *unused, const char *fold
     return SDL_ENUM_CONTINUE;
 }
 
+static SDL_EnumerationResult SDLCALL keep_entry(void *data, const char *folder, const char *name)
+{
+    char from[1024], to[1024];
+    SDL_snprintf(from, sizeof from, "%s%s", folder, name);
+    SDL_snprintf(to, sizeof to, "%s/%s", (const char *)data, name);
+    if (!exists("%s", to))
+        log_line("%s is kept: %s", to, SDL_RenamePath(from, to) ? "ok" : SDL_GetError());
+    return SDL_ENUM_CONTINUE;
+}
+
+static void keep_own_things(int number, const char *unloaded)
+{
+    static const char *const own[] = {TEXTURE_PACKS, MODS_FOLDER};
+    char from[1024], to[1024];
+    for (size_t i = 0; i < SDL_arraysize(own); i++) {
+        SDL_snprintf(from, sizeof from, "%s/%s", unloaded, own[i]);
+        SDL_snprintf(to, sizeof to, "%s/%s", games[number].folder, own[i]);
+        if (exists("%s", from) && SDL_CreateDirectory(to))
+            SDL_EnumerateDirectory(from, keep_entry, to);
+    }
+}
+
 void games_forget_unloaded(int number)
 {
     char path[1024];
     unloaded_folder(number, path, sizeof path);
     if (!root[0] || !exists("%s", path))
         return;
+    if (exists("%s/" ARCHIVE, games[number].folder))
+        keep_own_things(number, path);
     SDL_EnumerateDirectory(path, remove_entry, NULL);
     SDL_RemovePath(path);
     log_line("the unloaded copy of %s is gone", games[number].id);

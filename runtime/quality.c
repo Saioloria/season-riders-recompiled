@@ -12,6 +12,7 @@
 #include "graphics.h"
 #include "log.h"
 #include "options.h"
+#include "pace.h"
 #include "pointer.h"
 #include "settings.h"
 
@@ -28,7 +29,6 @@
 #define OLD_ROWS 768.0f
 #define ROWS_LOW 900
 #define ROWS_MEDIUM 1440
-#define ROWS_TO_ENLARGE 1440
 #define ENLARGED 1.5f
 #define WINDOW 8.0
 #define INTERRUPTION 0.25
@@ -62,10 +62,25 @@ static quality_t found_level(void)
     return (quality_t)found;
 }
 
+static const picture_step_t *measured_step(void)
+{
+    if (settings.quality || settings.measured < 1 || settings.measured > SETTING_STEPS_OF_PICTURE || settings.measured_rows < LEAST_ROWS)
+        return NULL;
+    return &settings_picture_steps[max(settings.measured - 1 - settings.lowered, 0)];
+}
+
+static quality_t measured_level(void)
+{
+    static const quality_t of_step[SETTING_STEPS_OF_PICTURE] = {LEVEL_LOW, LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_HIGH, LEVEL_HIGHEST, LEVEL_HIGHEST, LEVEL_HIGHEST, LEVEL_HIGHEST};
+    return of_step[measured_step() - settings_picture_steps];
+}
+
 quality_t quality_level(void)
 {
     if (settings.quality)
         return (quality_t)(settings.quality - 1);
+    if (measured_step())
+        return measured_level();
     return (quality_t)max((int)found_level() - settings.lowered, LEVEL_LOW);
 }
 
@@ -140,9 +155,15 @@ float quality_scale(int width, int height)
         return 1.0f;
     if (quality_is_old())
         return old_scale(height);
-    if (options.seconds && !settings.resolution && !settings.quality)
+    const picture_step_t *step = settings.resolution ? NULL : measured_step();
+    if (options.seconds && !step && !settings.resolution && !settings.quality)
         return 1.0f;
-    if (!settings.resolution) {
+    if (step) {
+        scale = of_setting[step->resolution] * (float)settings.measured_rows / (float)height;
+        if (height > ROWS_TO_ENLARGE)
+            scale = min(scale, 1.0f);
+        scale = min(scale, of_setting[SETTING_RESOLUTIONS - 1]);
+    } else if (!settings.resolution) {
         quality_t level = quality_level();
         int most = level == LEVEL_LOW ? ROWS_LOW : level == LEVEL_MEDIUM ? ROWS_MEDIUM : MOST_ROWS;
         scale = level == LEVEL_HIGHEST && height <= ROWS_TO_ENLARGE ? ENLARGED : min(1.0f, (float)most / (float)height);
@@ -158,7 +179,8 @@ int quality_edges(int width, int height)
 
 int quality_smooth_edges(int width, int height)
 {
-    int step = settings.edges == EDGES_AUTOMATIC ? (int)quality_level() : settings.edges;
+    const picture_step_t *measured = measured_step();
+    int step = settings.edges != EDGES_AUTOMATIC ? settings.edges : measured ? measured->edges : (int)quality_level();
     while (step > 0 && (double)width * height * (1 << step) > MOST_SAMPLES)
         step--;
     return step;
@@ -209,7 +231,7 @@ static void judge(double rate)
         controls_save();
         return;
     }
-    if (slow < 2 || given_up || settings.quality || quality_level() == LEVEL_LOW)
+    if (slow < 2 || given_up || settings.quality || quality_level() == LEVEL_LOW || (measured_step() && settings.lowered >= settings.measured - 1))
         return;
     before = rate;
     settings.lowered++;
@@ -232,7 +254,7 @@ void quality_watch(void)
     QueryPerformanceCounter(&now);
     double used = (double)(now.QuadPart - last.QuadPart) / (double)frequency.QuadPart;
     last = now;
-    if (used > INTERRUPTION || !pointer_focused()) {
+    if (used > INTERRUPTION || !pointer_focused() || pace_calm()) {
         time = 0.0;
         count = 0;
         return;

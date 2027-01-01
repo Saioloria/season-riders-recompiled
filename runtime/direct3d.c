@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "api.h"
+#include "clip.h"
 #include "discord.h"
 #include "engine_info.h"
 #include "film.h"
@@ -17,6 +18,7 @@
 #include "imports.h"
 #include "loading.h"
 #include "log.h"
+#include "measure.h"
 #include "native32.h"
 #include "options.h"
 #include "pace.h"
@@ -24,6 +26,7 @@
 #include "shadow.h"
 #include "packs.h"
 #include "pad_state.h"
+#include "photo.h"
 #include "profile.h"
 #include "prompts.h"
 #include "quality.h"
@@ -76,6 +79,9 @@ static HRESULT(WINAPI *real_reset)(IDirect3DDevice9 *, D3DPRESENT_PARAMETERS *);
 static HRESULT(WINAPI *real_set_sampler)(IDirect3DDevice9 *, DWORD, D3DSAMPLERSTATETYPE, DWORD);
 static HRESULT(WINAPI *real_set_target)(IDirect3DDevice9 *, DWORD, IDirect3DSurface9 *);
 static HRESULT(WINAPI *real_set_texture)(IDirect3DDevice9 *, DWORD, IDirect3DBaseTexture9 *);
+static HRESULT(WINAPI *real_draw)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, UINT, UINT);
+static HRESULT(WINAPI *real_draw_indexed)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, INT, UINT, UINT, UINT, UINT);
+static HRESULT(WINAPI *real_draw_data)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, UINT, const void *, UINT);
 static IDirect3DSurface9 *own_depth, *kept_depth;
 static D3DMULTISAMPLE_TYPE samples;
 static DWORD sharpest;
@@ -90,37 +96,57 @@ static void replace(void **slot, void *function, void **original)
     vtable_replace(slot, function);
 }
 
+static void average_row(uint8_t *row, const D3DLOCKED_RECT *pixels, LONG width, LONG y, LONG times)
+{
+    for (LONG x = 0; x < width; x++)
+        for (LONG c = 0; c < 4; c++) {
+            unsigned sum = 0;
+            for (LONG k = 0; k < times * times; k++)
+                sum += ((const uint8_t *)pixels->pBits)[(y * times + k / times) * pixels->Pitch + (x * times + k % times) * 4 + c];
+            row[x * 4 + c] = (uint8_t)(sum / (unsigned)(times * times));
+        }
+}
+
 static bool write_bmp(const char *path, const D3DSURFACE_DESC *description, const D3DLOCKED_RECT *pixels)
 {
-    LONG width = (LONG)description->Width, height = (LONG)description->Height;
+    LONG times = measure_small_width() ? max((LONG)description->Width / measure_small_width(), 1) : 1;
+    LONG width = (LONG)description->Width / times, height = (LONG)description->Height / times;
+    uint8_t *row = malloc((size_t)width * 4);
     DWORD size = (DWORD)(width * height * 4);
     BITMAPINFOHEADER info = {sizeof info, width, -height, 1, 32, BI_RGB};
     BITMAPFILEHEADER header = {0x4D42, sizeof header + sizeof info + size, 0, 0, sizeof header + sizeof info};
     FILE *file;
-    if (fopen_s(&file, path, "wb"))
+    if (!row || fopen_s(&file, path, "wb")) {
+        free(row);
         return false;
+    }
     fwrite(&header, sizeof header, 1, file);
     fwrite(&info, sizeof info, 1, file);
-    for (LONG y = 0; y < height; y++)
-        fwrite((const char *)pixels->pBits + y * pixels->Pitch, 4, (size_t)width, file);
+    for (LONG y = 0; y < height; y++) {
+        average_row(row, pixels, width, y, times);
+        fwrite(row, 4, (size_t)width, file);
+    }
+    free(row);
     return !fclose(file);
 }
 
 static void save_picture(IDirect3DDevice9 *device, const char *path)
 {
+    hud_reason("a picture is saved");
     IDirect3DSurface9 *target = NULL, *copy = NULL;
     D3DSURFACE_DESC description = {0};
     D3DLOCKED_RECT pixels = {0};
     HRESULT result = IDirect3DDevice9_GetBackBuffer(device, 0, 0, D3DBACKBUFFER_TYPE_MONO, &target);
     if (SUCCEEDED(result))
         result = IDirect3DSurface9_GetDesc(target, &description);
-    if (SUCCEEDED(result) && description.MultiSampleType != D3DMULTISAMPLE_NONE) {
+    const bool smaller = SUCCEEDED(result) && clip_runs() && render9_active() && clip_shrink(&description.Width, &description.Height);
+    if (SUCCEEDED(result) && (smaller || description.MultiSampleType != D3DMULTISAMPLE_NONE)) {
         IDirect3DSurface9 *smooth = target;
         target = NULL;
         result = IDirect3DDevice9_CreateRenderTarget(device, description.Width, description.Height, description.Format, D3DMULTISAMPLE_NONE, 0,
                                                      FALSE, &target, NULL);
         if (SUCCEEDED(result))
-            result = IDirect3DDevice9_StretchRect(device, smooth, NULL, target, NULL, D3DTEXF_NONE);
+            result = IDirect3DDevice9_StretchRect(device, smooth, NULL, target, NULL, smaller ? D3DTEXF_LINEAR : D3DTEXF_NONE);
         IDirect3DSurface9_Release(smooth);
     }
     if (SUCCEEDED(result))
@@ -131,8 +157,8 @@ static void save_picture(IDirect3DDevice9 *device, const char *path)
     if (SUCCEEDED(result))
         result = IDirect3DSurface9_LockRect(copy, &pixels, NULL, D3DLOCK_READONLY);
     if (SUCCEEDED(result)) {
-        bool written = write_bmp(path, &description, &pixels);
-        if (!written || !film_runs())
+        bool written = !path ? photo_take(pixels.pBits, pixels.Pitch, (int)description.Width, (int)description.Height) : clip_runs() ? clip_add(path, pixels.pBits, pixels.Pitch, (int)description.Width, (int)description.Height) : write_bmp(path, &description, &pixels);
+        if (path && (!written || !(film_runs() || clip_runs())))
             log_line("picture %s: %s, %ux%u, format %u", path, written ? "ok" : "not written", description.Width,
                      description.Height, description.Format);
         IDirect3DSurface9_UnlockRect(copy);
@@ -151,6 +177,9 @@ static void pace_test_run(void)
     static LONGLONG work, longest;
     LARGE_INTEGER now;
     LONGLONG rate = options.frame_rate ? options.frame_rate : TEST_FRAME_RATE;
+    int calm = pace_calm();
+    if (calm && calm < rate)
+        rate = calm;
     if (!frequency.QuadPart)
         QueryPerformanceFrequency(&frequency);
     QueryPerformanceCounter(&now);
@@ -173,13 +202,19 @@ static void pace_test_run(void)
     last = now;
 }
 
+static bool own_pace(void)
+{
+    return options.seconds && !options.speed && !options.real_pace;
+}
+
 static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, const RECT *target, HWND window,
                               const RGNDATA *region)
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
-    prompts_draw(device);
-    if (options.seconds && !options.speed && reshade_loaded())
+    if (!clip_runs() && !photo_hides())
+        prompts_draw(device);
+    if (own_pace() && reshade_loaded())
         result = real_present(device, source, target, window, region);
     if (path) {
         if (before_path && render9_active()) {
@@ -190,6 +225,9 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         save_picture(device, path);
         picture_path = NULL;
     }
+    if (photo_is_due())
+        save_picture(device, NULL);
+    photo_frame();
     if (film_runs()) {
         save_picture(device, film_picture());
         render9_finish();
@@ -197,21 +235,25 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
     } else if (film_counts()) {
         render9_finish();
         film_next();
-    } else if (options.seconds && !options.speed) {
+    } else if (own_pace()) {
         render9_finish();
         pace_test_run();
     } else {
         result = real_present(device, source, target, window, region);
         if (!trial_runs())
             pace_wait();
+        const Uint64 slept = SDL_GetTicksNS();
         if (film_ticks() - pad_state.world_seen > OUTSIDE)
             Sleep(1);
         else
             Sleep(0);
+        hud_waited(slept, "the system woke the game late");
     }
     trial_frame();
     if (!film_runs() && !trial_runs())
         quality_watch();
+    if (options.measure)
+        measure_frame();
     hud_frame();
     if (options.speed && frames % 1024 == 1023)
         hud_report_speed();
@@ -283,6 +325,27 @@ static HRESULT WINAPI set_transform(IDirect3DDevice9 *device, D3DTRANSFORMSTATET
         projection = *matrix;
     }
     return real_set_transform(device, state, matrix);
+}
+
+static bool leaves_out(IDirect3DDevice9 *device)
+{
+    DWORD format = 0;
+    return photo_hides() && SUCCEEDED(IDirect3DDevice9_GetFVF(device, &format)) && (format & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW;
+}
+
+static HRESULT WINAPI draw(IDirect3DDevice9 *device, D3DPRIMITIVETYPE kind, UINT first, UINT count)
+{
+    return leaves_out(device) ? D3D_OK : real_draw(device, kind, first, count);
+}
+
+static HRESULT WINAPI draw_indexed(IDirect3DDevice9 *device, D3DPRIMITIVETYPE kind, INT base, UINT lowest, UINT vertices, UINT first, UINT count)
+{
+    return leaves_out(device) ? D3D_OK : real_draw_indexed(device, kind, base, lowest, vertices, first, count);
+}
+
+static HRESULT WINAPI draw_data(IDirect3DDevice9 *device, D3DPRIMITIVETYPE kind, UINT count, const void *data, UINT stride)
+{
+    return leaves_out(device) ? D3D_OK : real_draw_data(device, kind, count, data, stride);
 }
 
 static HRESULT WINAPI set_sampler(IDirect3DDevice9 *device, DWORD stage, D3DSAMPLERSTATETYPE state, DWORD value)
@@ -418,6 +481,9 @@ static const hook_t hooks[] = {
     {offsetof(IDirect3DDevice9Vtbl, SetTexture), (void *)(ULONG_PTR)set_texture, (void **)&real_set_texture},
     {offsetof(IDirect3DDevice9Vtbl, SetRenderTarget), (void *)(ULONG_PTR)set_target, (void **)&real_set_target},
     {offsetof(IDirect3DDevice9Vtbl, SetTransform), (void *)(ULONG_PTR)set_transform, (void **)&real_set_transform},
+    {offsetof(IDirect3DDevice9Vtbl, DrawPrimitive), (void *)(ULONG_PTR)draw, (void **)&real_draw},
+    {offsetof(IDirect3DDevice9Vtbl, DrawIndexedPrimitive), (void *)(ULONG_PTR)draw_indexed, (void **)&real_draw_indexed},
+    {offsetof(IDirect3DDevice9Vtbl, DrawPrimitiveUP), (void *)(ULONG_PTR)draw_data, (void **)&real_draw_data},
 };
 
 static int hook_count(void)
@@ -463,7 +529,7 @@ static void find_library(IDirect3DDevice9 *device)
 {
     HMODULE library = NULL;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                            (const wchar_t *)(ULONG_PTR)device->lpVtbl->DrawIndexedPrimitive, &library))
+                            (const wchar_t *)(ULONG_PTR)device->lpVtbl->Clear, &library))
         return;
     library_start = (uint32_t)(ULONG_PTR)library;
     library_size = size_of(library);

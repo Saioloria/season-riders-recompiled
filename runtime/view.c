@@ -1,6 +1,7 @@
 #include "view.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include <windows.h>
 
@@ -32,8 +33,11 @@
 #define SHORT_TEXT 16
 #define OBJECT_PLACE 0x5C
 #define PLACE_SCALE 0x0C
-#define VIEW_TEXT_PLACE 0xB4
-#define TEXT_CENTERED 0x0A
+#define VIEW_ANCHOR 0xB4
+#define ANCHOR_LEFT_TOP 0x0A
+#define BUTTON_TEXT_PLACE 0x1D4
+#define TEXT_SIDES 0x0E
+#define TEXT_MIDDLE 0x04
 #define FLAG_MOVED 0x0008
 #define FLAG_SCALED 0x0040
 #define VIEW_AREA 0x74
@@ -60,6 +64,10 @@
 #define CURSOR_USUAL_ICON 0x340
 #define CURSOR_ICON 0x344
 #define CURSOR_ICON_SIZE 0x358
+
+#define ROOM_FOR_WINDOWS 622.0f
+
+static float larger = 1.0f;
 
 uint32_t view_class(uint32_t object)
 {
@@ -156,6 +164,26 @@ rect_t view_rect(uint32_t object)
     return rect;
 }
 
+float view_scale(uint32_t object)
+{
+    mach_enter();
+    call(object, METHOD_MATRIX);
+    const float *axis = (const float *)guest_pointer(g_eax);
+    float scale = sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    mach_leave();
+    return scale;
+}
+
+void view_enlarge(float factor)
+{
+    larger = factor;
+}
+
+float view_larger(uint32_t window)
+{
+    return min(larger, max(1.0f, ROOM_FOR_WINDOWS / max(view_rect(window).height, 1.0f)));
+}
+
 void view_place(uint32_t object, float *place)
 {
     mach_enter();
@@ -237,7 +265,7 @@ static void fit_window(uint32_t window, float width, float height)
         break;
     case LAYOUT_DIALOG:
         if (MEM32(window + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE)
-            set_scale(window, height / SCREEN_HEIGHT);
+            set_scale(window, height / SCREEN_HEIGHT * view_larger(window));
         break;
     }
 }
@@ -267,7 +295,13 @@ static void move_if_needed(uint32_t object, float x, float y)
 
 void view_center_text(uint32_t object)
 {
-    MEM32(object + VIEW_TEXT_PLACE) = TEXT_CENTERED;
+    MEM32(object + VIEW_ANCHOR) = ANCHOR_LEFT_TOP;
+    MEM32(object + BUTTON_TEXT_PLACE) = (MEM32(object + BUTTON_TEXT_PLACE) & ~(uint32_t)TEXT_SIDES) | TEXT_MIDDLE;
+}
+
+bool view_text_is_centered(uint32_t object)
+{
+    return (MEM32(object + BUTTON_TEXT_PLACE) & TEXT_SIDES) == TEXT_MIDDLE;
 }
 
 void view_place_part(uint32_t part, float x, float y, float width, float height)
@@ -405,8 +439,22 @@ static void arrange_menu(uint32_t window, float width, float height)
 
 typedef struct {
     uint32_t window;
-    float width, height;
+    float width, height, larger;
 } placed_t;
+
+static void enlarge_window(uint32_t window, float scale)
+{
+    if (fabsf(view_scale(window) - scale) < CLOSE_ENOUGH)
+        return;
+    mach_enter();
+    set_scale(window, scale);
+    mach_leave();
+}
+
+static float kept_inside(float place, float length, float room)
+{
+    return max(0.0f, min(place, room - length));
+}
 
 static void arrange_free_window(uint32_t window, float width, float height)
 {
@@ -418,19 +466,26 @@ static void arrange_free_window(uint32_t window, float width, float height)
     if (number == PLACED)
         return;
     if (number == count)
-        placed[count++] = (placed_t){window, DESIGN_WIDTH, SCREEN_HEIGHT};
+        placed[count++] = (placed_t){window, DESIGN_WIDTH, SCREEN_HEIGHT, 1.0f};
     placed_t *last = &placed[number];
-    if (last->width == width && last->height == height)
+    float wanted = view_larger(window);
+    if (last->width == width && last->height == height && last->larger == wanted)
         return;
-    float ratio = height / last->height;
-    view_move(window, width / 2.0f + (place_of(window, 0) - last->width / 2.0f) * ratio, place_of(window, 1) * ratio);
+    float ratio = height / last->height, scale = height / SCREEN_HEIGHT, x = width / 2.0f + (place_of(window, 0) - last->width / 2.0f) * ratio, y = place_of(window, 1) * ratio;
+    if (last->larger != wanted) {
+        rect_t rect = view_rect(window);
+        x = kept_inside(x + rect.width * scale * (last->larger - wanted) / 2.0f, rect.width * scale * wanted, width);
+        y = kept_inside(y + rect.height * scale * (last->larger - wanted) / 2.0f, rect.height * scale * wanted, height);
+    }
+    view_move(window, x, y);
+    last->larger = wanted;
     last->width = width;
     last->height = height;
 }
 
 static void center_dialog(uint32_t window, float width, float height)
 {
-    float scale = height / SCREEN_HEIGHT;
+    float scale = height / SCREEN_HEIGHT * view_larger(window);
     rect_t rect = view_rect(window);
     move_if_needed(window, (width - rect.width * scale) / 2.0f,
                    max(0.0f, height * DIALOG_CENTER - rect.height * scale / 2.0f));
@@ -463,8 +518,10 @@ void view_arrange(uint32_t object, float width, float height)
             arrange_menu(child, width, height);
         else if (layout == LAYOUT_WIDE && child_named(child, LOWER_BAR))
             meet_edges(child, height);
-        else if (layout == LAYOUT_DIALOG && (MEM32(child + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE))
+        else if (layout == LAYOUT_DIALOG && (MEM32(child + WINDOW_OPTIONS) & OPTION_SCREEN_SCALE)) {
+            enlarge_window(child, height / SCREEN_HEIGHT * view_larger(child));
             child == modal ? center_dialog(child, width, height) : arrange_free_window(child, width, height);
+        }
         if (view_is_view(child) || view_class(child) != CLASS_PERSON)
             view_arrange(child, width, height);
     }
@@ -523,20 +580,27 @@ static void log_hovered(void)
     log_path("carried", engine_info.carried ? MEM32(engine_info.carried) : 0);
 }
 
-static void log_objects(uint32_t object, int depth)
+static void log_objects(uint32_t object, bool in_world, int depth)
 {
     if (!object || depth > 24)
         return;
-    log_line("tree: %*s%s, class %02X at %08X", depth * 2, "", view_name(object), view_class(object), object);
+    char where[80] = "";
+    if (in_world) {
+        float place[3];
+        view_place(object, place);
+        snprintf(where, sizeof where, ", place %.2f %.2f %.2f%s", place[0], place[1], place[2], view_active(object) && view_visible(object) ? "" : ", hidden");
+    }
+    log_line("tree: %*s%s, class %02X at %08X%s, flags %08X%s", depth * 2, "", view_name(object), view_class(object), object, where,
+             MEM32(object + OBJECT_FLAGS), view_is_view(object) && view_is_started(object) ? ", started" : "");
     for (uint32_t i = 0; i < view_child_count(object); i++)
-        log_objects(view_child(object, i), depth + 1);
+        log_objects(view_child(object, i), in_world, depth + 1);
 }
 
 void view_log_tree(const char *path)
 {
     if (*path) {
         uint32_t player = strcmp(path, "global") ? 0 : engine_find("global/Player");
-        log_objects(player ? view_parent(player) : engine_find(path), 0);
+        log_objects(player ? view_parent(player) : engine_find(path), !strncmp(path, "global", 6), 0);
         return;
     }
     log_hovered();

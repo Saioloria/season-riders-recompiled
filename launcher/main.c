@@ -7,19 +7,24 @@
 
 #include "api.h"
 #include "artwork.h"
+#include "book.h"
 #include "controls.h"
 #include "draw.h"
 #include "events.h"
 #include "gamepad.h"
+#include "game_files.h"
 #include "games.h"
 #include "hidden.h"
 #include "log.h"
+#include "old_saves.h"
 #include "options.h"
 #include "menu.h"
+#include "parts.h"
 #include "phrases.h"
 #include "platform.h"
 #include "pictures.h"
 #include "preferences.h"
+#include "rides.h"
 #include "ribbon.h"
 #include "scene.h"
 #include "settings.h"
@@ -28,6 +33,8 @@
 #include "pack_maker.h"
 #include "reshade_setup.h"
 #include "textures.h"
+#include "trial.h"
+#include "trial_page.h"
 #include "script.h"
 #include "ui.h"
 #include "updates.h"
@@ -42,6 +49,7 @@
 #define FILM_STEP (1.0f / 60.0f)
 #define DARK_FROM 1.52f
 #define DARK_TAKES 0.42f
+#define STILL_NS (1000000000 / 24)
 
 typedef enum { STAGE_MENU, STAGE_LEAVING, STAGE_PLAYING } stage_t;
 
@@ -51,7 +59,8 @@ static char root[OPTION_PATH];
 static int play_row;
 static bool quit, picture_wanted, started;
 static float waited;
-static target_t picture_target;
+static target_t picture_target, still_target;
+static bool still;
 
 static bool take_options(int argc, char **argv)
 {
@@ -176,10 +185,20 @@ static void build_again(void)
     work_again(game);
 }
 
+static void show_found_game(bool began)
+{
+    static int shown;
+    if (!began && work.game != shown && preferences.game == shown && menu_page() != PAGE_SETTINGS)
+        menu_choose(work.game);
+    shown = work.game;
+}
+
 static void follow_work(void)
 {
     static work_state_t last;
     work_update();
+    if (work.state == WORK_RUNNING && !work.again)
+        show_found_game(last != WORK_RUNNING);
     if (last == WORK_RUNNING && work.state == WORK_DONE && work.again) {
         games_refresh();
         work_forget();
@@ -187,6 +206,7 @@ static void follow_work(void)
         bool first = true;
         games_forget_unloaded(work.game);
         games_refresh();
+        old_saves_look();
         for (int i = 0; i < GAMES; i++)
             first &= i == work.game || games[i].state == GAME_MISSING;
         if (first && phrases_speech == SPEECH_GERMAN && games_has_language(1))
@@ -215,15 +235,47 @@ static void act(menu_action_t action)
         quit = true;
 }
 
+static void draw_still(int width, int height, SDL_FRect area, float seconds, bool calm)
+{
+    const float scale = area.w / STAGE_WIDTH;
+    gl_window = 0;
+    if (picture_wanted && gl_target(&picture_target, width, height))
+        gl_window = picture_target.buffer;
+    draw_begin(width, height, area);
+    ui_begin(seconds, calm);
+    draw_part(&still_target.color, (SDL_FRect){-area.x / scale, -area.y / scale, (float)width / scale, (float)height / scale}, (SDL_FRect){0, 1, 1, -1}, (SDL_FColor){1, 1, 1, 1});
+    trial_page_draw(seconds);
+    draw_end();
+}
+
+static void draw_drop(void)
+{
+    char text[128];
+    bool missing = games[preferences.game].state == GAME_MISSING;
+    SDL_snprintf(text, sizeof text, phrase(missing ? SAY_DROP_NOWHERE : SAY_DROP), phrase(SAY_AUTUMN + preferences.game));
+    draw_box((SDL_FRect){-STAGE_WIDTH, -STAGE_HEIGHT, STAGE_WIDTH * 3.0f, STAGE_HEIGHT * 3.0f}, (SDL_FColor){0.02f, 0.03f, 0.07f, 0.94f});
+    parts_icon(missing ? ICON_DISC : ICON_MODS, STAGE_WIDTH / 2.0f - 36.0f, 270.0f, 72.0f, 1.0f);
+    draw_text(FONT_BOLD, 32.0f, STAGE_WIDTH / 2.0f, 410.0f, ALIGN_CENTER, parts_white, text);
+}
+
 static void draw(int width, int height, SDL_FRect area, float seconds, bool calm)
 {
     char text[128];
     menu_action_t action = MENU_NOTHING;
     bool menu = stage == STAGE_MENU;
     scene_update(seconds, menu && menu_page() == PAGE_SETTINGS, calm);
-    gl_window = 0;
-    if (picture_wanted && gl_target(&picture_target, width, height))
+    const bool boxed = menu && trial_page_is_open(), keeps = boxed && trial_page_measures();
+    const input_t full = input;
+    if (still && keeps && still_target.color.width == width && still_target.color.height == height) {
+        draw_still(width, height, area, seconds, calm);
+        return;
+    }
+    still = keeps && gl_target(&still_target, width, height);
+    gl_window = still ? still_target.buffer : 0;
+    if (!still && picture_wanted && gl_target(&picture_target, width, height))
         gl_window = picture_target.buffer;
+    if (boxed)
+        input = (input_t){.pointer = {-1.0f, -1.0f}, .device = input.device};
     scene_draw(width, height, area);
     draw_begin(width, height, area);
     ui_begin(seconds, calm);
@@ -236,13 +288,21 @@ static void draw(int width, int height, SDL_FRect area, float seconds, bool calm
     draw_move(0.0f);
     draw_fade(1.0f);
     draw_box((SDL_FRect){0, 0, STAGE_WIDTH, STAGE_HEIGHT}, (SDL_FColor){0, 0, 0, dark * dark * (3.0f - 2.0f * dark)});
+    if (menu && !boxed && events_drop_hovers())
+        draw_drop();
     waited = scene_gone() ? waited + seconds : 0.0f;
     if (waited > 1.0f) {
         SDL_snprintf(text, sizeof text, phrase(SAY_STARTING), games[preferences.game].name);
         draw_text(FONT_BOLD, 28.0f, STAGE_WIDTH / 2, 370.0f, ALIGN_CENTER, (SDL_FColor){1, 1, 1, SDL_min((waited - 1.0f) * 2.0f, 1.0f)}, text);
     }
+    if (boxed)
+        input = full;
+    if (boxed && !still)
+        trial_page_draw(seconds);
     draw_end();
-    if (menu)
+    if (still)
+        draw_still(width, height, area, seconds, calm);
+    else if (menu)
         act(action);
 }
 
@@ -253,6 +313,10 @@ static void answer(asked_t asked)
         large = preferences.display;
     if (asked.window)
         set_window(preferences.display == DISPLAY_WINDOW ? large : DISPLAY_WINDOW);
+    if (asked.dropped && stage == STAGE_MENU && !trial_page_is_open()) {
+        const char *files[DROPPED_FILES];
+        book_add_dropped(files, events_dropped(files));
+    }
     if (!asked.quit)
         return;
     if (work.state == WORK_RUNNING && stage == STAGE_MENU)
@@ -283,6 +347,8 @@ static int run(void)
         events_take(window, area, &asked);
         follow_work();
         follow_game();
+        if (stage == STAGE_MENU)
+            trial_page_update(window, calm);
         answer(asked);
         artwork_update();
         if (options.seconds && passed > (float)options.seconds)
@@ -306,6 +372,8 @@ static int run(void)
                 SDL_DelayNS(FRAME_NS - used);
         }
         SDL_GL_SwapWindow(window);
+        if (trial_page_measures() && SDL_GetTicksNS() - now < STILL_NS)
+            SDL_DelayNS(STILL_NS - (SDL_GetTicksNS() - now));
     }
     log_line("the launcher ends, OpenGL %s", glGetError() == GL_NO_ERROR ? "without errors" : "with errors");
     return 0;
@@ -354,6 +422,7 @@ int main(int argc, char **argv)
     preferences_load();
     controls_load();
     games_refresh();
+    old_saves_look();
     name_textures();
     gamepad_start();
     if (options.script[0] && !script_read(options.script))
@@ -375,8 +444,11 @@ int main(int argc, char **argv)
     artwork_stop();
     maker_close();
     pack_add_stop();
+    game_files_stop();
     reshade_setup_close();
     textures_stop_saving();
+    trial_stop();
+    rides_close();
     work_stop();
     SDL_Quit();
     return code;

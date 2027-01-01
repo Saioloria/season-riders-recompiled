@@ -33,7 +33,10 @@
     "vector_angle": "0x004070E0",
     "camera_angle": "0x0043C1D0",
     "quest_text": "0x005BA5A8",
+    "quest_windows": "0x005BA590",
     "fill_text": "0x0040DBC0",
+    "resources": "0x005BA09C",
+    "load_font": "0x00418650",
     "load_texts": "0x0041BCA0",
     "pointer": "0x005BA040",
     "pointer_base": "0x005B72E0",
@@ -59,6 +62,9 @@
     "measure_line": "0x004DE230",
     "measure_text": "0x004DE570",
     "quest_message": "0x00486E30",
+    "thing_state": "0x0048A720",
+    "take_item": "0x0047F1F0",
+    "quest_gone": "0x004863C0",
     "step_world": "0x00407FA0",
     "collide_two": "0x004080D0",
     "collide_all": "0x004080E0",
@@ -72,6 +78,7 @@
     "buffer_vertices": "0xC8",
     "skin_source": "0x44",
     "skin_vertices": "0x48",
+    "loaded_message": "0x1B1",
     "texture_image": "0x88",
     "camera_follows": "0x3E8"
   }

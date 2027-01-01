@@ -8,9 +8,10 @@ endorsed by Star Stable Entertainment AB.
 |---|---|
 | Windows 10 and 11, 64 bit | `-windows-x86_64-setup.exe`, or the ZIP, which runs from any folder. The graphics card needs Vulkan or DirectX 12 |
 | Linux | `-linux-x86_64.AppImage`, for testers. It needs a driver for Vulkan and nothing else, also on Bazzite and other systems that cannot be changed. Make it executable first |
-| macOS | `-macos-arm64.dmg` for Apple silicon, `-macos-x86_64.dmg` for Intel, for testers: nobody has played with it yet |
+| macOS | `-macos-arm64.dmg` for Apple silicon, `-macos-x86_64.dmg` for Intel, for testers: the one for Intel has not been tried yet |
 
-The programs are not signed. If Windows warns you, choose "More info" and then "Run anyway".
+The programs are not signed. If Windows warns you, choose "More info" and then "Run anyway". A Mac refuses the app at first: try to open it once, then choose "Open Anyway"
+in the System Settings under "Privacy & Security". That button is there for about an hour.
 
 The launcher asks for your disc, an ISO, a ZIP or a folder, and prepares the game once. That takes about a minute on a fast PC and up to 700 MB of
 space per game. After an update it prepares your games again by itself. If something goes wrong, please add the log to your

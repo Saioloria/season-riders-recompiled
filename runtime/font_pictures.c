@@ -24,7 +24,7 @@
 #define FONT_MATERIAL 0xBC
 #define MATERIAL_TEXTURES 0x90
 
-#define SYMBOLS 9
+#define SYMBOLS 11
 #define FIRST_SYMBOL 0x531
 #define FIRST_SPARE 0x384
 #define LAST_SPARE 0x3CE
@@ -55,12 +55,14 @@ typedef struct {
 } symbol_t;
 
 static const GUID painted_id = {0x6b1f5a0e, 0x3f0c, 0x4f59, {0x9d, 0x55, 0x1c, 0x5e, 0x0a, 0x7d, 0x2b, 0x91}};
-static const char *const functions[SYMBOLS] = {"forward", "back", "left", "right", "jump", "brake", "map", "click", "camera"};
+static const char *const functions[SYMBOLS] = {"forward", "back", "left", "right", "jump", "brake", "map", "click", "camera", "faster", "slower"};
 static const char *const directions[] = {"up", "down", "left", "right"};
 static symbol_t symbols[SYMBOLS];
 static char pictures[SYMBOLS][48];
 static uint32_t version;
 static int last_size = USUAL_SIZE;
+static uint32_t menu_font;
+static float menu_scale;
 
 const char *font_pictures_symbol(const char *function)
 {
@@ -84,7 +86,7 @@ static void name_picture(int symbol, char *name, size_t size)
     else if (!pad_state.in_use && !strcmp(function, "click"))
         SDL_strlcpy(name, "mouse_left", size);
     else if (!pad_state.in_use)
-        SDL_snprintf(name, size, "key_%s", controls_key_picture(function));
+        SDL_snprintf(name, size, "key_%s", controls_key_picture(!strcmp(function, "faster") ? "forward" : !strcmp(function, "slower") ? "back" : function));
     else if (walks)
         SDL_snprintf(name, size, "%s_%s_stick_%s", family, settings.swap_sticks ? "right" : "left", directions[symbol]);
     else if (camera)
@@ -349,11 +351,36 @@ static bool has_symbol(uint32_t text)
     return false;
 }
 
+static float text_width(uint32_t font, uint32_t text)
+{
+    const uint16_t *map = map_of(font);
+    const glyph_t *glyphs = (const glyph_t *)guest_pointer(MEM32(font + FONT_GLYPHS));
+    uint32_t last = MEM16(font + FONT_LAST);
+    float line = 0.0f, width = 0.0f;
+    for (const uint16_t *letter = (const uint16_t *)guest_pointer(text); map && letter && *letter; letter++) {
+        if (*letter == '\n')
+            line = 0.0f;
+        else if (*letter <= last && map[*letter] < MEM32(font + FONT_COUNT))
+            line += (float)glyphs[map[*letter]].advance;
+        width = SDL_max(width, line);
+    }
+    return width;
+}
+
+float font_pictures_width(uint32_t text)
+{
+    return menu_font && text ? text_width(menu_font, text) * menu_scale : 0.0f;
+}
+
 void font_pictures_draw(uint32_t font, uint32_t text, float scale)
 {
     D3DSURFACE_DESC shape;
     painted_t painted = {0};
     DWORD length = sizeof painted;
+    if (*(float *)guest_pointer(font + FONT_HEIGHT) > LARGEST_FONT && MEM32(font + FONT_MAP) && MEM32(font + FONT_GLYPHS)) {
+        menu_font = font;
+        menu_scale = scale;
+    }
     if (!ready(font, &shape))
         return;
     if (has_symbol(text)) {
@@ -366,4 +393,33 @@ void font_pictures_draw(uint32_t font, uint32_t text, float scale)
             paint(atlas, &shape, height, last_size);
     }
     set_glyphs(font, &shape, last_size);
+}
+
+static IDirect3DBaseTexture9 *bind(IDirect3DTexture9 *owner, IDirect3DBaseTexture9 *texture)
+{
+    IDirect3DDevice9 *device;
+    IDirect3DBaseTexture9 *before = NULL;
+    if (FAILED(IDirect3DTexture9_GetDevice(owner, &device)))
+        return NULL;
+    IDirect3DDevice9_GetTexture(device, 0, &before);
+    IDirect3DDevice9_SetTexture(device, 0, texture);
+    IDirect3DDevice9_Release(device);
+    return before;
+}
+
+void font_pictures_draw_with(uint32_t font, void (*draw)(void))
+{
+    uint32_t image = image_of(font);
+    IDirect3DTexture9 *own = image && MEM32(image) ? (IDirect3DTexture9 *)guest_object_host(MEM32(image)) : NULL;
+    if (!own) {
+        draw();
+        return;
+    }
+    IDirect3DBaseTexture9 *before = bind(own, (IDirect3DBaseTexture9 *)own);
+    draw();
+    IDirect3DBaseTexture9 *last = bind(own, before);
+    if (last)
+        IDirect3DBaseTexture9_Release(last);
+    if (before)
+        IDirect3DBaseTexture9_Release(before);
 }

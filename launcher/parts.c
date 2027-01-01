@@ -3,12 +3,13 @@
 #include "gamepad.h"
 #include "phrases.h"
 #include "pictures.h"
+#include "spacing.h"
 #include "ui.h"
 
 #define ASCENT 1.02f
 #define TALL 1.20f
 #define PADDING 7.0f
-#define SLIDE 7.0f
+#define PICTURE 28.0f
 #define NOTE_GAP 9.0f
 #define NOTE_LINE 21.0f
 #define NOTE_SIZE 17.0f
@@ -88,9 +89,15 @@ bool parts_entry(int id, SDL_FPoint at, float width, float size, float line, con
 bool parts_back(int id, SDL_FPoint at, float width, float size, float line)
 {
     const char *text = phrase(SAY_BACK);
-    bool pressed = parts_entry(id, at, width, size, line, text, NULL);
-    parts_prompt("key_escape", "east", at.x + draw_text_width(FONT_BOLD, size, text) + 54.0f, at.y + PADDING + line / 2.0f, 28.0f);
+    bool pressed = parts_entry(id, at, width, size, line, text, NULL), chosen = ui_chosen(id) && input.device != DEVICE_MOUSE;
+    parts_prompt(chosen ? "key_enter" : "key_escape", chosen ? "south" : "east", at.x + SLIDE * ui_warmth(id) + draw_text_width(FONT_BOLD, size, text) + PICTURE_BEHIND(PICTURE), at.y + PADDING + line / 2.0f, PICTURE);
     return pressed;
+}
+
+float parts_hint_width(const char *const keys[2], const char *const buttons[2], const char *text)
+{
+    const char *const *names = input.device == DEVICE_PAD ? buttons : keys;
+    return (names[0] ? 31.0f : 0.0f) + (names[0] && names[1] ? 31.0f : 0.0f) + 5.0f + draw_text_width(FONT_TEXT, 16.0f, text) + 20.0f;
 }
 
 float parts_hint(float x, float y, const char *const keys[2], const char *const buttons[2], const char *text)

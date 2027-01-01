@@ -18,6 +18,8 @@
 #define CLASS_PERSON 0x7D
 #define CLASS_THING 0x7E
 
+#define VIEW_ROOM_ABOVE 48.0f
+
 typedef struct {
     float x, y, width, height;
 } rect_t;
@@ -39,6 +41,9 @@ bool view_visible(uint32_t object);
 bool view_enabled(uint32_t object);
 void view_push_left(uint32_t object, float by);
 rect_t view_rect(uint32_t object);
+float view_scale(uint32_t object);
+void view_enlarge(float factor);
+float view_larger(uint32_t window);
 uint32_t view_find(uint32_t object, const char *name);
 uint32_t view_text_length(uint32_t object);
 cursor_hit_t view_cursor_hit(void);
@@ -46,6 +51,7 @@ void view_place(uint32_t object, float *place);
 void view_move(uint32_t object, float x, float y);
 bool view_is_started(uint32_t window);
 void view_center_text(uint32_t object);
+bool view_text_is_centered(uint32_t object);
 void view_place_part(uint32_t part, float x, float y, float width, float height);
 void view_remove_click(uint32_t object, uint32_t pattern);
 uint32_t view_click_script(uint32_t object);

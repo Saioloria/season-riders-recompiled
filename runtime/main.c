@@ -12,6 +12,7 @@
 #include "hash.h"
 #include "log.h"
 #include "machine.h"
+#include "measure.h"
 #include "options.h"
 #include "test_run.h"
 
@@ -82,7 +83,7 @@ int main(int argc, char **argv)
             return fail("--windowed is not known for engine %s", engine_info.engine);
         MEM32(engine_info.fullscreen) = 0;
     }
-    if (options.seconds && !test_run_start())
+    if (options.seconds && !(options.measure ? measure_start() : test_run_start()))
         return 1;
     if (!options.original)
         discord_start(options.seconds != 0);

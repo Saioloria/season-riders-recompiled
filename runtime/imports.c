@@ -12,6 +12,7 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "input.h"
+#include "hud.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -73,6 +74,7 @@ static HANDLE WINAPI create_file(LPCSTR name, DWORD access, DWORD share, LPSECUR
     DWORD error = GetLastError();
     if (!(access & GENERIC_WRITE) && file != INVALID_HANDLE_VALUE)
         saving_was_read(name);
+    hud_file(name, (access & GENERIC_WRITE) != 0);
     log_line("file %s %s: %s", access & GENERIC_WRITE ? "write" : "read", name,
              file == INVALID_HANDLE_VALUE ? "failed" : "ok");
     SetLastError(error);

@@ -13,6 +13,8 @@ void display_follow_settings(void);
 void display_ask_size(int width, int height);
 void display_update(bool toggle_key);
 float display_scale(void);
+float display_wanted_scale(void);
+float display_text_factor(void);
 void display_bars(int width, int height, RECT *picture);
 bool display_to_picture(float x, float y, int width, int height, float scale, POINT *point);
 bool display_keep_in_picture(POINT *point);

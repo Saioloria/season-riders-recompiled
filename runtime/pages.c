@@ -86,13 +86,13 @@ static void send(int number, uint32_t message)
 static void arrange(void)
 {
     RECT area;
-    float total = 0.0f, scale;
+    float total = 0.0f, usual;
     display_area(&area);
-    scale = (float)area.bottom / SCREEN_HEIGHT;
+    usual = (float)area.bottom / SCREEN_HEIGHT;
     for (int i = 0; i < PAGE_WINDOWS; i++) {
         uint32_t window = window_of(page, i);
         if (window)
-            total += (view_rect(window).width + (i ? GAP : 0.0f)) * scale;
+            total += (view_rect(window).width + (i ? GAP : 0.0f)) * usual * view_larger(window);
     }
     float left = ((float)area.right - total) / 2.0f;
     for (int i = 0; i < PAGE_WINDOWS; i++) {
@@ -100,7 +100,8 @@ static void arrange(void)
         if (!window)
             continue;
         rect_t rect = view_rect(window);
-        view_move(window, left, max(0.0f, (float)area.bottom * LOWEST - rect.height * scale / 2.0f));
+        float scale = usual * view_larger(window);
+        view_move(window, left, max(VIEW_ROOM_ABOVE * usual, (float)area.bottom * LOWEST - rect.height * scale / 2.0f));
         left += (rect.width + GAP) * scale;
     }
 }
@@ -188,6 +189,31 @@ void pages_show(int number)
 bool pages_open(void)
 {
     return page != NONE;
+}
+
+bool pages_any_window(void)
+{
+    for (int i = 0; i < PAGES * PAGE_WINDOWS; i++)
+        if (is_started(window_of(i / PAGE_WINDOWS, i % PAGE_WINDOWS)))
+            return true;
+    return false;
+}
+
+bool pages_show_map(void)
+{
+    return page == MAP;
+}
+
+bool pages_open_with(const char *button)
+{
+    static const char *const buttons[] = {"CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
+    for (int i = 0; page == NONE && i < (int)ARRAYSIZE(buttons); i++) {
+        if (strcmp(buttons[i], button) || is_started(window_of(i, 0)))
+            continue;
+        open_page(i);
+        return true;
+    }
+    return false;
 }
 
 bool pages_settled(void)

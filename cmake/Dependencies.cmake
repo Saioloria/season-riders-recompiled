@@ -43,6 +43,7 @@ set(STB_DIR "${FETCHCONTENT_BASE_DIR}/stb")
 foreach(entry IN ITEMS
     stb_dxt.h=8f1a6cc3af7057679a36d32915aff15894521170bcdf95f47c101fdbb1f90500
     stb_image.h=dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
+    stb_image_write.h=5d89edc8bffd848f3e138b2a1dbec67aadbed591894bde16ade7c83dc233af9b
     stb_truetype.h=428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f)
   string(REPLACE "=" ";" entry "${entry}")
   list(GET entry 0 file)

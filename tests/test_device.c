@@ -22,6 +22,14 @@ static void expect(const char *what, bool controller)
     failures++;
 }
 
+static void expect_keys(const char *what, bool keys_in_menu)
+{
+    if (pad_state.by_keys == keys_in_menu)
+        return;
+    printf("%s: the keys %s in use\n", what, pad_state.by_keys ? "are" : "are not");
+    failures++;
+}
+
 static void start(uint32_t now)
 {
     memset(keys, 0, sizeof keys);
@@ -68,5 +76,20 @@ int main(void)
     expect("a mouse button pressed together with the controller", true);
     device_mouse_button(60500);
     expect("a mouse button pressed later", false);
+
+    pad_state = (pad_state_t){0};
+    device_menu_keys(70000);
+    device_mouse(70005, 100, 100);
+    device_mouse(70100, 101, 100);
+    expect("keys in a menu", false);
+    expect_keys("keys in a menu beside a mouse that rests", true);
+    device_mouse(70200, 140, 100);
+    expect_keys("a mouse moved after the keys", false);
+    device_menu_keys(71000);
+    device_pad_touched(71100);
+    expect("a controller touched after the keys", true);
+    expect_keys("a controller touched after the keys", false);
+    device_menu_keys(71200);
+    expect_keys("keys while the controller is still in use", false);
     return failures;
 }

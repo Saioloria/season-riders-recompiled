@@ -31,6 +31,10 @@
 #define SWIPE_SPEED 700.0f
 #define SWIPE_REST 18.0f
 #define STEP_AGAIN 600
+#define JUST_CLOSED 400
+#define MENU_COMES 1200
+#define ESCAPE 0x01
+#define SPRINT_ENDS 250
 #define LAYOUT 2
 
 typedef struct {
@@ -47,7 +51,7 @@ typedef struct {
     uint8_t scancode;
 } key_pair_t;
 
-enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FASTER, SLOWER, FIRST_SHORTCUT, FUNCTIONS = FIRST_SHORTCUT + SHORTCUTS };
+enum { JUMP = 4, BRAKE = 5, MENU = 12, CLICK = 13, CAMERA, SPRINT, CANCEL, MAP, WINDOWS, PREVIOUS, NEXT, BEHIND, WHEEL, FASTER, SLOWER, KEEP_SPRINT, FIRST_SHORTCUT, FUNCTIONS = FIRST_SHORTCUT + SHORTCUTS };
 
 pad_state_t pad_state;
 
@@ -64,13 +68,14 @@ static function_t functions[FUNCTIONS] = {
     {"windows", 0, "", "north", {0}, {0}},        {"previous", 0, "", "left_shoulder", {0}, {0}},
     {"next", 0, "", "right_shoulder", {0}, {0}},  {"behind", 0, "C", "right_stick", {0}, {0}},
     {"wheel", 0, "", "left_shoulder", {0}, {0}},  {"faster", 0, "", "right_trigger", {0}, {0}},
-    {"slower", 0, "", "left_trigger", {0}, {0}},  {"bag", 0, "I", "", {0}, {0}},
+    {"slower", 0, "", "left_trigger", {0}, {0}},  {"keep_sprint", 0, "", "left_stick", {0}, {0}},
+    {"bag", 0, "I", "", {0}, {0}},
     {"rider", 0, "R", "", {0}, {0}},              {"horse", 0, "H", "", {0}, {0}},
     {"quests", 0, "J", "", {0}, {0}},             {"medals", 0, "K", "", {0}, {0}},
     {"help", 0, "F1", "", {0}, {0}},              {"save", 0, "F5", "", {0}, {0}},
     {"textures", 0, "F6", "", {0}, {0}},          {"reload_textures", 0, "F8", "", {0}, {0}},
     {"old_picture", 0, "F4", "", {0}, {0}},       {"show_frame_rate", 0, "F3", "", {0}, {0}},
-    {"filter", 0, "F7", "", {0}, {0}},
+    {"filter", 0, "F7", "", {0}, {0}},            {"photo", 0, "F12", "", {0}, {0}},
 };
 
 static bool has_button(int function)
@@ -394,12 +399,29 @@ static void read_gaits(void)
     static bool down[2];
     pad_state.faster = stepped(FASTER, &again[0], &down[0]);
     pad_state.slower = stepped(SLOWER, &again[1], &down[1]);
+    pad_state.slows = down[1];
 }
 
 const char *controls_input(control_t control)
 {
-    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU, WHEEL};
+    static const int places[] = {CLICK, CANCEL, PREVIOUS, NEXT, WINDOWS, MENU, WHEEL, FASTER, SLOWER, SPRINT, BEHIND, MAP};
     return gamepad_input_name(functions[places[control]].inputs[0]);
+}
+
+static bool keeps_sprint(float x, float y)
+{
+    static bool keeps, was_down;
+    static Uint64 moved;
+    bool down = any_input(&functions[KEEP_SPRINT]), pressed = down && !was_down;
+    Uint64 now = film_ticks();
+    was_down = down;
+    if (hypotf(x, y) > STICK_RESTS)
+        moved = now;
+    if (now - moved > SPRINT_ENDS || pad_state_riding())
+        keeps = false;
+    else if (pressed)
+        keeps = !keeps;
+    return keeps;
 }
 
 static int direction(float stick, const char *less, const char *more)
@@ -408,30 +430,65 @@ static int direction(float stick, const char *less, const char *more)
     return pad ? pad : (stick > STICK_STEP) - (stick < -STICK_STEP);
 }
 
+typedef struct {
+    int x, y;
+    Uint64 again;
+} steps_t;
+
+static void step(steps_t *last, int x, int y, navigation_t *navigation)
+{
+    Uint64 now = film_ticks();
+    if (y)
+        x = 0;
+    if (x != last->x || y != last->y || ((x || y) && now >= last->again)) {
+        last->again = now + (x == last->x && y == last->y ? REPEAT_NEXT : REPEAT_FIRST);
+        navigation->x = x;
+        navigation->y = y;
+    }
+    last->x = x;
+    last->y = y;
+}
+
+static void read_menu_keys(const bool *pressed, navigation_t *navigation)
+{
+    static steps_t last;
+    static bool confirming = true;
+    bool possible = !options.original && !pad_state.in_use && focus_fills_screen() && !pages_open();
+    bool alone = !pressed[SDL_SCANCODE_LALT] && !pressed[SDL_SCANCODE_RALT];
+    bool confirm = pressed[SDL_SCANCODE_RETURN] || pressed[SDL_SCANCODE_KP_ENTER];
+    navigation_t found = {0};
+    step(&last, pressed[SDL_SCANCODE_RIGHT] - pressed[SDL_SCANCODE_LEFT], pressed[SDL_SCANCODE_DOWN] - pressed[SDL_SCANCODE_UP], &found);
+    found.confirm = confirm && !confirming && alone;
+    confirming = confirm;
+    if (!possible) {
+        pad_state.by_keys = false;
+        return;
+    }
+    if (pad_state.by_keys) {
+        navigation->x = found.x;
+        navigation->y = found.y;
+        navigation->confirm = found.confirm;
+    } else if (found.y || ((found.x || found.confirm) && !focus_wants_text())) {
+        device_menu_keys(film_ticks());
+        navigation->y = found.y;
+    }
+}
+
 static void read_navigation(float stick_x, float stick_y, navigation_t *navigation)
 {
-    static int last_x, last_y;
+    static steps_t last;
     static bool confirming, cancelling, changing, finishing, switching;
-    static Uint64 again;
     int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
     bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
     bool change = any_input(&functions[WINDOWS]), done = any_input(&functions[MENU]);
     bool other = gamepad_pressed(gamepad_input(FOCUS_OTHER));
-    Uint64 now = film_ticks();
-    if (y)
-        x = 0;
-    if (x != last_x || y != last_y || ((x || y) && now >= again)) {
-        again = now + (x == last_x && y == last_y ? REPEAT_NEXT : REPEAT_FIRST);
-        navigation->x = x;
-        navigation->y = y;
-    }
+    step(&last, x, y, navigation);
     navigation->confirm = confirm && !confirming;
     navigation->cancel = cancel && !cancelling;
     navigation->change = change && !changing;
     navigation->done = done && !finishing;
     navigation->other = other && !switching;
-    last_x = x;
-    last_y = y;
+    navigation->holds_cancel = cancel;
     confirming = confirm;
     cancelling = cancel;
     changing = change;
@@ -462,10 +519,20 @@ static void add_swipe(bool in_world)
     pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_swipe_factor() * (settings.invert_camera ? -1.0f : 1.0f);
 }
 
+static bool world_is_there(void)
+{
+    static uint32_t seen, noticed;
+    uint32_t now = (uint32_t)film_ticks();
+    if (seen != (uint32_t)pad_state.world_seen)
+        noticed = now;
+    seen = (uint32_t)pad_state.world_seen;
+    return seen && now - noticed < WORLD_TIMEOUT;
+}
+
 static void read_pad(controls_state_t *state)
 {
     float left_x, left_y, right_x, right_y;
-    bool in_world = (uint32_t)(film_ticks() - pad_state.world_seen) < WORLD_TIMEOUT;
+    bool in_world = world_is_there();
     gamepad_update();
     gamepad_stick(settings.swap_sticks, &left_x, &left_y);
     gamepad_stick(!settings.swap_sticks, &right_x, &right_y);
@@ -473,7 +540,7 @@ static void read_pad(controls_state_t *state)
     pad_state.clicks = any_input(&functions[CLICK]);
     pad_state.brake = held(pad_state.brake, BRAKE);
     pad_state.menu = held(pad_state.menu, MENU);
-    pad_state.sprint = any_input(&functions[SPRINT]);
+    pad_state.sprint = keeps_sprint(left_x, left_y) || any_input(&functions[SPRINT]);
     pad_state.behind = held(pad_state.behind, BEHIND);
     read_gaits();
     if (gamepad_touched())
@@ -485,6 +552,7 @@ static void read_pad(controls_state_t *state)
     state->in_world = in_world;
     bool captured = pages_open() || focus_fills_screen(), walking = in_world && !captured;
     static bool still_walking;
+    static Uint64 captured_at;
     still_walking = (walking || still_walking) && max(fabsf(left_x), fabsf(left_y)) > STICK_RESTS;
     read_navigation(walking || still_walking ? 0.0f : left_x, walking || still_walking ? 0.0f : left_y, &state->navigation);
     state->pages = (page_buttons_t){any_input(&functions[MAP]), any_input(&functions[WINDOWS]),
@@ -497,6 +565,9 @@ static void read_pad(controls_state_t *state)
         pad_state.behind = pad_state.faster = pad_state.slower = 0;
         if (pad_state.brake)
             pad_state.brake = 2;
+        captured_at = film_ticks();
+    } else if (pad_state.jump && film_ticks() - captured_at < JUST_CLOSED) {
+        pad_state.jump = 2;
     }
     state->pad_click = any_input(&functions[CLICK]);
     int across = gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"));
@@ -517,12 +588,33 @@ static void read_pad(controls_state_t *state)
     state->pad_click = false;
 }
 
+static void open_menu_once(controls_state_t *state)
+{
+    static bool was_down, ignored;
+    static Uint64 opened;
+    bool down = state->menu || state->keys[ESCAPE];
+    Uint64 now = film_ticks();
+    if (!state->in_world)
+        opened = 0;
+    if (down && !was_down) {
+        ignored = opened && now - opened < MENU_COMES;
+        if (!ignored && state->in_world)
+            opened = now;
+    }
+    was_down = down;
+    if (!down || !ignored)
+        return;
+    state->menu = false;
+    state->keys[ESCAPE] = 0;
+    pad_state.menu = 2;
+}
+
 void controls_read(const bool *pressed, bool focused, controls_state_t *state)
 {
     memset(state, 0, sizeof *state);
     if (!focused) {
         pad_state = (pad_state_t){.world_seen = pad_state.world_seen, .ridden_seen = pad_state.ridden_seen,
-                                 .in_use = pad_state.in_use, .standing = pad_state.standing, .stopped = pad_state.stopped};
+                                 .in_use = pad_state.in_use, .by_keys = pad_state.by_keys, .standing = pad_state.standing, .stopped = pad_state.stopped};
         return;
     }
     read_pad(state);
@@ -531,6 +623,8 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;
     state->click = any_key(&functions[CLICK], pressed);
+    state->navigation.holds_key = any_key(&functions[JUMP], pressed);
+    read_menu_keys(pressed, &state->navigation);
     state->camera = any_key(&functions[CAMERA], pressed);
     pad_state.mount = pressed[SDL_SCANCODE_F9];
     if (any_key(&functions[BEHIND], pressed))
@@ -541,6 +635,8 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     for (size_t i = 0; i < SDL_arraysize(key_pairs); i++)
         if (pressed[key_pairs[i].scancode] && !is_game_key(key_pairs[i].directinput))
             state->keys[key_pairs[i].directinput] = 0x80;
+    if (!options.original)
+        open_menu_once(state);
 }
 
 static const struct {
@@ -557,12 +653,14 @@ static const struct {
     {"previous", PREVIOUS, IN_MENUS},    {"next", NEXT, IN_MENUS},
     {"behind", BEHIND, ON_FOOT | ON_HORSE}, {"wheel", WHEEL, ON_FOOT | ON_HORSE},
     {"faster", FASTER, ON_HORSE},        {"slower", SLOWER, ON_HORSE},
+    {"keep_sprint", KEEP_SPRINT, ON_FOOT},
     {"bag", FIRST_SHORTCUT, ON_FOOT | ON_HORSE},        {"rider", FIRST_SHORTCUT + 1, ON_FOOT | ON_HORSE},
     {"horse", FIRST_SHORTCUT + 2, ON_FOOT | ON_HORSE},  {"quests", FIRST_SHORTCUT + 3, ON_FOOT | ON_HORSE},
     {"medals", FIRST_SHORTCUT + 4, ON_FOOT | ON_HORSE}, {"help", FIRST_SHORTCUT + 5, ON_FOOT | ON_HORSE},
     {"save", FIRST_SHORTCUT + 6, ON_FOOT | ON_HORSE},   {"textures", FIRST_SHORTCUT + 7, EVERYWHERE},
     {"reload_textures", FIRST_SHORTCUT + 8, EVERYWHERE}, {"old_picture", FIRST_SHORTCUT + 9, EVERYWHERE},
     {"show_frame_rate", FIRST_SHORTCUT + 10, EVERYWHERE}, {"filter", FIRST_SHORTCUT + 11, EVERYWHERE},
+    {"photo", FIRST_SHORTCUT + 12, EVERYWHERE},
 };
 
 static int find_changeable(const char *name)
@@ -611,7 +709,7 @@ bool controls_use_key(int key)
 {
     for (int i = 0; i < FUNCTIONS; i++)
         for (size_t k = 0; k < SDL_arraysize(functions[i].keys); k++)
-            if (functions[i].keys[k] == key)
+            if ((int)functions[i].keys[k] == key)
                 return true;
     return false;
 }

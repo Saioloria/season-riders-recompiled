@@ -12,6 +12,9 @@ it and switches it on and off: settings, page "Graphics", "Effects with ReShade"
 Three looks are there from the start: `1 Clear`, `2 Rich` and `3 Evening`. New ones made in ReShade's menu belong into the
 folder `Presets`.
 
+Looks of other players are added on the page "Mods", or by dropping them onto the window of the launcher: `.ini` files with a look go to `Presets`, `.fx` and `.fxh` files to
+`Shaders`. The same page chooses the look the game starts with. ReShade exists only for Windows, so there is nothing of it on the other systems.
+
 ## What is loaded
 
 | | From |

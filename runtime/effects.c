@@ -112,6 +112,8 @@ D3DMATRIX effects_times(const D3DMATRIX *a, const D3DMATRIX *b)
 bool effects_start(SDL_GPUDevice *device, effect_shaders_t *shaders)
 {
     const SDL_GPUTextureFormat deep = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+    if (!settings.try_effects)
+        return false;
     gpu = device;
     shaders->vertex = SHADER(device, world_vert, true, 0, 2);
     shaders->pixel = SHADER(device, world_frag, false, EFFECT_SAMPLERS, 2);
@@ -210,11 +212,11 @@ bool effects_finish_picture(void)
     return finishes;
 }
 
-void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, bool readable, const surroundings_t *around, UINT width, UINT height)
+void effects_finish(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *picture, const surroundings_t *around, UINT width, UINT height)
 {
     const bool whole = on && effects_scene.seen;
     const finish_t wanted = {levels[SCENE_BLOOM], levels[SCENE_RAYS], levels[SCENE_VIGNETTE], levels[SCENE_FOCUS], settings.filter, settings.filter_strength, settings.rain, whole && (levels[SCENE_RAYS] || levels[SCENE_FOCUS]) ? depth_map : NULL};
-    finish_prepare(commands, &wanted, picture, readable, around->format, width, height);
+    finish_prepare(commands, &wanted, picture, around->format, width, height);
 }
 
 void effects_finish_draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const surroundings_t *around, SDL_GPUTexture *white)

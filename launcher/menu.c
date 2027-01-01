@@ -7,6 +7,7 @@
 #include "phrases.h"
 #include "preferences.h"
 #include "scene.h"
+#include "spacing.h"
 #include "pack_maker.h"
 #include "ui.h"
 #include "work.h"
@@ -131,7 +132,7 @@ static void draw_hints(float seconds, float opacity)
     said_for -= seconds;
     draw_fade(opacity);
     if (said_for > 0.0f) {
-        draw_paragraph(FONT_TEXT, 17.0f, x, 672.0f, settings ? 760.0f : COLUMN_WIDTH, 21.0f, parts_white, said);
+        draw_paragraph(FONT_TEXT, 17.0f, x, 672.0f, settings ? 760.0f : COLUMN_WIDTH, 17.0f * LINE_HEIGHT, parts_white, said);
         return;
     }
     x = parts_hint(x, HINT_LINE, choose, south, phrase(SAY_HINT_CHOOSE));

@@ -134,12 +134,28 @@ bool display_keep_in_picture(POINT *point)
     return true;
 }
 
+float display_text_factor(void)
+{
+    RECT area = {0};
+    SDL_Window *shown = options.seconds ? NULL : mouse_window();
+    GetClientRect(created, &area);
+    return options.original ? 1.0f : settings_text_factor((float)area.bottom / max(shown ? SDL_GetWindowDisplayScale(shown) : 1.0f, 1.0f));
+}
+
 void display_to_window(POINT point, int width, int height, float scale, float *x, float *y)
 {
     RECT picture;
     display_bars(width, height, &picture);
     *x = (float)picture.left + ceilf((float)point.x / scale);
     *y = (float)picture.top + ceilf((float)point.y / scale);
+}
+
+float display_wanted_scale(void)
+{
+    RECT area = {0};
+    GetClientRect(created, &area);
+    take_shape(&area.right, &area.bottom);
+    return scale_of(area.right, area.bottom);
 }
 
 float display_scale(void)
@@ -303,6 +319,7 @@ static void tell_engine(DWORD width, DWORD height)
     *(viewport_t *)guest_pointer(renderer + RENDERER_FULL_VIEW) = view;
     if (engine_info.pointer_area)
         *(RECT *)guest_pointer(engine_info.pointer_area) = (RECT){0, 0, (LONG)width, (LONG)height};
+    view_enlarge(display_text_factor());
     view_fit_windows(engine, (float)width, (float)height);
     pointer_forget();
     log_line("window: the game draws %lu x %lu", width, height);
@@ -338,6 +355,7 @@ static void follow_size(void)
         settings_menu_wake();
         tell_engine(width, height);
     }
+    view_enlarge(display_text_factor());
     view_arrange(engine, (float)width, (float)height);
     if (changed)
         settings_menu_rest();

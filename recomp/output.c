@@ -10,13 +10,13 @@
 
 static const char *const places[] = {
     "fullscreen", "engine_object", "find_object", "copy_object", "run_script", "assign_text", "horse_obeys", "facing", "vector_angle", "camera_angle",
-    "quest_text", "fill_text", "load_texts", "pointer", "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer",
-    "buffer_vertices", "skin_source", "skin_vertices", "texture_image", "camera_follows", "missing_messages", NULL,
+    "quest_text", "quest_windows", "fill_text", "resources", "load_font", "load_texts", "pointer", "pointer_base", "pointer_area", "modal_window", "hovered", "carried", "screen_size", "renderer",
+    "buffer_vertices", "skin_source", "skin_vertices", "loaded_message", "texture_image", "camera_follows", "missing_messages", NULL,
 };
 
 static const char *const hooks[] = {
     "animate", "action_value", "action_pressed", "action_released", "horse_input", "walk_input", "pointer_shown", "draw_picture", "draw_entry", "find_object", "run_script",
-    "draw_text", "measure_line", "measure_text", "quest_message", "step_world", "collide_two", "collide_all", "multiply", "transform", "distance", "insert_sorted",
+    "draw_text", "measure_line", "measure_text", "quest_message", "thing_state", "take_item", "quest_gone", "step_world", "collide_two", "collide_all", "multiply", "transform", "distance", "insert_sorted",
     NULL,
 };
 

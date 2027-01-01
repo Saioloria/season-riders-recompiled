@@ -43,6 +43,13 @@ static void put_file(const char *folder, const char *name, const char *text)
     SDL_SaveFile(path, text, strlen(text));
 }
 
+static bool is_there(const char *folder, const char *name)
+{
+    char path[1024];
+    SDL_snprintf(path, sizeof path, "%s/%s", folder, name);
+    return SDL_GetPathInfo(path, NULL);
+}
+
 static int count_marks(const char *text, char kind)
 {
     int count = 0;
@@ -362,12 +369,16 @@ static void test_games(const char *root)
     expect("a game that is not there cannot be unloaded", !games_unload(1) && games_was_unloaded(1));
     expect("the unloaded copy comes back", games_put_back(1) && winter->state == GAME_READ && !games_was_unloaded(1));
     expect("the saves stay when a game is unloaded", games_unload(1) && winter->save_count == 0 && games_put_back(1) && winter->save_count == 2);
+    put_file(root, "orig\\winter\\mods\\Mine\\a.pte", "mine");
+    put_file(root, "orig\\winter\\packs\\Sharp\\b.png", "sharp");
     expect("unloading twice keeps one copy", games_unload(1));
+    put_file(root, "orig\\winter\\mods\\Newer\\a.pte", "newer");
     put_file(root, "orig\\winter\\data.csa", "new");
     games_refresh();
     expect("a new copy does not touch the unloaded one", winter->state == GAME_READ && games_was_unloaded(1) && !games_put_back(1));
     games_forget_unloaded(1);
     expect("the unloaded copy can be thrown away", !games_was_unloaded(1) && winter->state == GAME_READ);
+    expect("its mods and packs stay", is_there(root, "orig/winter/mods/Mine/a.pte") && is_there(root, "orig/winter/mods/Newer/a.pte") && is_there(root, "orig/winter/packs/Sharp/b.png"));
 }
 
 static size_t make_save(Uint8 *data, int game, int marks, Uint8 mark)

@@ -24,7 +24,18 @@ The program is `season-riders-launcher.exe`. Its pictures and fonts lie next to 
 | Quit | asks once more, also while a disc is being read |
 
 Saved games lie in the folder the original uses, `%LOCALAPPDATA%\Star Stable 1\SaveGame` for Autumn, up to `Star Stable 4` for
-Summer. Whoever has played before finds the old saves in the list. This has not been tried with saves of an old installation yet.
+Summer. Whoever has played before finds the old saves in the list.
+On Linux and macOS these folders lie in the one of the launcher, `~/.local/share/Season Riders Recompiled` and `~/Library/Application Support/Season Riders Recompiled`.
+
+**An old installation.** At the start and after a disc was read the launcher looks for saves in other places: on Windows in `Windows.old`, with other users and in the folders of Windows XP on every
+fixed drive, elsewhere in the folders of Wine, CrossOver, Steam, Lutris, Heroic, Bottles and PlayOnMac or PlayOnLinux. It only counts what is not in the list yet. "2 old ones found" stands below "Saves" as long as the game has none of its own, and
+"Take over 2 old ones" on that page copies them with their dates. The old files stay where they are. Tried with made-up folders on a Mac, not yet with a real old installation. On another disk or stick "Import" takes them.
+
+**Everything beside the program.** This choice stands on the page Game of a packaged launcher, for a stick or a handheld. Saves, settings and the games that were read then lie in the folder
+`Season Riders Files`: on Windows in the folder of the launcher, on macOS beside the app, on Linux beside the AppImage. It counts from the next start of the launcher. The settings are copied, the saves of the other
+place are offered like those of an old installation, and each game has to be read there once. Photos still go to the pictures of the computer. Nothing is moved or deleted. Switching it off writes `off.txt` into the folder, and the usual folders count again.
+The row is missing where nothing can be written beside the program, and on a Mac as long as the app was not moved after the download, because macOS then starts it from a passing place.
+Tried on a Mac with a made-up package, the places of the Mac app and the AppImage only by the test.
 
 **Another computer.** Export writes the saves of all four games into one ZIP file, without the backups. Import takes such a file on Windows, Linux or
 macOS, and single `.sav` files too, such as those of an old installation. A saved game holds no folders and nothing about
@@ -45,14 +56,17 @@ Ctrl+F or the field above the pages searches all settings, also by words such as
 
 | Page in the settings | Content |
 |---|---|
-| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [graphics API](graphics.md), off to ultra for each of the [effects](graphics.md#looks) with what it costs, the computer test, [filter and weather](graphics.md#filter-and-rain), [effects with ReShade](reshade.md) |
+| Graphics | [style](graphics.md#styles), [texture pack](textures.md), [quality](controls.md#quality), resolution, smooth edges, sharpness far away, [comparing the ways to play and measuring the computer](#measuring-the-computer), [graphics API](graphics.md), [effects with ReShade](reshade.md) |
 | Display | game in fullscreen or in a window, [aspect ratio](controls.md#window), size of the game's window (automatic: the largest that fits the screen well), FPS limit, VSync, FPS display, on a Mac [borderless and the Dock at the edge](controls.md#fullscreen-on-a-mac), window of the launcher |
 | Sound | music and effects |
 | Controls | walking and camera, sticks, vibration, white or coloured button pictures, every key and button |
-| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, Discord, updates, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
-| Mods | [textures](textures.md): add mods, make a pack with an AI on Windows, open the folder for your own |
+| Game | how to play: the original (`--original`), recommended or your own choice, back to the recommended settings, language of the games and of the launcher (German or English), autosave, bar in the game, larger texts, comic or normal letters in speech bubbles, hints, Discord, updates, everything beside the program, the logos at the start (skipped by default), the title pictures sharpened or as on the disc |
+| Mods | [mods](mods.md): add, switch, sort and delete them, save sounds and texts of the game. [Texture packs](textures.md): choose one, make one with an AI. [Looks for ReShade](reshade.md) on Windows |
 | Collection | the map of Jorvik and the gold medals of the games that have been read |
 | About | folder with the settings, crash reports, log, licence and thanks |
+
+Grey rows with "coming" stand for what is still being worked on: Remastered+, each [effect](graphics.md#looks), [filter and weather](graphics.md#filter-and-rain), and the key for the next filter. They can be reached and found by the search, but nothing
+happens when they are chosen. With `try_effects = on` in `controls.ini` they work, see the [plan](effects-plan.md#how-an-effect-gets-to-the-players).
 
 Graphics, Display, Sound and Controls have "This page: reset" at their end as soon as something differs from the usual values. It asks once more and leaves keys and buttons alone.
 
@@ -90,6 +104,28 @@ and the settings inside the game always agree. [Controls](controls.md) describes
 
 Inside the project folder both files and the saves are in `build/user/`, as with `make run`. In the package for players they
 are where the games keep them. `--user FOLDER` takes another folder.
+
+## Measuring the computer
+
+Before the first ride the launcher finds out what the computer can do. It comes by itself as soon as a game can be played, takes 25 to 35 seconds on our Mac and
+180 at most, and "Later" ends it. Then nothing changes, and it comes again with the next start.
+
+- The real game runs without a window and without sound, with a folder of its own. It starts a new game there, so no save of the player is touched.
+- A box shows a small film out of it and a list. Each step gets a tick and its FPS.
+- It tries steps from 50 % of the size without smooth edges to 200 % with 8x, in the size of the screen, and looks at the graphics card and the
+  processor apart. The step it takes has to pass twice, with a reserve, because other places are dearer. On a screen of more than 1440 lines it stops at 100 %.
+- At last it rides the same way once in each style and films it: 4 seconds with 60 pictures a second, about 1600 pixels wide, as JPEG files. They stay in the folder for settings below `measure/last/`,
+  about 120 MB, until the next measurement. Nothing of them leaves the computer, and nothing like it is in our packages.
+- "Automatic" for quality, resolution and smooth edges then means this step. With the FPS limit "monitor" a computer that is too slow for a fast monitor is
+  held at 60. What the player chose is never changed.
+
+After that comes "How do you want to play?" with the three [ways to play](controls.md#first-start). The ride plays there as a video in two of them at the same time, with a
+line between them that is moved with the mouse, Q and E, the shoulder buttons or the right stick. P or the top button stops it, to look closely, also while changing to another way. With animations switched off in the system it stands still at first.
+
+Below each stands how many FPS it reaches and in which size, and which one we recommend. The size is always that of the monitor, with the factor of the upscaling behind it if there is one, and the line at the bottom says the same in words. No number is
+ever larger than the monitor, because nobody recognised it as their own.
+
+"Compare the ways to play" and "Measure this computer" on the page Graphics open both again.
 
 ## When the game crashes
 
@@ -147,11 +183,16 @@ The owner allowed a few pictures that show the games, `AGENTS.md` names them. No
 | `draw.c`, `gl.c`, `pictures.c` | text and shapes, OpenGL 3.3, reading pictures |
 | `archive.c`, `artwork.c`, `medals.c`, `sharpen.c`, `grid.c` | pictures from the player's disc |
 | `textures.c`, `pack_maker.c`, `enlarge.c` | [texture packs](textures.md) with an AI |
-| `pack_add.c` | adds mods as a texture pack |
+| `pack_add.c` | adds what is dropped or chosen, and tells [mods](mods.md), texture packs and looks for ReShade apart |
+| `mod_list.c` | the list of the mods: switching, sorting, deleting, and who covers whom |
+| `game_files.c` | saves the sounds and texts of a game as a start for mods |
 | `reshade_setup.c` | loads and sets up [ReShade](reshade.md) |
 | `downloads.c`, `package.c` | loads files and checks their hash, reads ZIP files |
 | `games.c`, `work.c`, `preferences.c` | games, saves and starting, reading a disc, `launcher.ini` |
-| `saves.c` | importing and exporting saves |
+| `saves.c`, `old_saves.c` | importing and exporting saves, and finding those of an old installation |
+| `beside.c` | the folder beside the program: where it can be, and whether it counts |
+| `trial.c`, `trial_page.c` | [measuring the computer](#measuring-the-computer): starting the hidden game and reading its result, and the two boxes |
+| `rides.c` | plays the rides beside each other: threads decode a few pictures ahead, and both sides always show the same moment. If the computer is too slow for that, it shows every second or fourth picture |
 | `phrases.c`, `script.c` | texts in both languages, test runs |
 | `platform_windows.c`, `platform_posix.c` | what differs between Windows and the others: folders, drives, downloads, other programs |
 
@@ -167,7 +208,7 @@ Logo, icons and pointer are ours too. [Design](design/launcher.md) shows them.
 ## Test runs
 
 With `--seconds N` the launcher runs like a test run of the game: on a hidden desktop, on macOS with a hidden window and without sound, with simulated input, and it ends
-after N seconds. A game that is started from it runs there too, for six seconds.
+after N seconds. It opens no folder, no web page and no window that asks for a file. A game that is started from it runs there too, for six seconds.
 
 ```powershell
 season-riders-launcher.exe --seconds 10 --script FILE --shots FOLDER --user FOLDER --log FILE
@@ -180,10 +221,12 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 |---|---|
 | `move X Y`, `click X Y`, `press X Y`, `release X Y`, `wheel N` | the pointer |
 | `key NAME` | presses a key, with SDL's name |
-| `pad NAME`, `controller NAME` | presses a button of a simulated controller, changes its kind to `xbox`, `playstation` or `switch` |
+| `pad NAME`, `pad NAME VALUE`, `controller NAME` | presses a button of a simulated controller, moves a stick such as `rightx` from -1 to 1, changes its kind to `xbox`, `playstation` or `switch` |
 | `size W H` | size of the window |
+| `trial`, `trial show`, `trial first` | measures the computer, opens the comparison, or lets the measurement come by itself as it does for players |
 | `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |
 | `pack PATH` | adds mods, several with a vertical bar between them |
+| `drop over`, `drop PATH`, `drop end` | holds files over the window, drops one after the other, and lets go |
 | `speed` | writes the time for a frame to the log |
 | `shot NAME` | saves a picture |
 | `film SECONDS` | saves every picture for this long, as `film-0000.bmp` and so on. Between two of them always lies a sixtieth of a second, however long saving takes |
@@ -193,4 +236,4 @@ in for discs and games. If its `data.csa` files hold nothing, the launcher shows
 `docs/images/` were made that way, except those that show the games.
 
 `tests/test_launcher.c` checks the logic, reading an archive, cleaning a medal and the sharpening, all with made-up files.
-`tests/test_prepare.c` checks reading a disc.
+`tests/test_old_saves.c` checks finding saves of an old installation. `tests/test_beside.c` checks where the folder beside the program is and when it counts. `tests/test_adding.c` checks adding mods, packs and looks, and that they stay when a disc is read again. `tests/test_prepare.c` checks reading a disc.

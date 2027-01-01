@@ -6,6 +6,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import wave
 import zlib
 from pathlib import Path
@@ -66,19 +67,22 @@ def room_for(size):
     return tuple(map(max, wanted, screen.DEFAULT_SIZE))
 
 
-def with_language(source, language):
-    if not language:
+def own_copy(source, language, mods):
+    if not language and not mods:
         return source
-    folder = ROOT / "build" / "play" / f"{source.name}-{language}"
-    shutil.rmtree(folder, ignore_errors=True)
+    (ROOT / "build" / "play").mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix=f"{source.name}-{language or 'mods'}-", dir=ROOT / "build" / "play"))
     for path in source.rglob("*"):
         target = folder / path.relative_to(source)
         if path.is_dir():
             target.mkdir(parents=True, exist_ok=True)
-        elif path.parent != source / "Data":
+        elif not language or path.parent != source / "Data":
             target.parent.mkdir(parents=True, exist_ok=True)
             os.link(path, target)
-    shutil.copytree(source / "languages" / language, folder / "Data", dirs_exist_ok=True)
+    if language:
+        shutil.copytree(source / "languages" / language, folder / "Data", dirs_exist_ok=True)
+    if mods:
+        shutil.copytree(mods, folder / "mods", dirs_exist_ok=True)
     return folder
 
 
@@ -87,7 +91,7 @@ def filmed(script):
 
 
 def play(game, form, folder, seconds, script=None, disc=False, configuration="Debug", keep_user=False, extra=(),
-         saves=None, fullscreen=False, language=None, settings=(), display=None, rate=60, room=None, scale=None, hand=None, panel=None):
+         saves=None, fullscreen=False, language=None, settings=(), display=None, rate=60, room=None, scale=None, hand=None, panel=None, mods=None):
     folder.mkdir(parents=True, exist_ok=True)
     for old in ("shots", *(() if keep_user else ("user",))):
         shutil.rmtree(folder / old, ignore_errors=True)
@@ -97,7 +101,7 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         lines = [line.replace("=", " = ", 1) for line in ("controls_chosen=yes", *settings)]
         (folder / "user").mkdir(exist_ok=True)
         (folder / "user" / "controls.ini").write_text("[game]\n" + "\n".join(lines) + "\n")
-    source = with_language(ROOT / "orig" / game, language)
+    source = own_copy(ROOT / "orig" / game, language, mods)
     command = [*program(game, form, configuration), "--game", source, "--user", folder / "user",
                *(() if fullscreen else ("--windowed",)), "--seconds", seconds, "--log", folder / "log.txt", "--shots", folder / "shots"]
     if script:
@@ -111,6 +115,9 @@ def play(game, form, folder, seconds, script=None, disc=False, configuration="De
         code = screen.run(command, seconds + 60 + 20 * filmed(script), display, room, rate, scale, hand, panel)
     except subprocess.TimeoutExpired:
         code = None
+    finally:
+        if language or mods:
+            shutil.rmtree(source, ignore_errors=True)
     log = folder / "log.txt"
     pictures = [convert_picture(path) for path in sorted(folder.glob("shots/*.bmp"))]
     return code, log.read_text(encoding="utf-8", errors="replace") if log.exists() else "", pictures
@@ -136,8 +143,10 @@ def main():
     parser.add_argument("--trace-graphics", action="store_true", help="log every kind of call to Direct3D and save the shaders")
     parser.add_argument("--repeatable", action="store_true", help="the clock moves by one frame with each picture, so equal runs give equal pictures")
     parser.add_argument("--speed", action="store_true", help="show frames as fast as possible and log how many")
+    parser.add_argument("--real-pace", action="store_true", help="show frames as a player gets them, with VSync and the limit of the settings")
     parser.add_argument("--setting", action="append", default=[], help="a setting such as graphics=vulkan, may be repeated")
     parser.add_argument("--language", help="texts in another language, such as de")
+    parser.add_argument("--mods", type=Path, help="folder with mods for this run, each in a folder of its own")
     parser.add_argument("--fullscreen", action="store_true", help="fill the hidden screen")
     parser.add_argument("--size", help="size of the window's inside, such as 1920x1080")
     parser.add_argument("--sound", action="store_true", help="save everything the run would play as sound.wav")
@@ -146,13 +155,17 @@ def main():
     parser.add_argument("--hand", type=Path, help="with --screen kwin, a file for tools/hand.py: a real mouse and keyboard instead of simulated input")
     parser.add_argument("--panel", type=int, help="with --screen kwin, room taken away at the bottom, as the panel of a desktop does")
     parser.add_argument("--frame-rate", type=int, default=60, help="frames a second, 200 is a fast monitor")
+    parser.add_argument("--measure", action="store_true", help="let the game find out what this computer can do")
+    parser.add_argument("--as-if", metavar="CARD,PROCESSOR", help="with --measure, as on a computer whose card and processor need so many times longer")
     parser.add_argument("--cold-shaders", type=int, metavar="MS", help="as on a computer that has never seen our shaders and needs MS milliseconds more for each")
     arguments = parser.parse_args()
     if arguments.saves and arguments.keep_user:
         parser.error("--saves and --keep-user exclude each other")
-    extra = [f"--{name}" for name in ("original", "verify", "speed", "repeatable", "trace-graphics", "load", "new", "ride", "first-start")
+    extra = [f"--{name}" for name in ("original", "verify", "speed", "real-pace", "repeatable", "trace-graphics", "load", "new", "ride", "first-start", "measure")
              if getattr(arguments, name.replace("-", "_"))]
     extra += ["--frame-rate", arguments.frame_rate]
+    if arguments.as_if:
+        extra += ["--as-if", arguments.as_if]
     if arguments.cold_shaders is not None:
         extra += ["--cold-shaders", arguments.cold_shaders]
     if arguments.row:
@@ -168,7 +181,7 @@ def main():
                                "Release" if arguments.release else "Debug", arguments.keep_user,
                                extra, arguments.saves, arguments.fullscreen,
                                arguments.language, arguments.setting, arguments.screen, arguments.frame_rate,
-                               room_for(arguments.size), arguments.scale, arguments.hand and arguments.hand.resolve(), arguments.panel)
+                               room_for(arguments.size), arguments.scale, arguments.hand and arguments.hand.resolve(), arguments.panel, arguments.mods)
     if arguments.sound:
         convert_sound(folder / "sound.raw", log)
     print(log)

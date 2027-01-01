@@ -11,12 +11,12 @@
 
 #define ROWS 4
 #define COLUMNS 10
-#define KEY_WIDTH 43.0f
-#define KEY_HEIGHT 42.0f
-#define LEFT 272.0f
-#define LABEL_WIDTH 56.0f
-#define ERASE_LEFT 664.0f
-#define CASE_LEFT 711.0f
+#define KEY_WIDTH 29.0f
+#define KEY_HEIGHT 34.0f
+#define ROW_HEIGHT 42.0f
+#define LEFT 391.0f
+#define LABEL_WIDTH 60.0f
+#define LABEL_LEFT 681.0f
 #define TOP 392.0f
 #define DESIGN_WIDTH 1024.0f
 
@@ -92,10 +92,9 @@ static void place_keys(float width)
     for (int y = 0; y < ROWS; y++)
         for (int x = 0; x < COLUMNS; x++)
             if (places[y][x] && number < count)
-                view_place_part(keys[number++].object, LEFT + shift + ((float)x + (float)y * 0.25f) * KEY_WIDTH,
-                                TOP + (float)y * KEY_HEIGHT, KEY_WIDTH, KEY_HEIGHT);
-    view_place_part(labels[0], ERASE_LEFT + shift, TOP + 3 * KEY_HEIGHT, LABEL_WIDTH, KEY_HEIGHT);
-    view_place_part(labels[1], CASE_LEFT + shift, TOP + 2 * KEY_HEIGHT, LABEL_WIDTH, KEY_HEIGHT);
+                view_place_part(keys[number++].object, LEFT + shift + (float)x * KEY_WIDTH, TOP + (float)y * ROW_HEIGHT, KEY_WIDTH, KEY_HEIGHT);
+    view_place_part(labels[0], LABEL_LEFT + shift, TOP + 3 * ROW_HEIGHT, LABEL_WIDTH, KEY_HEIGHT);
+    view_place_part(labels[1], LABEL_LEFT + shift, TOP + 2 * ROW_HEIGHT, LABEL_WIDTH, KEY_HEIGHT);
 }
 
 static void show(bool shown)

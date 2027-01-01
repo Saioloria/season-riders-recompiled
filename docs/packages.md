@@ -29,8 +29,8 @@ It compiles an engine in about 13 seconds instead of 7 on the development PC. Th
 ## Linux and macOS
 
 There `package.py` makes an AppImage or a disk image, one for each processor (`tools/package_elsewhere.py`). They hold the small Clang too, so nothing has to be
-installed to read a disc. That matters on Bazzite, SteamOS and other systems that cannot be changed. The AppImage has read Winter in an empty Ubuntu without a compiler, and that game runs. On macOS
-nobody has tried it, see [the handoff](handoff-linux.md). The app is not signed by Apple.
+installed to read a disc. That matters on Bazzite, SteamOS and other systems that cannot be changed. The AppImage has read Winter in an empty Ubuntu without a compiler, and that game runs. On a Mac with
+a chip by Apple the app has read all four games in an empty home folder, without the tools of a developer in reach, each in about a minute. The app is not signed by Apple, so macOS refuses it at first. The [text for the downloads](../packaging/release-notes.md) says how to open it.
 
 A fresh Linux or macOS has no headers of C, and those of Apple may not be passed on. `runtime/bare/` holds our own, with just what the translated code uses. The size of `jmp_buf` in there has to be
 that of the system, `code_host.c` does not compile otherwise. `libSystem.tbd` only tells the linker the name of the library of macOS. The functions themselves come from `season-riders-game` when it
@@ -45,7 +45,7 @@ folders and reject the file. To go the whole way with a real disc, start the pac
 When the folder `clang/` lies next to the launcher, it is a package, otherwise it uses the project folder. Then:
 
 1. `season-riders-recomp.exe install` unpacks the disc, translates the engine and compiles it to `code.dll`. Everything goes to `%LOCALAPPDATA%\Season Riders Recompiled`, about
-   400 to 650 MB for each game. The folder of the launcher is never written to
+   400 to 650 MB for each game. The folder of the launcher is never written to, unless the player wants [everything beside the program](launcher.md)
 2. `code.dll` fits exactly one build of `season-riders-game.exe`. It carries a sum over that program, and `code.key` next to it does too. After an update
    the launcher sees that they differ and builds the games again by itself, with `install --again GAME`
 

@@ -34,20 +34,24 @@ void *pictures_read(const char *file, size_t *size)
     return data;
 }
 
-SDL_Surface *pictures_decode(const char *file)
+SDL_Surface *pictures_decode_from(const char *file, const void *data, size_t size)
 {
-    size_t size;
     int width, height, channels;
-    void *data = pictures_read(file, &size);
-    if (!data)
-        return NULL;
     stbi_uc *pixels = stbi_load_from_memory(data, (int)size, &width, &height, &channels, 4);
-    SDL_free(data);
     if (!pixels) {
         log_line("%s: %s", file, stbi_failure_reason());
         return NULL;
     }
     return SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ABGR8888, pixels, width * 4);
+}
+
+SDL_Surface *pictures_decode(const char *file)
+{
+    size_t size;
+    void *data = pictures_read(file, &size);
+    SDL_Surface *surface = data ? pictures_decode_from(file, data, size) : NULL;
+    SDL_free(data);
+    return surface;
 }
 
 void pictures_free(SDL_Surface *surface)

@@ -4,6 +4,7 @@
 #include "log.h"
 #include "mac.h"
 #include "options.h"
+#include "start.h"
 
 #define OUR_MESSAGE (WM_APP + 0x51)
 #define POINTS_OF_WHEEL 10.0f
@@ -27,6 +28,8 @@ static LRESULT CALLBACK filter(HWND window, UINT message, WPARAM wide, LPARAM va
         told = true;
         log_line("the game gets the left mouse button");
     }
+    if (message == OUR_MESSAGE && value == WM_LBUTTONDOWN && start_end_logos())
+        return 0;
     if (message == OUR_MESSAGE)
         return CallWindowProcA(game_procedure, window, (UINT)value, wide, 0);
     if (sdl_window && is_from_windows(message))

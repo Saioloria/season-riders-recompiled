@@ -11,7 +11,7 @@
 typedef enum { ADD_NOTHING, ADD_WORKING, ADD_DONE, ADD_FOREIGN, ADD_FAILED } add_state_t;
 
 typedef struct {
-    int taken, unknown;
+    int taken, unknown, files, looks, game;
     char name[PACK_NAME];
 } add_report_t;
 

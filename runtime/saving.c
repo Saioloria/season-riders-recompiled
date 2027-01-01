@@ -10,8 +10,10 @@
 #include "engine_info.h"
 #include "film.h"
 #include "focus.h"
+#include "hud.h"
 #include "log.h"
 #include "native32.h"
+#include "notice.h"
 #include "options.h"
 #include "pad_state.h"
 #include "pages.h"
@@ -43,8 +45,14 @@ static bool runs(const char *window)
 
 bool saving_possible(void)
 {
-    return engine_info.run_script && engine_find("global/Player") && engine_find("/Mission") && !runs("global/CompetitionWindow") &&
+    return engine_info.run_script && engine_find("global/Player") && engine_find("/Mission") && !engine_in_competition() &&
            !runs("global/RaceResultWindow");
+}
+
+bool saving_has_games(void)
+{
+    uint32_t menu = engine_info.engine_object ? view_find(MEM32(engine_info.engine_object), "LoadGameMenu") : 0, list = menu ? view_find(menu, "TableView") : 0;
+    return list && engine_row_count(list);
 }
 
 static void save(void)
@@ -54,6 +62,7 @@ static void save(void)
     QueryPerformanceCounter(&before);
     engine_run_script(MEM32(engine_info.engine_object), SCRIPT);
     QueryPerformanceCounter(&after);
+    hud_reason("the game is saved");
     log_line("saved%s in %.1f ms", by_itself ? " by itself" : "", (double)(after.QuadPart - before.QuadPart) * 1000.0 / (double)second.QuadPart);
 }
 
@@ -149,6 +158,7 @@ void saving_update(bool in_world)
     by_itself = true;
     save();
     by_itself = false;
+    notice_saved_by_itself();
     last = now;
     calm_since = 0;
 }

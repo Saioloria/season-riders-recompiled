@@ -19,7 +19,7 @@
 #define SHORT_WAIT 50
 #define PATH 1200
 
-bool platform_data_folder(char *folder, size_t size)
+bool platform_saves_folder(char *folder, size_t size)
 {
     char *own = SDL_GetPrefPath(NULL, "Season Riders Recompiled");
     if (!own)
@@ -29,10 +29,26 @@ bool platform_data_folder(char *folder, size_t size)
     size_t length = strlen(folder);
     if (length > 1 && folder[length - 1] == '/')
         folder[length - 1] = 0;
+    return true;
+}
+
+bool platform_data_folder(char *folder, size_t size)
+{
+    if (!platform_saves_folder(folder, size))
+        return false;
     char *end = strrchr(folder, '/');
     if (end)
         *end = 0;
     return true;
+}
+
+int platform_old_places(char (*places)[512], int most)
+{
+    const char *home = SDL_getenv("HOME");
+    if (!home || !most)
+        return 0;
+    SDL_strlcpy(places[0], home, sizeof places[0]);
+    return 1;
 }
 
 bool platform_full_path(const char *from, char *path, size_t size)
@@ -94,6 +110,14 @@ bool platform_is_written(const char *path)
     return ok;
 }
 
+bool platform_make_program(const char *path)
+{
+    if (!chmod(path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH))
+        return true;
+    log_line("%s cannot be made a program: %s", path, strerror(errno));
+    return false;
+}
+
 bool platform_has_space(const char *folder, Uint64 bytes)
 {
     struct statvfs drive;
@@ -133,15 +157,27 @@ static bool run(const char *const *arguments, SDL_AtomicInt *stop)
     return !code;
 }
 
+static bool move_to_trash(const char *folder)
+{
+#ifdef __APPLE__
+    typedef id (*of_text_t)(Class, SEL, const char *);
+    typedef id (*of_object_t)(Class, SEL, id);
+    typedef id (*plain_t)(Class, SEL);
+    typedef BOOL (*trash_t)(id, SEL, id, id *, id *);
+    id path = ((of_text_t)objc_msgSend)(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), folder);
+    id place = path ? ((of_object_t)objc_msgSend)(objc_getClass("NSURL"), sel_registerName("fileURLWithPath:"), path) : NULL;
+    id files = ((plain_t)objc_msgSend)(objc_getClass("NSFileManager"), sel_registerName("defaultManager"));
+    return place && ((trash_t)objc_msgSend)(files, sel_registerName("trashItemAtURL:resultingItemURL:error:"), place, NULL, NULL);
+#else
+    const char *const trash[] = {"gio", "trash", folder, NULL};
+    return run(trash, NULL);
+#endif
+}
+
 bool platform_delete_folder(const char *folder, bool for_good)
 {
-#ifndef __APPLE__
-    const char *const trash[] = {"gio", "trash", folder, NULL};
-    if (!for_good && run(trash, NULL))
-        return true;
-#endif
     if (!for_good)
-        return false;
+        return move_to_trash(folder);
     bool ok = true;
     SDL_EnumerateDirectory(folder, remove_entry, &ok);
     return SDL_RemovePath(folder) && ok;

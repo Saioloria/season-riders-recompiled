@@ -9,6 +9,7 @@
 
 #include "quality.h"
 #include "kinds.h"
+#include "hud.h"
 #include "log.h"
 #include "options.h"
 #include "settings.h"
@@ -427,6 +428,7 @@ static void take_fresh(mark_t *mark)
     LeaveCriticalSection(&lock);
     if (!fresh)
         return;
+    hud_reason("a picture of the pack arrives");
     forget(mark);
     mark->instead = fresh;
 }

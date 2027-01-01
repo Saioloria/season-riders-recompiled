@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define MEASURE_SECONDS 600
 
 options_t options;
 
@@ -87,6 +88,9 @@ bool options_parse(int argc, char **argv)
             options.new_game = true;
         } else if (!strcmp(name, "--first-start")) {
             options.first_start = true;
+        } else if (!strcmp(name, "--measure")) {
+            options.measure = true;
+            options.seconds = MEASURE_SECONDS;
         } else if (!strcmp(name, "--ride")) {
             options.ride = true;
         } else if (!strcmp(name, "--verify")) {
@@ -98,6 +102,9 @@ bool options_parse(int argc, char **argv)
         } else if (!strcmp(name, "--trace-graphics")) {
             options.trace = true;
             test_option = name;
+        } else if (!strcmp(name, "--real-pace")) {
+            options.real_pace = true;
+            test_option = name;
         } else if (!strcmp(name, "--speed")) {
             options.speed = true;
             test_option = name;
@@ -106,6 +113,13 @@ bool options_parse(int argc, char **argv)
             test_option = name;
         } else if (value && !strcmp(name, "--seconds")) {
             options.seconds = strtoul(value, NULL, 10);
+            i++;
+        } else if (value && !strcmp(name, "--as-if")) {
+            if (sscanf(value, "%f,%f", &options.card_times, &options.processor_times) != 2) {
+                fprintf(stderr, "bad value: %s, it looks like 4,1\n", value);
+                return false;
+            }
+            test_option = name;
             i++;
         } else if (value && !strcmp(name, "--row")) {
             options.row = atoi(value);
@@ -140,6 +154,10 @@ bool options_parse(int argc, char **argv)
         return true;
     if (test_option && !options.seconds) {
         fprintf(stderr, "%s works only in a test run\n", test_option);
+        return false;
+    }
+    if (options.measure && (!options.shots[0] || !options.height)) {
+        fputs("--measure needs --shots and --size\n", stderr);
         return false;
     }
     options.simulated = options.seconds && !options.display_input;

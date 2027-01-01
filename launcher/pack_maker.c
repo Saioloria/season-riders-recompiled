@@ -14,7 +14,8 @@
 #include "textures.h"
 
 #define FOLDER "Upscaler"
-#define PROGRAM "realesrgan-ncnn-vulkan.exe"
+#define PROGRAM "realesrgan-ncnn-vulkan" PROGRAM_ENDING
+#define RELEASE "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-"
 #define BATCH 64
 #define TEST_WIDTH 128
 #define FARTHEST 24.0
@@ -50,8 +51,15 @@ const maker_model_t maker_models[MAKER_MODELS] = {
 
 static const char *const file_names[MAKER_MODELS] = {"UltraSharp", "Remacri", "Nomos8kSC", "realesrgan-x4plus"};
 static const char *const endings[2] = {".param", ".bin"};
-static const download_t upscaler = {"https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip",
-                                    "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d", 45474481};
+#if defined(_WIN32)
+static const download_t upscaler = {RELEASE "windows.zip", "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d", 45474481};
+#elif defined(__APPLE__)
+static const download_t upscaler = {RELEASE "macos.zip", "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a", 51817124};
+#elif defined(__x86_64__)
+static const download_t upscaler = {RELEASE "ubuntu.zip", "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96", 46931474};
+#else
+static const download_t upscaler = {0};
+#endif
 static const download_t model_files[MAKER_MODELS][2] = {
     {{KIM ".param", "0332002123306541c803cd675280eee7f9cdd96f0804a47129f86ebbf9ed4174", 165579},
      {KIM ".bin", "713ce69a8642b1907cc24da7573560dcc933faf0c74e48ab0b3b379245618701", 33424520}},
@@ -60,7 +68,12 @@ static const download_t model_files[MAKER_MODELS][2] = {
     {{CUSTOM ".param", "4576ed5c2fc5fa250d3c3d585ef02248f26abdfc1867088078f501fe71e5d61e", 108039},
      {CUSTOM ".bin", "da16e3880d87b177b7c6b659bbd880f8a101b868eb9ebc08d69eaa6d3edc4517", 33424520}},
 };
-static const char *const wanted_files[] = {PROGRAM, "vcomp140.dll", "models/realesrgan-x4plus.param", "models/realesrgan-x4plus.bin"};
+static const char *const wanted_files[] = {
+    PROGRAM, "models/realesrgan-x4plus.param", "models/realesrgan-x4plus.bin",
+#ifdef _WIN32
+    "vcomp140.dll",
+#endif
+};
 
 static SDL_AtomicInt state, problem, done, all, seconds;
 static transfer_t transfer;
@@ -94,6 +107,11 @@ static void model_path(char *path, size_t size, int which, int part)
     char name[96];
     SDL_snprintf(name, sizeof name, "models/%s%s", file_names[which], endings[part]);
     tool_path(path, size, name);
+}
+
+bool maker_exists(void)
+{
+    return upscaler.url != NULL;
 }
 
 static bool has_upscaler(void)
@@ -131,7 +149,7 @@ static bool keep_file(void *data, const entry_t *entry, const void *bytes)
     for (size_t i = 0; i < SDL_arraysize(wanted_files); i++)
         if (!strcmp(entry->name, wanted_files[i])) {
             tool_path(path, sizeof path, entry->name);
-            return download_write(path, bytes, entry->size);
+            return download_write(path, bytes, entry->size) && (strcmp(entry->name, PROGRAM) || platform_make_program(path));
         }
     return true;
 }
