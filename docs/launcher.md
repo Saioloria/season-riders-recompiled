@@ -49,7 +49,8 @@ the computer, and the game writes it the same way on every system. So far only W
 The strip of a game tells its state:
 
 - **No disc**: a landscape of our own at night. While the disc is read, it paints itself in the colours of day
-- **Read**: the title picture of the game, from the player's disc. It is grey until the game can be played or its strip is open
+- **Read**: the title picture of the game, from the player's disc. It is grey until the game can be played or its strip is open. After an update all games are prepared again, one after the other. Those whose
+  turn has not come yet say that they wait. One that could not be prepared does not hold up the others
 - **Playable**: the title picture in colour, with a medal of the game on a ribbon
 
 Ctrl+F or the field above the pages searches all settings, also by words such as "fullscreen" or "upscaling".

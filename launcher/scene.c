@@ -343,7 +343,7 @@ static void draw_names(void)
         if (is_read(i))
             SDL_snprintf(state, sizeof state, "%d %%", (int)(work_progress() * 100.0f));
         else
-            SDL_strlcpy(state, phrase(games[i].state == GAME_MISSING ? SAY_NO_DISC_SHORT : games[i].state == GAME_READ ? SAY_LATER : SAY_RIDERS), sizeof state);
+            SDL_strlcpy(state, phrase(games[i].state == GAME_MISSING ? SAY_NO_DISC_SHORT : games_waits(i) ? SAY_WAITS_SHORT : games[i].state == GAME_READ ? SAY_LATER : SAY_RIDERS), sizeof state);
         draw_fade(shown * (1.0f - ease(leaving / 0.2f)));
         draw_text(FONT_BOLD, 26.0f, middle, 662.0f, ALIGN_CENTER, i == over ? draw_color("#ccd4e4", 1.0f) : (SDL_FColor){1, 1, 1, 1}, phrase((phrase_t)(SAY_AUTUMN + i)));
         draw_text(FONT_TEXT, 15.0f, middle, 684.0f, ALIGN_CENTER, draw_color("#b9c2d6", 1.0f), state);

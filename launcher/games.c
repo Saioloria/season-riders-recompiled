@@ -241,10 +241,15 @@ void games_refresh(void)
     }
 }
 
+bool games_waits(int number)
+{
+    return games[number].state == GAME_READ && games[number].outdated && !games[number].tried;
+}
+
 int games_find_outdated(void)
 {
     for (int i = 0; i < GAMES; i++)
-        if (games[i].state == GAME_READ && games[i].outdated)
+        if (games_waits(i))
             return i;
     return -1;
 }

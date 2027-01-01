@@ -20,7 +20,7 @@ typedef struct {
     const char *id, *name;
     char engine[16], title[64], folder[512], saves_folder[512], program[1024], code[1024];
     game_state_t state;
-    bool outdated;
+    bool outdated, tried;
     save_t saves[SAVES];
     int save_count;
 } game_t;
@@ -36,6 +36,7 @@ const char *games_orig(void);
 const char *games_code(void);
 bool games_is_packed(void);
 int games_find_outdated(void);
+bool games_waits(int number);
 const char *games_settings_folder(void);
 bool games_usual_settings(char *folder, size_t size);
 void games_refresh(void);

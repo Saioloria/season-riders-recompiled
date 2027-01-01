@@ -177,11 +177,10 @@ static void name_textures(void)
 
 static void build_again(void)
 {
-    static bool tried[GAMES];
     int game = work.state == WORK_IDLE && stage == STAGE_MENU ? games_find_outdated() : -1;
-    if (game < 0 || tried[game])
+    if (game < 0)
         return;
-    tried[game] = true;
+    games[game].tried = true;
     work_again(game);
 }
 

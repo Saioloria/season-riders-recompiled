@@ -519,7 +519,7 @@ static void write_program(const char *root, uint8_t stamp)
 static void test_package(const char *folder)
 {
     char root[1100], user[1100];
-    const game_t *spring = &games[2];
+    game_t *spring = &games[2];
     SDL_snprintf(root, sizeof root, "%s\\packed", folder);
     SDL_strlcpy(user, options.user, sizeof user);
     put_file(root, "runtime\\code_part.c", "");
@@ -544,6 +544,11 @@ static void test_package(const char *folder)
     write_program(root, 6);
     games_refresh();
     expect("a new program needs new code", spring->state == GAME_READ && games_find_outdated() == 2);
+    expect("a game with old code waits for its turn", games_waits(2) && !games_waits(0));
+    spring->tried = true;
+    games_refresh();
+    expect("a game that could not be built does not hold up the others", !games_waits(2) && games_find_outdated() == -1);
+    spring->tried = false;
     put_file(options.user, "games\\orig\\spring\\PXStudioEngine.patched.exe", "x");
     write_program(root, 5);
     games_refresh();

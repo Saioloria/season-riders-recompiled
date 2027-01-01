@@ -164,8 +164,9 @@ static menu_action_t first_entry(const game_t *game, int number, float *top, int
     } else if (game->state == GAME_READ) {
         const float left = COLUMN_LEFT + ICON_SPACE;
         parts_icon(ICON_PLAY, COLUMN_LEFT - 3.0f, *top + 9.0f, 32.0f, 0.35f);
-        draw_text(FONT_BOLD, SIZE, left, parts_baseline(*top + 7.0f, LINE, SIZE), ALIGN_LEFT, parts_quiet, phrase(SAY_NOT_PLAYABLE));
-        draw_fitting(FONT_TEXT, 17.0f, left, parts_baseline(*top + 52.0f, 21.0f, 17.0f), COLUMN_WIDTH - ICON_SPACE, ALIGN_LEFT, parts_quiet, phrase(SAY_NOT_PLAYABLE_WHY));
+        draw_text(FONT_BOLD, SIZE, left, parts_baseline(*top + 7.0f, LINE, SIZE), ALIGN_LEFT, parts_quiet, phrase(games_waits(number) ? SAY_WAITS : SAY_NOT_PLAYABLE));
+        draw_fitting(FONT_TEXT, 17.0f, left, parts_baseline(*top + 52.0f, 21.0f, 17.0f), COLUMN_WIDTH - ICON_SPACE, ALIGN_LEFT, parts_quiet,
+                     phrase(games_waits(number) ? SAY_WAITS_WHY : SAY_NOT_PLAYABLE_WHY));
         *top += 82.0f;
     } else {
         const save_t *save = game->saves;
@@ -430,7 +431,7 @@ static void unload(int number)
 static void draw_disc(const game_t *game, int number)
 {
     title(phrase(SAY_DISC));
-    float top = paragraph(game->state == GAME_PLAYABLE ? SAY_READY : SAY_ONLY_READ, game->name);
+    float top = paragraph(game->state == GAME_PLAYABLE ? SAY_READY : games_waits(number) ? SAY_WAITS_DISC : SAY_ONLY_READ, game->name);
     if (entry(ENTRY_OTHERS, &top, SAY_READ_AGAIN))
         menu_open(PAGE_SOURCE);
     if (entry(ENTRY_OTHERS + 1, &top, SAY_UNLOAD))
