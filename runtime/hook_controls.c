@@ -69,6 +69,7 @@
 #define FOLLOW_FASTEST 0.35f
 #define CAMERA_TILT 0.35f
 #define CAMERA_ON_HORSE 0.55f
+#define USUAL_RATE 60.0f
 #define CAMERA_RESTED 4.0f
 #define CAMERA_LATER 3.0f
 #define TURN_TIME 2500
@@ -80,7 +81,7 @@ static bool pointer_comes;
 static uint32_t pointer_frame;
 static bool in_horse_input, in_walk_input;
 static uint32_t walker, ridden;
-static float turning;
+static float turning, usual_pictures = 1.0f;
 static uint32_t camera_used;
 
 static float *field(uint32_t object, uint32_t offset)
@@ -101,9 +102,9 @@ static float walk_scale(void)
     return pad_state.sprint && amount > SPRINT_STICK ? WALK_STICK / amount : WALK_STICK;
 }
 
-static float camera_scale(void)
+static float camera_value(float value, float extra)
 {
-    return in_horse_input ? CAMERA_ON_HORSE : 1.0f;
+    return in_horse_input ? (value * CAMERA_ON_HORSE + extra) * usual_pictures : value + extra;
 }
 
 static float stick_value(uint32_t action)
@@ -114,9 +115,9 @@ static float stick_value(uint32_t action)
     case ACTION_FORWARD:
         return pad_state.move_y * walk_scale();
     case ACTION_CAMERA_X:
-        return pad_state.camera_x * camera_scale() + turning;
+        return camera_value(pad_state.camera_x, turning);
     case ACTION_CAMERA_Y:
-        return pad_state.camera_y * CAMERA_TILT * camera_scale();
+        return camera_value(pad_state.camera_y * CAMERA_TILT, 0.0f);
     case ACTION_CAMERA_ON:
         return !in_horse_input && (pad_state.camera_x || pad_state.camera_y || turning) ? 1.0f : 0.0f;
     case ACTION_SPRINT:
@@ -480,6 +481,7 @@ void hook_horse_input(void)
     uint64_t now = film_nanoseconds();
     float seconds = (float)min((double)(now - last) / 1e9, 0.1);
     last = now;
+    usual_pictures = seconds * USUAL_RATE;
     float steering = *field(horse, HORSE_STEERING);
     ridden = horse;
     follow_on_the_spot(horse);

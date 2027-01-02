@@ -339,6 +339,8 @@ A name that is not in the archive is not found, whatever lies beside it on the d
   slower as `0x11E` does. A step changes the wanted speed by 20, slow gaits by 10.
 - The camera tilts as long as the pointer lies within 10 pixels of the upper or lower edge, measured on the horse in `2007-12` with 600 and 1200 lines. At
   the lower edge it rises, at the upper one it sinks. The code for it has not been looked up.
+- On the horse the values for turning the camera count once for each picture, on foot for the time that has passed. At 200 pictures a second a stick turned the horse's camera more than three times as fast as at 60. `hook_controls.c`
+  multiplies them with the time of the picture, so that it is always as fast as on foot. This is the same in all three builds.
 - `0x0044F3E0` sets the state of the horse in `2007-12`. 0 stands, 1 to 5 are the gaits from walking to a fast gallop, 6 goes backwards, 7 jumps, 10
   rears and 11 stops hard. Stopping leads from the gallop to 11, from slower gaits to 10. The jump action in halt leads to 10 too.
 - The game uses little of DirectSound: buffers with volume, pan, frequency and a position in the world, and one listener. It
