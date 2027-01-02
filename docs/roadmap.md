@@ -40,6 +40,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 - [ ] A real Steam Controller: touchpads, buttons at the back, its two small buttons, and whether Steam doubles keys
 - [ ] Real controllers of the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)), and one of the Xbox on Windows, because it was last used on a Mac: button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
+- [ ] On a Mac, and on Linux too if possible: open the options for the first time after the start. All rows lay on top of each other for one picture. Fixed on 2027-01-02 and gone on Windows, nobody has looked on the other systems yet
 - [ ] The sound. It was only measured
 - [ ] Saves of an old installation, saves taken to another system, and saves after an update
 - [ ] Reading a disc that is interrupted, for example because the computer is switched off
@@ -53,7 +54,6 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 - [ ] Found on a Mac:
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))
   - [ ] The launcher named Vulkan and DirectX 12 instead of Metal, a resolution in points and Ctrl+F, and ignored "Reduce motion". Fixed, but nobody has seen it on a Mac yet ([#49](https://github.com/Saioloria/season-riders-recompiled/issues/49))
-  - [ ] The options flicker when they are opened for the first time. Hidden runs do not show it ([#52](https://github.com/Saioloria/season-riders-recompiled/issues/52))
 
 ## Wishes
 

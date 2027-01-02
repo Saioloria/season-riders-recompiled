@@ -257,7 +257,7 @@ For a person, a real screen or another computer. Everything else goes on without
 | a real controller, best of Xbox, PlayStation and Switch, and a Steam Deck | 4, 5 |
 | a slow computer, and a card of AMD, Intel and NVIDIA | 7 |
 | Windows: ReShade, the real game beside ours, the package on a computer without tools | 9.5, 10.2, 15.6 |
-| the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) |
+| the real window on a Mac: size, options, "Reduce motion" | [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), the options in the [roadmap](roadmap.md#to-be-tried-by-a-person) |
 | a minute of play in the real window at 120 Hz, then a look at the lines with `stutter` in its log. An older version had one of 21 to 25 ms every few seconds there, hidden runs have none | 6.4, 6.5 |
 | a saved game of a real old installation, on Windows and out of Wine | 13.2 |
 | everything beside the program, with a real package on Windows, macOS and Linux | 15.5 |
@@ -275,7 +275,7 @@ New ideas become a line in the [roadmap](roadmap.md#wishes), not an issue.
 |---|---|
 | [#6](https://github.com/Saioloria/season-riders-recompiled/issues/6), [#36](https://github.com/Saioloria/season-riders-recompiled/issues/36) | ideas that are a line in the roadmap already. They come after the release |
 | [#42](https://github.com/Saioloria/season-riders-recompiled/issues/42) | step 11 |
-| [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49), [#52](https://github.com/Saioloria/season-riders-recompiled/issues/52) | step 14, and a look at the real window on a Mac |
+| [#48](https://github.com/Saioloria/season-riders-recompiled/issues/48), [#49](https://github.com/Saioloria/season-riders-recompiled/issues/49) | step 14, and a look at the real window on a Mac |
 
 ## Later
 
