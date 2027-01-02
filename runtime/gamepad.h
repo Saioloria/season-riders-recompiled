@@ -19,6 +19,7 @@ const char *gamepad_family(void);
 void gamepad_stick(bool right, float *x, float *y);
 bool gamepad_has_touchpads(void);
 void gamepad_touchpad(int side, touchpad_t *touchpad);
+void gamepad_haptics(bool on);
 void gamepad_vibrate(float low, float high, unsigned milliseconds);
 
 #endif

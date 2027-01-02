@@ -1,6 +1,7 @@
 #include "gamepad.h"
 
 #include <SDL3/SDL.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "log.h"
@@ -18,6 +19,8 @@
 #define AXIS_PRESSED 0.4f
 #define SWIPED 0.03f
 #define GENTLE 0.5f
+#define FEATURE_REPORT 64
+#define AGAIN 1000
 
 typedef struct {
     const char *name;
@@ -301,6 +304,30 @@ void gamepad_stick(bool right, float *x, float *y)
         *y = dy * scale;
         return;
     }
+}
+
+static void feel_again(void)
+{
+    gamepad_haptics(true);
+}
+
+void gamepad_haptics(bool on)
+{
+    static bool off, asked;
+    static Uint64 said;
+    static const Uint8 report = 1, set_settings = 0x87, length = 3, haptics_enabled = 70;
+    Uint64 now = SDL_GetTicks();
+    if (on ? !off : off && now - said < AGAIN)
+        return;
+    const Uint8 data[FEATURE_REPORT] = {report, set_settings, length, haptics_enabled, on};
+    for (int i = 0; i < PADS; i++)
+        if (has_touchpads(pads[i]) && SDL_GetGamepadType(pads[i]) == SDL_GAMEPAD_TYPE_STEAM && !SDL_SendGamepadEffect(pads[i], data, sizeof data) && !asked)
+            log_line("the touchpads cannot be kept still: %s", SDL_GetError());
+    if (!asked)
+        atexit(feel_again);
+    asked = true;
+    off = !on;
+    said = now;
 }
 
 void gamepad_vibrate(float low, float high, unsigned milliseconds)
