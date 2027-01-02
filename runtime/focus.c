@@ -103,7 +103,7 @@ static item_t items[ITEMS];
 static uint32_t windows[WINDOWS];
 static int item_count, window_count;
 static const char *menu_choice;
-static bool full_menu, on_page, active, chosen_by_player, covered;
+static bool full_menu, on_page, active, chosen_by_player, covered, fades;
 static uint32_t place_on_page, front_window, last_carried, brought_to, came_from;
 static DWORD uncovered, front_since;
 static uint32_t focused;
@@ -128,11 +128,16 @@ static bool shows_something(uint32_t window)
 
 static bool is_full(uint32_t window)
 {
-    static const char *const see_through[] = {"GameUI", "DiscoverInfoWindow", "CompetitionWindow", "CompetitionWindowDressage"};
+    static const char *const see_through[] = {"GameUI", "DiscoverInfoWindow", "QuestInfoWindow", "CompetitionWindow", "CompetitionWindowDressage"};
     for (size_t i = 0; i < ARRAYSIZE(see_through); i++)
         if (!strcmp(view_name(window), see_through[i]))
             return false;
     return view_rect(window).width >= FULL_WIDTH && shows_something(window);
+}
+
+static bool is_talk(uint32_t window)
+{
+    return !strcmp(view_name(window), "DialogWindow") || !strcmp(view_name(window), "TutorialDialogWindow");
 }
 
 static void find_windows(uint32_t object, int depth)
@@ -302,8 +307,10 @@ static void collect(void)
     full_menu = modal || page;
     if (page && !pages_settled())
         return;
-    for (int i = 0; i < window_count; i++)
+    for (int i = 0; i < window_count; i++) {
         covered |= is_full(windows[i]);
+        fades |= is_full(windows[i]) && !is_talk(windows[i]);
+    }
     full_menu |= covered;
     display_area(&client);
     scale = usual_scale = client.bottom ? (float)client.bottom / SCREEN_HEIGHT : 1.0f;
@@ -1169,8 +1176,20 @@ static void confirm(const item_t *item)
         press_item(way_on(item));
 }
 
+static void report_cover(void)
+{
+    static uint32_t last;
+    uint32_t cover = 0;
+    for (int i = 0; i < window_count && !cover; i++)
+        cover = is_full(windows[i]) ? windows[i] : 0;
+    if (options.seconds && cover != last)
+        log_line("the world is covered by %s", cover ? view_name(cover) : "nothing");
+    last = cover;
+}
+
 static void watch_front(void)
 {
+    report_cover();
     uint32_t front = covered && window_count ? windows[0] : 0;
     if (front != front_window)
         front_since = film_ticks();
@@ -1309,8 +1328,9 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         menu_choice = NULL;
     collect();
     watch_front();
-    if (was_covered && !covered)
+    if (was_covered && !covered && fades)
         uncovered = film_ticks();
+    fades &= covered;
     if (!pad_state.in_use && !pad_state.by_keys) {
         letters_stop();
         active = false;
@@ -1369,6 +1389,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
         active = item_count > 0;
     }
     navigation = &rest;
+    if (navigation->confirm && film_ticks() - left_menu <= CALM)
+        left_menu = film_ticks();
     if (!active) {
         focused = 0;
         press.frame = 0;

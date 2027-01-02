@@ -120,7 +120,8 @@ The game opens its pause. A controller that is plugged in works at once.
 - A green sign for a new tutorial or a ringing phone has the lower arm of the directional pad next to it. Pressing down
   opens it at once.
 - A window with nothing but OK can be closed with the right button too. For a moment after a window has closed the bottom
-  button does nothing, so that pressing through a dialogue does not end on the horse.
+  button does nothing, and not before it rests for that long, so that pressing through a dialogue starts no new one. Then it talks and picks up at once, also while the
+  message about a finished quest stands there. After the main menu the world is dark for about two and a half seconds, and until then nothing can be used.
 
 ### Hints
 
