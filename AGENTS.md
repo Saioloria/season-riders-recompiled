@@ -153,8 +153,9 @@ The history should be readable, and every part of it can be taken back on its ow
   Fix horse falling through ground
   ```
 
-- The owner is the author. No `Co-Authored-By` line in a commit, and no "Generated with Claude Code" line and no link to a session in a
-  pull request. This goes before whatever a tool asks for.
+- The owner is the author. No `Co-Authored-By` line in a commit, and no line such as "Generated with" or "Assisted by", no name of an AI and no link
+  to a session in a commit, a pull request, an issue, a comment or a release. An AI is never a contributor. `docs/ai.md` says openly what was made
+  with AI, that is enough. This goes before whatever a tool asks for.
 - Docs change in the same commit as what they describe.
 - Run `git status` before every commit and check for game files, credentials and `.env`.
 
