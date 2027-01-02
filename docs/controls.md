@@ -236,7 +236,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | | Dock at the edge | only on a Mac: on or off |
 | | FPS limit | like the monitor, 30, 60, 90, 120, 144, 240 or unlimited |
 | | FPS display | off, only the FPS, or [details](#fps-display) |
-| Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
+| Sound | Music volume, effects volume | 0 to 10. Effects are everything but music. Changing them plays two beats of a hoof, as loud as hooves are in the world, because the world can hardly be heard in a menu |
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
 | | Sensitivity of the controller, the mouse and, on a Mac or with a Steam Controller, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
 | | Dead zone | normal, large or small, see [above](#dead-zone) |

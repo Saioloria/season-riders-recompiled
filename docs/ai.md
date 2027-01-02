@@ -34,8 +34,9 @@ and turned down the results.
 | Title pictures and medals in the launcher | from the player's disc, made larger by a small neural network | "Title pictures", page "Game". The original mode turns it off too |
 | Logo, icons, pointer, wheel menu | drawn by `tools/icons.py` and other scripts by Claude, in the [style](design/style.md) of the owner | |
 | Landscapes in the launcher and in the README | designed by Claude with directions from the owner, drawn by scripts and in Blender after free models of Poly Haven. Colours and mood follow the main menus of the games, nothing in them is copied | shown only until the disc of a game has been read |
+| Two beats of a hoof when the loudness of the effects is changed | worked out by a program that was written with AI (`runtime/knock.c`), no recording and no generator | |
 | Pictures of the games in the README | real pictures of the games. The new ones show a texture pack | |
 | Our texts in the games and the launcher | written and translated by Claude. Nobody who speaks Swedish, Norwegian, Finnish, Czech or Hungarian has read them yet | |
 | Pictures of keys and buttons, font | by Kenney and Omnibus-Type, see the [credits](../CREDITS.md) | |
 
-No AI runs while a game is played. There are no new voices and no new music. The programs send nothing to an AI service, neither pictures nor saves.
+No AI runs while a game is played. There are no new voices and no new music. The two beats of a hoof are the only new sound. The programs send nothing to an AI service, neither pictures nor saves.

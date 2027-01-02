@@ -388,7 +388,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
 | `direct3d.c` | Direct3D: passed through, watched in test runs |
 | `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it |
-| `sound.c` | volume of music and effects, watched in test runs |
+| `sound.c`, `knock.c` | volume of music and effects, watched in test runs, and the two beats of a hoof for the setting of the effects |
 | `display.c` | window and fullscreen, and the size of the picture while the game runs |
 | `code_host.c`, `code_part.c`, `code_static.c`, `hook_list.h` | the [program for players](#the-program-for-players) and the code it loads |
 | `api.c` | chooses [DirectX 12 or Vulkan](graphics.md) and takes the other one when it does not work |

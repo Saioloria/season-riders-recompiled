@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "guest.h"
+#include "knock.h"
 #include "log.h"
 #include "mixer.h"
 #include "options.h"
@@ -537,6 +538,25 @@ static HRESULT WINAPI device_create_buffer(IDirectSound8 *self, const DSBUFFERDE
     ReleaseSRWLockExclusive(&lock);
     *buffer = (IDirectSoundBuffer *)&sound->buffer;
     return DS_OK;
+}
+
+void sound_device_knock(int volume)
+{
+    static sound_buffer_t knock;
+    static int16_t samples[KNOCK_SAMPLES];
+    voice_t *voice = &knock.voice;
+    AcquireSRWLockExclusive(&lock);
+    if (!voice->data) {
+        knock_fill(samples);
+        *voice = (voice_t){.data = (uint8_t *)samples, .size = sizeof samples, .channels = 1, .bits = 16, .frequency = KNOCK_RATE, .place = mixer_default_place, .next = voices};
+        knock.next_place = mixer_default_place;
+        voices = voice;
+    }
+    voice->volume = volume;
+    voice->position = 0.0;
+    voice->started = false;
+    voice->playing = volume > DSBVOLUME_MIN;
+    ReleaseSRWLockExclusive(&lock);
 }
 
 static HRESULT WINAPI device_query(IDirectSound8 *self, REFIID id, void **object)

@@ -7,5 +7,6 @@ struct IDirectSound8;
 
 bool sound_device_create(struct IDirectSound8 **sound);
 void sound_device_report(void);
+void sound_device_knock(int volume);
 
 #endif

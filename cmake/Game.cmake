@@ -152,7 +152,7 @@ else()
   target_link_libraries(launcher PUBLIC OpenGL::GL)
 endif()
 
-add_executable(test-mixer tests/test_mixer.c runtime/mixer.c)
+add_executable(test-mixer tests/test_mixer.c runtime/mixer.c runtime/knock.c)
 target_include_directories(test-mixer PRIVATE runtime)
 target_compile_options(test-mixer PRIVATE -std=gnu17 -w)
 if(NOT WIN32)

@@ -127,6 +127,11 @@ void sound_settings_changed(void)
     ReleaseSRWLockExclusive(&voices_lock);
 }
 
+void sound_try_effects(void)
+{
+    sound_device_knock(sound_loudness(settings.effects, 0));
+}
+
 static void measure(const void *data, DWORD size)
 {
     const short *samples = data;

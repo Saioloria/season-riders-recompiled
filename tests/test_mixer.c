@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "knock.h"
 #include "mixer.h"
 
 #define RATE 48000
@@ -159,6 +160,19 @@ static void test_changes(void)
     expect("many sounds never go beyond the limit", output[0] > 0.8f && output[0] < 1.0f);
 }
 
+static void test_knock(void)
+{
+    static int16_t samples[KNOCK_SAMPLES];
+    int highest = 0;
+    knock_fill(samples);
+    for (int i = 0; i < KNOCK_SAMPLES; i++)
+        highest = abs(samples[i]) > highest ? abs(samples[i]) : highest;
+    if (highest < 18000 || highest > 18800 || abs(samples[0]) > 20 || abs(samples[KNOCK_SAMPLES - 1]) > 200) {
+        printf("the knock reaches %d, begins at %d and ends at %d\n", highest, samples[0], samples[KNOCK_SAMPLES - 1]);
+        failures++;
+    }
+}
+
 int main(void)
 {
     for (int i = 0; i < 4800; i++) {
@@ -170,6 +184,7 @@ int main(void)
     test_far_and_cone();
     test_playing();
     test_changes();
+    test_knock();
     if (!failures)
         printf("the mixer is right\n");
     return failures != 0;

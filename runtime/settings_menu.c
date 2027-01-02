@@ -890,6 +890,7 @@ static void change_item(item_t item, int step, bool around)
     case ITEM_EFFECTS:
         settings.effects = stepped(settings.effects, step, 0, around);
         sound_settings_changed();
+        sound_try_effects();
         break;
     default:
         break;
