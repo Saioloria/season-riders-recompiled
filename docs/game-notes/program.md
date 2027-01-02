@@ -181,6 +181,7 @@ engine builds and in the original too. Only its parent, the window, is stopped. 
 | answers at all | message `0x38A9` gives bit 0 of `+0xE4`. It is 0 for a thing whose task is not open, such as the hay in the stable, although it can be seen and has a picture for the pointer |
 | may be clicked | message `0x38AC` with `0x20` when the feeler enters, `0x38AD` with `0x20` when it leaves (`0x0048A5F0`, `0x0048A591`; people `0x00488105`, `0x004880DE`). The mark above only changes the picture for the pointer: without the message a click does nothing. The numbers are the same in all three builds |
 | place a carried thing comes from | `0x005BA1E4`, 0 if nothing is carried |
+| quests of a person | `+0x138` to `+0x13C`, eight bytes each: the quest and its role, 2 gives it, 4 takes it back. A click (`0x00489080`, in `2008-06` `0x00489890`, in `2008-11` `0x00489880`) looks for one in state 1 that the person gives, or in state 2 or 3 that it takes back. Without one it does nothing, although the pointer shows the balloon |
 | kinds of things it takes | `+0x15C` of the thing, compared with `+0xDC` of the item. `+0x1FC` bit 2 of the item allows using it |
 
 The saddle does not come into reach while the rider wears the first cap, `Hat_D` (`0x0048A5C6`).

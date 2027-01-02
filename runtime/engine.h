@@ -30,6 +30,7 @@ bool engine_in_competition(void);
 bool engine_icon(uint32_t object, float *size);
 bool engine_accepts(uint32_t object, uint32_t carried);
 bool engine_answers(uint32_t object);
+bool engine_has_words(uint32_t person);
 bool engine_in_reach(uint32_t object);
 bool engine_set_in_reach(uint32_t object, bool in_reach);
 void engine_queue(request_t request, const char *path);

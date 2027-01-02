@@ -26,6 +26,12 @@
 #define NO_ICON 0xFFFFFFFFu
 #define PERSON_IN_REACH 0x130
 #define THING_IN_REACH 0x1A4
+#define PERSON_QUESTS 0x138
+#define PERSON_QUESTS_END 0x13C
+#define QUEST_ROLE 4
+#define QUEST_SIZE 8
+#define ROLE_GIVES 2
+#define ROLE_TAKES_BACK 4
 #define MESSAGE_ANSWERS 0x38A9
 #define MESSAGE_ANSWER_CLICKS 0x38AC
 #define MESSAGE_IGNORE_CLICKS 0x38AD
@@ -332,6 +338,17 @@ bool engine_answers(uint32_t object)
     uint32_t answers = 1;
     engine_ask(object, MESSAGE_ANSWERS, &answers, sizeof answers, 0);
     return answers != 0;
+}
+
+bool engine_has_words(uint32_t person)
+{
+    uint32_t place = MEM32(person + PERSON_QUESTS), end = MEM32(person + PERSON_QUESTS_END);
+    for (; place && place < end; place += QUEST_SIZE) {
+        uint32_t state = MEM32(MEM32(place) + QUEST_STATE), role = MEM32(place + QUEST_ROLE);
+        if (state == STATE_OFFERED ? role & ROLE_GIVES : (state == STATE_ACTIVE || state == STATE_READY) && role & ROLE_TAKES_BACK)
+            return true;
+    }
+    return false;
 }
 
 bool engine_in_reach(uint32_t object)

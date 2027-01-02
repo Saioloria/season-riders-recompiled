@@ -112,7 +112,7 @@ The game opens its pause. A controller that is plugged in works at once.
   places of the own keyboard. The right button deletes, the top button changes between large and small, Start, Options or +
   is done. Without a name the rider is called "Rider".
 - The left stick and the directional pad both move the choice, also in questions while the game goes on.
-- In the world the button appears on a person, a horse or a thing that can be used. It is faint while the rider is too far
+- In the world the button appears on a person, a horse or a thing that can be used. A person or a board without a quest to give or to take back says nothing, so there is no button. It is faint while the rider is too far
   away (on foot 2.7 meters from a person and 2 meters from a thing always count as near enough), and hidden while the rider moves, as is the one on the own horse. If several things are near, the one in the middle of the picture and the nearest counts, and people come before things. On the horse the right button stands at the saddle for three seconds after the horse has stopped, and gets
   off. It does so later too.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button

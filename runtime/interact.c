@@ -87,7 +87,7 @@ static bool ask(uint32_t object, bool *usable)
         *usable = true;
         return engine_accepts(object, carried());
     }
-    if (!may_be_used(object) || !engine_icon(object, &size))
+    if (!may_be_used(object) || (view_class(object) == CLASS_PERSON && !engine_has_words(object)) || !engine_icon(object, &size))
         return false;
     *usable = size > NEAR_SIZE;
     return true;

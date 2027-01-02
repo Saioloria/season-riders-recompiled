@@ -8,6 +8,7 @@
 
 #define QUEST_STATE 0x74
 #define STATE_NONE 0
+#define STATE_OFFERED 1
 #define STATE_ACTIVE 2
 #define STATE_READY 3
 #define STATE_DONE 4
