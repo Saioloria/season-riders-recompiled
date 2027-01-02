@@ -37,7 +37,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 - [ ] All four games from the beginning to the end by hand. A simulated player has reached the end of each and [played](game-notes/played.md) 267 of 473 quests, and the owner has played one quest on a Mac with an Xbox controller
 - [ ] A screen wider than 16:9, and one in 4K ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
-- [ ] A real Steam Controller: touchpads, buttons at the back, its two small buttons, and whether Steam doubles keys
+- [ ] The rest of a real Steam Controller. The owner has tried the touchpads, the camera on the horse, the menus and the vibration on Windows. Missing are the camera on foot without trembling, riding backwards after a short press, the buttons at the back, and Linux and macOS
 - [ ] Real controllers of the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)), and one of the Xbox on Windows, because it was last used on a Mac: button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
 - [ ] On a Mac, and on Linux too if possible: open the options for the first time after the start. All rows lay on top of each other for one picture. Fixed on 2027-01-02 and gone on Windows, nobody has looked on the other systems yet
@@ -90,6 +90,9 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Steering in halt makes the horse walk instead of turning it on the spot | turning on the spot is [there](controls.md), but the owner finds it unnatural |
 | Hold the right trigger to get faster and faster, as a choice | partly: each press makes the horse one step faster |
 | Get off with Y and from the wheel menu, and no button picture that stays while the horse only stands there | partly: B gets off in halt, and its picture goes after three seconds |
+| Getting on and off the horse as it felt in the original | the movements are those of the game, but the owner finds that it feels different with the buttons of today |
+| A short line when the horse cannot go faster because its wellbeing is too low | the limits are [known](game-notes/program.md#graphics-and-sound). Players do not know why the fastest gallop is missing |
+| Ticks of the right touchpad of a Steam Controller in the world, but not in menus | Steam makes them for its desktop and knows no menus. They would have to be switched off there, and the game would make its own |
 | Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
 | Choose how far away the camera is, and how fast running and jumping are | |
 | Hide the bottom bar while a controller is used | there: "HUD bar with a controller", off |
