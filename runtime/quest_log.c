@@ -89,6 +89,8 @@ void quest_log_update(void)
     uint32_t window = engine_find(WINDOW), pattern = window ? engine_find(PATTERN) : 0;
     if (window)
         explain_empty(window);
+    if (shows_done && !quest_log_button())
+        quest_log_switch();
     if (!pattern || view_find(window, QUEST_LOG_SWITCH))
         return;
     uint32_t button = engine_copy(pattern, window);

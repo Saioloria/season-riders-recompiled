@@ -176,7 +176,7 @@ of "turn it into the cursor". Only that the names of the bars show below the mou
 
 Below the short text of a quest the quest window shows the whole dialogue again. The title bar says which
 quests are shown. A click on it, or the left button of a controller (X, Square or Y), changes between the current quests and the completed ones, which have their first
-and last dialogue.
+and last dialogue. The window always opens with the current ones.
 
 ## First start
 
