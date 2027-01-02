@@ -32,6 +32,7 @@
 #define ACTION_FASTER 0x110
 #define ACTION_WHEEL_FASTER 0xA0
 #define NEAR_HALT 5.0f
+#define BACK_STEP 700
 #define ACTION_SLOWER 0x11E
 #define ACTION_SPRINT 0x129
 #define ACTION_BRAKE 0x12C
@@ -48,6 +49,7 @@
 #define HORSE_SLOWEST_GAIT 1
 #define HORSE_SLOWEST_JUMP 3
 #define HORSE_FASTEST_GAIT 5
+#define HORSE_BACKWARDS 6
 #define HORSE_JUMPS 7
 #define SADDLE 0.15f
 #define HORSE_REARS 10
@@ -230,12 +232,22 @@ static bool too_weak_for_more(void)
     return false;
 }
 
+static bool ends_backwards(void)
+{
+    static uint32_t stood;
+    bool goes = MEM32(ridden + HORSE_STATE) == HORSE_BACKWARDS;
+    stood = goes ? stood : film_ticks();
+    return pad_state.in_use && !pad_state.slows && *field(ridden, HORSE_TARGET_SPEED) < 0.0f && film_ticks() - stood > BACK_STEP;
+}
+
 static bool rider_presses(uint32_t action)
 {
     uint32_t state = MEM32(ridden + HORSE_STATE);
     switch (action) {
     case ACTION_FASTER:
-        return pad_state.faster != 0 || (!settings.classic && pad_state.in_use && !pad_state.slows && *field(ridden, HORSE_TARGET_SPEED) < 0.0f);
+        if (settings.classic)
+            return pad_state.faster != 0;
+        return ends_backwards() || (pad_state.faster != 0 && (state != HORSE_BACKWARDS || *field(ridden, HORSE_TARGET_SPEED) < 0.0f));
     case ACTION_SLOWER:
         return pad_state.slower == 1 || (pad_state.slower && *field(ridden, HORSE_TARGET_SPEED) > 0.0f);
     case ACTION_JUMP:

@@ -7,7 +7,7 @@ plugged in while the game runs.
 |---|---|---|---|
 | Walk and ride | `forward`, `back`, `left`, `right`, second keys `forward_2` to `right_2` | W, S, A, D or the arrow keys | left stick. On the horse it only steers, and in halt it turns the horse on the spot |
 | Ride faster, one gait at a time | `faster` | W | right trigger, goes on while it is held |
-| Ride slower, one gait at a time. Pressed again in halt: backwards | `slower` | S | left trigger, stops at a halt while it is held. Backwards only as long as it is held |
+| Ride slower, one gait at a time. Pressed again in halt: backwards | `slower` | S | left trigger, stops at a halt while it is held. Backwards as long as it is held, a short press is one step back. The right trigger then only stops |
 | Sprint on foot | `sprint` | Left Shift | right trigger |
 | Keep sprinting until the rider stands | `keep_sprint` | | press the left stick |
 | Jump | `jump`, `jump_2` | Space, 0 on the number pad | [bottom button](#jumping-and-using), right button |
