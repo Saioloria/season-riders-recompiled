@@ -33,7 +33,7 @@
 #define ACTION_FASTER 0x110
 #define ACTION_WHEEL_FASTER 0xA0
 #define NEAR_HALT 5.0f
-#define BACK_STEP 700
+#define HELD 500
 #define ACTION_SLOWER 0x11E
 #define ACTION_SPRINT 0x129
 #define ACTION_BRAKE 0x12C
@@ -236,10 +236,12 @@ static bool too_weak_for_more(void)
 
 static bool ends_backwards(void)
 {
-    static uint32_t stood;
-    bool goes = MEM32(ridden + HORSE_STATE) == HORSE_BACKWARDS;
-    stood = goes ? stood : film_ticks();
-    return pad_state.in_use && !pad_state.slows && *field(ridden, HORSE_TARGET_SPEED) < 0.0f && film_ticks() - stood > BACK_STEP;
+    static uint32_t pressed;
+    static bool holds;
+    bool backwards = *field(ridden, HORSE_TARGET_SPEED) < 0.0f;
+    pressed = pad_state.slows && backwards && pressed ? pressed : film_ticks();
+    holds = backwards && (holds || (pad_state.slows && film_ticks() - pressed > HELD));
+    return pad_state.in_use && backwards && holds && !pad_state.slows;
 }
 
 static bool rider_presses(uint32_t action)
