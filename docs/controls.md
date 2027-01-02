@@ -44,7 +44,7 @@ window at any time and is only held while the right mouse button turns the camer
 ### Jumping and using
 
 The bottom button jumps, on the horse from the trot on and on foot. Where its picture stands next to a person, a horse or a thing, it
-uses that instead, and in an open window it confirms. The right button jumps too, and in halt it gets off the horse, but not during a competition. When the
+uses that instead, also from a galloping horse, but not in a competition. In an open window it confirms. The right button jumps too, and in halt it gets off the horse, but not during a competition. When the
 button for using is changed, jumping follows it. Next to a faint picture the bottom button does nothing, so nobody jumps by accident in front of a person.
 For 0.4 seconds after a window or the menu has closed neither of them jumps.
 
