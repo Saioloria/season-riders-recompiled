@@ -39,7 +39,8 @@ steers and the triggers change the gait, which stays until the next press. Behin
 The pointer disappears while a controller or the arrow keys are used in a menu and comes back when the mouse moves by 12 pixels within 0.3 seconds, a
 mouse button is held or a key is pressed. A trembling mouse and programs that turn the controller into keys or mouse
 movements, such as Steam, do not count: what arrives together with the controller is ignored. The pointer can leave the
-window at any time and is only held while the right mouse button turns the camera.
+window at any time and is only held while the right mouse button turns the camera. One exception: while a controller is used, and for 1.5 seconds after that, the pointer stays in the window.
+Steam can move it with a stick or a touchpad, and a click beside the window would put another program in front.
 
 Keyboard, mouse and controller can change at any moment. A stick counts as soon as it leaves the dead zone. A window that was opened with a key or the mouse goes on with the controller at once,
 and the first press already counts. In a menu the controller goes on at the entry below the pointer if the mouse was moved last.

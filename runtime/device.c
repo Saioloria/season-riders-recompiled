@@ -6,6 +6,7 @@
 #include "pad_state.h"
 
 #define QUIET 250
+#define KEEPS 1500
 #define WINDOW 300
 #define DISTANCE 12
 
@@ -101,7 +102,12 @@ bool device_ignores(int key)
     return ignored[key];
 }
 
-bool device_doubles(uint32_t now, int button, bool down)
+bool device_keeps_pointer(uint32_t now)
+{
+    return pad_state.in_use && now - touched < KEEPS;
+}
+
+bool device_drops_click(uint32_t now, int button, bool down)
 {
     static uint32_t doubled;
     uint32_t bit = 1u << (button & 31);

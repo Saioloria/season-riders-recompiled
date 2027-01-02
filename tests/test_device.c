@@ -46,6 +46,14 @@ static void expect_double(const char *what, bool doubled, bool wanted)
     failures++;
 }
 
+static void expect_kept(const char *what, bool kept, bool wanted)
+{
+    if (kept == wanted)
+        return;
+    printf("%s: the pointer is %s\n", what, kept ? "kept" : "free");
+    failures++;
+}
+
 static void start(uint32_t now)
 {
     memset(keys, 0, sizeof keys);
@@ -151,8 +159,16 @@ int main(void)
     device_keys(120600, keys);
     expect_double("a key pressed later", device_ignores(ENTER), false);
     device_pad_touched(121000);
-    expect_double("a mouse button together with the controller", device_doubles(121100, 1, true), true);
-    expect_double("the same button let go", device_doubles(122000, 1, false), true);
-    expect_double("a mouse button pressed later", device_doubles(122100, 1, true), false);
+    expect_double("a mouse button together with the controller", device_drops_click(121100, 1, true), true);
+    expect_double("the same button let go", device_drops_click(122000, 1, false), true);
+    expect_double("a mouse button pressed later", device_drops_click(122100, 1, true), false);
+
+    start(140000);
+    expect_kept("while the controller is used", device_keeps_pointer(140100), true);
+    expect_kept("shortly after", device_keeps_pointer(141000), true);
+    expect_kept("when the controller rests", device_keeps_pointer(142000), false);
+    device_pad_touched(150000);
+    device_mouse_button(150400);
+    expect_kept("as soon as the mouse is used", device_keeps_pointer(150400), false);
     return failures;
 }

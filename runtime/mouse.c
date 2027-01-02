@@ -82,7 +82,7 @@ static bool SDLCALL pass_on(void *unused, SDL_Event *event)
     (void)unused;
     UINT message = 0;
     if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_UP) {
-        message = device_doubles((uint32_t)film_ticks(), event->button.button, event->button.down) ? 0 : message_of(event->button.button, event->button.down);
+        message = device_drops_click((uint32_t)film_ticks(), event->button.button, event->button.down) ? 0 : message_of(event->button.button, event->button.down);
     } else if (event->type == SDL_EVENT_MOUSE_WHEEL && !is_swipe(&event->wheel) && event->wheel.integer_y) {
         turn_wheel(event->wheel.integer_y);
     }
@@ -108,6 +108,19 @@ void mouse_use_window(SDL_Window *window)
         return;
     }
     sdl_window = window;
+}
+
+void mouse_keep(bool inside)
+{
+    static SDL_Rect kept;
+    SDL_Rect area = {0};
+    if (!sdl_window || (inside && !SDL_GetWindowSize(sdl_window, &area.w, &area.h)) || SDL_RectsEqual(&area, &kept))
+        return;
+    kept = area;
+    if (options.seconds)
+        log_line("pointer: %s", inside ? "stays in the window" : "goes where it wants");
+    if (!options.simulated && !SDL_SetWindowMouseRect(sdl_window, inside ? &area : NULL))
+        log_line("the pointer cannot be kept: %s", SDL_GetError());
 }
 
 SDL_Window *mouse_window(void)

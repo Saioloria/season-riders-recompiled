@@ -5,12 +5,14 @@
 
 #include "bar.h"
 #include "controls.h"
+#include "device.h"
 #include "direct3d.h"
 #include "display.h"
 #include "dock.h"
 #include "engine.h"
 #include "game_fixes.h"
 #include "figure.h"
+#include "film.h"
 #include "focus.h"
 #include "font_pictures.h"
 #include "gamepad.h"
@@ -116,6 +118,7 @@ void input_read(DWORD size, void *data)
     bool switches = (alt && pressed[SDL_SCANCODE_RETURN]) || (!HAS_DOCK && pressed[SDL_SCANCODE_F11] && !controls_use_key(SDL_SCANCODE_F11));
     display_update(pointer_focused() && switches);
     controls_read(pressed, pointer_focused(), &controls);
+    mouse_keep(!options.original && pointer_focused() && device_keeps_pointer((uint32_t)film_ticks()));
     watch_logos(pressed, &controls);
     if (window)
         memset(data, 0, size);
