@@ -7,7 +7,7 @@ enum { TOUCH_LEFT, TOUCH_RIGHT, TOUCH_SIDES };
 
 typedef struct {
     bool down, pressed;
-    float x, y;
+    float x, y, pressure;
 } touchpad_t;
 
 void touch_move(int side, const touchpad_t *pad, float *x, float *y);

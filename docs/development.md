@@ -202,6 +202,9 @@ in test runs. Logs and pictures are in `build/smoke/`. The pictures show the gam
 Every test run checks the pictures of buttons while they are drawn. The log says when one leaves the picture or lies on another
 one, and with each `shot` it lists them with their places.
 
+`tools/play.py --watch` and `tools/visit.py --watch` write a line for every picture into `watch.csv`: the place of the rider, angle and height of the camera, sticks, touchpads with their pressure, and the pointer of the mouse.
+With it a camera that behaves oddly can be measured, also from a visit of a player.
+
 `tools/play.py --sound` saves everything a run would play as `sound.wav`, without playing it. `tests/test_mixer.c` checks where
 a sound is heard, how loud it is and that nothing clicks when that changes.
 

@@ -46,6 +46,7 @@ void options_usage(void)
           "  --shots     folder for the pictures of a test run\n"
           "  --disc      files of the game's disc, shown to a test run as a CD drive\n"
           "  --sound     file for everything a test run would play, as raw numbers of 32 bits\n"
+          "  --watch     file for camera, sticks and touchpads of every picture\n"
           "  --verify    run both versions in a test run and compare the results\n"
           "  --frame-rate  frames a second of a test run, 60 without it\n"
           "  --display-input  a test run reads mouse and keyboard of its hidden display instead of the script\n"
@@ -64,6 +65,7 @@ bool options_parse(int argc, char **argv)
     const path_option_t paths[] = {
         {"--game", options.game, false}, {"--code", options.code, false}, {"--user", options.user, false},     {"--log", options.log, false},
         {"--shots", options.shots, true}, {"--script", options.script, true}, {"--disc", options.disc, true},
+        {"--watch", options.watch, false},
         {"--sound", options.sound, true},
     };
     const char *test_option = NULL;

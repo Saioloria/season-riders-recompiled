@@ -8,6 +8,7 @@
 #include "film.h"
 #include "guest.h"
 #include "view.h"
+#include "watch.h"
 #include "gamepad.h"
 #include "hooks.h"
 #include "log.h"
@@ -126,6 +127,21 @@ static float result_of(uint32_t function, uint32_t object, int count, const uint
     float result = (float)X87_ST[0];
     X87_POP();
     return result;
+}
+
+static void watch(const char *who, uint32_t object, uint32_t camera)
+{
+    float place[3], eye[3] = {0};
+    if (!options.watch[0] || !camera || !engine_info.camera_angle)
+        return;
+    uint32_t stack = g_esp, result = g_eax, self = g_ecx;
+    float angle = result_of(engine_info.camera_angle, camera, 0, NULL);
+    view_place(object, place);
+    view_place(camera, eye);
+    g_esp = stack;
+    g_eax = result;
+    g_ecx = self;
+    watch_camera(who, angle, place, eye);
 }
 
 static void report_walk(void)
@@ -351,6 +367,7 @@ void hook_walk_input(void)
         *field(walker, WALKER_WALK_TIME) = 0.0f;
         turn_camera_behind();
     }
+    watch("foot", walker, MEM32(walker + WALKER_CAMERA));
     if (options.seconds)
         report_walk();
 }
@@ -473,6 +490,7 @@ void hook_horse_input(void)
         *field(horse, HORSE_CAMERA_REST) = CAMERA_RESTED;
     hold_camera(field(horse, HORSE_CAMERA_REST), seconds);
     vibrate(horse);
+    watch("horse", horse, MEM32(horse + HORSE_CAMERA));
     if (options.seconds)
         report(horse);
 }

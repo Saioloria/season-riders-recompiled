@@ -150,6 +150,7 @@ def main():
     parser.add_argument("--fullscreen", action="store_true", help="fill the hidden screen")
     parser.add_argument("--size", help="size of the window's inside, such as 1920x1080")
     parser.add_argument("--sound", action="store_true", help="save everything the run would play as sound.wav")
+    parser.add_argument("--watch", action="store_true", help="write camera, sticks and touchpads of every picture to watch.csv")
     parser.add_argument("--screen", choices=screen.SCREENS, help="on Linux, the display server around the game")
     parser.add_argument("--scale", type=float, help="with --screen kwin, how large the desktop shows everything, such as 1.5")
     parser.add_argument("--hand", type=Path, help="with --screen kwin, a file for tools/hand.py: a real mouse and keyboard instead of simulated input")
@@ -176,6 +177,8 @@ def main():
     folder = (arguments.folder or ROOT / "build" / "play" / arguments.game / name).resolve()
     if arguments.sound:
         extra += ["--sound", folder / "sound.raw"]
+    if arguments.watch:
+        extra += ["--watch", folder / "watch.csv"]
     code, log, pictures = play(arguments.game, arguments.form, folder, arguments.seconds,
                                arguments.script and arguments.script.resolve(), arguments.form == "cd",
                                "Release" if arguments.release else "Debug", arguments.keep_user,

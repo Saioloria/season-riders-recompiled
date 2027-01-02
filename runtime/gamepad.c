@@ -105,8 +105,9 @@ static touchpad_t finger_on(SDL_Gamepad *pad, int side)
 {
     static const SDL_GamepadButton clicks[TOUCH_SIDES] = {SDL_GAMEPAD_BUTTON_TOUCHPAD, SDL_GAMEPAD_BUTTON_MISC2};
     touchpad_t found = {.x = 0.5f, .y = 0.5f};
-    float x, y;
-    if (SDL_GetGamepadTouchpadFinger(pad, side, 0, &found.down, &x, &y, NULL) && found.down) {
+    float x, y, pressure;
+    if (SDL_GetGamepadTouchpadFinger(pad, side, 0, &found.down, &x, &y, &pressure)) {
+        found.pressure = found.down ? pressure : 0.0f;
         found.x = x;
         found.y = y;
     }

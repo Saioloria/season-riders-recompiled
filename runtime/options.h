@@ -16,6 +16,7 @@ typedef struct {
     char script[OPTION_PATH];
     char disc[OPTION_PATH];
     char sound[OPTION_PATH];
+    char watch[OPTION_PATH];
     unsigned seconds;
     unsigned frame_rate;
     unsigned cold_shaders;
