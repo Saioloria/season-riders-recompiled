@@ -13,6 +13,7 @@
 #include "settings.h"
 
 #define CAMERA_TIMEOUT 200
+#define STUCK 200
 #define PAUSE 250
 #define EDGE 48
 #define TILTS 12
@@ -104,6 +105,22 @@ static bool let_go(void)
     return true;
 }
 
+static void free_camera(void)
+{
+    static DWORD held_since;
+    DWORD now = film_ticks();
+    bool real = options.simulated ? test_right : (mouse_buttons() & SDL_BUTTON_RMASK) != 0;
+    if (options.original || real || !camera_held || now - camera_asked > STUCK) {
+        held_since = now;
+        return;
+    }
+    if (now - held_since < STUCK)
+        return;
+    log_line("mouse: the game missed that the right button was let go");
+    mouse_press(SDL_BUTTON_RIGHT, false);
+    held_since = now;
+}
+
 void pointer_check_buttons(void)
 {
     static const int buttons[2] = {SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT};
@@ -115,6 +132,7 @@ void pointer_check_buttons(void)
     last_frame = film_ticks();
     if (last_frame - camera_asked >= CAMERA_TIMEOUT)
         let_go();
+    free_camera();
     if (options.simulated || !read_cursor(&cursor, &inside))
         return;
     bool usable = pointer_focused() && !camera_held && !pad_state.in_use && !pad_state.by_keys;
