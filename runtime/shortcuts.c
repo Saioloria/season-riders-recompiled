@@ -12,6 +12,7 @@
 #include "options.h"
 #include "saving.h"
 #include "packs.h"
+#include "pad_state.h"
 #include "pages.h"
 #include "photo.h"
 #include "quality.h"
@@ -63,6 +64,8 @@ void shortcuts_update(const bool pressed[SHORTCUTS], bool in_world)
             change_picture(i);
         if (i == SAVE && in_world)
             notice_saved(possible && saving_now());
+        if (i < SAVE && in_world && pad_state.in_use && !MEM32(engine_info.modal_window) && (possible || pages_open()) && pages_change_to(buttons[i]))
+            continue;
         if (i >= TEXTURES || i == SAVE || !possible)
             continue;
         uint32_t button = buttons[i] ? view_find(MEM32(engine_info.engine_object), buttons[i]) : 0;

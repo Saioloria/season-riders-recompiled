@@ -164,6 +164,10 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"comic", "Comic", "serie", "tegneserie", "sarjakuva", "komiks", "képregény"},
     {"normal", "normal", "normal", "vanlig", "tavallinen", "běžné", "normál"},
     {"Saving is not possible now", "Speichern geht gerade nicht", "Det går inte att spara nu", "Du kan ikke lagre nå", "Nyt ei voi tallentaa", "Teď nelze uložit hru", "Most nem lehet menteni"},
+    {"Controller: extras", "Controller: Extras", "Handkontroll: extra", "Kontroller: ekstra", "Ohjain: lisät", "Ovladač: další", "Kontroller: extrák"},
+    {"Picture without the bar", "Foto ohne Leiste", "Bild utan fält", "Bilde uten linje", "Kuva ilman palkkia", "Fotka bez lišty", "Kép sáv nélkül"},
+    {"Change the picture", "Bild wechseln", "Byt bild", "Bytt bilde", "Vaihda kuvaa", "Změnit obraz", "Kép váltása"},
+    {"Bag", "Tasche", "Väska", "Veske", "Laukku", "Brašna", "Táska"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

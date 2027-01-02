@@ -57,8 +57,8 @@
 #define ROWS_ASIDE 60.0f
 #define ASIDE_SPEED 14.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_WEATHER, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_PAD_WORLD, PAGE_PAD_MENUS, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
-typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_WEATHER, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS, ITEM_GAME,
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_WEATHER, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_PAD_WORLD, PAGE_PAD_MENUS, PAGE_PAD_EXTRA, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
+typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_WEATHER, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS, ITEM_PAD_EXTRA, ITEM_GAME,
                ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_BUBBLES, ITEM_HINTS, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
                ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE,
                ITEM_MUSIC, ITEM_EFFECTS, ITEM_FILTER, ITEM_FILTER_STRENGTH, ITEM_RAIN, ITEM_TRIAL, ITEM_SCENE, ITEM_SCENE_END = ITEM_SCENE + SCENE_LOOKS } item_t;
@@ -78,7 +78,7 @@ static const item_t rows[PAGES][ROWS] = {
     [PAGE_DISPLAY] = {ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE, ITEM_RESET, ITEM_APPLY},
     [PAGE_SOUND] = {ITEM_MUSIC, ITEM_EFFECTS},
     [PAGE_CONTROLS] = {ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR},
-    [PAGE_KEYS] = {ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS},
+    [PAGE_KEYS] = {ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS, ITEM_PAD_EXTRA},
     [PAGE_GAME] = {ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_BUBBLES, ITEM_HINTS},
 };
 static const struct {
@@ -86,7 +86,7 @@ static const struct {
     item_t item;
 } branches[] = {
     {PAGE_GRAPHICS, PAGE_MAIN, ITEM_GRAPHICS}, {PAGE_EACH, PAGE_GRAPHICS, ITEM_EACH}, {PAGE_WEATHER, PAGE_GRAPHICS, ITEM_WEATHER}, {PAGE_DISPLAY, PAGE_MAIN, ITEM_DISPLAY}, {PAGE_SOUND, PAGE_MAIN, ITEM_SOUND},
-    {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_KEYS, PAGE_MAIN, ITEM_KEYS}, {PAGE_KEYBOARD, PAGE_KEYS, ITEM_KEYBOARD}, {PAGE_PAD_WORLD, PAGE_KEYS, ITEM_PAD_WORLD}, {PAGE_PAD_MENUS, PAGE_KEYS, ITEM_PAD_MENUS}, {PAGE_GAME, PAGE_MAIN, ITEM_GAME},
+    {PAGE_CONTROLS, PAGE_MAIN, ITEM_CONTROLS}, {PAGE_KEYS, PAGE_MAIN, ITEM_KEYS}, {PAGE_KEYBOARD, PAGE_KEYS, ITEM_KEYBOARD}, {PAGE_PAD_WORLD, PAGE_KEYS, ITEM_PAD_WORLD}, {PAGE_PAD_MENUS, PAGE_KEYS, ITEM_PAD_MENUS}, {PAGE_PAD_EXTRA, PAGE_KEYS, ITEM_PAD_EXTRA}, {PAGE_GAME, PAGE_MAIN, ITEM_GAME},
 };
 static const binding_t keyboard[] = {
     {"forward", WORD_FORWARD, NULL}, {"back", WORD_BACKWARD, NULL}, {"left", WORD_LEFT, NULL},
@@ -100,6 +100,10 @@ static const binding_t pad_world[] = {
 static const binding_t pad_menus[] = {
     {"cancel", WORD_CLOSE, NULL},     {"menu", WORDS, "MAIN_MENU"}, {"map", WORDS, "MAP"},      {"windows", WORD_WINDOWS, NULL},
     {"previous", WORD_PREVIOUS, NULL}, {"next", WORD_NEXT, NULL},    {"wheel", WORD_WHEEL, NULL},
+};
+static const binding_t pad_extra[] = {
+    {"bag", WORD_BAG, NULL}, {"rider", WORD_RIDER, NULL}, {"horse", WORD_HORSE, NULL}, {"quests", WORDS, "GUI_QUESTLOG"}, {"medals", WORDS, "MEDALS"},
+    {"help", WORD_HELP, NULL},   {"save", WORDS, "SAVE"},     {"photo", WORD_TAKE_PHOTO, NULL}, {"old_picture", WORD_NEXT_STYLE, NULL}, {"show_frame_rate", WORD_SHOW_RATE, NULL},
 };
 
 static page_t page, asked_from;
@@ -135,13 +139,22 @@ static uint32_t row_object(uint32_t menu, int number)
 
 static int bindings_of_page(const binding_t **bindings)
 {
-    *bindings = page == PAGE_KEYBOARD ? keyboard : page == PAGE_PAD_WORLD ? pad_world : pad_menus;
-    return page == PAGE_KEYBOARD ? (int)SDL_arraysize(keyboard) : page == PAGE_PAD_WORLD ? (int)SDL_arraysize(pad_world) : (int)SDL_arraysize(pad_menus);
+    static const struct {
+        page_t page;
+        const binding_t *bindings;
+        int count;
+    } lists[] = {{PAGE_KEYBOARD, keyboard, SDL_arraysize(keyboard)}, {PAGE_PAD_WORLD, pad_world, SDL_arraysize(pad_world)},
+                 {PAGE_PAD_EXTRA, pad_extra, SDL_arraysize(pad_extra)}, {PAGE_PAD_MENUS, pad_menus, SDL_arraysize(pad_menus)}};
+    size_t i = 0;
+    while (i + 1 < SDL_arraysize(lists) && lists[i].page != page)
+        i++;
+    *bindings = lists[i].bindings;
+    return lists[i].count;
 }
 
 static bool is_pad_page(void)
 {
-    return page == PAGE_PAD_WORLD || page == PAGE_PAD_MENUS;
+    return page == PAGE_PAD_WORLD || page == PAGE_PAD_MENUS || page == PAGE_PAD_EXTRA;
 }
 
 static bool has_items(void)
@@ -207,7 +220,8 @@ static int row_count(void)
         return page == PAGE_QUESTION && packs_count() ? ROW_THIRD + 1 : ROW_THIRD;
     if (has_items())
         return shown_count + 1;
-    return bindings_of_page(&bindings) + !controls_are_usual(is_pad_page()) + 1;
+    bool usual = page == PAGE_PAD_EXTRA ? controls_extras_are_usual() : controls_are_usual(is_pad_page());
+    return bindings_of_page(&bindings) + !usual + 1;
 }
 
 static const char *row_name(item_t item)
@@ -341,6 +355,7 @@ static void item_text(item_t item, char *text, size_t size)
     case ITEM_KEYBOARD: SDL_strlcpy(text, word(WORD_KEYBOARD), size); break;
     case ITEM_PAD_WORLD: SDL_strlcpy(text, word(WORD_PAD_WORLD), size); break;
     case ITEM_PAD_MENUS: SDL_strlcpy(text, word(WORD_PAD_MENUS), size); break;
+    case ITEM_PAD_EXTRA: SDL_strlcpy(text, word(WORD_PAD_EXTRA), size); break;
     case ITEM_GAME: SDL_strlcpy(text, word(WORD_GAME), size); break;
     case ITEM_LANGUAGE: SDL_snprintf(text, size, "%s: %s", word(WORD_LANGUAGE), words_language_name()); break;
     case ITEM_AUTOSAVE: SDL_snprintf(text, size, "%s: %s", word(WORD_AUTOSAVE), on_off(settings.autosave)); break;
@@ -937,7 +952,10 @@ static void choose_row(int row)
     if (row == row_count() - 1)
         settings_menu_back();
     else if (!has_items() && row >= bindings_of_page(&bindings)) {
-        controls_make_usual(is_pad_page());
+        if (page == PAGE_PAD_EXTRA)
+            controls_make_extras_usual();
+        else
+            controls_make_usual(is_pad_page());
         show_rows(find_menu());
     }
     else if (has_items()) {

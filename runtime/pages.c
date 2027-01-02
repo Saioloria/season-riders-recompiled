@@ -218,6 +218,21 @@ bool pages_show_map(void)
     return page == MAP;
 }
 
+bool pages_change_to(const char *button)
+{
+    static const char *const buttons[] = {"CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};
+    int wanted = !strcmp(button, "InventoryButton") ? (last_page == HORSE ? HORSE : RIDER) : 0;
+    while (strcmp(button, "InventoryButton") && wanted < (int)ARRAYSIZE(buttons) && strcmp(buttons[wanted], button))
+        wanted++;
+    if (wanted >= (int)ARRAYSIZE(buttons))
+        return false;
+    bool same = page == wanted;
+    pages_close();
+    if (!same)
+        open_page(wanted);
+    return true;
+}
+
 bool pages_open_with(const char *button)
 {
     static const char *const buttons[] = {"CharacterSheetButton", "HorseSheetButton", "QuestButton", "MedalButton", "HelptButton"};

@@ -16,6 +16,7 @@ bool pages_open(void);
 bool pages_any_window(void);
 bool pages_show_map(void);
 bool pages_open_with(const char *button);
+bool pages_change_to(const char *button);
 bool pages_settled(void);
 int pages_windows(uint32_t *windows);
 bool pages_with_items(void);

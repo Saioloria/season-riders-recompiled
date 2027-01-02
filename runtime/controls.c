@@ -873,6 +873,50 @@ static bool share_button(int function, int other)
     return (function == JUMP && other == CLICK) || (function == CLICK && other == JUMP);
 }
 
+bool controls_extras_are_usual(void)
+{
+    for (int i = 0; i < FUNCTIONS; i++)
+        if (!functions[i].controller[0] && functions[i].inputs[0])
+            return false;
+    return true;
+}
+
+static bool is_free(int number, int input)
+{
+    for (int i = 0; i < (int)SDL_arraysize(changeable); i++)
+        for (int k = 0; k < BINDINGS && i != number && changeable[i].where & changeable[number].where; k++)
+            if (functions[changeable[i].function].inputs[k] == input)
+                return false;
+    return true;
+}
+
+static void give_back(void)
+{
+    for (int i = 0; i < (int)SDL_arraysize(changeable); i++) {
+        function_t *function = &functions[changeable[i].function], usual = usual_of(changeable[i].function);
+        if (!function->inputs[0] && usual.inputs[0] && is_free(i, usual.inputs[0]))
+            memcpy(function->inputs, usual.inputs, sizeof usual.inputs);
+    }
+}
+
+void controls_make_extras_usual(void)
+{
+    for (int i = 0; i < FUNCTIONS; i++)
+        if (!functions[i].controller[0])
+            memset(functions[i].inputs, 0, sizeof functions[i].inputs);
+    give_back();
+    controls_save();
+}
+
+static bool takes_needed(int input)
+{
+    static const int needed[] = {CLICK, CANCEL, MENU};
+    for (size_t i = 0; i < SDL_arraysize(needed); i++)
+        if (functions[needed[i]].inputs[0] == input)
+            return true;
+    return false;
+}
+
 static void part_from_click(function_t *jump)
 {
     for (int k = 0; k + 1 < BINDINGS; k++)
@@ -888,6 +932,15 @@ void controls_change(const char *name, SDL_Scancode key, int input)
     function_t *function = &functions[changeable[number].function];
     SDL_Scancode old_key = function->keys[0];
     int old_input = function->inputs[0], changed = changeable[number].function;
+    bool extra = !function->controller[0];
+    if (input && extra && takes_needed(input))
+        return;
+    if (input && extra && input == old_input) {
+        function->inputs[0] = 0;
+        give_back();
+        controls_save();
+        return;
+    }
     function_t *jump = &functions[JUMP], *click = &functions[CLICK];
     bool shared = jump->inputs[0] && jump->inputs[0] == click->inputs[0];
     if (input && shared && changed == JUMP && input != old_input) {

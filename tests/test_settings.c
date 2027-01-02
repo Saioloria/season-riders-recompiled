@@ -99,6 +99,37 @@ static void test_old_file(const char *path)
     expect("a button chosen for stopping stays", button_is("brake", "right_trigger") && button_is("faster", "north"));
 }
 
+static void test_extra_buttons(const char *path)
+{
+    SDL_RemovePath(path);
+    controls_load();
+    expect("what only had a key has no button yet", button_is("bag", "") && button_is("photo", "") && button_is("save", ""));
+    controls_change("bag", 0, gamepad_input("left_back_1"));
+    controls_change("photo", 0, gamepad_input("right_back_2"));
+    controls_load();
+    expect("a button at the back is kept", button_is("bag", "left_back_1") && button_is("photo", "right_back_2"));
+    controls_change("quests", 0, gamepad_input("left_back_1"));
+    expect("the new function takes the button over", button_is("quests", "left_back_1") && button_is("bag", ""));
+    controls_change("quests", 0, gamepad_input("left_back_1"));
+    expect("the same button again takes it away", button_is("quests", ""));
+    controls_change("help", 0, gamepad_input("south"));
+    controls_change("help", 0, gamepad_input("east"));
+    controls_change("help", 0, gamepad_input("start"));
+    expect("an extra never takes a button that menus need", button_is("help", "") && button_is("click", "south") && button_is("cancel", "east") && button_is("menu", "start"));
+    controls_change("help", 0, gamepad_input("west"));
+    expect("an extra may take any other button", button_is("help", "west") && button_is("brake", ""));
+    controls_change("photo", 0, gamepad_input("south"));
+    expect("an extra with a button does not take it either", button_is("photo", "right_back_2") && button_is("click", "south") && button_is("jump", "south"));
+    controls_change("help", 0, gamepad_input("west"));
+    expect("a button that was borrowed goes back", button_is("help", "") && button_is("brake", "west"));
+    controls_change("windows", 0, gamepad_input("left_back_2"));
+    controls_change("help", 0, gamepad_input("west"));
+    controls_make_extras_usual();
+    expect("only the extras are emptied", controls_extras_are_usual() && button_is("photo", "") && button_is("brake", "west") && button_is("windows", "left_back_2"));
+    controls_make_usual(true);
+    expect("all of them come back", button_is("help", "") && button_is("windows", "north"));
+}
+
 static void test_old_jump(const char *path)
 {
     static const char old[] = "[controller]\njump = east\nclick = south\n", other[] = "[controller]\njump = north\nclick = south\n",
@@ -427,6 +458,7 @@ int main(int count, char **arguments)
     test_wheel();
     test_old_file(file);
     test_old_jump(file);
+    test_extra_buttons(file);
     test_ways();
     test_larger_texts();
     printf("%d failures\n", failures);

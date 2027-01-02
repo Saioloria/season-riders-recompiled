@@ -77,7 +77,7 @@ The Steam Controller of 2026 has two touchpads and four buttons at the back. It 
 | Right touchpad | swiping turns the camera, pressing puts it behind the rider | swiping chooses, pressing confirms. In windows such as the quests it scrolls long texts |
 | Left touchpad | pressing an edge is the directional pad | swiping chooses, pressing confirms |
 | Either one, while the wheel is open | the place of the finger chooses | |
-| L4, L5, R4, R5 | nothing at first | |
+| L4, L5, R4, R5 | nothing at first, see [extras](#buttons-for-extras) | |
 
 - A finger has to go over about a sixth of the touchpad for the next entry. Each step is a short tick in the hand, unless vibration is off.
 - Only swiping counts as using the controller. Resting a thumb on a stick, a grip or a touchpad does not take over from the keyboard.
@@ -85,6 +85,12 @@ The Steam Controller of 2026 has two touchpads and four buttons at the back. It 
 - Steam can send keys and mouse clicks at the same time as the controller. Return, Escape, Tab, the space bar, Backspace, the arrow keys, Page Up, Page Down, Shift, Ctrl, Alt and
   the buttons of the mouse do nothing when they arrive within 0.25 seconds of the controller.
 - Its gyroscope is not used.
+
+### Buttons for extras
+
+Bag, rider, horse, quests, medals, help, saving, the picture without the bar, changing the picture and the FPS display have a key but no button. "Keybinds", "Controller: extras" gives them one,
+such as L4 or a button that is not needed. The same button once more takes it away, and a function that had it before gets it back. "Reset this page" empties only this page. The buttons for confirming, going back and the menu cannot be used for them, because nothing could
+be chosen without these. A button for a window also closes it, or changes to it from another window.
 
 ### Sensitivity
 
@@ -237,7 +243,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | | Invert camera, left-handed sticks, vibration | on or off. Left-handed sticks change places: the right one steers, the left one moves the camera |
 | | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation, Switch or Steam |
 | | Button colours | white or coloured |
-| Keybinds | Keyboard, Controller: riding, Controller: menus | a page with every function that can be changed. A changed key shows its usual one in brackets, and "Reset this page" brings all of them back |
+| Keybinds | Keyboard, Controller: riding, Controller: menus, [Controller: extras](#buttons-for-extras) | a page with every function that can be changed. A changed key shows its usual one in brackets, and "Reset this page" brings all of them back |
 | Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
 | | Autosave | on or off, see below |
 | | HUD bar | the bar of the original or the [modern one](#the-modern-bar) |
@@ -326,7 +332,7 @@ On low, texture packs stay off. `quality.c` holds the numbers. They are estimate
 
 F12 saves what the game shows as a PNG file, in the folder "Season Riders Recompiled" in the pictures of the computer. A line at the top says so. In the world the bar, the map, the pointer
 and our button pictures are left out. In a menu, a dialogue, or with a window such as the bag open they stay, because they are what one wants to show then. The picture
-is as large as the one of the game, without black bars at the side. No button of a controller does this at first, any can be chosen in the launcher.
+is as large as the one of the game, without black bars at the side. No button of a controller does this at first, one can be [chosen](#buttons-for-extras).
 `runtime/photo.c` leaves the interface out for one frame and writes the file in a thread of its own. `--original` has no such key.
 
 ## Saving
