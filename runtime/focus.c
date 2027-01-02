@@ -401,7 +401,7 @@ static bool has_saved_games(void)
 
 static const char *menu_entry(void)
 {
-    static const char *const entries[] = {"LoadGame", "Credits", "SettingsEntry", "NewGame"};
+    static const char *const entries[] = {"LoadGame", "Credits", "SettingsEntry", "NewGame", "Quit"};
     for (size_t i = 0; i < ARRAYSIZE(entries); i++)
         if (menu_choice && !strcmp(menu_choice, entries[i]))
             return entries[i];
@@ -418,7 +418,7 @@ static item_t *entry_of_menu(void)
             return NULL;
         can_resume |= named(&items[i], "ResumeGame") && view_enabled(items[i].object);
     }
-    if (!item_count || settings_menu_open() || (can_resume && !menu_choice))
+    if (!item_count || settings_menu_open() || (can_resume && (!menu_choice || !strcmp(menu_choice, "ResumeGame"))))
         return NULL;
     wanted = menu_entry();
     for (int i = 0; wanted && i < item_count; i++)
