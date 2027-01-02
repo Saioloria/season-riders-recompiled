@@ -3,7 +3,6 @@
 #include "device.h"
 #include "display.h"
 #include "film.h"
-#include "gamepad.h"
 #include "log.h"
 #include "mac.h"
 #include "options.h"
@@ -110,7 +109,6 @@ static bool SDLCALL pass_on(void *unused, SDL_Event *event)
         message = device_drops_click((uint32_t)film_ticks(), event->button.button, event->button.down, by_program) ? 0 : message_of(event->button.button, event->button.down);
     } else if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
         away = true;
-        gamepad_haptics(true);
     } else if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED && away) {
         away = false;
         device_returned((uint32_t)film_ticks());
