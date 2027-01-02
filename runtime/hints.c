@@ -8,6 +8,7 @@
 #include "engine.h"
 #include "engine_info.h"
 #include "film.h"
+#include "gamepad.h"
 #include "log.h"
 #include "native32.h"
 #include "options.h"
@@ -22,6 +23,8 @@
 #define HEIGHT 0.062f
 #define PICTURE 1.15f
 #define AT 0.79f
+#define AT_ABOVE 0.705f
+#define AT_BELOW 0.79f
 #define PUSHED 0.5f
 #define LONGEST_STEP 100
 #define SHOWN_FOR 9000
@@ -34,7 +37,7 @@ static const Uint32 patience[HINTS] = {1200, 3500, 4000, 45000};
 static Uint32 waited[HINTS], shown_for, resting, pushing;
 static int shown = -1;
 
-void hints_draw(const hint_part_t *parts, int count, float width, float height)
+static void draw_at(const hint_part_t *parts, int count, float width, float height, float at)
 {
     float size = height * HEIGHT, picture = size * PICTURE, before[PARTS], wide[PARTS], total = 0.0f;
     for (int i = 0; i < count; i++) {
@@ -45,10 +48,15 @@ void hints_draw(const hint_part_t *parts, int count, float width, float height)
     }
     float left = (width - total) / 2.0f;
     for (int i = 0; i < count; i++) {
-        prompts_add_from(parts[i].input, left, height * AT, picture);
-        prompts_add_caption(parts[i].text, left + before[i] + wide[i] / 2.0f, height * AT, wide[i], size, true);
+        prompts_add_from(parts[i].input, left, height * at, picture);
+        prompts_add_caption(parts[i].text, left + before[i] + wide[i] / 2.0f, height * at, wide[i], size, true);
         left += before[i] + wide[i] + size;
     }
+}
+
+void hints_draw(const hint_part_t *parts, int count, float width, float height)
+{
+    draw_at(parts, count, width, height, AT);
 }
 
 static bool is_known(hint_t hint)
@@ -95,10 +103,30 @@ static void draw(hint_t hint, float width, float height)
         [HINT_BEHIND] = {controls_input(CONTROL_BEHIND), word(WORD_BEHIND)},
         [HINT_MAP] = {controls_input(CONTROL_MAP), word_of_game("MAP", "Map")},
     };
+    float at = controls_free_button() ? AT_ABOVE : AT;
     if (hint == HINT_GAITS)
-        hints_draw(gaits, 2, width, height);
+        draw_at(gaits, 2, width, height, at);
     else
-        hints_draw(&single[hint], 1, width, height);
+        draw_at(&single[hint], 1, width, height, at);
+}
+
+static bool switched_off(float width, float height)
+{
+    static bool was_down;
+    char text[64];
+    const char *button = controls_free_button();
+    bool down = button && gamepad_pressed(gamepad_input(button)), pressed = down && !was_down;
+    was_down = down;
+    if (!button)
+        return false;
+    SDL_snprintf(text, sizeof text, "%s: %s", word(WORD_HINTS), word(WORD_OFF));
+    const hint_part_t part = {button, text};
+    draw_at(&part, 1, width, height, AT_BELOW);
+    if (!pressed)
+        return false;
+    settings.show_hints = false;
+    controls_save();
+    return true;
 }
 
 static void show_carried(float width, float height)
@@ -116,7 +144,7 @@ static int next_hint(Uint32 passed)
             next = i;
     }
     pushing = fits(HINT_GAITS) && pad_state.move_y > PUSHED ? pushing + passed : 0;
-    return pushing >= PUSHING ? HINT_GAITS : next;
+    return pushing >= PUSHING && !is_known(HINT_GAITS) ? HINT_GAITS : next;
 }
 
 void hints_show(float width, float height, bool possible)
@@ -152,6 +180,8 @@ void hints_show(float width, float height, bool possible)
     bool left = shown == HINT_GAITS && !fits(HINT_GAITS);
     if (!left && shown_for <= SHOWN_FOR) {
         draw((hint_t)shown, width, height);
+        if (switched_off(width, height))
+            shown = -1;
         return;
     }
     if (!left)
