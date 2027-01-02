@@ -158,8 +158,8 @@ The game opens its pause. A controller that is plugged in works at once.
 
 ### Hints
 
-Some buttons are named on the screen the first time they are of use, each until it has been pressed or nine seconds have passed, and then never again. Below each stands a button that switches all of them off,
-the right shoulder button as long as it has no other use in the world.
+Some buttons are named on the screen the first time they are of use, each until it has been pressed or nine seconds have passed, and then never again. After the third one, and then at most every five minutes, a button below it
+switches all of them off, the right shoulder button as long as it has no other use in the world.
 "Hints" on the page "Game" switches them off, with the one for the wheel menu. Switched on again they all come once more. None comes during a competition, where the game
 shows its own texts at the same place:
 

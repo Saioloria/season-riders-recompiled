@@ -30,12 +30,16 @@
 #define SHOWN_FOR 9000
 #define BETWEEN 6000
 #define PUSHING 500
+#define OFFERED_AFTER 3
+#define OFFERED_AGAIN 300000
 
 typedef enum { HINT_GAITS, HINT_SPRINT, HINT_BEHIND, HINT_MAP, HINTS } hint_t;
 
 static const Uint32 patience[HINTS] = {1200, 3500, 4000, 45000};
 static Uint32 waited[HINTS], shown_for, resting, pushing;
-static int shown = -1;
+static int shown = -1, came;
+static bool offers;
+static Uint64 offered;
 
 static void draw_at(const hint_part_t *parts, int count, float width, float height, float at)
 {
@@ -103,11 +107,19 @@ static void draw(hint_t hint, float width, float height)
         [HINT_BEHIND] = {controls_input(CONTROL_BEHIND), word(WORD_BEHIND)},
         [HINT_MAP] = {controls_input(CONTROL_MAP), word_of_game("MAP", "Map")},
     };
-    float at = controls_free_button() ? AT_ABOVE : AT;
+    float at = offers ? AT_ABOVE : AT;
     if (hint == HINT_GAITS)
         draw_at(gaits, 2, width, height, at);
     else
         draw_at(&single[hint], 1, width, height, at);
+}
+
+static void count_hint(void)
+{
+    Uint64 now = film_ticks();
+    came++;
+    offers = came >= OFFERED_AFTER && (!offered || now - offered > OFFERED_AGAIN) && controls_free_button();
+    offered = offers ? now : offered;
 }
 
 static bool switched_off(float width, float height)
@@ -117,7 +129,7 @@ static bool switched_off(float width, float height)
     const char *button = controls_free_button();
     bool down = button && gamepad_pressed(gamepad_input(button)), pressed = down && !was_down;
     was_down = down;
-    if (!button)
+    if (!button || !offers)
         return false;
     SDL_snprintf(text, sizeof text, "%s: %s", word(WORD_HINTS), word(WORD_OFF));
     const hint_part_t part = {button, text};
@@ -171,6 +183,7 @@ void hints_show(float width, float height, bool possible)
     if (shown < 0 && next >= 0 && (!resting || next == HINT_GAITS)) {
         shown = next;
         shown_for = 0;
+        count_hint();
         if (options.seconds)
             log_line("hint: %d is shown", shown);
     }
