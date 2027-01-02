@@ -16,6 +16,7 @@
 #endif
 #define PADS 8
 #define AXIS_PRESSED 0.4f
+#define AXIS_HELD 0.2f
 #define SWIPED 0.03f
 #define GENTLE 0.5f
 
@@ -57,6 +58,7 @@ static const input_t inputs[] = {
 static SDL_Gamepad *pads[PADS];
 static bool started, swiped[PADS];
 static touchpad_t fingers[TOUCH_SIDES];
+static Uint64 pulled[PADS];
 static int latest;
 
 static void open_pads(void)
@@ -116,6 +118,8 @@ static touchpad_t finger_on(SDL_Gamepad *pad, int side)
     found.pressed = SDL_GetGamepadButton(pad, clicks[side]);
     return found;
 }
+
+static void watch_triggers(void);
 
 static void press_fingers(void)
 {
@@ -182,6 +186,7 @@ void gamepad_update(void)
     open_pads();
     watch_fingers();
     press_fingers();
+    watch_triggers();
     for (int i = 0; i < PADS; i++)
         lost &= !pads[i];
 }
@@ -231,13 +236,29 @@ static float axis(SDL_Gamepad *pad, int number)
     return SDL_clamp((float)SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)number) / 32767.0f, -1.0f, 1.0f);
 }
 
+static bool is_pulled(int number, int input)
+{
+    const input_t *entry = &inputs[input];
+    return entry->sign && axis(pads[number], entry->axis) * (float)entry->sign > (pulled[number] >> input & 1 ? AXIS_HELD : AXIS_PRESSED);
+}
+
+static void watch_triggers(void)
+{
+    for (int i = 0; i < PADS; i++) {
+        Uint64 now = 0;
+        for (int input = 0; pads[i] && input < (int)SDL_arraysize(inputs); input++)
+            now |= (Uint64)is_pulled(i, input) << input;
+        pulled[i] = now;
+    }
+}
+
 bool gamepad_pressed(int input)
 {
     const input_t *entry = &inputs[input];
     for (int i = 0; i < PADS; i++) {
         if (!pads[i] || (entry->button == SDL_GAMEPAD_BUTTON_TOUCHPAD && has_touchpads(pads[i])))
             continue;
-        if (entry->sign ? axis(pads[i], entry->axis) * (float)entry->sign > AXIS_PRESSED
+        if (entry->sign ? is_pulled(i, input)
                         : SDL_GetGamepadButton(pads[i], (SDL_GamepadButton)entry->button))
             return true;
     }
