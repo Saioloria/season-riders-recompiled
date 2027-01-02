@@ -707,13 +707,25 @@ static void leave(page_t to, item_t from)
     focus_choose(row_name(from));
 }
 
+static void answer(int row)
+{
+    item_t from = asked_from == PAGE_DISPLAY ? ITEM_DISPLAY : ITEM_GRAPHICS;
+    if (row == ROW_HEADING)
+        return;
+    if (row == ROW_FIRST)
+        draft_apply();
+    else
+        draft_drop();
+    leave(PAGE_MAIN, from);
+}
+
 void settings_menu_back(void)
 {
     page_t from = page;
     if (from == PAGE_CLOSED)
         return;
     if (from == PAGE_ASK) {
-        leave(asked_from, ITEM_APPLY);
+        answer(ROW_SECOND);
         return;
     }
     for (size_t i = 0; i < SDL_arraysize(branches); i++) {
@@ -880,18 +892,6 @@ static void apply(void)
     draft_apply();
     applied_at = SDL_GetTicks();
     show_rows(find_menu());
-}
-
-static void answer(int row)
-{
-    item_t from = asked_from == PAGE_DISPLAY ? ITEM_DISPLAY : ITEM_GRAPHICS;
-    if (row == ROW_HEADING)
-        return;
-    if (row == ROW_FIRST)
-        draft_apply();
-    else
-        draft_drop();
-    leave(PAGE_MAIN, from);
 }
 
 static bool open_branch(item_t item)

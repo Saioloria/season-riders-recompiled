@@ -224,7 +224,7 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | | Hints | on or off, see [above](#hints) |
 
 "Graphics" and "Display" show a changed value at once but use it only after "Apply", which appears as soon as something differs. Going back with open
-changes asks whether to apply them. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
+changes asks whether to apply them. The right button, Escape and Start say No there. "Reset this page" brings back the usual values of the page and also waits for "Apply". The other pages count at once.
 The [launcher](launcher.md) has the same pages and writes the same file, so each shows what was chosen in the other.
 
 Left and right change a value, a click, Enter or the bottom button takes the next one. Sensitivity and loudness have `<` and `>` behind them for the mouse. On the pages for keys and buttons, choose a
