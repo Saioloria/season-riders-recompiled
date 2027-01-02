@@ -32,7 +32,8 @@ Pick what the change can touch, not everything:
 
 | Try | How |
 |---|---|
-| a fast monitor | `--frame-rate 200` |
+| a fast monitor | `--frame-rate 200`. What turns or moves has to be as fast as with 60 and 30, on foot and on the horse: with `--watch` both can be compared |
+| a controller that goes on sending behind another window | `focus 0`, move a stick for a while, `focus 1`, then a key, the controller and `close` |
 | a restless mouse | `tremble 1` in the script |
 | the owner's controller | `controller elite` in the script, then `pad leftx 0.046` and `pad lefty 0.048`, because its stick rests there |
 | another controller | `controller playstation` in the script |
