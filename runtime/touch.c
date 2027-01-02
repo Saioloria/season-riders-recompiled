@@ -6,10 +6,9 @@
 #define LEAVES 0.25f
 #define STEP 0.17f
 #define MIDDLE 0.18f
-#define LEARNS 0.3f
-#define LIGHT 0.5f
-#define LIGHTER 0.35f
-#define RESTS 0.5f
+#define PRESSED 0.13f
+#define STILL_PRESSED 0.08f
+#define RESTS 1.0f
 #define GLANCE 0.05f
 
 static int sign_of(float value)
@@ -57,26 +56,19 @@ void touch_step(int side, const touchpad_t *pad, int *x, int *y)
     }
 }
 
-static bool is_down(const touchpad_t *pad, bool click, bool before, float *firmest)
-{
-    if (click && !before && pad->pressure > 0.0f)
-        *firmest += (pad->pressure - *firmest) * (*firmest > 0.0f ? LEARNS : 1.0f);
-    return click || (pad->down && *firmest > 0.0f && pad->pressure > *firmest * (before ? LIGHTER : LIGHT));
-}
-
 bool touch_press(int side, const touchpad_t *pad, bool click, float seconds)
 {
     static struct {
         touchpad_t last;
-        float firmest, speed;
-        bool down, counts;
+        float speed;
+        bool counts;
     } sides[TOUCH_SIDES];
-    bool before = sides[side].down, both = pad->down && sides[side].last.down;
+    bool both = pad->down && sides[side].last.down, before = sides[side].counts;
     float way = both ? hypotf(pad->x - sides[side].last.x, pad->y - sides[side].last.y) : 0.0f;
     sides[side].speed = both ? sides[side].speed + (way / seconds - sides[side].speed) * fminf(seconds / GLANCE, 1.0f) : 0.0f;
     sides[side].last = *pad;
-    sides[side].down = is_down(pad, click, before, &sides[side].firmest);
-    sides[side].counts = sides[side].down && (before ? sides[side].counts : sides[side].speed < RESTS);
+    bool down = click || (pad->down && pad->pressure > (before ? STILL_PRESSED : PRESSED));
+    sides[side].counts = down && (before || sides[side].speed < RESTS);
     return sides[side].counts;
 }
 

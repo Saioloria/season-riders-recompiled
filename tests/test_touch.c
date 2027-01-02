@@ -122,22 +122,24 @@ static bool press(int side, float x, float pressure, bool click)
 
 static void test_presses(void)
 {
+    static const float real[] = {0.03f, 0.06f, 0.11f, 0.17f, 0.24f, 0.36f, 0.29f, 0.17f, 0.11f};
     const touchpad_t lifted = {0};
-    expect("before the first click no light press counts", !press(TOUCH_RIGHT, 0.5f, 0.3f, false));
-    expect("a click counts", press(TOUCH_RIGHT, 0.5f, 0.4f, true));
-    expect("it lasts while the pad gives way", press(TOUCH_RIGHT, 0.5f, 0.3f, true));
-    expect("a light finger ends it", !press(TOUCH_RIGHT, 0.5f, 0.05f, false));
-    expect("half of a click is enough afterwards", press(TOUCH_RIGHT, 0.5f, 0.22f, false));
-    expect("a little less still counts", press(TOUCH_RIGHT, 0.5f, 0.17f, false));
-    expect("much less does not", !press(TOUCH_RIGHT, 0.5f, 0.1f, false));
-    for (int i = 1; i <= 10; i++)
-        expect("a finger on its way presses nothing", !press(TOUCH_RIGHT, 0.5f + 0.03f * (float)i, 0.25f, i > 5));
-    expect("nor does it when it stops and the pad is still down", !press(TOUCH_RIGHT, 0.8f, 0.25f, true));
+    for (int i = 0; i < 20; i++)
+        expect("a finger that swipes presses nothing", !press(TOUCH_RIGHT, 0.04f * (float)i, 0.1f, false));
     for (int i = 0; i < 30; i++)
-        press(TOUCH_RIGHT, 0.8f, 0.05f, false);
-    expect("a finger that rests can press again", press(TOUCH_RIGHT, 0.8f, 0.25f, false));
-    expect("a lifted finger presses nothing", !touch_press(TOUCH_RIGHT, &lifted, false, 0.01f));
-    expect("each side learns for itself", !press(TOUCH_LEFT, 0.5f, 0.25f, false));
+        press(TOUCH_RIGHT, 0.8f, 0.03f, false);
+    for (int i = 0; i < 9; i++)
+        expect("a press counts from its first third until it is nearly over", press(TOUCH_RIGHT, 0.8f, real[i], false) == (i > 2));
+    expect("then it is over", !press(TOUCH_RIGHT, 0.8f, 0.05f, false));
+    expect("the button of the pad always counts", press(TOUCH_RIGHT, 0.8f, 0.0f, true));
+    expect("until it comes up", !press(TOUCH_RIGHT, 0.8f, 0.0f, false));
+    for (int i = 0; i < 10; i++)
+        expect("a hard finger on its way presses nothing", !press(TOUCH_LEFT, 0.06f * (float)i, i < 3 ? 0.03f : 0.2f, false));
+    bool rests = false;
+    for (int i = 0; i < 30; i++)
+        rests = press(TOUCH_LEFT, 0.6f, 0.2f, false);
+    expect("it does as soon as it rests", rests);
+    expect("a lifted finger presses nothing", !touch_press(TOUCH_LEFT, &lifted, false, 0.01f));
 }
 
 int main(void)

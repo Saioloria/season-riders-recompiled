@@ -82,13 +82,14 @@ The Steam Controller of 2026 has two touchpads and four buttons at the back. It 
 
 - A finger has to go over about a sixth of the touchpad for the next entry.
 - The camera stops where the finger stops. Swiping over the whole touchpad turns it by about half a circle, on foot and on the horse.
-- The first press has to be a real click. From then on about half of its force is enough. A finger that is moving presses nothing.
+- A light press is enough, far less than the click of the touchpad needs. A finger that is moving presses nothing.
 - It vibrates half as strongly as other controllers, because its motors feel harder.
 - Only swiping counts as using the controller. Resting a thumb on a stick, a grip or a touchpad does not take over from the keyboard.
 - Left-handed sticks change the two touchpads too. "Trackpad sensitivity" sets how far a swipe turns the camera.
 - Steam can send keys and mouse clicks at the same time as the controller. Return, Escape, Tab, the space bar, Backspace, the arrow keys, Page Up, Page Down, Shift, Ctrl, Alt and
   the buttons of the mouse do nothing when they arrive within 0.25 seconds of the controller. On Windows a pointer that another program moves never takes over from the controller, a real mouse does at once.
-- Outside of games Steam opens its keyboard when X is held. That is a setting of Steam, this program cannot switch it off.
+- Steam goes on using its layout for the desktop while the game is in front: the right touchpad ticks in the hand, and holding X opens a keyboard. No program can switch that off, but Steam can, in its settings for the
+  controller, "Edit Desktop Layout".
 - Its gyroscope is not used.
 
 ### Buttons for extras

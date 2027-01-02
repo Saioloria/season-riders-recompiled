@@ -313,7 +313,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1, a button with 0 |
-| `finger SIDE X Y`, `finger SIDE X Y PRESSURE`, `finger SIDE up` | puts a finger on the `left` or `right` touchpad of `controller steam`, X and Y from 0 to 1 and down with larger numbers, or lifts it. PRESSURE is usually 0.1. Press `pad misc2` for the right or `pad touchpad` for the left one once with a pressure, afterwards half of it counts as a press too |
+| `finger SIDE X Y`, `finger SIDE X Y PRESSURE`, `finger SIDE up` | puts a finger on the `left` or `right` touchpad of `controller steam`, X and Y from 0 to 1 and down with larger numbers, or lifts it. PRESSURE is usually 0.1, and a press counts from 0.13 on |
 | `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation`, `switch` or `steam`. `off` pulls it out. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
