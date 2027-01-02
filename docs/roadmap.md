@@ -47,7 +47,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 ## Known faults
 
-- [ ] Pictures wider than 16:9 are an experiment, because nobody has tried them on a real screen. In 32:9 a part of the distance is missing in Spring: a fence, a horse, trees and ground
+- [ ] Pictures wider than 16:9 are an experiment, because nobody has tried them on a real screen
 - [ ] Making [texture packs](textures.md) with an AI works on Windows and on a Mac. Nobody has tried it on Linux, and for Linux on ARM the makers offer no program ([#42](https://github.com/Saioloria/season-riders-recompiled/issues/42))
 - [ ] Found on a Mac:
   - [ ] On a Retina screen a window of the game was half as wide and half as high as meant. Fixed, but nobody has seen it in a real window yet ([#48](https://github.com/Saioloria/season-riders-recompiled/issues/48))

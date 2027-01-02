@@ -69,7 +69,7 @@ Goal: 16:9 and 16:10 are supported. 21:9 and wider is offered as an experiment, 
 - [x] 2.1 Menu, scene, dialogue, seven windows, world and pause in 4:3, 16:9, 16:10 and 21:9, all four games
 - [x] 2.2 The horse that waits beside the new rider no longer shows at the edge
 - [x] 2.3 The settings call everything wider than 16:9 an experiment
-- [x] 2.4 32:9 in Spring: fence, horse, trees and ground in the distance are missing. Written into the known faults, not repaired
+- [x] 2.4 32:9: people, buildings, trees and ground were missing in all four games. Repaired, [the cause](game-notes/program.md#what-the-camera-sees) is in the game notes
 
 ## 3. Rules for gaps and places
 

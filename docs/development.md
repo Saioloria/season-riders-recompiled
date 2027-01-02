@@ -392,6 +392,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `api.c` | chooses [DirectX 12 or Vulkan](graphics.md) and takes the other one when it does not work |
 | `render9.c`, `render9_resource.c`, `render9_draw.c`, `window.c` | [our own renderer](graphics.md#our-own-renderer) on top of SDL3 |
 | `hook_math.c` | matrices, distances and the list sorted by depth, calculated faster |
+| `hook_view.c` | sets the limits of [what the camera sees](game-notes/program.md#what-the-camera-sees) in very wide pictures |
 | `shadow.c` | keeps the vertex buffers in normal memory, because reading them from the graphics card is slow |
 | `discord.c` | shows the game on the player's [Discord](discord.md) profile |
 | `trace9.c` | counts every call to Direct3D and its values, with `--trace-graphics` |

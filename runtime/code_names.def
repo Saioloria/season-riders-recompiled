@@ -72,6 +72,7 @@ EXPORTS
   hook_transform
   hook_distance
   hook_insert_sorted
+  hook_view_limits
   code_streams
   code_setjmp
   code_ceil

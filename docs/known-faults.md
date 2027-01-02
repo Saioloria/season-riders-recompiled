@@ -6,7 +6,6 @@ What does not work yet, what nobody has tried, and what helps meanwhile. The [ro
 
 | What you see | Where | What helps |
 |---|---|---|
-| in a very wide picture a part of the distance is missing, such as a fence, a horse or trees | seen in Spring at 32:9 | Display, Aspect ratio: 16:9 |
 | a texture pack cannot be made with an AI | Linux on ARM, because the makers of the AI offer no program for it. On other Linux computers it has not been tried | a pack that was made on another computer can be [added](textures.md) |
 | ReShade is not in the settings | macOS and Linux, because it exists only for Windows | none |
 | macOS does not want to open the app | every Mac, because the app is not signed by Apple | try to open it once, then choose "Open Anyway" in the System Settings under "Privacy & Security" within an hour |
@@ -19,6 +18,7 @@ These parts were built and tested by programs, but no person has used them for l
 - the games from beginning to end by hand
 - most controllers. An Xbox controller has been used on Windows and on a Mac, the others only as simulated ones
 - a Steam Deck and other handhelds
+- a real screen wider than 16:9. If something looks wrong there, choose "original 4:3" under Display, Aspect ratio, or play in a narrower window
 - graphics cards of AMD and Intel on Windows and Linux, and old computers
 - saves of a real old installation
 - our own texts in Swedish, Norwegian, Finnish, Czech and Hungarian. The texts of the games come from your disc

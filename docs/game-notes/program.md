@@ -76,6 +76,25 @@ The game holds three dynamic vertex buffers and a render target. The usual Direc
 the picture stays black. `Direct3DCreate9Ex` allows it. The player's window and the test runs both use it, only
 `--original` keeps the old one.
 
+### What the camera sees
+
+The game draws only what touches the view. `view_limits` in the engine's config (`0x00418CC0` in `2007-12`, `0x00418E00` in `2008-06`, `0x00418DF0` in `2008-11`, the same code) turns the camera into five
+matrices whenever it moves: one for near and far, and one for each side of the picture. A test right before it (`0x00418C00`, `0x00418D40`, `0x00418D30`) puts a ball around a thing through them. People, buildings,
+trees and the pieces of the ground all pass it.
+
+The limits at the left and right stand at angle x ratio x 0.55 from the middle. The angle is 80 degrees from top to bottom in all four games (renderer `+0xA8`), the ratio is that of the picture (`+0xAC`). That
+grows in a straight line, but what the picture really shows does not:
+
+| Picture | Shown to each side | Kept by the game | Kept by us |
+|---|---|---|---|
+| 4:3 | 48 degrees | 59 | 59 |
+| 16:9 | 56 | 78 | 78 |
+| 21:9 (3440x1440) | 64 | 75 | 75 |
+| 32:9 | 72 | 24 | 82 |
+
+Beyond 90 degrees both limits lie behind the camera, and what they have in common gets narrower again. From about 2.6 to 1 on, things inside the picture were missing. Where less
+than 10 degrees are left beside the picture, `hook_view.c` puts the limits 10 degrees outside of it, about as far as in 4:3. Up to 21:9 nothing changes, and `--original` keeps the limits of the game.
+
 ## Input
 
 - The mouse comes from Windows: the game reads how far the pointer moved, puts it back to the same place in the window and

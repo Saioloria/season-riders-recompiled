@@ -90,6 +90,7 @@ game, such as `MainMenu` or `QuestWindow`.
 | `find_object` | objects a script looks for in vain, in the log of a test run, and limits that races lack |
 | `draw_text`, `measure_line`, `measure_text` | pictures of keys and buttons in texts |
 | `quest_message` | dialogues and completed quests |
+| `view_limits` | nothing is left out of [very wide pictures](game-notes/program.md#what-the-camera-sees) |
 
 ## Faults that cost time
 

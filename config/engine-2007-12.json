@@ -75,7 +75,8 @@
     "multiply": "0x00405EF0",
     "transform": "0x00405C60",
     "distance": "0x00405A10",
-    "insert_sorted": "0x00418B50"
+    "insert_sorted": "0x00418B50",
+    "view_limits": "0x00418CC0"
   },
   "offsets": {
     "buffer_vertices": "0xC8",
