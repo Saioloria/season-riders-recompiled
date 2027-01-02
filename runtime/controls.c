@@ -539,11 +539,13 @@ static float scroll_by_touch(float seconds)
 
 static void add_swipe(bool in_world, bool by_touch)
 {
-    static float rest_x, rest_y;
+    static float rest_x, rest_y, before = 0.016f;
     static Uint64 last;
     float x, y, across = 0.0f, down = 0.0f;
     Uint64 now = film_nanoseconds();
     float seconds = SDL_clamp((float)(now - last) / 1e9f, 0.001f, 0.1f), part = SDL_min(seconds * SWIPE_REST, 1.0f);
+    float counted = pad_state_riding() ? seconds : before;
+    before = seconds;
     last = now;
     mouse_swiped(!in_world, &x, &y);
     if (by_touch)
@@ -561,8 +563,8 @@ static void add_swipe(bool in_world, bool by_touch)
     y = rest_y * part - down * POINTS_OF_PAD;
     rest_x = fabsf(rest_x) < 0.1f ? 0.0f : rest_x * (1.0f - part);
     rest_y = fabsf(rest_y) < 0.1f ? 0.0f : rest_y * (1.0f - part);
-    pad_state.camera_x += x / seconds / SWIPE_SPEED * settings_swipe_factor();
-    pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_swipe_factor() * (settings.invert_camera ? -1.0f : 1.0f);
+    pad_state.camera_x += x / counted / SWIPE_SPEED * settings_swipe_factor();
+    pad_state.camera_y -= y / counted / SWIPE_SPEED * settings_swipe_factor() * (settings.invert_camera ? -1.0f : 1.0f);
 }
 
 static float since_last_frame(void)

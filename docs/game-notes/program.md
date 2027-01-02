@@ -345,6 +345,7 @@ A name that is not in the archive is not found, whatever lies beside it on the d
 - A thing that takes something, with a number at `+0x15C`, does nothing without it, such as a well without a bucket. `interact.c` shows no button there until a fitting thing is carried.
 - When the rider gets on or off, the place of the figure changes by 1.75 at the end of the movement, and sometimes the pose follows one picture later. In between the figure is drawn that much too low or too high. `rider.c` notices the change, and `direct3d.c` leaves
   the picture before it on the screen for this one. Seen in `2008-11`, the others work the same way.
+- On foot the game turns the camera with the time of the picture before, not of this one.
 - On the horse the values for turning the camera count once for each picture, on foot for the time that has passed. At 200 pictures a second a stick turned the horse's camera more than three times as fast as at 60. `hook_controls.c`
   multiplies them with the time of the picture, so that it is always as fast as on foot. This is the same in all three builds.
 - `0x0044F3E0` sets the state of the horse in `2007-12`. 0 stands, 1 to 5 are the gaits from walking to a fast gallop, 6 goes backwards, 7 jumps, 10
