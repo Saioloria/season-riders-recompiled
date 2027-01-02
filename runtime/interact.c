@@ -48,6 +48,7 @@
 #define STICK_RESTS 0.25f
 #define NEAREST 0.5f
 #define ASIDE 0.6f
+#define THING_TAKES 0x15C
 #define PERSON_FIRST 0.7f
 
 typedef struct {
@@ -80,6 +81,11 @@ static bool may_be_used(uint32_t object)
     return !strcmp(view_name(object), SADDLE) && !pad_state_riding();
 }
 
+static bool only_takes(uint32_t object)
+{
+    return view_class(object) == CLASS_THING && MEM32(object + THING_TAKES);
+}
+
 static bool ask(uint32_t object, bool *usable)
 {
     float size;
@@ -87,7 +93,7 @@ static bool ask(uint32_t object, bool *usable)
         *usable = true;
         return engine_accepts(object, carried());
     }
-    if (!may_be_used(object) || (view_class(object) == CLASS_PERSON && !engine_has_words(object)) || !engine_icon(object, &size))
+    if (!may_be_used(object) || only_takes(object) || (view_class(object) == CLASS_PERSON && !engine_has_words(object)) || !engine_icon(object, &size))
         return false;
     *usable = size > NEAR_SIZE;
     return true;
