@@ -388,7 +388,8 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `guest.h`, `host/` | [the layer between game and system](#the-layer-between-game-and-system) |
 | `machine_flat.c`, `guest_flat.c`, `imports.c`, `input_direct.c` | the same for the 32-bit program for comparing |
 | `touch.c` | turns a finger on a touchpad into a way, steps, a press or a direction |
-| `watch.c` | writes camera and controller of every picture into a file |
+| `watch.c` | writes camera, controller and gait of every picture into a file |
+| `rider.c` | notices when the rider changes between the ground and the horse |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
 | `direct3d.c` | Direct3D: passed through, watched in test runs |
 | `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it |

@@ -33,6 +33,7 @@
 #include "quality.h"
 #include "trial.h"
 #include "render9.h"
+#include "rider.h"
 #include "reshade.h"
 #include "start.h"
 #include "trace9.h"
@@ -213,6 +214,7 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
+    bool changes = render9_active() && rider_changed_place();
     if (!clip_runs() && !photo_hides()) {
         notice_wait();
         prompts_draw(device);
@@ -242,7 +244,10 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
         render9_finish();
         pace_test_run();
     } else {
-        result = real_present(device, source, target, window, region);
+        if (changes)
+            render9_finish();
+        else
+            result = real_present(device, source, target, window, region);
         if (!trial_runs())
             pace_wait();
         const Uint64 slept = SDL_GetTicksNS();
