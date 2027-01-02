@@ -162,6 +162,12 @@ int main(void)
     expect_double("a mouse button together with the controller", device_drops_click(121100, 1, true), true);
     expect_double("the same button let go", device_drops_click(122000, 1, false), true);
     expect_double("a mouse button pressed later", device_drops_click(122100, 1, true), false);
+    device_drops_click(122200, 1, false);
+    device_returned(130000);
+    expect_double("the click that brings the window back", device_drops_click(130020, 1, true), true);
+    expect_double("the same button let go", device_drops_click(130100, 1, false), true);
+    expect_double("the next click", device_drops_click(130600, 1, true), false);
+    device_drops_click(130700, 1, false);
 
     start(140000);
     expect_kept("while the controller is used", device_keeps_pointer(140100), true);

@@ -274,8 +274,11 @@ of a dialogue has 13 pixels instead of 11. A window never grows beyond the pictu
 | When | Pictures a second at most |
 |---|---|
 | the window is minimised | 10 |
-| another window is in front | 30 |
+| another window is in front | none, see below |
 | a menu has been open for a moment, on battery | 60, or 30 with a controller |
+
+Behind another window the picture stands still, as in the original, and the game waits. A line at the top says so and how to go on: with a click or a touch into the
+window. That click does nothing else in the game.
 
 The automatic quality does not judge the speed meanwhile, and these pictures do not count as stutter.
 

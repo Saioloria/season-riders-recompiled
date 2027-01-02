@@ -317,7 +317,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
 | `title` | a double click on the title bar of the window |
 | `shape VALUE` | 1 shows the picture in 4:3, 0 in the shape of the window |
-| `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it |
+| `focus VALUE` | 0 lets the game believe that another window is in front, 1 ends it. With 0 pictures go on, so that `shot` works. With 2 the game stands still, as it does in a real window |
 | `close` | closes the window as the player does. The game then takes everything down itself, which the end of a test run skips |
 | `battery VALUE` | 1 lets the game believe that the computer runs on its battery, 0 that it does not |
 | `object NAME` | clicks on an object of the game by its name, even if it is not shown |

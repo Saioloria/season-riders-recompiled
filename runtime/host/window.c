@@ -18,6 +18,7 @@
 #define QUEUE 512
 #define TEST_EVENTS 16
 #define WAIT 5
+#define LAST_PICTURES 4
 #define FILE_ICON 1
 #define TITLE_SIZE 256
 
@@ -49,6 +50,7 @@ static int quit_code;
 static SDL_Mutex *lock;
 static SDL_Event test_events[TEST_EVENTS];
 static int test_count;
+static volatile bool test_behind;
 
 static LRESULT CALLBACK game(HWND handle, UINT message, WPARAM wide, LPARAM value)
 {
@@ -390,7 +392,17 @@ LONG_PTR WINAPI host_SetWindowLongPtrA(HWND handle, int index, LONG_PTR value)
 
 static bool has_focus(void)
 {
-    return window && !closing && (options.simulated || (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS));
+    static int pictures_left;
+    bool front = options.simulated ? !test_behind : (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    if (!window || closing)
+        return false;
+    if (front) {
+        pictures_left = options.original ? 0 : LAST_PICTURES;
+        return true;
+    }
+    if (pictures_left == 1)
+        log_line("window: another one is in front, the game waits");
+    return pictures_left > 0 && pictures_left--;
 }
 
 static LRESULT usual_answer(UINT message)
@@ -449,6 +461,11 @@ static SDL_Surface *read_icon(const uint8_t *data, size_t size)
 #undef IsZoomed
 #undef ShowWindow
 #undef PostMessageA
+
+void window_test_behind(bool behind)
+{
+    test_behind = behind;
+}
 
 void window_test_title(void)
 {

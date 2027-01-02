@@ -351,7 +351,8 @@ static void run_step(const step_t *step)
     } else if (!strcmp(command, "mount")) {
         engine_queue(REQUEST_MOUNT, "");
     } else if (!strcmp(command, "focus")) {
-        change_focus(value != 0);
+        window_test_behind(value == 2);
+        change_focus(value == 1);
     } else if (!strcmp(command, "close")) {
         SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT});
     } else if (!strcmp(command, "size")) {

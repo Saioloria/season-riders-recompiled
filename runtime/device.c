@@ -7,6 +7,7 @@
 
 #define QUIET 250
 #define KEEPS 1500
+#define RETURNS 300
 #define WINDOW 300
 #define DISTANCE 12
 
@@ -15,6 +16,9 @@ static long rest_x, rest_y;
 static bool ignored[DEVICE_KEYS], held[DEVICE_KEYS];
 static uint32_t pointed, pressed_last, pressed_before;
 static long seen_x, seen_y, anchor_x, anchor_y;
+
+static uint32_t returned;
+static bool has_returned;
 
 static bool is_quiet(uint32_t now)
 {
@@ -107,12 +111,18 @@ bool device_keeps_pointer(uint32_t now)
     return pad_state.in_use && now - touched < KEEPS;
 }
 
+void device_returned(uint32_t now)
+{
+    returned = now;
+    has_returned = true;
+}
+
 bool device_drops_click(uint32_t now, int button, bool down)
 {
     static uint32_t doubled;
     uint32_t bit = 1u << (button & 31);
     bool before = (doubled & bit) != 0;
-    if (down && pad_state.in_use && is_quiet(now))
+    if (down && ((pad_state.in_use && is_quiet(now)) || (has_returned && now - returned < RETURNS)))
         doubled |= bit;
     else
         doubled &= ~bit;

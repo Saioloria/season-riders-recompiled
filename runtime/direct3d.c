@@ -20,6 +20,7 @@
 #include "log.h"
 #include "measure.h"
 #include "native32.h"
+#include "notice.h"
 #include "options.h"
 #include "pace.h"
 #include "settings.h"
@@ -212,8 +213,10 @@ static HRESULT WINAPI present(IDirect3DDevice9 *device, const RECT *source, cons
 {
     const char *path = picture_path;
     HRESULT result = D3D_OK;
-    if (!clip_runs() && !photo_hides())
+    if (!clip_runs() && !photo_hides()) {
+        notice_wait();
         prompts_draw(device);
+    }
     if (own_pace() && reshade_loaded())
         result = real_present(device, source, target, window, region);
     if (path) {

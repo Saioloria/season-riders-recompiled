@@ -79,10 +79,16 @@ static void turn_wheel(int steps)
 
 static bool SDLCALL pass_on(void *unused, SDL_Event *event)
 {
+    static bool away;
     (void)unused;
     UINT message = 0;
     if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_UP) {
         message = device_drops_click((uint32_t)film_ticks(), event->button.button, event->button.down) ? 0 : message_of(event->button.button, event->button.down);
+    } else if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        away = true;
+    } else if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED && away) {
+        away = false;
+        device_returned((uint32_t)film_ticks());
     } else if (event->type == SDL_EVENT_MOUSE_WHEEL && !is_swipe(&event->wheel) && event->wheel.integer_y) {
         turn_wheel(event->wheel.integer_y);
     }

@@ -11,6 +11,7 @@ void notice_picture(void);
 void notice_filter(void);
 void notice_trial(void);
 void notice_photo(bool saved);
+void notice_wait(void);
 void notice_show(float width, float height);
 
 #endif

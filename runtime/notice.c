@@ -5,11 +5,14 @@
 #include <windows.h>
 
 #include "caption.h"
+#include "display.h"
 #include "engine.h"
 #include "film.h"
 #include "hud.h"
 #include "packs.h"
+#include "options.h"
 #include "photo.h"
+#include "pointer.h"
 #include "prompts.h"
 #include "quality.h"
 #include "settings.h"
@@ -21,6 +24,7 @@
 #define HEIGHT 0.075f
 #define AT 0.16f
 #define AT_COMPETITION 0.225f
+#define AT_TOP 0.085f
 #define SIGN "bar_save"
 #define SIGN_SIZE 0.05f
 #define SMALL_SIGN 0.045f
@@ -100,9 +104,9 @@ static void show_small_sign(float width, float height, DWORD age)
     prompts_add_picture(SIGN, x, y, size, strength);
 }
 
-static void show_text(const char *text, float width, float height)
+static void show_text(const char *text, float width, float height, float at)
 {
-    prompts_add_caption(text, width / 2, height * place, caption_width(text, height * HEIGHT), height * HEIGHT, true);
+    prompts_add_caption(text, width / 2, height * at, caption_width(text, height * HEIGHT), height * HEIGHT, true);
 }
 
 static void show_saved(const char *text, float width, float height, DWORD age)
@@ -150,6 +154,16 @@ static void describe_textures(char *text, size_t size)
         snprintf(text, size, "%s: %s", word(WORD_TEXTURES), settings.pack[0] ? settings.pack : word(WORD_ORIGINAL));
 }
 
+void notice_wait(void)
+{
+    RECT area;
+    if (options.original || pointer_focused())
+        return;
+    display_area(&area);
+    prompts_clear();
+    show_text(word(WORD_WAITS), (float)area.right, (float)area.bottom, engine_in_competition() ? AT_COMPETITION : AT_TOP);
+}
+
 void notice_show(float width, float height)
 {
     char text[96];
@@ -158,7 +172,7 @@ void notice_show(float width, float height)
     hud_show(width, height);
     if (trial_runs()) {
         snprintf(text, sizeof text, "%s ...", word(WORD_TRIAL));
-        show_text(text, width, height);
+        show_text(text, width, height, place);
         return;
     }
     if (shown == NOTICE_NONE || film_ticks() - since > LONG) {
@@ -188,5 +202,5 @@ void notice_show(float width, float height)
     if (shown == NOTICE_SAVED)
         show_saved(text, width, height, film_ticks() - since);
     else
-        show_text(text, width, height);
+        show_text(text, width, height, place);
 }

@@ -23,7 +23,8 @@ All of it can be changed at any time, and each row below on its own.
 | fills wide screens and shows more at the sides | 4:3 | Display, Aspect ratio: original 4:3 |
 | draws as many points as the screen has | a small, coarse picture | Graphics, Style: Original |
 | smooth edges, and a ground that stays sharp in the distance | rough edges, blurred ground | Graphics, Style: Original |
-| slows down on battery and while another window is in front | always at full speed | only with `--original` |
+| slows down on battery | always at full speed | only with `--original` |
+| says that it waits while another window is in front | stands still without a word | only with `--original` |
 
 Wider than 16:9 is experimental. The game was never made for it.
 
