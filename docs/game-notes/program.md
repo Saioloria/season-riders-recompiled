@@ -340,7 +340,8 @@ A name that is not in the archive is not found, whatever lies beside it on the d
 - The camera tilts as long as the pointer lies within 10 pixels of the upper or lower edge, measured on the horse in `2007-12` with 600 and 1200 lines. At
   the lower edge it rises, at the upper one it sinks. The code for it has not been looked up.
 - The wellbeing of the horse, the yellow bar, is the mean of the other four and stands at `+0x38C` in `2008-11`. Each picture `0x004510E0` lowers the wanted speed by it: below 75 % from more than 95 to 70, below 50 % from more than 80 to
-  70, below 25 % from more than 60 to 50. Riding faster then goes up one gait and comes back at once. The help of the game says so too.
+  70, below 25 % from more than 60 to 50. From 90 a further step went to 100 and was thrown back to 70, so that
+  riding faster made the horse slower. `hook_controls.c` lets no step count that the wellbeing does not allow, and the horse stays at its fastest. The help of the game names the limit too. The offset is the same in all three builds.
 - A thing that takes something, with a number at `+0x15C`, does nothing without it, such as a well without a bucket. `interact.c` shows no button there until a fitting thing is carried.
 - On the horse the values for turning the camera count once for each picture, on foot for the time that has passed. At 200 pictures a second a stick turned the horse's camera more than three times as fast as at 60. `hook_controls.c`
   multiplies them with the time of the picture, so that it is always as fast as on foot. This is the same in all three builds.

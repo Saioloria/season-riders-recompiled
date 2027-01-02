@@ -30,6 +30,8 @@
 #define ACTION_MENU 0x08
 #define ACTION_CAMERA_ON 0x81
 #define ACTION_FASTER 0x110
+#define ACTION_WHEEL_FASTER 0xA0
+#define NEAR_HALT 5.0f
 #define ACTION_SLOWER 0x11E
 #define ACTION_SPRINT 0x129
 #define ACTION_BRAKE 0x12C
@@ -41,6 +43,7 @@
 #define HORSE_STATE 0xD8
 #define HORSE_TARGET_SPEED 0xE8
 #define HORSE_FASTEST 0x19C
+#define HORSE_WELLBEING 0x38C
 #define HORSE_STANDS 0
 #define HORSE_SLOWEST_GAIT 1
 #define HORSE_SLOWEST_JUMP 3
@@ -215,6 +218,18 @@ static bool sits_on_horse(void)
     return hypotf(horse[0] - rider[0], horse[2] - rider[2]) < SADDLE;
 }
 
+static bool too_weak_for_more(void)
+{
+    static const struct {
+        float wellbeing, fastest;
+    } limits[] = {{0.25f, 60.0f}, {0.5f, 80.0f}, {0.75f, 95.0f}};
+    float speed = *field(ridden, HORSE_TARGET_SPEED), wellbeing = *field(ridden, HORSE_WELLBEING), next = fminf(speed + (fabsf(speed) < NEAR_HALT ? 10.0f : 20.0f), *field(ridden, HORSE_FASTEST));
+    for (size_t i = 0; i < ARRAYSIZE(limits); i++)
+        if (wellbeing < limits[i].wellbeing)
+            return next > limits[i].fastest;
+    return false;
+}
+
 static bool rider_presses(uint32_t action)
 {
     uint32_t state = MEM32(ridden + HORSE_STATE);
@@ -246,6 +261,8 @@ void hook_action_pressed(void)
         g_eax = 0;
     if (in_horse_input ? rider_presses(action) : action == ACTION_JUMP && jump_pressed())
         g_eax = 1;
+    if (in_horse_input && !settings.classic && (action == ACTION_FASTER || action == ACTION_WHEEL_FASTER) && too_weak_for_more())
+        g_eax = 0;
     if (action == ACTION_MENU && pad_state.menu == 1)
         g_eax = 1;
 }
