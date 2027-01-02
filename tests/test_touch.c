@@ -125,12 +125,14 @@ static void test_presses(void)
     static const float real[] = {0.03f, 0.06f, 0.11f, 0.17f, 0.24f, 0.36f, 0.29f, 0.17f, 0.11f};
     const touchpad_t lifted = {0};
     for (int i = 0; i < 20; i++)
-        expect("a finger that swipes presses nothing", !press(TOUCH_RIGHT, 0.04f * (float)i, 0.1f, false));
+        expect("a finger that swipes presses nothing", !press(TOUCH_RIGHT, 0.01f * (float)i, 0.1f, false));
     for (int i = 0; i < 30; i++)
         press(TOUCH_RIGHT, 0.8f, 0.03f, false);
     for (int i = 0; i < 9; i++)
-        expect("a press counts from its first third until it is nearly over", press(TOUCH_RIGHT, 0.8f, real[i], false) == (i > 2));
-    expect("then it is over", !press(TOUCH_RIGHT, 0.8f, 0.05f, false));
+        expect("a press counts from its first third until it is nearly over", press(TOUCH_RIGHT, 0.8f, real[i], false) == (i > 1));
+    expect("then it is over", !press(TOUCH_RIGHT, 0.8f, 0.04f, false));
+    expect("a very light press of a resting finger counts", press(TOUCH_RIGHT, 0.8f, 0.09f, false));
+    press(TOUCH_RIGHT, 0.8f, 0.03f, false);
     expect("the button of the pad always counts", press(TOUCH_RIGHT, 0.8f, 0.0f, true));
     expect("until it comes up", !press(TOUCH_RIGHT, 0.8f, 0.0f, false));
     for (int i = 0; i < 10; i++)
@@ -142,12 +144,36 @@ static void test_presses(void)
     expect("a lifted finger presses nothing", !touch_press(TOUCH_LEFT, &lifted, false, 0.01f));
 }
 
+static void test_glide(void)
+{
+    static const float real[] = {0.0361f, 0.0100f, 0.0099f, 0.0332f, 0.0f, 0.0439f, 0.0577f, 0.0325f};
+    float sum = 0.0f, way = 0.0f, last = 0.0f, rough = 0.0f, smooth = 0.0f;
+    int after = 0;
+    for (int i = 0; i < 40; i++) {
+        float x = i < 8 ? real[i] : 0.0f, y = 0.0f;
+        rough += i && i < 8 ? fabsf(x - real[i - 1]) : 0.0f;
+        way += x;
+        touch_glide(0.005f, &x, &y);
+        smooth += i && i < 8 ? fabsf(x - last) : 0.0f;
+        last = x;
+        sum += x;
+        after += i >= 8 && x != 0.0f;
+    }
+    expect("the whole way arrives", near(sum, way));
+    expect("the steps are more even", smooth < rough * 0.5f);
+    expect("it ends within a tenth of a second", after < 20);
+    float x = 0.1f, y = 0.1f;
+    touch_glide(0.1f, &x, &y);
+    expect("a slow computer gets it at once", near(x, 0.1f) && near(y, 0.1f));
+}
+
 int main(void)
 {
     test_moves();
     test_steps();
     test_edges();
     test_presses();
+    test_glide();
     printf("%d failures\n", failures);
     return failures;
 }

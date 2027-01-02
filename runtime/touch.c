@@ -3,12 +3,17 @@
 #include <math.h>
 
 #define TREMBLES 0.002f
+#define GLIDE 40.0f
+#define ARRIVED 0.002f
 #define LEAVES 0.25f
 #define STEP 0.17f
 #define MIDDLE 0.18f
-#define PRESSED 0.13f
-#define STILL_PRESSED 0.08f
-#define RESTS 1.0f
+#define LIGHT_PRESS 0.08f
+#define PRESS 0.13f
+#define STILL_PRESSED 0.05f
+#define RESTS 0.4f
+#define SLOW 1.0f
+#define LANDS 1.5f
 #define GLANCE 0.05f
 
 static int sign_of(float value)
@@ -31,6 +36,21 @@ void touch_move(int side, const touchpad_t *pad, float *x, float *y)
         *y = down;
     }
     *from = *pad;
+}
+
+static float glide(float seconds, float *rest, float more)
+{
+    *rest += more;
+    float part = fabsf(*rest) < ARRIVED ? 1.0f : fminf(seconds * GLIDE, 1.0f), way = *rest * part;
+    *rest -= way;
+    return way;
+}
+
+void touch_glide(float seconds, float *x, float *y)
+{
+    static float rest_x, rest_y;
+    *x = glide(seconds, &rest_x, *x);
+    *y = glide(seconds, &rest_y, *y);
 }
 
 void touch_step(int side, const touchpad_t *pad, int *x, int *y)
@@ -65,10 +85,10 @@ bool touch_press(int side, const touchpad_t *pad, bool click, float seconds)
     } sides[TOUCH_SIDES];
     bool both = pad->down && sides[side].last.down, before = sides[side].counts;
     float way = both ? hypotf(pad->x - sides[side].last.x, pad->y - sides[side].last.y) : 0.0f;
-    sides[side].speed = both ? sides[side].speed + (way / seconds - sides[side].speed) * fminf(seconds / GLANCE, 1.0f) : 0.0f;
+    sides[side].speed = both ? sides[side].speed + (way / seconds - sides[side].speed) * fminf(seconds / GLANCE, 1.0f) : LANDS;
     sides[side].last = *pad;
-    bool down = click || (pad->down && pad->pressure > (before ? STILL_PRESSED : PRESSED));
-    sides[side].counts = down && (before || sides[side].speed < RESTS);
+    bool down = click || (pad->down && pad->pressure > (before ? STILL_PRESSED : sides[side].speed < RESTS ? LIGHT_PRESS : PRESS));
+    sides[side].counts = down && (before || sides[side].speed < SLOW);
     return sides[side].counts;
 }
 

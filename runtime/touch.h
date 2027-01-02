@@ -11,6 +11,7 @@ typedef struct {
 } touchpad_t;
 
 void touch_move(int side, const touchpad_t *pad, float *x, float *y);
+void touch_glide(float seconds, float *x, float *y);
 void touch_step(int side, const touchpad_t *pad, int *x, int *y);
 bool touch_press(int side, const touchpad_t *pad, bool click, float seconds);
 void touch_edge(const touchpad_t *pad, int *x, int *y);

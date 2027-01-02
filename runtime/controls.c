@@ -548,6 +548,7 @@ static void add_swipe(bool in_world, bool by_touch)
         touch_move(TOUCH_RIGHT, &touchpads[TOUCH_RIGHT], &across, &down);
     else if (!pages_open())
         touch_move(TOUCH_RIGHT, &(touchpad_t){0}, &across, &down);
+    touch_glide(in_world ? seconds : 1.0f, &across, &down);
     if (!in_world) {
         rest_x = rest_y = 0.0f;
         return;
