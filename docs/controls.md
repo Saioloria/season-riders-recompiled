@@ -95,8 +95,8 @@ be chosen without these. A button for a window also closes it, or changes to it 
 
 ### Sensitivity
 
-Controller, mouse and trackpad each have a value from 1 to 10 for the camera, and 5 is usual. With 5 the stick turns the camera by about 145
-degrees in a second, with 10 by about 290. With `--original` the mouse is as fast as it was.
+Controller, mouse and trackpad each have a value from 1 to 10 for the camera, and 5 is usual. With 5 the stick turns the camera by about 80
+degrees in a second, with 10 by about 160, on foot and on the horse. With `--original` the mouse is as fast as it was.
 
 ### Fullscreen on a Mac
 

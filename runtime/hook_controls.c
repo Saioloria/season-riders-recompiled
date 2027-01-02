@@ -68,6 +68,7 @@
 #define FOLLOW_RATE 0.5f
 #define FOLLOW_FASTEST 0.35f
 #define CAMERA_TILT 0.35f
+#define CAMERA_ON_HORSE 0.55f
 #define CAMERA_RESTED 4.0f
 #define CAMERA_LATER 3.0f
 #define TURN_TIME 2500
@@ -100,6 +101,11 @@ static float walk_scale(void)
     return pad_state.sprint && amount > SPRINT_STICK ? WALK_STICK / amount : WALK_STICK;
 }
 
+static float camera_scale(void)
+{
+    return in_horse_input ? CAMERA_ON_HORSE : 1.0f;
+}
+
 static float stick_value(uint32_t action)
 {
     switch (action) {
@@ -108,9 +114,9 @@ static float stick_value(uint32_t action)
     case ACTION_FORWARD:
         return pad_state.move_y * walk_scale();
     case ACTION_CAMERA_X:
-        return pad_state.camera_x + turning;
+        return pad_state.camera_x * camera_scale() + turning;
     case ACTION_CAMERA_Y:
-        return pad_state.camera_y * CAMERA_TILT;
+        return pad_state.camera_y * CAMERA_TILT * camera_scale();
     case ACTION_CAMERA_ON:
         return !in_horse_input && (pad_state.camera_x || pad_state.camera_y || turning) ? 1.0f : 0.0f;
     case ACTION_SPRINT:
