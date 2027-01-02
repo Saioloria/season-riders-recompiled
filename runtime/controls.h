@@ -40,6 +40,8 @@ bool controls_are_usual(bool controller);
 void controls_make_usual(bool controller);
 bool controls_extras_are_usual(void);
 void controls_make_extras_usual(void);
+const char *controls_taken_by(const char *name, int input);
+const char *controls_free_button(void);
 void controls_change(const char *name, SDL_Scancode key, int input);
 void controls_read(const bool *pressed, bool focused, controls_state_t *state);
 const char *controls_input(control_t control);

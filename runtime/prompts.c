@@ -14,7 +14,8 @@
 #include "spacing.h"
 
 #define SHOWN 32
-#define CAPTIONS 4
+#define CAPTIONS 16
+#define LETTERS 0.5f
 #define LINES 480
 #define TEXTURES 256
 #define SMALLEST 8
@@ -445,7 +446,8 @@ static prompt_edges_t edges_of(const prompt_t *prompt)
 {
     if (prompt->kind == KIND_BUTTON || prompt->kind == KIND_PICTURE)
         return prompts_edges(prompt->input, prompt->size);
-    return (prompt_edges_t){prompt->size / 2.0f, prompt->size / 2.0f, prompt->height / 2.0f, prompt->height / 2.0f, prompt->height};
+    float tall = prompt->height * (prompt->kind == KIND_CAPTION && !wanted[prompt->caption].plate ? LETTERS : 1.0f);
+    return (prompt_edges_t){prompt->size / 2.0f, prompt->size / 2.0f, tall / 2.0f, tall / 2.0f, tall};
 }
 
 static float gap_across(const prompt_t *a, const prompt_t *b)

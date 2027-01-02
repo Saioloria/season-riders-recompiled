@@ -59,6 +59,8 @@
 #define ICON_SIZE 40.0f
 #define LEAST_ICON 22.0f
 #define BOUND_SIZE 0.9f
+#define UNBOUND_SIZE 1.0f
+#define UNBOUND_ASIDE 0.5f
 #define OUTER_SIZE 0.8f
 #define ABOVE_DIAL 17.0f
 #define HEADER_MIDDLE 14.7f
@@ -226,6 +228,12 @@ static float text_width(const item_t *item)
     return font_pictures_width(MEM32(item->object + BUTTON_TEXT)) * scale;
 }
 
+static void show_unbound(float right, float middle, float tall)
+{
+    float wide = caption_width(word(WORD_NOT_BOUND), tall);
+    prompts_add_caption(word(WORD_NOT_BOUND), right - wide / 2.0f, middle, wide, tall, false);
+}
+
 static void show_bound_buttons(void)
 {
     float column = FLT_MAX;
@@ -240,8 +248,11 @@ static void show_bound_buttons(void)
     }
     for (int i = 0; i < item_count; i++) {
         const char *input = settings_menu_button(view_name(items[i].object));
-        if (input)
-            prompts_add(input, column, items[i].area.y + items[i].area.height / 2, items[i].area.height * BOUND_SIZE);
+        float middle = items[i].area.y + items[i].area.height / 2, tall = items[i].area.height * BOUND_SIZE;
+        if (input && *input)
+            prompts_add(input, column, middle, tall);
+        else if (input)
+            show_unbound(column + tall * UNBOUND_ASIDE, middle, tall * UNBOUND_SIZE);
     }
 }
 

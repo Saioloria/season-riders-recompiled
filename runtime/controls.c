@@ -874,13 +874,18 @@ bool controls_extras_are_usual(void)
     return true;
 }
 
-static bool is_free(int number, int input)
+static const char *user_of(int number, int input)
 {
     for (int i = 0; i < (int)SDL_arraysize(changeable); i++)
         for (int k = 0; k < BINDINGS && i != number && changeable[i].where & changeable[number].where; k++)
             if (functions[changeable[i].function].inputs[k] == input)
-                return false;
-    return true;
+                return changeable[i].name;
+    return NULL;
+}
+
+static bool is_free(int number, int input)
+{
+    return !user_of(number, input);
 }
 
 static void give_back(void)
@@ -917,6 +922,25 @@ static void part_from_click(function_t *jump)
     jump->inputs[BINDINGS - 1] = 0;
 }
 
+const char *controls_taken_by(const char *name, int input)
+{
+    static const char *const first[] = {"click", "cancel", "menu"};
+    int number = find_changeable(name);
+    for (size_t i = 0; input && i < SDL_arraysize(first); i++)
+        if (functions[changeable[find_changeable(first[i])].function].inputs[0] == input)
+            return first[i];
+    return input && number >= 0 ? user_of(number, input) : NULL;
+}
+
+const char *controls_free_button(void)
+{
+    static const char *const buttons[] = {"right_shoulder", "left_stick", "left_back_1"};
+    for (size_t i = 0; i < SDL_arraysize(buttons); i++)
+        if (is_free(find_changeable("behind"), gamepad_input(buttons[i])))
+            return buttons[i];
+    return NULL;
+}
+
 void controls_change(const char *name, SDL_Scancode key, int input)
 {
     int number = find_changeable(name);
@@ -926,8 +950,12 @@ void controls_change(const char *name, SDL_Scancode key, int input)
     SDL_Scancode old_key = function->keys[0];
     int old_input = function->inputs[0], changed = changeable[number].function;
     bool extra = !function->controller[0];
-    if (input && extra && takes_needed(input))
+    if (input && extra && input != old_input && takes_needed(input)) {
+        function->inputs[0] = input;
+        give_back();
+        controls_save();
         return;
+    }
     if (input && extra && input == old_input) {
         function->inputs[0] = 0;
         give_back();
@@ -950,12 +978,14 @@ void controls_change(const char *name, SDL_Scancode key, int input)
             if (key && other->keys[k] == key)
                 other->keys[k] = old_key;
             if (input && other->inputs[k] == input && !share_button(changed, changeable[i].function))
-                other->inputs[k] = old_input;
+                other->inputs[k] = extra ? 0 : old_input;
         }
     }
     if (key)
         function->keys[0] = key;
     if (input)
         function->inputs[0] = input;
+    if (input && extra)
+        give_back();
     controls_save();
 }

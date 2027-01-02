@@ -169,6 +169,10 @@ static const char *const words[WORDS][LANGUAGES] = {
     {"Change the picture", "Bild wechseln", "Byt bild", "Bytt bilde", "Vaihda kuvaa", "Změnit obraz", "Kép váltása"},
     {"Bag", "Tasche", "Väska", "Veske", "Laukku", "Brašna", "Táska"},
     {"Paused. Click here to continue", "Pause. Zum Weiterspielen hier klicken", "Pausat. Klicka här för att fortsätta", "Pause. Klikk her for å fortsette", "Tauko. Jatka napsauttamalla tästä", "Pauza. Pokračujte kliknutím sem", "Szünet. Kattints ide a folytatáshoz"},
+    {"In use", "Belegt", "Används", "I bruk", "Käytössä", "Obsazeno", "Foglalt"},
+    {"Use it anyway", "Trotzdem nehmen", "Använd ändå", "Bruk likevel", "Käytä silti", "Přesto použít", "Mégis ezt"},
+    {"Cancel", "Abbrechen", "Avbryt", "Avbryt", "Peruuta", "Zrušit", "Mégse"},
+    {"not bound", "nicht belegt", "ej vald", "ikke valgt", "ei valittu", "nepřiřazeno", "nincs megadva"},
 };
 static Uint8 *table, *table_before;
 static size_t table_size, size_before;

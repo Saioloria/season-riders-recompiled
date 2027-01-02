@@ -115,11 +115,16 @@ static void test_extra_buttons(const char *path)
     controls_change("help", 0, gamepad_input("south"));
     controls_change("help", 0, gamepad_input("east"));
     controls_change("help", 0, gamepad_input("start"));
-    expect("an extra never takes a button that menus need", button_is("help", "") && button_is("click", "south") && button_is("cancel", "east") && button_is("menu", "start"));
+    expect("an extra shares a button that menus need", button_is("help", "start") && button_is("click", "south") && button_is("cancel", "east") && button_is("menu", "start"));
+    expect("who has a button is known", !strcmp(controls_taken_by("help", gamepad_input("south")), "click") && !strcmp(controls_taken_by("help", gamepad_input("east")), "cancel") &&
+                                        !strcmp(controls_taken_by("help", gamepad_input("west")), "brake") && !controls_taken_by("help", gamepad_input("left_back_2")));
+    expect("turning pages leaves its button free in the world", !strcmp(controls_free_button(), "right_shoulder"));
+    controls_change("help", 0, gamepad_input("right_shoulder"));
+    expect("once it has a use it is not free any more", !controls_free_button() || strcmp(controls_free_button(), "right_shoulder"));
     controls_change("help", 0, gamepad_input("west"));
     expect("an extra may take any other button", button_is("help", "west") && button_is("brake", ""));
     controls_change("photo", 0, gamepad_input("south"));
-    expect("an extra with a button does not take it either", button_is("photo", "right_back_2") && button_is("click", "south") && button_is("jump", "south"));
+    expect("an extra with a button shares it too", button_is("photo", "south") && button_is("click", "south") && button_is("jump", "south"));
     controls_change("help", 0, gamepad_input("west"));
     expect("a button that was borrowed goes back", button_is("help", "") && button_is("brake", "west"));
     controls_change("windows", 0, gamepad_input("left_back_2"));

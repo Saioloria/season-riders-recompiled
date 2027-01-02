@@ -57,7 +57,7 @@
 #define ROWS_ASIDE 60.0f
 #define ASIDE_SPEED 14.0f
 
-typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_WEATHER, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_PAD_WORLD, PAGE_PAD_MENUS, PAGE_PAD_EXTRA, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGES } page_t;
+typedef enum { PAGE_CLOSED, PAGE_MAIN, PAGE_GRAPHICS, PAGE_EACH, PAGE_WEATHER, PAGE_DISPLAY, PAGE_SOUND, PAGE_CONTROLS, PAGE_KEYS, PAGE_KEYBOARD, PAGE_PAD_WORLD, PAGE_PAD_MENUS, PAGE_PAD_EXTRA, PAGE_GAME, PAGE_QUESTION, PAGE_ASK, PAGE_TAKEN, PAGES } page_t;
 typedef enum { ITEM_BACK, ITEM_APPLY, ITEM_RESET, ITEM_GRAPHICS, ITEM_EACH, ITEM_WEATHER, ITEM_DISPLAY, ITEM_SOUND, ITEM_CONTROLS, ITEM_KEYS, ITEM_KEYBOARD, ITEM_PAD_WORLD, ITEM_PAD_MENUS, ITEM_PAD_EXTRA, ITEM_GAME,
                ITEM_LANGUAGE, ITEM_AUTOSAVE, ITEM_BAR, ITEM_BAR_HIDES, ITEM_LARGER_TEXTS, ITEM_BUBBLES, ITEM_HINTS, ITEM_CLASSIC, ITEM_SPEED, ITEM_MOUSE_SPEED, ITEM_SWIPE_SPEED, ITEM_INVERT, ITEM_STICKS, ITEM_DEAD_ZONE, ITEM_VIBRATION, ITEM_LOOK, ITEM_COLOR,
                ITEM_STYLE, ITEM_STRENGTH, ITEM_TEXTURES, ITEM_QUALITY, ITEM_RESOLUTION, ITEM_EDGES, ITEM_SCREEN, ITEM_SHAPE, ITEM_DOCK, ITEM_RATE, ITEM_SHOW_RATE,
@@ -114,6 +114,10 @@ static bool just_opened;
 static int letters[ROWS];
 static bool asked;
 static int waiting = -1;
+static struct {
+    int row, input;
+    const char *by;
+} taken;
 static bool released, chosen;
 static DWORD waiting_since, saved_at;
 
@@ -164,7 +168,7 @@ static bool has_items(void)
 
 static bool is_question(void)
 {
-    return page == PAGE_QUESTION || page == PAGE_ASK;
+    return page == PAGE_QUESTION || page == PAGE_ASK || page == PAGE_TAKEN;
 }
 
 static bool is_drafted(void)
@@ -404,10 +408,40 @@ static void shorten(char *text)
         SDL_strlcpy(end, "...", 4);
 }
 
+static const char *name_of_binding(const binding_t *binding)
+{
+    return binding->game_word ? word_of_game(binding->game_word, "?") : word(binding->word);
+}
+
+static const char *name_of_function(const char *function)
+{
+    static const struct {
+        const binding_t *bindings;
+        size_t count;
+    } lists[] = {{pad_world, SDL_arraysize(pad_world)}, {pad_menus, SDL_arraysize(pad_menus)}, {pad_extra, SDL_arraysize(pad_extra)}};
+    for (size_t i = 0; i < SDL_arraysize(lists); i++)
+        for (size_t k = 0; k < lists[i].count; k++)
+            if (!strcmp(lists[i].bindings[k].function, function))
+                return name_of_binding(&lists[i].bindings[k]);
+    return "?";
+}
+
+static void taken_text(int row, char *text, size_t size)
+{
+    if (row == ROW_HEADING)
+        SDL_snprintf(text, size, "%s: %s", word(WORD_TAKEN), name_of_function(taken.by));
+    else
+        SDL_strlcpy(text, word(row == ROW_FIRST ? WORD_TAKE_ANYWAY : WORD_CANCEL), size);
+}
+
 static void row_text(int row, char *text, size_t size)
 {
     const binding_t *bindings;
     int count = bindings_of_page(&bindings);
+    if (page == PAGE_TAKEN) {
+        taken_text(row, text, size);
+        return;
+    }
     if (is_question()) {
         SDL_strlcpy(text, word((page == PAGE_ASK ? WORD_ASK_APPLY : WORD_QUESTION) + row), size);
         return;
@@ -421,7 +455,7 @@ static void row_text(int row, char *text, size_t size)
         SDL_strlcpy(text, word(row == row_count() - 1 ? WORD_BACK : WORD_RESET), size);
         return;
     }
-    const char *name = bindings[row].game_word ? word_of_game(bindings[row].game_word, "?") : word(bindings[row].word);
+    const char *name = name_of_binding(&bindings[row]);
     if (row == waiting && !chosen)
         SDL_snprintf(text, size, "%s: %s", name, word(page == PAGE_KEYBOARD ? WORD_PRESS_KEY : WORD_PRESS_BUTTON));
     else if (page == PAGE_KEYBOARD) {
@@ -724,6 +758,18 @@ static void leave(page_t to, item_t from)
     focus_choose(row_name(from));
 }
 
+static void answer_taken(int row)
+{
+    char name[24];
+    if (row == ROW_HEADING)
+        return;
+    if (row == ROW_FIRST)
+        controls_change(pad_extra[taken.row].function, SDL_SCANCODE_UNKNOWN, taken.input);
+    open_page(PAGE_PAD_EXTRA);
+    SDL_snprintf(name, sizeof name, ROW_NAME, taken.row);
+    focus_choose(name);
+}
+
 static void answer(int row)
 {
     item_t from = asked_from == PAGE_DISPLAY ? ITEM_DISPLAY : ITEM_GRAPHICS;
@@ -743,6 +789,10 @@ void settings_menu_back(void)
         return;
     if (from == PAGE_ASK) {
         answer(ROW_SECOND);
+        return;
+    }
+    if (from == PAGE_TAKEN) {
+        answer_taken(ROW_SECOND);
         return;
     }
     for (size_t i = 0; i < SDL_arraysize(branches); i++) {
@@ -951,6 +1001,10 @@ static void choose_row(int row)
         answer(row);
         return;
     }
+    if (page == PAGE_TAKEN) {
+        answer_taken(row);
+        return;
+    }
     const binding_t *bindings;
     if (row == row_count() - 1)
         settings_menu_back();
@@ -1048,6 +1102,10 @@ void settings_menu_capture(const bool *pressed)
             key = (SDL_Scancode)i;
     if (chosen && !key && !input) {
         waiting = -1;
+        if (taken.by && page == PAGE_PAD_EXTRA) {
+            open_page(PAGE_TAKEN);
+            focus_choose(ROW "01");
+        }
         return;
     }
     if (!released || chosen) {
@@ -1058,9 +1116,14 @@ void settings_menu_capture(const bool *pressed)
     bool wants_key = page == PAGE_KEYBOARD, is_menu = !strcmp(bindings[row].function, "menu");
     if (!key && !input)
         return;
-    if (wants_key && key && (key != SDL_SCANCODE_ESCAPE || is_menu))
+    taken.by = NULL;
+    if (page == PAGE_PAD_EXTRA && input && input != gamepad_input(controls_button_name(bindings[row].function)))
+        taken.by = controls_taken_by(bindings[row].function, input);
+    taken.row = row;
+    taken.input = input;
+    if (!taken.by && wants_key && key && (key != SDL_SCANCODE_ESCAPE || is_menu))
         controls_change(bindings[row].function, key, 0);
-    else if (!wants_key && input && (is_menu || input != gamepad_input(controls_input(CONTROL_MENU))))
+    else if (!taken.by && !wants_key && input && (is_menu || input != gamepad_input(controls_input(CONTROL_MENU))))
         controls_change(bindings[row].function, SDL_SCANCODE_UNKNOWN, input);
     chosen = true;
     show_rows(find_menu());

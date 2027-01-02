@@ -94,8 +94,8 @@ The Steam Controller of 2026 has two touchpads and four buttons at the back. It 
 ### Buttons for extras
 
 Bag, rider, horse, quests, medals, help, saving, the picture without the bar, changing the picture and the FPS display have a key but no button. "Keybinds", "Controller: extras" gives them one,
-such as L4 or a button that is not needed. The same button once more takes it away, and a function that had it before gets it back. "Reset this page" empties only this page. The buttons for confirming, going back and the menu cannot be used for them, because nothing could
-be chosen without these. A button for a window also closes it, or changes to it from another window.
+such as L4 or a button that is not needed. The same button once more takes it away, and a function that had it before gets it back. "Reset this page" empties only this page. A row without a button says so. If the button has a use already, a question names it first. "Use it anyway" takes it away from there, except for
+the buttons for confirming, going back and the menu: these keep their use as well, because nothing could be chosen without them. A button for a window also closes it, or changes to it from another window.
 
 ### Sensitivity
 
