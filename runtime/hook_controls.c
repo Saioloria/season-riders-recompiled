@@ -68,7 +68,7 @@
 #define FOLLOW_RATE 0.5f
 #define FOLLOW_FASTEST 0.35f
 #define CAMERA_TILT 0.35f
-#define CAMERA_ON_HORSE 0.55f
+#define CAMERA_ON_HORSE 0.46f
 #define USUAL_RATE 60.0f
 #define CAMERA_RESTED 4.0f
 #define CAMERA_LATER 3.0f
