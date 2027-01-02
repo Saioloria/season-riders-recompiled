@@ -39,6 +39,8 @@ static LRESULT CALLBACK filter(HWND window, UINT message, WPARAM wide, LPARAM va
     return CallWindowProcA(game_procedure, window, message, wide, message == WM_SIZE ? display_scaled(value) : value);
 }
 
+static bool by_program;
+
 static UINT message_of(int button, bool down)
 {
     switch (button) {
@@ -77,13 +79,34 @@ static void turn_wheel(int steps)
     SendMessageA(game_window, OUR_MESSAGE, MAKEWPARAM(0, (WORD)(SHORT)(steps * WHEEL_DELTA)), WM_MOUSEWHEEL);
 }
 
+#ifdef _WIN32
+static bool SDLCALL find_source(void *unused, MSG *message)
+{
+    static bool told;
+    INPUT_MESSAGE_SOURCE source = {0};
+    (void)unused;
+    if (message->message < WM_MOUSEFIRST || message->message > WM_MOUSELAST)
+        return true;
+    by_program = GetCurrentInputMessageSource(&source) && source.originId == IMO_INJECTED;
+    if (by_program && !told)
+        log_line("mouse: another program moves it, such as Steam for a controller");
+    told |= by_program;
+    return true;
+}
+#endif
+
+bool mouse_is_moved_by_program(void)
+{
+    return by_program;
+}
+
 static bool SDLCALL pass_on(void *unused, SDL_Event *event)
 {
     static bool away;
     (void)unused;
     UINT message = 0;
     if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_UP) {
-        message = device_drops_click((uint32_t)film_ticks(), event->button.button, event->button.down) ? 0 : message_of(event->button.button, event->button.down);
+        message = device_drops_click((uint32_t)film_ticks(), event->button.button, event->button.down, by_program) ? 0 : message_of(event->button.button, event->button.down);
     } else if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
         away = true;
     } else if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED && away) {
@@ -114,6 +137,9 @@ void mouse_use_window(SDL_Window *window)
         return;
     }
     sdl_window = window;
+#ifdef _WIN32
+    SDL_SetWindowsMessageHook(find_source, NULL);
+#endif
 }
 
 void mouse_keep(bool inside)

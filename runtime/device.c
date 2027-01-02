@@ -101,6 +101,15 @@ void device_mouse(uint32_t now, long x, long y)
     pad_state.in_use = pad_state.by_keys = false;
 }
 
+void device_mouse_by_program(uint32_t now, long x, long y)
+{
+    seen_x = anchor_x = rest_x = x;
+    seen_y = anchor_y = rest_y = y;
+    rest_since = now;
+    if (!pad_state.in_use)
+        device_mouse(now, x, y);
+}
+
 bool device_ignores(int key)
 {
     return ignored[key];
@@ -117,12 +126,12 @@ void device_returned(uint32_t now)
     has_returned = true;
 }
 
-bool device_drops_click(uint32_t now, int button, bool down)
+bool device_drops_click(uint32_t now, int button, bool down, bool by_program)
 {
     static uint32_t doubled;
     uint32_t bit = 1u << (button & 31);
     bool before = (doubled & bit) != 0;
-    if (down && ((pad_state.in_use && is_quiet(now)) || (has_returned && now - returned < RETURNS)))
+    if (down && ((pad_state.in_use && (by_program || is_quiet(now))) || (has_returned && now - returned < RETURNS)))
         doubled |= bit;
     else
         doubled &= ~bit;

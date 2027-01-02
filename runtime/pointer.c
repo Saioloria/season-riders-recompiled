@@ -208,7 +208,9 @@ BOOL WINAPI pointer_get(POINT *point)
     POINT pointer = {(LONG)MEM32(engine_info.pointer), (LONG)MEM32(engine_info.pointer + 4)};
     bool focused = pointer_focused();
     bool turn = focused && camera_held && film_ticks() - camera_asked < CAMERA_TIMEOUT && (turning || inside);
-    if (focused && inside)
+    if (focused && inside && mouse_is_moved_by_program())
+        device_mouse_by_program(film_ticks(), cursor.x, cursor.y);
+    else if (focused && inside)
         device_mouse(film_ticks(), cursor.x, cursor.y);
     if (turn)
         device_mouse_button(film_ticks());
