@@ -32,6 +32,7 @@
 #define SWIPE_SPEED 700.0f
 #define SWIPE_REST 18.0f
 #define POINTS_OF_PAD 1640.0f
+#define STICK_SPEED 2.0f
 #define SCROLL_OF_PAD 1.4f
 #define WHEEL_REACH 2.5f
 #define STEP_AGAIN 600
@@ -617,8 +618,8 @@ static void read_pad(controls_state_t *state)
         device_pad_touched(film_ticks());
     pad_state.move_x = left_x;
     pad_state.move_y = -left_y;
-    pad_state.camera_x = curve(right_x) * settings_camera_factor();
-    pad_state.camera_y = curve(right_y) * settings_camera_factor() * (settings.invert_camera ? -1.0f : 1.0f);
+    pad_state.camera_x = curve(right_x) * settings_camera_factor() * STICK_SPEED;
+    pad_state.camera_y = curve(right_y) * settings_camera_factor() * STICK_SPEED * (settings.invert_camera ? -1.0f : 1.0f);
     state->in_world = in_world;
     bool captured = pages_open() || focus_fills_screen(), walking = in_world && !captured;
     static bool still_walking;
