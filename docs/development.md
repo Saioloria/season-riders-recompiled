@@ -96,7 +96,7 @@ was made from. `--help` lists its options.
 
 Besides the tools, the tests check parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
 lets keys and buttons change places. `tests/test_texts.c` replaces names of keys in made-up texts of each language. `tests/test_device.c` checks when the controller gives way to
-mouse and keyboard. `tests/test_touch.c` moves a finger over a touchpad. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
+mouse and keyboard, and which keys count as doubled by Steam. `tests/test_touch.c` moves a finger over a touchpad. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where our renderer finds no graphics card.
 `tests/first_start.cmake` runs it once more as a file that Windows has never seen. These four still use functions of Windows and run only there, and so do `launcher`, `discord`, `game-fixes` and `tools`.
 

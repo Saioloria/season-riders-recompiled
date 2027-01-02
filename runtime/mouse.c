@@ -1,6 +1,8 @@
 #include "mouse.h"
 
+#include "device.h"
 #include "display.h"
+#include "film.h"
 #include "log.h"
 #include "mac.h"
 #include "options.h"
@@ -80,7 +82,7 @@ static bool SDLCALL pass_on(void *unused, SDL_Event *event)
     (void)unused;
     UINT message = 0;
     if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_UP) {
-        message = message_of(event->button.button, event->button.down);
+        message = device_doubles((uint32_t)film_ticks(), event->button.button, event->button.down) ? 0 : message_of(event->button.button, event->button.down);
     } else if (event->type == SDL_EVENT_MOUSE_WHEEL && !is_swipe(&event->wheel) && event->wheel.integer_y) {
         turn_wheel(event->wheel.integer_y);
     }

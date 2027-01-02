@@ -38,6 +38,14 @@ static void expect_pointer(const char *what, bool pointer)
     failures++;
 }
 
+static void expect_double(const char *what, bool doubled, bool wanted)
+{
+    if (doubled == wanted)
+        return;
+    printf("%s: %s as a double\n", what, doubled ? "counts" : "does not count");
+    failures++;
+}
+
 static void start(uint32_t now)
 {
     memset(keys, 0, sizeof keys);
@@ -131,5 +139,20 @@ int main(void)
     device_keys(112000, keys);
     device_menu_keys(112000);
     expect_pointer("keys in a menu after a moved mouse", true);
+
+    start(120000);
+    memset(keys, 0, sizeof keys);
+    keys[ENTER] = true;
+    device_keys(120100, keys);
+    expect_double("a key pressed together with the controller", device_ignores(ENTER), true);
+    keys[ENTER] = false;
+    device_keys(120500, keys);
+    keys[ENTER] = true;
+    device_keys(120600, keys);
+    expect_double("a key pressed later", device_ignores(ENTER), false);
+    device_pad_touched(121000);
+    expect_double("a mouse button together with the controller", device_doubles(121100, 1, true), true);
+    expect_double("the same button let go", device_doubles(122000, 1, false), true);
+    expect_double("a mouse button pressed later", device_doubles(122100, 1, true), false);
     return failures;
 }

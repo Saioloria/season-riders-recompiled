@@ -11,5 +11,7 @@ void device_menu_keys(uint32_t now);
 void device_keys(uint32_t now, const bool *pressed);
 void device_mouse(uint32_t now, long x, long y);
 void device_mouse_button(uint32_t now);
+bool device_ignores(int key);
+bool device_doubles(uint32_t now, int button, bool down);
 
 #endif

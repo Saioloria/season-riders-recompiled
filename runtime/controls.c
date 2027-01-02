@@ -685,6 +685,18 @@ static void open_menu_once(controls_state_t *state)
     pad_state.menu = 2;
 }
 
+static const bool *without_doubles(const bool *pressed)
+{
+    static const SDL_Scancode doubled[] = {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_TAB, SDL_SCANCODE_SPACE, SDL_SCANCODE_BACKSPACE,
+                                           SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_PAGEUP, SDL_SCANCODE_PAGEDOWN,
+                                           SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT, SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL, SDL_SCANCODE_LALT, SDL_SCANCODE_RALT};
+    static bool counted[SDL_SCANCODE_COUNT];
+    memcpy(counted, pressed, sizeof counted);
+    for (size_t i = 0; i < SDL_arraysize(doubled); i++)
+        counted[doubled[i]] &= !device_ignores(doubled[i]);
+    return counted;
+}
+
 void controls_read(const bool *pressed, bool focused, controls_state_t *state)
 {
     memset(state, 0, sizeof *state);
@@ -695,6 +707,7 @@ void controls_read(const bool *pressed, bool focused, controls_state_t *state)
     }
     read_pad(state);
     device_keys(film_ticks(), pressed);
+    pressed = without_doubles(pressed);
     for (int i = 0; i < FUNCTIONS; i++)
         if (functions[i].game_key && any_key(&functions[i], pressed))
             state->keys[functions[i].game_key] = 0x80;

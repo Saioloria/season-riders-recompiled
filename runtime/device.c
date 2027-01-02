@@ -96,6 +96,23 @@ void device_mouse(uint32_t now, long x, long y)
     pad_state.in_use = pad_state.by_keys = false;
 }
 
+bool device_ignores(int key)
+{
+    return ignored[key];
+}
+
+bool device_doubles(uint32_t now, int button, bool down)
+{
+    static uint32_t doubled;
+    uint32_t bit = 1u << (button & 31);
+    bool before = (doubled & bit) != 0;
+    if (down && pad_state.in_use && is_quiet(now))
+        doubled |= bit;
+    else
+        doubled &= ~bit;
+    return before || (doubled & bit);
+}
+
 void device_mouse_button(uint32_t now)
 {
     if (!pad_state.in_use || is_quiet(now))
