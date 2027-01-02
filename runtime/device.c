@@ -11,18 +11,46 @@
 
 static uint32_t touched, rest_since;
 static long rest_x, rest_y;
-static bool ignored[DEVICE_KEYS];
+static bool ignored[DEVICE_KEYS], held[DEVICE_KEYS];
+static uint32_t pointed, pressed_last, pressed_before;
+static long seen_x, seen_y, anchor_x, anchor_y;
 
 static bool is_quiet(uint32_t now)
 {
     return now - touched < QUIET;
 }
 
+static void note_press(uint32_t now)
+{
+    if (now == pressed_last)
+        return;
+    pressed_before = pressed_last;
+    pressed_last = now;
+    anchor_x = seen_x;
+    anchor_y = seen_y;
+}
+
+static void note_pointer(uint32_t now, long x, long y)
+{
+    seen_x = x;
+    seen_y = y;
+    bool moved = labs(x - anchor_x) >= DISTANCE || labs(y - anchor_y) >= DISTANCE;
+    if (!moved && !is_quiet(now))
+        return;
+    anchor_x = x;
+    anchor_y = y;
+    if (!is_quiet(now))
+        pointed = now;
+}
+
 void device_pad_touched(uint32_t now)
 {
     touched = now;
-    if (!pad_state.in_use)
+    note_press(now);
+    if (!pad_state.in_use) {
+        pad_state.by_pointer = pointed > pressed_before;
         log_line("in use: controller");
+    }
     pad_state.in_use = true;
     pad_state.by_keys = false;
 }
@@ -32,6 +60,7 @@ void device_menu_keys(uint32_t now)
     if (pad_state.in_use || pad_state.by_keys)
         return;
     log_line("in use: keys in a menu");
+    pad_state.by_pointer = pointed > pressed_before;
     pad_state.by_keys = true;
     rest_since = now - WINDOW - 1;
 }
@@ -39,6 +68,9 @@ void device_menu_keys(uint32_t now)
 void device_keys(uint32_t now, const bool *pressed)
 {
     for (int i = 0; i < DEVICE_KEYS; i++) {
+        if (pressed[i] && !held[i])
+            note_press(now);
+        held[i] = pressed[i];
         ignored[i] = pressed[i] && (ignored[i] || (pad_state.in_use && is_quiet(now)));
         if (!pressed[i] || ignored[i] || !pad_state.in_use)
             continue;
@@ -49,6 +81,7 @@ void device_keys(uint32_t now, const bool *pressed)
 
 void device_mouse(uint32_t now, long x, long y)
 {
+    note_pointer(now, x, y);
     if (!pad_state.in_use && !pad_state.by_keys)
         return;
     if (is_quiet(now) || now - rest_since > WINDOW) {

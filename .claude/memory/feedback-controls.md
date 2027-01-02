@@ -8,6 +8,7 @@ metadata:
 - A controller is hooked into the game's own functions. Translating it to keys was built first and turned down.
 - A jumps, since 2026-12-29, because games usually do it that way. B still does too. Only the right stick turns the camera. The right trigger sprints on foot.
 - Since 2027-01-02 B gets off the horse in halt. A only gets on, talks and uses, so that one button does not do both.
+- Since 2027-01-02: changing between keyboard, mouse and controller has to be smooth everywhere, and the first press already counts.
 - On the horse, since 2026-12-29: the right trigger makes it one step faster, the left one one step slower, X stops hard or
   rears when it stands. The left stick only steers. Setting the speed with the stick was turned down.
 - In halt the left stick turns the horse on the spot. The owner asked for it, tried it on 2026-12-29 and finds it unnatural: the horse should

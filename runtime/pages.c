@@ -15,6 +15,9 @@
 
 #define MESSAGE_START BASIC_MESSAGE(0x13F)
 #define MESSAGE_STOP BASIC_MESSAGE(0x140)
+#define BAG "global/InventoryWindow"
+#define RIDER 0
+#define HORSE 1
 #define MAP 5
 #define PAGES 19
 #define GAP 12.0f
@@ -134,30 +137,41 @@ static void turn(int step)
     open_page(next);
 }
 
-static void take_over(void)
+static int find_open(void)
+{
+    int open = PAGES - 1;
+    while (open != NONE && !is_started(window_of(open, 0)))
+        open--;
+    if (open == NONE && is_started(engine_find(BAG)))
+        open = last_page == HORSE ? HORSE : RIDER;
+    return open;
+}
+
+static void take_over(bool switched)
 {
     static DWORD last, since;
     static int found = NONE;
     DWORD now = film_ticks();
-    if (!pad_state.in_use || now - closed < CLOSING || now - last < LOOK)
+    if (!pad_state.in_use || now - closed < CLOSING || (now - last < LOOK && !switched))
         return;
     last = now;
-    int open = PAGES - 1;
-    while (open != NONE && !is_started(window_of(open, 0)))
-        open--;
+    int open = find_open();
     if (open != found)
         since = now;
     found = open;
-    if (open != NONE && now - since >= READY)
+    if (open != NONE && (switched || now - since >= READY))
         open_page(open);
 }
 
 void pages_update(const page_buttons_t *buttons, bool in_world)
 {
     static page_buttons_t was;
+    static bool used_pad;
+    bool switched = pad_state.in_use && !used_pad;
     bool map = buttons->map && !was.map, windows = buttons->windows && !was.windows;
     bool previous = buttons->previous && !was.previous, next = buttons->next && !was.next;
     was = *buttons;
+    used_pad = pad_state.in_use;
     if (options.original)
         return;
     if (page != NONE) {
@@ -169,7 +183,7 @@ void pages_update(const page_buttons_t *buttons, bool in_world)
     if (!in_world || (page == NONE && focus_fills_screen()))
         return;
     if (page == NONE)
-        take_over();
+        take_over(switched);
     if (map || windows) {
         bool same = page != NONE && (page == MAP) == map;
         pages_close();

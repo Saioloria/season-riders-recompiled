@@ -254,6 +254,12 @@ static int usable_count(void)
     return count;
 }
 
+bool interact_looks_near(void)
+{
+    refresh();
+    return usable_count() > 0;
+}
+
 bool interact_reaches(void)
 {
     return target || pressing || film_ticks() - reached < REACHED;

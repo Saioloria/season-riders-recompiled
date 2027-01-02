@@ -30,6 +30,14 @@ static void expect_keys(const char *what, bool keys_in_menu)
     failures++;
 }
 
+static void expect_pointer(const char *what, bool pointer)
+{
+    if (pad_state.by_pointer == pointer)
+        return;
+    printf("%s: the pointer %s\n", what, pad_state.by_pointer ? "counts" : "does not count");
+    failures++;
+}
+
 static void start(uint32_t now)
 {
     memset(keys, 0, sizeof keys);
@@ -91,5 +99,37 @@ int main(void)
     expect_keys("a controller touched after the keys", false);
     device_menu_keys(71200);
     expect_keys("keys while the controller is still in use", false);
+
+    start(80000);
+    memset(keys, 0, sizeof keys);
+    keys[KEY_W] = true;
+    device_keys(81000, keys);
+    device_mouse(81010, 100, 100);
+    device_mouse(81500, 101, 100);
+    device_pad_touched(82000);
+    expect_pointer("a controller after a key beside a mouse that rests", false);
+
+    start(90000);
+    device_mouse(91000, 100, 100);
+    device_mouse(91100, 140, 100);
+    device_pad_touched(92000);
+    expect_pointer("a controller after a moved mouse", true);
+
+    start(100000);
+    device_mouse(101000, 100, 100);
+    device_mouse(101100, 140, 100);
+    keys[KEY_W] = true;
+    device_keys(102000, keys);
+    device_keys(102100, keys);
+    device_pad_touched(103000);
+    expect_pointer("a controller after a moved mouse and then a key", false);
+
+    start(110000);
+    device_mouse(111000, 100, 100);
+    device_mouse(111100, 140, 100);
+    keys[ENTER] = true;
+    device_keys(112000, keys);
+    device_menu_keys(112000);
+    expect_pointer("keys in a menu after a moved mouse", true);
     return failures;
 }

@@ -32,6 +32,7 @@
 
 #define ITEMS 160
 #define CALM 400
+#define MEETS 500
 #define FADE 2800
 #define APPEAR 1000
 #define SKIP_AFTER 500
@@ -105,7 +106,7 @@ static int item_count, window_count;
 static const char *menu_choice;
 static bool full_menu, on_page, active, chosen_by_player, covered, fades;
 static uint32_t place_on_page, front_window, last_carried, brought_to, came_from;
-static DWORD uncovered, front_since;
+static DWORD uncovered, front_since, meets_until;
 static uint32_t focused;
 static int row;
 static float scale = 1.0f, usual_scale = 1.0f;
@@ -1233,7 +1234,7 @@ static bool click_jumps(void)
         return false;
     if (pad_state_riding())
         return pad_state.may_jump && (interact_competes() || !interact_reaches());
-    return !interact_reaches() && !(pad_state.clicks && interact_shows_far());
+    return !interact_reaches() && film_ticks() >= meets_until && !(pad_state.clicks && interact_shows_far());
 }
 
 bool focus_takes_click(void)
@@ -1320,8 +1321,30 @@ static bool skip_by_key(bool held)
     return run_press();
 }
 
+static void start_at_pointer(void)
+{
+    float x = (float)(int32_t)MEM32(engine_info.pointer), y = (float)(int32_t)MEM32(engine_info.pointer + 4);
+    for (int i = 0; i < item_count; i++) {
+        const rect_t *area = &items[i].area;
+        if (items[i].kind == ITEM_LIST || x < area->x || y < area->y || x > area->x + area->width || y > area->y + area->height)
+            continue;
+        chosen_by_player = true;
+        choose(&items[i]);
+        return;
+    }
+}
+
+static void take_over(bool in_world)
+{
+    if (full_menu && pad_state.by_pointer && engine_info.pointer)
+        start_at_pointer();
+    else if (in_world && !full_menu && !pad_state_riding() && interact_looks_near())
+        meets_until = film_ticks() + MEETS;
+}
+
 bool focus_update(const navigation_t *navigation, bool in_world)
 {
+    static bool by_mouse;
     prompts_clear();
     if (options.original || start_shows_logos())
         return false;
@@ -1336,9 +1359,13 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!pad_state.in_use && !pad_state.by_keys) {
         letters_stop();
         active = false;
+        by_mouse = true;
         interact_stop();
         return skip_by_key(navigation->holds_key);
     }
+    if (by_mouse)
+        take_over(in_world);
+    by_mouse = false;
     type_letter();
     watch_skip(navigation->holds_cancel, active ? find(focused) : NULL);
     if (was_full && !full_menu) {

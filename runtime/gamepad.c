@@ -170,15 +170,19 @@ bool gamepad_pressed(int input)
     return false;
 }
 
+static bool is_pushed(SDL_Gamepad *pad, int horizontal, int vertical)
+{
+    float x = axis(pad, horizontal), y = axis(pad, vertical);
+    return SDL_sqrtf(x * x + y * y) > settings_dead_zone();
+}
+
 static bool is_touched(SDL_Gamepad *pad)
 {
     for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++)
         if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)button))
             return true;
-    for (int which = 0; which < SDL_GAMEPAD_AXIS_COUNT; which++)
-        if (SDL_fabsf(axis(pad, which)) > AXIS_PRESSED)
-            return true;
-    return false;
+    return is_pushed(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY) || is_pushed(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY) ||
+           axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > AXIS_PRESSED || axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > AXIS_PRESSED;
 }
 
 int gamepad_pressed_input(void)

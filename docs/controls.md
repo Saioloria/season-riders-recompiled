@@ -41,6 +41,9 @@ mouse button is held or a key is pressed. A trembling mouse and programs that tu
 movements, such as Steam, do not count: what arrives together with the controller is ignored. The pointer can leave the
 window at any time and is only held while the right mouse button turns the camera.
 
+Keyboard, mouse and controller can change at any moment. A stick counts as soon as it leaves the dead zone. A window that was opened with a key or the mouse goes on with the controller at once,
+and the first press already counts. In a menu the controller goes on at the entry below the pointer if the mouse was moved last.
+
 ### Jumping and using
 
 The bottom button jumps, on the horse from the trot on and on foot. Where its picture stands next to a person, a horse or a thing, it
