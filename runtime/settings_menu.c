@@ -714,6 +714,8 @@ static void open_page(page_t wanted)
     if (page == PAGE_CLOSED)
         show_menu_entries(menu, true);
     show_rows(menu);
+    place_parts(menu);
+    prompts_clear();
 }
 
 static void leave(page_t to, item_t from)
