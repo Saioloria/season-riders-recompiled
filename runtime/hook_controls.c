@@ -44,6 +44,7 @@
 #define HORSE_HEADING 0x8C
 #define HORSE_STATE 0xD8
 #define HORSE_TARGET_SPEED 0xE8
+#define HORSE_SPEED 0xEC
 #define HORSE_FASTEST 0x19C
 #define HORSE_WELLBEING 0x38C
 #define HORSE_STANDS 0
@@ -529,6 +530,7 @@ void hook_horse_input(void)
         *field(horse, HORSE_CAMERA_REST) = CAMERA_RESTED;
     hold_camera(field(horse, HORSE_CAMERA_REST), seconds);
     vibrate(horse);
+    watch_horse(MEM32(horse + HORSE_STATE), *field(horse, HORSE_TARGET_SPEED), *field(horse, HORSE_SPEED), *field(horse, HORSE_WELLBEING));
     watch("horse", horse, MEM32(horse + HORSE_CAMERA));
     if (options.seconds)
         report(horse);
