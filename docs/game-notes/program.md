@@ -344,6 +344,9 @@ A name that is not in the archive is not found, whatever lies beside it on the d
 - The game uses little of DirectSound: buffers with volume, pan, frequency and a position in the world, and one listener. It
   sets positions as deferred, and `0x0040F9A0` moves the listener and applies them all at once. Two sounds next to the camera are
   already louder than the limit, which is cut off in DirectSound and made softer in `mixer.c`.
+- The main loop from `0x00404470` draws only when no message waits, the window is not minimized and `GetFocus` names it. Behind another window the picture stands still and the loop
+  only asks for messages. This is the same in all three builds. Controllers go on sending meanwhile, and SDL drops everything new once 65,535 events wait, also that the
+  window is in front again. That is why `pump` in `runtime/host/window.c` takes every kind of event out, those of controllers too.
 - Without focus the original is silent, because none of its buffers asks to play in the background. Ours does the same.
 - Some recordings of the gallop on the disc crackle by themselves.
 - Sound is DirectSound 8 with 3D buffers. The first village loads 186 sounds. Long ones are read piece by piece into a buffer
