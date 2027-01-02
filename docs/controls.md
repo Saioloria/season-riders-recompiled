@@ -75,12 +75,15 @@ The Steam Controller of 2026 has two touchpads and four buttons at the back. It 
 
 | | In the world | In menus, windows and dialogues |
 |---|---|---|
-| Right touchpad | swiping turns the camera, pressing puts it behind the rider | swiping chooses, pressing confirms. In windows such as the quests it scrolls long texts |
-| Left touchpad | pressing an edge is the directional pad | swiping chooses, pressing confirms |
+| Right touchpad | swiping turns the camera, pressing puts it behind the rider | pressing confirms. In windows such as the quests swiping scrolls long texts |
+| Left touchpad | pressing an edge is the directional pad | the same, one entry with each press. Swiping chooses too |
 | Either one, while the wheel is open | the place of the finger chooses | |
 | L4, L5, R4, R5 | nothing at first, see [extras](#buttons-for-extras) | |
 
-- A finger has to go over about a sixth of the touchpad for the next entry. Each step is a short tick in the hand, unless vibration is off.
+- A finger has to go over about a sixth of the touchpad for the next entry.
+- The camera stops where the finger stops. Swiping over the whole touchpad turns it by about half a circle, on foot and on the horse.
+- The first press has to be a real click. From then on about half of its force is enough. A finger that is moving presses nothing.
+- It vibrates half as strongly as other controllers, because its motors feel harder.
 - Only swiping counts as using the controller. Resting a thumb on a stick, a grip or a touchpad does not take over from the keyboard.
 - Left-handed sticks change the two touchpads too. "Trackpad sensitivity" sets how far a swipe turns the camera.
 - Steam can send keys and mouse clicks at the same time as the controller. Return, Escape, Tab, the space bar, Backspace, the arrow keys, Page Up, Page Down, Shift, Ctrl, Alt and

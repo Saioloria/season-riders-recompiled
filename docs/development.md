@@ -313,7 +313,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1, a button with 0 |
-| `finger SIDE X Y`, `finger SIDE up` | puts a finger on the `left` or `right` touchpad of `controller steam`, X and Y from 0 to 1 and down with larger numbers, or lifts it |
+| `finger SIDE X Y`, `finger SIDE X Y PRESSURE`, `finger SIDE up` | puts a finger on the `left` or `right` touchpad of `controller steam`, X and Y from 0 to 1 and down with larger numbers, or lifts it. PRESSURE is usually 0.1. Press `pad misc2` for the right or `pad touchpad` for the left one once with a pressure, afterwards half of it counts as a press too |
 | `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation`, `switch` or `steam`. `off` pulls it out. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
@@ -387,7 +387,8 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `guest.h`, `host/` | [the layer between game and system](#the-layer-between-game-and-system) |
 | `machine_flat.c`, `guest_flat.c`, `imports.c`, `input_direct.c` | the same for the 32-bit program for comparing |
-| `touch.c` | turns a finger on a touchpad into a way, steps or a direction |
+| `touch.c` | turns a finger on a touchpad into a way, steps, a press or a direction |
+| `watch.c` | writes camera and controller of every picture into a file |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
 | `direct3d.c` | Direct3D: passed through, watched in test runs |
 | `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it |

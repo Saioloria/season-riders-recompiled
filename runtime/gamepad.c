@@ -17,6 +17,7 @@
 #define PADS 8
 #define AXIS_PRESSED 0.4f
 #define SWIPED 0.03f
+#define GENTLE 0.5f
 
 typedef struct {
     const char *name;
@@ -55,6 +56,7 @@ static const input_t inputs[] = {
 
 static SDL_Gamepad *pads[PADS];
 static bool started, swiped[PADS];
+static touchpad_t fingers[TOUCH_SIDES];
 static int latest;
 
 static void open_pads(void)
@@ -115,6 +117,22 @@ static touchpad_t finger_on(SDL_Gamepad *pad, int side)
     return found;
 }
 
+static void press_fingers(void)
+{
+    static Uint64 last;
+    Uint64 now = SDL_GetTicksNS();
+    float seconds = SDL_clamp((float)(now - last) / 1e9f, 0.001f, 0.1f);
+    last = now;
+    for (int side = 0; side < TOUCH_SIDES; side++) {
+        touchpad_t found = {0};
+        for (int i = 0; i < PADS && !found.down && !found.pressed; i++)
+            if (has_touchpads(pads[i]))
+                found = finger_on(pads[i], side);
+        found.pressed = touch_press(side, &found, found.pressed, seconds);
+        fingers[side] = found;
+    }
+}
+
 static void watch_fingers(void)
 {
     static touchpad_t start[PADS][TOUCH_SIDES];
@@ -140,10 +158,7 @@ bool gamepad_has_touchpads(void)
 
 void gamepad_touchpad(int side, touchpad_t *touchpad)
 {
-    *touchpad = (touchpad_t){0};
-    for (int i = 0; i < PADS && !touchpad->down && !touchpad->pressed; i++)
-        if (has_touchpads(pads[i]))
-            *touchpad = finger_on(pads[i], side);
+    *touchpad = fingers[side];
 }
 
 void gamepad_update(void)
@@ -166,6 +181,7 @@ void gamepad_update(void)
     }
     open_pads();
     watch_fingers();
+    press_fingers();
     for (int i = 0; i < PADS; i++)
         lost &= !pads[i];
 }
@@ -241,7 +257,8 @@ static bool is_touched(int number)
     for (int button = 0; button < buttons; button++)
         if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)button))
             return true;
-    return swiped[number] || is_pushed(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY) || is_pushed(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY) ||
+    bool pressed = has_touchpads(pad) && (fingers[TOUCH_LEFT].pressed || fingers[TOUCH_RIGHT].pressed);
+    return pressed || swiped[number] || is_pushed(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY) || is_pushed(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY) ||
            axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > AXIS_PRESSED || axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > AXIS_PRESSED;
 }
 
@@ -294,7 +311,8 @@ void gamepad_vibrate(float low, float high, unsigned milliseconds)
     if (options.seconds)
         log_line("vibration: %.2f %.2f for %u ms", low, high, milliseconds);
     for (int i = 0; i < PADS; i++) {
-        if (!pads[i] || SDL_RumbleGamepad(pads[i], (Uint16)(low * 65535.0f), (Uint16)(high * 65535.0f), milliseconds) || told)
+        float part = pads[i] && SDL_GetGamepadType(pads[i]) == SDL_GAMEPAD_TYPE_STEAM ? GENTLE : 1.0f;
+        if (!pads[i] || SDL_RumbleGamepad(pads[i], (Uint16)(low * part * 65535.0f), (Uint16)(high * part * 65535.0f), milliseconds) || told)
             continue;
         log_line("the controller does not vibrate: %s", SDL_GetError());
         told = true;

@@ -16,6 +16,6 @@ void input_test_key(int code, bool down);
 void input_test_mouse_button(int button, bool down);
 bool input_test_pad(const char *name, float value);
 bool input_test_controller(const char *family);
-bool input_test_finger(int side, bool down, float x, float y);
+bool input_test_finger(const char *place);
 
 #endif

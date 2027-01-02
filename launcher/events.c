@@ -113,17 +113,18 @@ static int direction(float stick, const char *less, const char *more)
 
 static bool take_touch(void)
 {
-    bool pressed = false;
-    for (int side = 0; side < TOUCH_SIDES; side++) {
-        touchpad_t touchpad;
-        int x, y;
-        gamepad_touchpad(side, &touchpad);
-        touch_step(side, &touchpad, &x, &y);
-        input.x = x ? x : input.x;
-        input.y = y ? y : input.y;
-        pressed |= touchpad.pressed;
-    }
-    return pressed;
+    static bool was_pressed;
+    touchpad_t left, right;
+    int x, y, edge_x = 0, edge_y = 0;
+    gamepad_touchpad(TOUCH_LEFT, &left);
+    gamepad_touchpad(TOUCH_RIGHT, &right);
+    touch_step(TOUCH_LEFT, &left, &x, &y);
+    if (left.pressed && !was_pressed)
+        touch_edge(&left, &edge_x, &edge_y);
+    was_pressed = left.pressed;
+    input.x = x ? x : edge_x ? edge_x : input.x;
+    input.y = y ? y : edge_y ? edge_y : input.y;
+    return right.pressed;
 }
 
 static void take_pad(void)

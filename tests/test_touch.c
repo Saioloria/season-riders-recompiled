@@ -54,7 +54,16 @@ static void test_moves(void)
     expect("pressing moves nothing", near(x, 0.0f) && near(y, 0.0f));
     move(TOUCH_LEFT, at(0.2f, 0.2f), &x, &y);
     expect("the other side begins anew", near(x, 0.0f) && near(y, 0.0f));
-    move(TOUCH_RIGHT, lifted, &x, &y);
+    move(TOUCH_RIGHT, at(0.5f, 0.5f), &x, &y);
+    touchpad_t leaves = {.x = 0.6f, .y = 0.5f};
+    move(TOUCH_RIGHT, leaves, &x, &y);
+    expect("the last bit before the finger leaves counts", near(x, 0.1f) && near(y, 0.0f));
+    move(TOUCH_RIGHT, leaves, &x, &y);
+    expect("nothing moves after that", near(x, 0.0f) && near(y, 0.0f));
+    move(TOUCH_RIGHT, at(0.9f, 0.9f), &x, &y);
+    leaves.x = leaves.y = 0.0f;
+    move(TOUCH_RIGHT, leaves, &x, &y);
+    expect("a place that is far off does not count", near(x, 0.0f) && near(y, 0.0f));
     move(TOUCH_RIGHT, at(0.1f, 0.1f), &x, &y);
     expect("a finger put down elsewhere moves nothing", near(x, 0.0f) && near(y, 0.0f));
 }
@@ -104,11 +113,39 @@ static void test_edges(void)
     expect("the right edge is right", x == 1 && !y);
 }
 
+static bool press(int side, float x, float pressure, bool click)
+{
+    touchpad_t pad = at(x, 0.5f);
+    pad.pressure = pressure;
+    return touch_press(side, &pad, click, 0.01f);
+}
+
+static void test_presses(void)
+{
+    const touchpad_t lifted = {0};
+    expect("before the first click no light press counts", !press(TOUCH_RIGHT, 0.5f, 0.3f, false));
+    expect("a click counts", press(TOUCH_RIGHT, 0.5f, 0.4f, true));
+    expect("it lasts while the pad gives way", press(TOUCH_RIGHT, 0.5f, 0.3f, true));
+    expect("a light finger ends it", !press(TOUCH_RIGHT, 0.5f, 0.05f, false));
+    expect("half of a click is enough afterwards", press(TOUCH_RIGHT, 0.5f, 0.22f, false));
+    expect("a little less still counts", press(TOUCH_RIGHT, 0.5f, 0.17f, false));
+    expect("much less does not", !press(TOUCH_RIGHT, 0.5f, 0.1f, false));
+    for (int i = 1; i <= 10; i++)
+        expect("a finger on its way presses nothing", !press(TOUCH_RIGHT, 0.5f + 0.03f * (float)i, 0.25f, i > 5));
+    expect("nor does it when it stops and the pad is still down", !press(TOUCH_RIGHT, 0.8f, 0.25f, true));
+    for (int i = 0; i < 30; i++)
+        press(TOUCH_RIGHT, 0.8f, 0.05f, false);
+    expect("a finger that rests can press again", press(TOUCH_RIGHT, 0.8f, 0.25f, false));
+    expect("a lifted finger presses nothing", !touch_press(TOUCH_RIGHT, &lifted, false, 0.01f));
+    expect("each side learns for itself", !press(TOUCH_LEFT, 0.5f, 0.25f, false));
+}
+
 int main(void)
 {
     test_moves();
     test_steps();
     test_edges();
+    test_presses();
     printf("%d failures\n", failures);
     return failures;
 }

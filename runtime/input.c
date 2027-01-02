@@ -32,6 +32,7 @@
 #include "window.h"
 
 #define VALVE 0x28DE
+#define TOUCHES 0.1f
 #define NAME_PAGE "/Menu/NewGameMenu"
 #define NAME_PART NAME_PAGE "/Selections"
 #define NAME_FIELD NAME_PART "/PlayerNameEdit"
@@ -221,9 +222,16 @@ bool input_test_controller(const char *family)
     return false;
 }
 
-bool input_test_finger(int side, bool down, float x, float y)
+bool input_test_finger(const char *place)
 {
-    return test_pad && SDL_SetJoystickVirtualTouchpad(test_pad, side, 0, down, x, y, down ? 1.0f : 0.0f);
+    char side[8] = "";
+    static float x[TOUCH_SIDES], y[TOUCH_SIDES];
+    float pressure = TOUCHES, across, along;
+    bool down = SDL_sscanf(place, "%7s %f %f %f", side, &across, &along, &pressure) >= 3;
+    int number = side[0] == 'r';
+    x[number] = down ? across : x[number];
+    y[number] = down ? along : y[number];
+    return test_pad && SDL_SetJoystickVirtualTouchpad(test_pad, number, 0, down, x[number], y[number], down ? pressure : 0.0f);
 }
 
 bool input_test_pad(const char *name, float value)

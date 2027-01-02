@@ -33,6 +33,9 @@ metadata:
 - Walking stays walking. Sprinting has a key of its own.
 - The camera never moves by itself on foot and can be turned while walking.
 - The mouse is never trapped in the window. Since 2027-01-02 the pointer stays inside while a controller is used, because Steam moves it with the stick. A real mouse stays free.
+- Since 2027-01-02, after trying a real Steam Controller: the camera has to stop where the finger or the stick stops and turns equally fast on foot and on the horse. A touchpad may not need a hard press.
+  In menus the left touchpad works like the directional pad, step by step, and the right one only confirms. Strong vibration on this controller felt odd.
+- Hints may not come again and again, and a button has to switch them off on the spot. Before a button loses its use, the game asks.
 - Since 2027-01-02: the Steam Controller gets support of its own, above all for its touchpads. What has only a key on the keyboard stays without a button on the
   controller, but can be given one, so that the buttons at the back are free for the player.
 

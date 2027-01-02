@@ -105,9 +105,7 @@ static void run(SDL_Window *window, const step_t *step, float seconds, SDL_FRect
         if (!input_test_pad(name, value))
             log_line("unknown button or axis: %s", step->text);
     } else if (!strcmp(command, "finger")) {
-        float across = 0.5f, down = 0.5f;
-        bool touches = SDL_sscanf(step->text, "%*s %f %f", &across, &down) == 2;
-        if (!input_test_finger(step->text[0] == 'r', touches, across, down))
+        if (!input_test_finger(step->text))
             log_line("no touchpad: %s", SDL_GetError());
     } else if (!strcmp(command, "controller")) {
         if (!input_test_controller(step->text))
