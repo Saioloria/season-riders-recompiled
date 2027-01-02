@@ -67,6 +67,7 @@ static uint32_t target, saddle;
 static DWORD reached;
 static float aim_x, aim_y, ahead[2];
 static bool competes, shows_far;
+static DWORD far_seen;
 static uint32_t helped[HELPED];
 
 static uint32_t carried(void)
@@ -297,7 +298,7 @@ static void next_point(void)
 
 bool interact_shows_far(void)
 {
-    return shows_far;
+    return shows_far || film_ticks() - far_seen < REACHED;
 }
 
 void interact_stop(void)
@@ -368,6 +369,7 @@ static void show_far(float width, float height, float size)
         if (things[i].usable || things[i].distance > FAR_REACH || !beside(things[i].object, &x, &y))
             continue;
         shows_far = true;
+        far_seen = film_ticks();
         prompts_add_faint(controls_input(CONTROL_CLICK), x * width, y * height, size);
         break;
     }
