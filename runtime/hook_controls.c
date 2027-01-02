@@ -17,7 +17,6 @@
 #include "focus.h"
 #include "pad_state.h"
 #include "pointer.h"
-#include "rider.h"
 #include "settings.h"
 
 #define PICTURE_AREA 8
@@ -395,7 +394,6 @@ static void note_place(uint32_t object)
 void hook_walk_input(void)
 {
     walker = g_ecx;
-    rider_seen(walker);
     note_place(walker);
     if (options.original) {
         lifted_walk_input();

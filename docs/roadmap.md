@@ -90,7 +90,6 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | Steering in halt makes the horse walk instead of turning it on the spot | turning on the spot is [there](controls.md), but the owner finds it unnatural |
 | Hold the right trigger to get faster and faster, as a choice | partly: each press makes the horse one step faster |
 | Get off with Y and from the wheel menu, and no button picture that stays while the horse only stands there | partly: B gets off in halt, and its picture goes after three seconds |
-| Getting on and off the horse as it felt in the original | the movements are those of the game, but the owner finds that it feels different with the buttons of today |
 | A short line when the horse cannot go faster because its wellbeing is too low | the limits are [known](game-notes/program.md#graphics-and-sound). Players do not know why the fastest gallop is missing |
 | Ticks of the right touchpad of a Steam Controller in the world, but not in menus | Steam makes them for its desktop and knows no menus. They would have to be switched off there, and the game would make its own |
 | Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
