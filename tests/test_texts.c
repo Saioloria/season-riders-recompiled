@@ -14,7 +14,7 @@ static int failures;
 
 static void add_symbols(const char *text, char *result)
 {
-    static const char *const functions[] = {"forward", "back", "left", "right", "jump", "brake", "map", "click", "camera", "faster", "slower"};
+    static const char *const functions[] = {"forward", "back", "left", "right", "jump", "brake", "map", "click", "camera", "faster", "slower", "get_off"};
     while (*text) {
         size_t taken = 0;
         for (size_t i = 0; i < sizeof functions / sizeof functions[0] && *text == '<'; i++) {
@@ -68,6 +68,13 @@ int main(void)
     expect(4, "TestTutorial", "Pidä vasen hiiripainike alas painettuna ja vedä se. Vapauta hiiripainike", "Vedä se. Paina <click>");
     expect(5, "TestTutorial", "klikni levým tlačítkem myši", "klikni <click>");
     expect(0, "TestRidingTutorial", "W: go\nS: slow\nX: stop", "<faster> go\n<slower> slow\n<brake> stop");
+    expect(0, "TestRidingTutorial", "Click on the left mouse button to mount the horse while on the ground, or dismount if seated in the saddle.", "Press <click> to mount the horse while on the ground, and <get_off> to dismount if seated in the saddle.");
+    expect(1, "TestRidingTutorial", "Durch Klicken mit der linken Maustaste kannst du aufsteigen bzw. absteigen (wenn du bereits im Sattel sitzt).", "Mit <click> kannst du aufsteigen und mit <get_off> absteigen (wenn du bereits im Sattel sitzt).");
+    expect(2, "TestRidingTutorial", "Klicka på vänster musknapp för att sitta upp. För att sitta av, klickar du också på vänster musknapp.", "Tryck på <click> för att sitta upp. För att sitta av trycker du på <get_off>.");
+    expect(3, "TestRidingTutorial", "Klikk på venstre museknapp for å stige opp, eller stige av hesten hvis du sitter i salen.", "Trykk <click> for å stige opp, og <get_off> for å stige av hesten hvis du sitter i salen.");
+    expect(4, "TestRidingTutorial", "Klikkaa vasenta hiiripainiketta noustaksesi hevosen selkään tai laskeutuaksesi alas.", "Paina <click> noustaksesi hevosen selkään ja <get_off> laskeutuaksesi alas.");
+    expect(5, "TestRidingTutorial", "Stisknutím levého tlačítka můžeš nasednout, nebo naopak sesednout, pokud už jsi v sedle.", "Stisknutím <click> můžeš nasednout, a pomocí <get_off> sesednout, pokud už jsi v sedle.");
+    expect(6, "TestRidingTutorial", "A bal egérgombbal kattintva felszállhatsz a lóra, illetve így szállhatsz le róla.", "A <click> gombbal felszállhatsz a lóra, illetve a <get_off> gombbal szállhatsz le róla.");
     expect(0, "TestTutorial", "You go with the keyboard.\nW: go", "You go like this:\n<forward> go");
     expect(1, "TestTutorial", "Wenn du links klickst, geht es weiter", "Wenn du <click> drückst, geht es weiter");
     expect(0, "TestTutorial", "Space: hop", "<jump> hop");

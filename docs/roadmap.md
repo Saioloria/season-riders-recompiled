@@ -88,7 +88,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 | The horse returns to its gait after a sprint | it keeps the gait by itself |
 | Steering in halt makes the horse walk instead of turning it on the spot | turning on the spot is [there](controls.md), but the owner finds it unnatural |
 | Hold the right trigger to get faster and faster, as a choice | partly: each press makes the horse one step faster |
-| Get off with Y and from the wheel menu, and no button picture that stays while the horse only stands there | partly: A gets off in halt, and its picture stays |
+| Get off with Y and from the wheel menu, and no button picture that stays while the horse only stands there | partly: B gets off in halt, and its picture goes after three seconds |
 | Turn the camera with the mouse without holding a button | the pointer is then held in the window, which the owner did not want. So only as a choice |
 | Choose how far away the camera is, and how fast running and jumping are | |
 | Hide the bottom bar while a controller is used | there: "HUD bar with a controller", off |

@@ -44,7 +44,7 @@ window at any time and is only held while the right mouse button turns the camer
 ### Jumping and using
 
 The bottom button jumps, on the horse from the trot on and on foot. Where its picture stands next to a person, a horse or a thing, it
-uses that instead, and in an open window it confirms. In halt it gets off the horse, but not during a competition. The right button always jumps. When the
+uses that instead, and in an open window it confirms. The right button jumps too, and in halt it gets off the horse, but not during a competition. When the
 button for using is changed, jumping follows it. Next to a faint picture the bottom button does nothing, so nobody jumps by accident in front of a person.
 For 0.4 seconds after a window or the menu has closed neither of them jumps.
 
@@ -113,8 +113,8 @@ The game opens its pause. A controller that is plugged in works at once.
   is done. Without a name the rider is called "Rider".
 - The left stick and the directional pad both move the choice, also in questions while the game goes on.
 - In the world the button appears on a person, a horse or a thing that can be used. It is faint while the rider is too far
-  away (on foot 2.7 meters from a person and 2 meters from a thing always count as near enough), and hidden while the rider moves, as is the one on the own horse. If several things are near, the one in the middle of the picture and the nearest counts, and people come before things. On the horse it appears at the saddle for three seconds after the horse has stopped, and gets
-  off. The button does so later too.
+  away (on foot 2.7 meters from a person and 2 meters from a thing always count as near enough), and hidden while the rider moves, as is the one on the own horse. If several things are near, the one in the middle of the picture and the nearest counts, and people come before things. On the horse the right button stands at the saddle for three seconds after the horse has stopped, and gets
+  off. It does so later too.
 - The directional pad reaches the buttons and windows at the edge of the screen while riding or walking, the right button
   leaves them again.
 - A green sign for a new tutorial or a ringing phone has the lower arm of the directional pad next to it. Pressing down

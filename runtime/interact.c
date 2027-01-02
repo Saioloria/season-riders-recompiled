@@ -62,7 +62,7 @@ typedef struct {
 
 static thing_t things[THINGS];
 static int thing_count, tried, point, held, misses, pressing, wanted;
-static uint32_t target;
+static uint32_t target, saddle;
 static DWORD reached;
 static float aim_x, aim_y, ahead[2];
 static bool competes, shows_far;
@@ -73,11 +73,11 @@ static uint32_t carried(void)
     return engine_info.carried ? MEM32(engine_info.carried) : 0;
 }
 
-static bool may_get_on_or_off(uint32_t object)
+static bool may_be_used(uint32_t object)
 {
     if (strcmp(view_name(view_parent(object)), "Horse"))
         return true;
-    return !strcmp(view_name(object), SADDLE) && (!pad_state_riding() || (pad_state.standing && !competes));
+    return !strcmp(view_name(object), SADDLE) && !pad_state_riding();
 }
 
 static bool ask(uint32_t object, bool *usable)
@@ -87,7 +87,7 @@ static bool ask(uint32_t object, bool *usable)
         *usable = true;
         return engine_accepts(object, carried());
     }
-    if (!may_get_on_or_off(object) || !engine_icon(object, &size))
+    if (!may_be_used(object) || !engine_icon(object, &size))
         return false;
     *usable = size > NEAR_SIZE;
     return true;
@@ -143,6 +143,8 @@ static void add_thing(uint32_t object, const float *player)
     thing.distance = sqrtf(x * x + y * y + z * z);
     if (thing.distance > REACH || !engine_answers(object))
         return;
+    if (pad_state_riding() && !strcmp(view_name(object), SADDLE))
+        saddle = object;
     thing.order = order_of(object, thing.distance, x, z);
     help_reach(object, x, y, z);
     if (!ask(object, &thing.usable))
@@ -190,6 +192,7 @@ static void refresh(void)
     float player[3];
     uint32_t rider = engine_find("global/Player"), root = MEM32(engine_info.engine_object);
     thing_count = 0;
+    saddle = 0;
     if (!rider)
         return;
     view_place(rider, player);
@@ -288,7 +291,7 @@ bool interact_shows_far(void)
 void interact_stop(void)
 {
     shows_far = false;
-    target = 0;
+    target = saddle = 0;
     thing_count = misses = pressing = wanted = 0;
     rest();
 }
@@ -329,11 +332,19 @@ static void update(uint32_t hit)
 
 static bool shows_button(uint32_t object)
 {
-    if (strcmp(view_name(object), SADDLE))
-        return true;
-    if (pad_state_riding())
-        return film_ticks() - pad_state.stopped < SHOWN_IN_SADDLE;
-    return hypotf(pad_state.move_x, pad_state.move_y) <= STICK_RESTS;
+    return strcmp(view_name(object), SADDLE) || hypotf(pad_state.move_x, pad_state.move_y) <= STICK_RESTS;
+}
+
+bool interact_may_get_off(void)
+{
+    return saddle && pad_state_riding() && pad_state.standing && !competes;
+}
+
+static void show_way_off(float width, float height, float size)
+{
+    float x, y;
+    if (interact_may_get_off() && film_ticks() - pad_state.stopped < SHOWN_IN_SADDLE && beside(saddle, &x, &y))
+        prompts_add(controls_input(CONTROL_CANCEL), x * width, y * height, size);
 }
 
 static void show_far(float width, float height, float size)
@@ -371,6 +382,7 @@ bool interact_update(bool confirm)
         reached = film_ticks();
     pointer_aim(aim_x * width, aim_y * height);
     wanted = confirm ? WANTED : max(wanted - 1, 0);
+    show_way_off(width, height, size);
     if (!target) {
         show_far(width, height, size);
         return false;

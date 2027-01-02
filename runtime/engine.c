@@ -38,6 +38,7 @@
 #define FILLED 3072
 #define TEXT_TABLE 0x3B8
 #define SCRIPT_LENGTH 1024
+#define GET_OFF "if( global/Player.GetPlayerTPState() == 6 ) { global/Player.PlayerTPExitTransport(); }"
 #define MESSAGE_ENTER_TRANSPORT 0x44B7
 #define MESSAGE_ROW_COUNT 0x2E12
 #define MESSAGE_CHOOSE_ROW 0x2E15
@@ -200,6 +201,12 @@ void engine_run_script(uint32_t object, const char *script)
     native32_call_guest(engine_info.run_script, 2, arguments);
     guest_pop(NULL, sizeof text);
     mach_leave();
+}
+
+void engine_get_off(void)
+{
+    engine_run_script(MEM32(engine_info.engine_object), GET_OFF);
+    log_line("horse: the rider gets off");
 }
 
 void engine_set_click(uint32_t object, const char *script)

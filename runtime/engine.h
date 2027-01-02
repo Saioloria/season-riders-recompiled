@@ -17,6 +17,7 @@ uint32_t engine_row_count(uint32_t list);
 bool engine_choose_row(uint32_t list, uint32_t row);
 uint32_t engine_copy(uint32_t object, uint32_t parent);
 void engine_run_script(uint32_t object, const char *script);
+void engine_get_off(void);
 void engine_set_click(uint32_t object, const char *script);
 void engine_set_name(uint32_t object, const char *name);
 void engine_set_active(uint32_t object, bool active);

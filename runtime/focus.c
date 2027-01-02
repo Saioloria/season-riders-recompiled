@@ -1323,7 +1323,7 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     prompts_clear();
     if (options.original || start_shows_logos())
         return false;
-    bool was_full = full_menu, was_covered = covered;
+    bool was_full = full_menu, was_covered = covered, was_active = active;
     if (in_world)
         menu_choice = NULL;
     collect();
@@ -1394,6 +1394,8 @@ bool focus_update(const navigation_t *navigation, bool in_world)
     if (!active) {
         focused = 0;
         press.frame = 0;
+        if (in_world && !was_active && navigation->cancel && interact_may_get_off() && film_ticks() - left_menu > CALM)
+            engine_get_off();
         if (in_world && !on_page && focus_shows_world())
             return !use_sign(navigation) &&
                    interact_update(navigation->confirm && !click_jumps() && film_ticks() - left_menu > CALM);
