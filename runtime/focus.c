@@ -1479,6 +1479,10 @@ void focus_menu_key(bool down, bool in_world)
     was_down = down;
     if (!wait || --wait || !in_world || options.original)
         return;
+    if (pages_open() && !MEM32(engine_info.modal_window)) {
+        pages_close();
+        active = false;
+    }
     collect();
     if (full_menu)
         return;

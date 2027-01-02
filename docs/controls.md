@@ -163,6 +163,7 @@ rider is made, and never again. It does not show in a loaded game, or once the w
 - A page without quests says so. The original leaves it empty.
 - Windows that were opened with the mouse are taken over by the controller when it is used.
 - The bar with the time or the score of a competition is no window, the rider goes on riding below it.
+- Start closes the windows and opens the menu.
 - The right stick scrolls long texts of quests and of the help.
 
 ## Keys and buttons in texts
