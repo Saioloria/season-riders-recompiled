@@ -52,7 +52,7 @@ static bool heard_end;
 
 static bool is_command(const char *name)
 {
-    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "window_key", "object",
+    static const char *const names[] = {"move", "drag", "click", "down", "up", "key", "press", "release", "type", "shot", "profile", "pad", "finger", "window_key", "object",
                                         "mount", "focus", "tree", "tremble", "controller", "size", "title", "shape", "fullscreen", "choose", "script", "mouse_button", "wheel", "swipe", "crash", "slow", "stutter", "battery", "quality", "resolution", "draws", "looks", "compare", "film", "measure", "kinds", "trial", "ways", "quests", "listen", "close"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (!strcmp(name, names[i]))
@@ -375,6 +375,11 @@ static void run_step(const step_t *step)
         sscanf(step->text, "%31s %f", name, &amount);
         if (!input_test_pad(name, amount))
             log_line("unknown button or axis: %s", name);
+    } else if (!strcmp(command, "finger")) {
+        float x = 0.5f, y = 0.5f;
+        bool down = sscanf(step->text, "%*s %f %f", &x, &y) == 2;
+        if (!input_test_finger(step->text[0] == 'r', down, x, y))
+            log_line("no touchpad: %s", SDL_GetError());
     } else if (!strcmp(command, "window_key")) {
         LPARAM scan = (LPARAM)scan_of(value) << 16 | 1;
         PostMessageA(display_window(), WM_KEYDOWN, (WPARAM)value, scan);

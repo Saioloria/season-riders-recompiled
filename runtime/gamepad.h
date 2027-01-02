@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 
+#include "touch.h"
+
 extern bool gamepad_vibration;
 
 void gamepad_start(void);
@@ -15,6 +17,8 @@ int gamepad_pressed_input(void);
 const char *gamepad_input_name(int input);
 const char *gamepad_family(void);
 void gamepad_stick(bool right, float *x, float *y);
+bool gamepad_has_touchpads(void);
+void gamepad_touchpad(int side, touchpad_t *touchpad);
 void gamepad_vibrate(float low, float high, unsigned milliseconds);
 
 #endif

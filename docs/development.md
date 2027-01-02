@@ -96,7 +96,7 @@ was made from. `--help` lists its options.
 
 Besides the tools, the tests check parts of the runtime. `tests/test_settings.c` saves and loads `controls.ini` and
 lets keys and buttons change places. `tests/test_texts.c` replaces names of keys in made-up texts of each language. `tests/test_device.c` checks when the controller gives way to
-mouse and keyboard. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
+mouse and keyboard. `tests/test_touch.c` moves a finger over a touchpad. `tests/test_prompts.c` draws button pictures in a window that is never shown, as the player, a
 test run and `--original` do, after another program has reset Direct3D's functions and the size has changed. It is skipped where our renderer finds no graphics card.
 `tests/first_start.cmake` runs it once more as a file that Windows has never seen. These four still use functions of Windows and run only there, and so do `launcher`, `discord`, `game-fixes` and `tools`.
 
@@ -310,7 +310,8 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `press CODE`, `release CODE` | holds a key down and lets it go |
 | `window_key CODE [MS]` | sends a key to the window as Windows does. CODE is a Windows code such as `0x57` for W |
 | `pad NAME VALUE` | moves a simulated controller. NAME is SDL's name such as `a`, `dpup`, `lefty` or `lefttrigger`. A trigger is released with -1, a button with 0 |
-| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation` or `switch`. `off` pulls it out. `pad` moves the one plugged in last |
+| `finger SIDE X Y`, `finger SIDE up` | puts a finger on the `left` or `right` touchpad of `controller steam`, X and Y from 0 to 1 and down with larger numbers, or lifts it |
+| `controller NAME` | plugs in a simulated controller: `xbox`, `elite` for the Elite 2, `playstation`, `switch` or `steam`. `off` pulls it out. `pad` moves the one plugged in last |
 | `tremble VALUE` | 1 moves the pointer to and fro by one pixel all the time, 0 ends it |
 | `size WIDTH HEIGHT` | gives the window another size |
 | `fullscreen VALUE` | 1 fills the hidden screen, 0 goes back to the window |
@@ -383,6 +384,7 @@ With `--repeatable` two equal runs give almost equal pictures, also from two bui
 | `engine.c` | finds objects of the game by name and sends them messages |
 | `guest.h`, `host/` | [the layer between game and system](#the-layer-between-game-and-system) |
 | `machine_flat.c`, `guest_flat.c`, `imports.c`, `input_direct.c` | the same for the 32-bit program for comparing |
+| `touch.c` | turns a finger on a touchpad into a way, steps or a direction |
 | `input.c`, `controls.c`, `gamepad.c` | keyboard and controllers through SDL3. Keys reach the game as DirectInput keys, controllers through `hook_controls.c`. See [controls](controls.md) |
 | `direct3d.c` | Direct3D: passed through, watched in test runs |
 | `sound_device.c`, `mixer.c` | the part of DirectSound the game uses, on top of SDL3, and the mixer behind it |

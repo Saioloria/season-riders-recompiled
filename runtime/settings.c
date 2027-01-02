@@ -15,7 +15,7 @@
 settings_t settings = USUAL;
 static const settings_t usual = USUAL;
 
-const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch"};
+const char *const settings_looks[LOOKS] = {"automatic", "xbox", "playstation", "switch", "steam"};
 const char *const settings_languages[SETTING_LANGUAGES] = {"installed", "en", "de", "sv", "no", "fi", "cs", "hu"};
 
 const char *const settings_rates[SETTING_RATES] = {"monitor", "30", "60", "90", "120", "144", "240", "unlimited"};

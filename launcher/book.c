@@ -117,7 +117,7 @@ static const struct {
 } also[] = {
     {SAY_CAMERA_SPEED, "Sensitivität sensitivity Kamera camera Tempo speed Stick"},
     {SAY_MOUSE_SPEED, "Sensitivität sensitivity Kamera camera Tempo speed"},
-    {SAY_SWIPE_SPEED, "Sensitivität sensitivity Kamera camera Tempo speed"},
+    {SAY_SWIPE_SPEED, "Sensitivität sensitivity Kamera camera Tempo speed Touchpad Steam Controller Deck"},
     {SAY_FRAME_RATE, "Bildrate frame rate Hz Hertz Limit frames"},
     {SAY_SHOW_RATE, "Bildrate frame rate F3 overlay debug"},
     {SAY_BAR, "Leiste Oberfläche interface HUD Level Anzeige display"},
@@ -836,7 +836,7 @@ static void draw_controls(void)
     }
     change |= slider(SAY_CAMERA_SPEED, &settings.camera_speed, 1);
     change |= slider(SAY_MOUSE_SPEED, &settings.mouse_speed, 1);
-    if (HAS_DOCK)
+    if (HAS_DOCK || gamepad_has_touchpads())
         change |= slider(SAY_SWIPE_SPEED, &settings.swipe_speed, 1);
     static const phrase_t returns[SETTING_RETURNS] = {SAY_RETURN_SOON, SAY_RETURN_LATER, SAY_RETURN_NEVER};
     int later = choice(SAY_CAMERA_RETURN, phrase(returns[settings.camera_return]));
@@ -852,7 +852,7 @@ static void draw_controls(void)
     change |= setting(SAY_DEAD_ZONE, &settings.dead_zone, DEAD_ZONES, phrase(zones[settings.dead_zone]));
     paragraph(phrase(SAY_DEAD_ZONE_WHAT));
     change |= toggle(SAY_VIBRATION, &gamepad_vibration, SAY_ON, SAY_OFF);
-    static const char *const looks[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
+    static const char *const looks[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch", "Steam"};
     int turn = choice(SAY_BUTTON_LOOK, settings.look == LOOK_AUTOMATIC ? phrase(SAY_AUTOMATIC) : looks[settings.look]);
     if (turn) {
         settings.look = (settings.look + turn + LOOKS) % LOOKS;

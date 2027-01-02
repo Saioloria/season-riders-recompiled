@@ -7,6 +7,7 @@
 #include "gamepad.h"
 #include "options.h"
 #include "pad_state.h"
+#include "touch.h"
 #include "ui.h"
 
 #define STICK 0.55f
@@ -110,6 +111,21 @@ static int direction(float stick, const char *less, const char *more)
     return pad ? pad : (stick > STICK) - (stick < -STICK);
 }
 
+static bool take_touch(void)
+{
+    bool pressed = false;
+    for (int side = 0; side < TOUCH_SIDES; side++) {
+        touchpad_t touchpad;
+        int x, y;
+        gamepad_touchpad(side, &touchpad);
+        touch_step(side, &touchpad, &x, &y);
+        input.x = x ? x : input.x;
+        input.y = y ? y : input.y;
+        pressed |= touchpad.pressed;
+    }
+    return pressed;
+}
+
 static void take_pad(void)
 {
     static const char *const names[] = {"south", "east", "left_shoulder", "right_shoulder", "north"};
@@ -135,8 +151,9 @@ static void take_pad(void)
     }
     last_x = x;
     last_y = y;
+    bool pressed = take_touch();
     for (size_t i = 0; i < SDL_arraysize(names); i++) {
-        bool down = gamepad_pressed(gamepad_input(names[i]));
+        bool down = gamepad_pressed(gamepad_input(names[i])) || (!i && pressed);
         *actions[i] |= down && !held[i];
         held[i] = down;
     }

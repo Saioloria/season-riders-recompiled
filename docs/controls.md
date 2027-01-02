@@ -1,6 +1,6 @@
 # Controls
 
-Keyboard and controllers of the Xbox, the PlayStation 4 and 5 and the Switch work at the same time. A controller can be
+Keyboard and controllers of the Xbox, the PlayStation 4 and 5, the Switch and the [Steam Controller](#steam-controller) work at the same time. A controller can be
 plugged in while the game runs.
 
 | Function | In `controls.ini` | Keyboard and mouse | Controller |
@@ -67,6 +67,22 @@ mouse is used.
 
 On a Mac two fingers on the trackpad turn the camera, as the mouse does with the right button held. In lists and windows they scroll. The
 gait changes only with a real mouse wheel. The Magic Mouse counts as a trackpad.
+
+### Steam Controller
+
+The Steam Controller of 2026 has two touchpads and four buttons at the back. It is used directly, without a layout in Steam.
+
+| | In the world | In menus, windows and dialogues |
+|---|---|---|
+| Right touchpad | swiping turns the camera, pressing puts it behind the rider | swiping chooses, pressing confirms. In windows such as the quests it scrolls long texts |
+| Left touchpad | pressing an edge is the directional pad | swiping chooses, pressing confirms |
+| Either one, while the wheel is open | the place of the finger chooses | |
+| L4, L5, R4, R5 | nothing at first | |
+
+- A finger has to go over about a sixth of the touchpad for the next entry. Each step is a short tick in the hand, unless vibration is off.
+- Only swiping counts as using the controller. Resting a thumb on a stick, a grip or a touchpad does not take over from the keyboard.
+- Left-handed sticks change the two touchpads too. "Trackpad sensitivity" sets how far a swipe turns the camera.
+- Its gyroscope is not used.
 
 ### Sensitivity
 
@@ -214,10 +230,10 @@ Even with the answer "Original" our repairs stay. The untouched game is `--origi
 | | FPS display | off, only the FPS, or [details](#fps-display) |
 | Sound | Music volume, effects volume | 0 to 10. Effects are everything but music |
 | Controls | Controls | modern or original: walking and the camera on foot, see below |
-| | Sensitivity of the controller, the mouse and, on a Mac, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
+| | Sensitivity of the controller, the mouse and, on a Mac or with a Steam Controller, the trackpad | 1 to 10, how fast each turns the [camera](#sensitivity) |
 | | Dead zone | normal, large or small, see [above](#dead-zone) |
 | | Invert camera, left-handed sticks, vibration | on or off. Left-handed sticks change places: the right one steers, the left one moves the camera |
-| | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation or Switch |
+| | Buttons | whose buttons the pictures show: automatic, Xbox, PlayStation, Switch or Steam |
 | | Button colours | white or coloured |
 | Keybinds | Keyboard, Controller: riding, Controller: menus | a page with every function that can be changed. A changed key shows its usual one in brackets, and "Reset this page" brings all of them back |
 | Game | Language | every language whose texts are there. Menus, windows and dialogues change at once, names of quests that are already listed with the next loaded game |
@@ -351,13 +367,13 @@ buttons, separated by commas. Deleting the file brings the standard back. A mist
 - Keys have [SDL's names](https://wiki.libsdl.org/SDL3/SDL_Scancode), such as `W`, `Space`, `Left Shift` or `Keypad 0`.
   They mean the place on a US keyboard.
 - Buttons: `south`, `east`, `west`, `north`, `back`, `start`, `left_stick`, `right_stick`, `left_shoulder`,
-  `right_shoulder`, `left_trigger`, `right_trigger`, `dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, `touchpad`.
+  `right_shoulder`, `left_trigger`, `right_trigger`, `dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, `touchpad`, and at the back `left_back_1`, `left_back_2`, `right_back_1`, `right_back_2`.
 - `swap_sticks = on` walks with the right stick and turns the camera with the left one.
 - `vibration = off` turns [vibration](#vibration) off.
 - `layout = 2` says that the file already knows jumping with the bottom button. Without it a file that still has `jump = east` alone gets it once.
 - The part `[game]` holds the other settings: `controls` (`modern` or `original`), `controls_chosen` (`no` asks again at
   the next start), `camera_speed`, `mouse_speed`, `trackpad_speed`, `dead_zone` (`normal`, `large` or `small`), `camera_return` (`soon`, `later` or `never`), `invert_camera`,
-  `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation` or `switch`), `language`
+  `fullscreen`, `menu_bar` (`reachable` or `hidden`) and `dock_at_edge` for a Mac, `button_pictures` (`white` or `coloured`), `buttons` (`automatic`, `xbox`, `playstation`, `switch` or `steam`), `language`
   (`installed` or a code such as `de`), `autosave`, `larger_texts` (`automatic`, `on` or `off`), `speech_bubbles` (`comic` or `normal`), `bar_with_controller` (`shown` or `hidden`), `hints` (`on` or `off`), `hints_known` (a number, 0 shows all [hints](#hints) again), `quality` (`automatic`, `low`,
   `medium`, `high` or `highest`), `resolution` (`automatic` or a percentage), `distant_textures`, `smooth_edges`
   (`automatic`, `off`, `2x`, `4x` or `8x`), `frame_rate` (`monitor`, a number or `unlimited`), `vsync` (always on with `monitor`), `logos` (`skipped` by default, or `shown`), `graphics` (`automatic`, `directx9`, `directx12` or `vulkan`), `hud` (`off`, `fps` or `details`), `texture_pack` (`original` or the

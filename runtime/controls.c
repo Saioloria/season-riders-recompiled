@@ -14,6 +14,7 @@
 #include "pad_state.h"
 #include "pages.h"
 #include "settings.h"
+#include "touch.h"
 #include "words.h"
 
 #define BINDINGS 4
@@ -30,6 +31,10 @@
 #define STEP_FIRST 1000
 #define SWIPE_SPEED 700.0f
 #define SWIPE_REST 18.0f
+#define POINTS_OF_PAD 1640.0f
+#define SCROLL_OF_PAD 1.4f
+#define WHEEL_REACH 2.5f
+#define TICK 15
 #define STEP_AGAIN 600
 #define JUST_CLOSED 400
 #define MENU_COMES 1200
@@ -474,12 +479,44 @@ static void read_menu_keys(const bool *pressed, navigation_t *navigation)
     }
 }
 
-static void read_navigation(float stick_x, float stick_y, navigation_t *navigation)
+static touchpad_t touchpads[TOUCH_SIDES];
+
+static void read_touchpads(void)
+{
+    for (int side = 0; side < TOUCH_SIDES; side++)
+        gamepad_touchpad(settings.swap_sticks ? TOUCH_SIDES - 1 - side : side, &touchpads[side]);
+}
+
+static void edge_of_touchpad(int *x, int *y)
+{
+    *x = *y = 0;
+    if (touchpads[TOUCH_LEFT].pressed)
+        touch_edge(&touchpads[TOUCH_LEFT], x, y);
+}
+
+static void step_by_touch(bool possible, bool scrolls, navigation_t *navigation)
+{
+    static const touchpad_t lifted = {0};
+    for (int side = 0; side < TOUCH_SIDES; side++) {
+        int x, y;
+        touch_step(side, possible && !(scrolls && side == TOUCH_RIGHT) ? &touchpads[side] : &lifted, &x, &y);
+        if (!x && !y)
+            continue;
+        navigation->x = x;
+        navigation->y = y;
+        gamepad_vibrate(0.0f, 0.15f, TICK);
+    }
+}
+
+static void read_navigation(float stick_x, float stick_y, bool by_touch, navigation_t *navigation)
 {
     static steps_t last;
     static bool confirming, cancelling, changing, finishing, switching;
-    int x = direction(stick_x, "dpad_left", "dpad_right"), y = direction(stick_y, "dpad_up", "dpad_down");
-    bool confirm = any_input(&functions[CLICK]), cancel = any_input(&functions[CANCEL]);
+    int edge_x = 0, edge_y = 0;
+    if (!by_touch)
+        edge_of_touchpad(&edge_x, &edge_y);
+    int x = edge_x ? edge_x : direction(stick_x, "dpad_left", "dpad_right"), y = edge_y ? edge_y : direction(stick_y, "dpad_up", "dpad_down");
+    bool confirm = any_input(&functions[CLICK]) || (by_touch && (touchpads[TOUCH_LEFT].pressed || touchpads[TOUCH_RIGHT].pressed)), cancel = any_input(&functions[CANCEL]);
     bool change = any_input(&functions[WINDOWS]), done = any_input(&functions[MENU]);
     bool other = gamepad_pressed(gamepad_input(FOCUS_OTHER));
     step(&last, x, y, navigation);
@@ -496,15 +533,28 @@ static void read_navigation(float stick_x, float stick_y, navigation_t *navigati
     switching = other;
 }
 
-static void add_swipe(bool in_world)
+static float scroll_by_touch(float seconds)
+{
+    float across, down;
+    touch_move(TOUCH_RIGHT, &touchpads[TOUCH_RIGHT], &across, &down);
+    return -down * SCROLL_OF_PAD / seconds;
+}
+
+static void add_swipe(bool in_world, bool by_touch)
 {
     static float rest_x, rest_y;
     static Uint64 last;
-    float x, y;
+    float x, y, across = 0.0f, down = 0.0f;
     Uint64 now = film_nanoseconds();
     float seconds = SDL_clamp((float)(now - last) / 1e9f, 0.001f, 0.1f), part = SDL_min(seconds * SWIPE_REST, 1.0f);
     last = now;
     mouse_swiped(!in_world, &x, &y);
+    if (by_touch)
+        touch_move(TOUCH_RIGHT, &touchpads[TOUCH_RIGHT], &across, &down);
+    else if (!pages_open())
+        touch_move(TOUCH_RIGHT, &(touchpad_t){0}, &across, &down);
+    x += across * POINTS_OF_PAD;
+    y -= down * POINTS_OF_PAD;
     if (!in_world) {
         rest_x = rest_y = 0.0f;
         return;
@@ -517,6 +567,31 @@ static void add_swipe(bool in_world)
     rest_y = fabsf(rest_y) < 0.1f ? 0.0f : rest_y - y;
     pad_state.camera_x += x / seconds / SWIPE_SPEED * settings_swipe_factor();
     pad_state.camera_y -= y / seconds / SWIPE_SPEED * settings_swipe_factor() * (settings.invert_camera ? -1.0f : 1.0f);
+}
+
+static float since_last_frame(void)
+{
+    static Uint64 last;
+    Uint64 now = film_nanoseconds();
+    float seconds = SDL_clamp((float)(now - last) / 1e9f, 0.001f, 0.1f);
+    last = now;
+    return seconds;
+}
+
+static void point_in_wheel(wheel_input_t *wheel)
+{
+    int across = gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"));
+    int down = gamepad_pressed(gamepad_input("dpad_down")) - gamepad_pressed(gamepad_input("dpad_up"));
+    if (across || down) {
+        wheel->x = (float)across;
+        wheel->y = (float)down;
+    }
+    for (int side = 0; side < TOUCH_SIDES && !across && !down; side++) {
+        if (!touchpads[side].down)
+            continue;
+        wheel->x = (touchpads[side].x - 0.5f) * WHEEL_REACH;
+        wheel->y = (touchpads[side].y - 0.5f) * WHEEL_REACH;
+    }
 }
 
 static bool world_is_there(void)
@@ -536,12 +611,13 @@ static void read_pad(controls_state_t *state)
     gamepad_update();
     gamepad_stick(settings.swap_sticks, &left_x, &left_y);
     gamepad_stick(!settings.swap_sticks, &right_x, &right_y);
+    read_touchpads();
     pad_state.jump = held(pad_state.jump, JUMP);
     pad_state.clicks = any_input(&functions[CLICK]);
     pad_state.brake = held(pad_state.brake, BRAKE);
     pad_state.menu = held(pad_state.menu, MENU);
     pad_state.sprint = keeps_sprint(left_x, left_y) || any_input(&functions[SPRINT]);
-    pad_state.behind = held(pad_state.behind, BEHIND);
+    pad_state.behind = any_input(&functions[BEHIND]) || touchpads[TOUCH_RIGHT].pressed ? pad_state.behind + 1 : 0;
     read_gaits();
     if (gamepad_touched())
         device_pad_touched(film_ticks());
@@ -554,10 +630,12 @@ static void read_pad(controls_state_t *state)
     static bool still_walking;
     static Uint64 captured_at;
     still_walking = (walking || still_walking) && max(fabsf(left_x), fabsf(left_y)) > STICK_RESTS;
-    read_navigation(walking || still_walking ? 0.0f : left_x, walking || still_walking ? 0.0f : left_y, &state->navigation);
+    bool by_touch = !in_world || captured, scrolls = pages_open();
+    read_navigation(walking || still_walking ? 0.0f : left_x, walking || still_walking ? 0.0f : left_y, by_touch, &state->navigation);
+    step_by_touch(by_touch, scrolls, &state->navigation);
     state->pages = (page_buttons_t){any_input(&functions[MAP]), any_input(&functions[WINDOWS]),
                                     any_input(&functions[PREVIOUS]), any_input(&functions[NEXT])};
-    state->navigation.scroll = right_y;
+    state->navigation.scroll = scrolls ? right_y + scroll_by_touch(since_last_frame()) : right_y;
     if (captured) {
         pad_state.move_x = pad_state.move_y = pad_state.camera_x = pad_state.camera_y = 0.0f;
         if (pad_state.jump)
@@ -569,16 +647,14 @@ static void read_pad(controls_state_t *state)
     } else if (pad_state.jump && film_ticks() - captured_at < JUST_CLOSED) {
         pad_state.jump = 2;
     }
-    state->pad_click = any_input(&functions[CLICK]);
-    int across = gamepad_pressed(gamepad_input("dpad_right")) - gamepad_pressed(gamepad_input("dpad_left"));
-    int down = gamepad_pressed(gamepad_input("dpad_down")) - gamepad_pressed(gamepad_input("dpad_up"));
-    state->wheel = (wheel_input_t){any_input(&functions[WHEEL]), any_input(&functions[CANCEL]),
-                                   across || down ? (float)across : right_x, across || down ? (float)down : right_y};
+    state->pad_click = any_input(&functions[CLICK]) || (by_touch && (touchpads[TOUCH_LEFT].pressed || touchpads[TOUCH_RIGHT].pressed));
+    state->wheel = (wheel_input_t){any_input(&functions[WHEEL]), any_input(&functions[CANCEL]), right_x, right_y};
+    point_in_wheel(&state->wheel);
     static bool used_for_wheel;
     used_for_wheel = wheel_open() || (used_for_wheel && hypotf(right_x, right_y) > STICK_RESTS);
     if (used_for_wheel)
         pad_state.camera_x = pad_state.camera_y = 0.0f;
-    add_swipe(walking);
+    add_swipe(walking, walking && !wheel_open());
     if (!wheel_open())
         return;
     pad_state.jump = pad_state.jump ? 2 : 0;

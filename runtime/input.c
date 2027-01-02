@@ -25,9 +25,11 @@
 #include "settings_menu.h"
 #include "shortcuts.h"
 #include "start.h"
+#include "touch.h"
 #include "view.h"
 #include "window.h"
 
+#define VALVE 0x28DE
 #define NAME_PAGE "/Menu/NewGameMenu"
 #define NAME_PART NAME_PAGE "/Selections"
 #define NAME_FIELD NAME_PART "/PlayerNameEdit"
@@ -182,7 +184,12 @@ static void plug_test_pad(Uint16 vendor, Uint16 product)
     description.vendor_id = vendor;
     description.product_id = product;
     description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    SDL_VirtualJoystickTouchpadDesc touchpads[TOUCH_SIDES] = {{1}, {1}};
     description.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    if (vendor == VALVE) {
+        description.ntouchpads = TOUCH_SIDES;
+        description.touchpads = touchpads;
+    }
     description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     description.name = "Test controller";
     test_pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&description));
@@ -195,7 +202,7 @@ bool input_test_controller(const char *family)
     static const struct {
         const char *family;
         Uint16 vendor, product;
-    } known[] = {{"xbox", 0x045E, 0x0B12}, {"elite", 0x045E, 0x0B22}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}};
+    } known[] = {{"xbox", 0x045E, 0x0B12}, {"elite", 0x045E, 0x0B22}, {"playstation", 0x054C, 0x0CE6}, {"switch", 0x057E, 0x2009}, {"steam", VALVE, 0x1302}};
     if (!strcmp(family, "off")) {
         SDL_JoystickID id = test_pad ? SDL_GetJoystickID(test_pad) : 0;
         SDL_CloseJoystick(test_pad);
@@ -209,6 +216,11 @@ bool input_test_controller(const char *family)
         return test_pad != NULL;
     }
     return false;
+}
+
+bool input_test_finger(int side, bool down, float x, float y)
+{
+    return test_pad && SDL_SetJoystickVirtualTouchpad(test_pad, side, 0, down, x, y, down ? 1.0f : 0.0f);
 }
 
 bool input_test_pad(const char *name, float value)

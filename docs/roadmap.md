@@ -37,6 +37,7 @@ Built and tested in hidden runs, but nobody has confirmed it on a real screen or
 
 - [ ] All four games from the beginning to the end by hand. A simulated player has reached the end of each and [played](game-notes/played.md) 267 of 473 quests, and the owner has played one quest on a Mac with an Xbox controller
 - [ ] A screen wider than 16:9, and one in 4K ([#4](https://github.com/Saioloria/season-riders-recompiled/issues/4), [#12](https://github.com/Saioloria/season-riders-recompiled/issues/12))
+- [ ] A real Steam Controller: touchpads, buttons at the back, its two small buttons, and whether Steam doubles keys
 - [ ] Real controllers of the PlayStation 4 and 5, the Switch and the Steam Deck ([#9](https://github.com/Saioloria/season-riders-recompiled/issues/9)), and one of the Xbox on Windows, because it was last used on a Mac: button pictures ([#16](https://github.com/Saioloria/season-riders-recompiled/issues/16)), questions
   ([#17](https://github.com/Saioloria/season-riders-recompiled/issues/17)), bag, map and equipment ([#19](https://github.com/Saioloria/season-riders-recompiled/issues/19))
 - [ ] The sound. It was only measured

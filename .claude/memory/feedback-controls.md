@@ -33,6 +33,8 @@ metadata:
 - Walking stays walking. Sprinting has a key of its own.
 - The camera never moves by itself on foot and can be turned while walking.
 - The mouse is never trapped in the window.
+- Since 2027-01-02: the Steam Controller gets support of its own, above all for its touchpads. What has only a key on the keyboard stays without a button on the
+  controller, but can be given one, so that the buttons at the back are free for the player.
 
 **Why:** the owner tried the first versions and found them annoying to play. The game should feel like one made for a
 controller.

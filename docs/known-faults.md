@@ -16,7 +16,7 @@ What does not work yet, what nobody has tried, and what helps meanwhile. The [ro
 These parts were built and tested by programs, but no person has used them for long:
 
 - the games from beginning to end by hand
-- most controllers. An Xbox controller has been used on Windows and on a Mac, the others only as simulated ones
+- most controllers. An Xbox controller has been used on Windows and on a Mac, the others, the Steam Controller too, only as simulated ones
 - a Steam Deck and other handhelds
 - a real screen wider than 16:9. If something looks wrong there, choose "original 4:3" under Display, Aspect ratio, or play in a narrower window
 - graphics cards of AMD and Intel on Windows and Linux, and old computers

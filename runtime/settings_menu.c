@@ -185,7 +185,7 @@ static bool is_offered(item_t item)
     case ITEM_RESOLUTION:
     case ITEM_EDGES: return style != STYLE_ORIGINAL;
     case ITEM_DOCK:
-    case ITEM_SWIPE_SPEED: return HAS_DOCK;
+    case ITEM_SWIPE_SPEED: return HAS_DOCK || gamepad_has_touchpads();
     case ITEM_RESET: return !settings_group_is_usual(group_of_page());
     case ITEM_APPLY: return applied_at || draft_is_changed();
     default: return true;
@@ -227,7 +227,7 @@ static const char *on_off(bool on)
 
 static const char *look_name(void)
 {
-    static const char *const names[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch"};
+    static const char *const names[LOOKS] = {NULL, "Xbox", "PlayStation", "Switch", "Steam"};
     return settings.look == LOOK_AUTOMATIC ? word(WORD_AUTOMATIC) : names[settings.look];
 }
 

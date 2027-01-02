@@ -16,6 +16,7 @@
 #endif
 #define PADS 8
 #define AXIS_PRESSED 0.4f
+#define SWIPED 0.03f
 
 typedef struct {
     const char *name;
@@ -44,12 +45,16 @@ static const input_t inputs[] = {
     {"dpad_left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, 0, 0},
     {"dpad_right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 0, 0},
     {"touchpad", SDL_GAMEPAD_BUTTON_TOUCHPAD, 0, 0},
+    {"left_back_1", SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, 0, 0},
+    {"left_back_2", SDL_GAMEPAD_BUTTON_LEFT_PADDLE2, 0, 0},
+    {"right_back_1", SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, 0, 0},
+    {"right_back_2", SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2, 0, 0},
     {"left_trigger", 0, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1},
     {"right_trigger", 0, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1},
 };
 
 static SDL_Gamepad *pads[PADS];
-static bool started;
+static bool started, swiped[PADS];
 static int latest;
 
 static void open_pads(void)
@@ -91,6 +96,55 @@ bool gamepad_lost(void)
     return now;
 }
 
+static bool has_touchpads(SDL_Gamepad *pad)
+{
+    return pad && SDL_GetNumGamepadTouchpads(pad) >= TOUCH_SIDES;
+}
+
+static touchpad_t finger_on(SDL_Gamepad *pad, int side)
+{
+    static const SDL_GamepadButton clicks[TOUCH_SIDES] = {SDL_GAMEPAD_BUTTON_TOUCHPAD, SDL_GAMEPAD_BUTTON_MISC2};
+    touchpad_t found = {.x = 0.5f, .y = 0.5f};
+    float x, y;
+    if (SDL_GetGamepadTouchpadFinger(pad, side, 0, &found.down, &x, &y, NULL) && found.down) {
+        found.x = x;
+        found.y = y;
+    }
+    found.pressed = SDL_GetGamepadButton(pad, clicks[side]);
+    return found;
+}
+
+static void watch_fingers(void)
+{
+    static touchpad_t start[PADS][TOUCH_SIDES];
+    for (int i = 0; i < PADS; i++) {
+        swiped[i] = false;
+        for (int side = 0; has_touchpads(pads[i]) && side < TOUCH_SIDES; side++) {
+            touchpad_t now = finger_on(pads[i], side), *from = &start[i][side];
+            if (!now.down || !from->down)
+                *from = now;
+            float across = now.x - from->x, down = now.y - from->y;
+            swiped[i] |= SDL_sqrtf(across * across + down * down) > SWIPED;
+        }
+    }
+}
+
+bool gamepad_has_touchpads(void)
+{
+    for (int i = 0; i < PADS; i++)
+        if (has_touchpads(pads[i]))
+            return true;
+    return false;
+}
+
+void gamepad_touchpad(int side, touchpad_t *touchpad)
+{
+    *touchpad = (touchpad_t){0};
+    for (int i = 0; i < PADS && !touchpad->down && !touchpad->pressed; i++)
+        if (has_touchpads(pads[i]))
+            *touchpad = finger_on(pads[i], side);
+}
+
 void gamepad_update(void)
 {
     SDL_Event events[32];
@@ -110,6 +164,7 @@ void gamepad_update(void)
         }
     }
     open_pads();
+    watch_fingers();
     for (int i = 0; i < PADS; i++)
         lost &= !pads[i];
 }
@@ -145,6 +200,8 @@ const char *gamepad_family(void)
         case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
         case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
             return "switch";
+        case SDL_GAMEPAD_TYPE_STEAM:
+            return "steam";
         default:
             return "xbox";
         }
@@ -161,7 +218,7 @@ bool gamepad_pressed(int input)
 {
     const input_t *entry = &inputs[input];
     for (int i = 0; i < PADS; i++) {
-        if (!pads[i])
+        if (!pads[i] || (entry->button == SDL_GAMEPAD_BUTTON_TOUCHPAD && has_touchpads(pads[i])))
             continue;
         if (entry->sign ? axis(pads[i], entry->axis) * (float)entry->sign > AXIS_PRESSED
                         : SDL_GetGamepadButton(pads[i], (SDL_GamepadButton)entry->button))
@@ -176,12 +233,14 @@ static bool is_pushed(SDL_Gamepad *pad, int horizontal, int vertical)
     return SDL_sqrtf(x * x + y * y) > settings_dead_zone();
 }
 
-static bool is_touched(SDL_Gamepad *pad)
+static bool is_touched(int number)
 {
-    for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++)
+    SDL_Gamepad *pad = pads[number];
+    int buttons = has_touchpads(pad) ? SDL_GAMEPAD_BUTTON_MISC3 : SDL_GAMEPAD_BUTTON_COUNT;
+    for (int button = 0; button < buttons; button++)
         if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)button))
             return true;
-    return is_pushed(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY) || is_pushed(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY) ||
+    return swiped[number] || is_pushed(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY) || is_pushed(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY) ||
            axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > AXIS_PRESSED || axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > AXIS_PRESSED;
 }
 
@@ -195,10 +254,10 @@ int gamepad_pressed_input(void)
 
 bool gamepad_touched(void)
 {
-    if (pads[latest] && is_touched(pads[latest]))
+    if (pads[latest] && is_touched(latest))
         return true;
     for (int i = 0; i < PADS; i++) {
-        if (!pads[i] || !is_touched(pads[i]))
+        if (!pads[i] || !is_touched(i))
             continue;
         latest = i;
         return true;

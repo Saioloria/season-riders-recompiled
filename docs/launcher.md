@@ -76,7 +76,7 @@ Graphics, Display, Sound and Controls have "This page: reset" at their end as so
 Entries that say "coming" do nothing yet.
 
 A mouse, the keyboard and a controller all reach everything, and the line at the bottom shows what to press, in the look of the
-controller that was touched last. As in the game, keys and mouse movements that arrive together with the controller are
+controller that was touched last. On a Steam Controller swiping over a touchpad chooses and pressing it confirms. As in the game, keys and mouse movements that arrive together with the controller are
 ignored, because programs such as Steam double it.
 
 | | Mouse | Keyboard | Controller |
@@ -222,7 +222,8 @@ size of the window is. `size` needs `display = 1` in `launcher.ini`.
 |---|---|
 | `move X Y`, `click X Y`, `press X Y`, `release X Y`, `wheel N` | the pointer |
 | `key NAME` | presses a key, with SDL's name |
-| `pad NAME`, `pad NAME VALUE`, `controller NAME` | presses a button of a simulated controller, moves a stick such as `rightx` from -1 to 1, changes its kind to `xbox`, `playstation` or `switch` |
+| `pad NAME`, `pad NAME VALUE`, `controller NAME` | presses a button of a simulated controller, moves a stick such as `rightx` from -1 to 1, changes its kind to `xbox`, `playstation`, `switch` or `steam` |
+| `finger SIDE X Y`, `finger SIDE up` | puts a finger on the `left` or `right` touchpad of `controller steam`, from 0 to 1, or lifts it |
 | `size W H` | size of the window |
 | `trial`, `trial show`, `trial first` | measures the computer, opens the comparison, or lets the measurement come by itself as it does for players |
 | `source PATH`, `import PATH`, `export PATH` | reads a disc, takes saves, writes all saves, without the window that asks for the file |

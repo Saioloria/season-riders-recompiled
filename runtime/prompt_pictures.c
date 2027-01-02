@@ -69,11 +69,24 @@ static SDL_Surface *read_picture(const prompt_file_t *file)
     return surface;
 }
 
-SDL_Surface *prompts_picture(const char *name)
+static const prompt_file_t *find_file(const char *name)
 {
     for (int i = 0; prompt_files[i].name; i++)
         if (!strcmp(prompt_files[i].name, name))
-            return read_picture(&prompt_files[i]);
+            return &prompt_files[i];
+    return NULL;
+}
+
+SDL_Surface *prompts_picture(const char *name)
+{
+    char other[48];
+    const prompt_file_t *file = find_file(name);
+    const char *back = strstr(name, "left_back_") ? strstr(name, "left_back_") : strstr(name, "right_back_");
+    SDL_snprintf(other, sizeof other, "steam_%s", back ? back : "");
+    if (!file && back)
+        file = find_file(other);
+    if (file)
+        return read_picture(file);
     log_line("there is no picture %s", name);
     return NULL;
 }
